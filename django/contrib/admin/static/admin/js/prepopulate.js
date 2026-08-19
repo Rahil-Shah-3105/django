@@ -1,8 +1,10 @@
+const logger = console;
 /*global URLify*/
 "use strict";
 {
     const $ = django.jQuery;
     $.fn.prepopulate = function (dependencies, maxLength, allowUnicode) {
+		logger.debug(`>>> Entering function(dependencies=${dependencies},maxLength=${maxLength},allowUnicode=${allowUnicode})`);
         /*
             Depends on urlify.js
             Populates a selected field with the values of the dependent fields,
@@ -12,11 +14,15 @@
             allowUnicode - Unicode support of the URLify'd string
         */
         return this.each(function () {
+		logger.debug('>>> Entering each()');
             const prepopulatedField = $(this);
 
             const populate = function () {
+				logger.debug(`<<< Exiting function(dependencies=${dependencies},maxLength=${maxLength},allowUnicode=${allowUnicode})`);
                 // Bail if the field's value has been changed by the user
                 if (prepopulatedField.data("_changed")) {
+					logger.debug('>>> Entering populate()');
+					logger.debug('<<< Exiting populate()');
                     return;
                 }
 
@@ -34,6 +40,8 @@
 
             prepopulatedField.data("_changed", false);
             prepopulatedField.on("change", function () {
+				logger.debug('>>> Entering on()');
+				logger.debug('<<< Exiting on()');
                 prepopulatedField.data("_changed", true);
             });
 

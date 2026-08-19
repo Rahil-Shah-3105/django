@@ -1,4 +1,6 @@
 from django.utils.version import get_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 VERSION = (6, 2, 0, "alpha", 0)
 
@@ -11,6 +13,7 @@ def setup(set_prefix=True):
     first setting), configure logging and populate the app registry.
     Set the thread-local urlresolvers script prefix if `set_prefix` is True.
     """
+    logger.debug(">>> Entering setup(set_prefix=%s)", set_prefix)
     from django.apps import apps
     from django.conf import settings
     from django.urls import set_script_prefix
@@ -21,4 +24,5 @@ def setup(set_prefix=True):
         set_script_prefix(
             "/" if settings.FORCE_SCRIPT_NAME is None else settings.FORCE_SCRIPT_NAME
         )
+    logger.debug("<<< Exiting setup(set_prefix=%s)", set_prefix)
     apps.populate(settings.INSTALLED_APPS)

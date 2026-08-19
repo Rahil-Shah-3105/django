@@ -5,6 +5,8 @@ from importlib import import_module
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string, module_has_submodule
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 APPS_MODULE_NAME = "apps"
 MODELS_MODULE_NAME = "models"
@@ -14,16 +16,21 @@ class AppConfig:
     """Class representing a Django application and its configuration."""
 
     def __init__(self, app_name, app_module):
+        logger.debug(">>> Entering __init__(app_name=%s,app_module=%s)", app_name, app_module)
+        logger.debug("__init__(app_name=%s,app_module=%s): self.name → %s", app_name, app_module, self.name)
+        logger.debug("__init__(self=%s,app_name=%s,app_module=%s): self.name → %s", self, app_name, app_module, self.name)
         # Full Python path to the application e.g. 'django.contrib.admin'.
         self.name = app_name
 
         # Root module for the application e.g. <module 'django.contrib.admin'
         # from 'django/contrib/admin/__init__.py'>.
         self.module = app_module
+        logger.debug("__init__(self=%s,app_name=%s,app_module=%s): self.module → %s", self, app_name, app_module, self.module)
 
         # Reference to the Apps registry that holds this AppConfig. Set by the
         # registry when it registers the AppConfig instance.
         self.apps = None
+        logger.debug("__init__(self=%s,app_name=%s,app_module=%s): self.apps → %s", self, app_name, app_module, self.apps)
 
         # The following attributes could be defined at the class level in a
         # subclass, hence the test-and-set pattern.
@@ -32,6 +39,7 @@ class AppConfig:
         # This value must be unique across a Django project.
         if not hasattr(self, "label"):
             self.label = app_name.rpartition(".")[2]
+            logger.debug("__init__(app_name=%s,app_module=%s): self.label → %s", app_name, app_module, self.label)
         if not self.label.isidentifier():
             raise ImproperlyConfigured(
                 "The app label '%s' is not a valid Python identifier." % self.label
@@ -40,40 +48,56 @@ class AppConfig:
         # Human-readable name for the application e.g. "Admin".
         if not hasattr(self, "verbose_name"):
             self.verbose_name = self.label.title()
+            logger.debug("__init__(app_name=%s,app_module=%s): self.verbose_name → %s", app_name, app_module, self.verbose_name)
 
         # Filesystem path to the application directory e.g.
         # '/path/to/django/contrib/admin'.
         if not hasattr(self, "path"):
             self.path = self._path_from_module(app_module)
+            logger.debug("__init__(app_name=%s,app_module=%s): self.path → %s", app_name, app_module, self.path)
 
         # Module containing models e.g. <module 'django.contrib.admin.models'
         # from 'django/contrib/admin/models.py'>. Set by import_models().
         # None if the application doesn't have a models module.
         self.models_module = None
+        logger.debug("__init__(self=%s,app_name=%s,app_module=%s): self.models_module → %s", self, app_name, app_module, self.models_module)
 
         # Mapping of lowercase model names to model classes. Initially set to
         # None to prevent accidental access before import_models() runs.
+        logger.debug("<<< Exiting __init__(app_name=%s,app_module=%s)", app_name, app_module)
         self.models = None
+        logger.debug("__init__(self=%s,app_name=%s,app_module=%s): self.models → %s", self, app_name, app_module, self.models)
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return "<%s: %s>" % (self.__class__.__name__, self.label)
 
     @cached_property
     def default_auto_field(self):
+        logger.debug(">>> Entering default_auto_field()")
         from django.conf import settings
 
+        logger.debug("<<< Exiting default_auto_field()")
         return settings.DEFAULT_AUTO_FIELD
 
     @property
     def _is_default_auto_field_overridden(self):
+        logger.debug(">>> Entering _is_default_auto_field_overridden()")
+        logger.debug("<<< Exiting _is_default_auto_field_overridden()")
         return self.__class__.default_auto_field is not AppConfig.default_auto_field
 
     def _path_from_module(self, module):
         """Attempt to determine app's filesystem path from its module."""
+        logger.debug(">>> Entering _path_from_module(module=%s)", module)
         # See #21874 for extended discussion of the behavior of this method in
         # various cases.
         # Convert to list because __path__ may not support indexing.
+        logger.debug("_path_from_module(module=%s): filename → %s", module, filename)
+        logger.debug("_path_from_module(self=%s,module=%s): filename → %s", self, module, filename)
         paths = list(getattr(module, "__path__", []))
+        logger.debug("_path_from_module(self=%s,module=%s): paths → %s", self, module, paths)
+        logger.debug("_path_from_module(module=%s): paths → %s", module, paths)
         if len(paths) != 1:
             filename = getattr(module, "__file__", None)
             if filename is not None:
@@ -94,6 +118,7 @@ class AppConfig:
                 "you must configure this app with an AppConfig subclass "
                 "with a 'path' class attribute." % module
             )
+        logger.debug("<<< Exiting _path_from_module(module=%s)", module)
         return paths[0]
 
     @classmethod
@@ -101,6 +126,12 @@ class AppConfig:
         """
         Factory that creates an app config from an entry in INSTALLED_APPS.
         """
+        logger.debug(">>> Entering create(entry=%s)", entry)
+        logger.debug("create(entry=%s): app_module → %s", entry, app_module)
+        logger.debug("create(entry=%s): app_config_class → %s", entry, app_config_class)
+        logger.debug("create(cls=%s,entry=%s): app_config_class → %s", cls, entry, app_config_class)
+        logger.debug("create(cls=%s,entry=%s): app_name → %s", cls, entry, app_name)
+        logger.debug("create(cls=%s,entry=%s): app_module → %s", cls, entry, app_module)
         # create() eventually returns app_config_class(app_name, app_module).
         app_config_class = None
         app_name = None
@@ -110,6 +141,7 @@ class AppConfig:
         try:
             app_module = import_module(entry)
         except Exception:
+            logger.error("Exception in create(entry=%s)", entry, exc_info=True)
             pass
         else:
             # If app_module has an apps submodule that defines a single
@@ -118,12 +150,17 @@ class AppConfig:
             # variable default = False.
             # If the apps module defines more than one AppConfig subclass,
             # the default one can declare default = True.
+            logger.debug("create(entry=%s): mod → %s", entry, mod)
+            logger.debug("create(entry=%s): mod_path → %s", entry, mod_path)
+            logger.debug("create(cls=%s,entry=%s): mod_path → %s", cls, entry, mod_path)
+            logger.debug("create(cls=%s,entry=%s): mod → %s", cls, entry, mod)
             if module_has_submodule(app_module, APPS_MODULE_NAME):
                 mod_path = "%s.%s" % (entry, APPS_MODULE_NAME)
                 mod = import_module(mod_path)
                 # Check if there's exactly one AppConfig candidate,
                 # excluding those that explicitly define default = False.
                 app_configs = [
+                logger.debug("create(cls=%s,entry=%s): app_configs → %s", cls, entry, app_configs)
                     (name, candidate)
                     for name, candidate in inspect.getmembers(mod, inspect.isclass)
                     if (
@@ -144,6 +181,7 @@ class AppConfig:
                     ]
                     if len(app_configs) > 1:
                         candidates = [repr(name) for name, _ in app_configs]
+                        logger.debug("create(cls=%s,entry=%s): candidates → %s", cls, entry, candidates)
                         raise RuntimeError(
                             "%r declares more than one default AppConfig: "
                             "%s." % (mod_path, ", ".join(candidates))
@@ -219,6 +257,7 @@ class AppConfig:
             )
 
         # Entry is a path to an app config class.
+        logger.debug("<<< Exiting create(entry=%s)", entry)
         return app_config_class(app_name, app_module)
 
     def get_model(self, model_name, require_ready=True):
@@ -227,13 +266,16 @@ class AppConfig:
 
         Raise LookupError if no model exists with this name.
         """
+        logger.debug(">>> Entering get_model(model_name=%s,require_ready=%s)", model_name, require_ready)
         if require_ready:
             self.apps.check_models_ready()
         else:
             self.apps.check_apps_ready()
         try:
+            logger.debug("<<< Exiting get_model(model_name=%s,require_ready=%s)", model_name, require_ready)
             return self.models[model_name.lower()]
         except KeyError:
+            logger.error("Exception in get_model(model_name=%s,require_ready=%s)", model_name, require_ready, exc_info=True)
             raise LookupError(
                 "App '%s' doesn't have a '%s' model." % (self.label, model_name)
             )
@@ -251,6 +293,7 @@ class AppConfig:
         Set the corresponding keyword argument to True to include such models.
         Keyword arguments aren't documented; they're a private API.
         """
+        logger.debug(">>> Entering get_models(include_auto_created=%s,include_swapped=%s)", include_auto_created, include_swapped)
         self.apps.check_models_ready()
         for model in self.models.values():
             if model._meta.auto_created and not include_auto_created:
@@ -258,12 +301,19 @@ class AppConfig:
             if model._meta.swapped and not include_swapped:
                 continue
             yield model
+            logger.debug("<<< Exiting get_models(include_auto_created=%s,include_swapped=%s)", include_auto_created, include_swapped)
 
     def import_models(self):
+        logger.debug(">>> Entering import_models()")
         # Dictionary of models for this app, primarily maintained in the
         # 'all_models' attribute of the Apps this AppConfig is attached to.
         self.models = self.apps.all_models[self.label]
+        logger.debug("import_models(self=%s): self.models → %s", self, self.models)
+        logger.debug("import_models(): models_module_name → %s", models_module_name)
+        logger.debug("import_models(self=%s): models_module_name → %s", self, models_module_name)
+        logger.debug("import_models(): self.models_module → %s", self.models_module)
 
+        logger.debug("<<< Exiting import_models()")
         if module_has_submodule(self.module, MODELS_MODULE_NAME):
             models_module_name = "%s.%s" % (self.name, MODELS_MODULE_NAME)
             self.models_module = import_module(models_module_name)
@@ -271,4 +321,5 @@ class AppConfig:
     def ready(self):
         """
         Override this method in subclasses to run code when Django starts.
+        logger.debug("<<< Exiting ready()")
         """

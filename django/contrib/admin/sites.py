@@ -24,6 +24,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.common import no_append_slash
 from django.views.decorators.csrf import csrf_protect
 from django.views.i18n import JavaScriptCatalog
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 all_sites = WeakSet()
 
@@ -65,13 +67,23 @@ class AdminSite:
     final_catch_all_view = True
 
     def __init__(self, name="admin"):
+        logger.debug(">>> Entering __init__(name=%s)", name)
+        logger.debug("__init__(name=%s): name → %s", name, name)
         self._registry = {}  # model_class class -> admin_class instance
+        logger.debug("__init__(self=%s,name=%s): self._registry → %s", self, name, self._registry)
         self.name = name
+        logger.debug("__init__(self=%s,name=%s): self.name → %s", self, name, self.name)
         self._actions = {"delete_selected": actions.delete_selected}
+        logger.debug("__init__(name=%s): self._actions → %s", name, self._actions)
+        logger.debug("__init__(self=%s,name=%s): self._actions → %s", self, name, self._actions)
         self._global_actions = self._actions.copy()
+        logger.debug("__init__(name=%s): self._global_actions → %s", name, self._global_actions)
         all_sites.add(self)
+        logger.debug("<<< Exiting __init__(name=%s)", name)
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return f"{self.__class__.__name__}(name={self.name!r})"
 
     def check(self, app_configs):
@@ -79,17 +91,21 @@ class AdminSite:
         Run the system checks on all ModelAdmins, except if they aren't
         customized at all.
         """
+        logger.debug(">>> Entering check(app_configs=%s)", app_configs)
         if app_configs is None:
             app_configs = apps.get_app_configs()
         app_configs = set(app_configs)  # Speed up lookups below
+        logger.debug("check(app_configs=%s): app_configs → %s", app_configs, app_configs)
 
         errors = []
+        logger.debug("check(self=%s,app_configs=%s): errors → %s", self, app_configs, errors)
         modeladmins = (
             o for o in self._registry.values() if o.__class__ is not ModelAdmin
         )
         for modeladmin in modeladmins:
             if modeladmin.model._meta.app_config in app_configs:
                 errors.extend(modeladmin.check())
+        logger.debug("<<< Exiting check(app_configs=%s)", app_configs)
         return errors
 
     def register(self, model_or_iterable, admin_class=None, **options):
@@ -106,6 +122,7 @@ class AdminSite:
 
         If a model is abstract, raise ImproperlyConfigured.
         """
+        logger.debug(">>> Entering register(model_or_iterable=%s,admin_class=%s)", model_or_iterable, admin_class)
         admin_class = admin_class or ModelAdmin
         if isinstance(model_or_iterable, ModelBase):
             model_or_iterable = [model_or_iterable]
@@ -121,6 +138,10 @@ class AdminSite:
                     "registered with admin." % model.__name__
                 )
 
+                logger.debug("register(model_or_iterable=%s,admin_class=%s): msg → %s", model_or_iterable, admin_class, msg)
+                logger.debug("register(model_or_iterable=%s,admin_class=%s): registered_admin → %s", model_or_iterable, admin_class, registered_admin)
+                logger.debug("register(self=%s,model_or_iterable=%s,admin_class=%s): registered_admin → %s", self, model_or_iterable, admin_class, registered_admin)
+                logger.debug("register(self=%s,model_or_iterable=%s,admin_class=%s): msg → %s", self, model_or_iterable, admin_class, msg)
             if self.is_registered(model):
                 registered_admin = str(self.get_model_admin(model))
                 msg = "The model %s is already registered " % model.__name__
@@ -147,6 +168,7 @@ class AdminSite:
 
                 # Instantiate the admin class to save in the registry
                 self._registry[model] = admin_class(model, self)
+                logger.debug("<<< Exiting register(model_or_iterable=%s,admin_class=%s)", model_or_iterable, admin_class)
 
     def unregister(self, model_or_iterable):
         """
@@ -154,44 +176,58 @@ class AdminSite:
 
         If a model isn't already registered, raise NotRegistered.
         """
+        logger.debug(">>> Entering unregister(model_or_iterable=%s)", model_or_iterable)
         if isinstance(model_or_iterable, ModelBase):
             model_or_iterable = [model_or_iterable]
         for model in model_or_iterable:
             if not self.is_registered(model):
                 raise NotRegistered("The model %s is not registered" % model.__name__)
             del self._registry[model]
+            logger.debug("<<< Exiting unregister(model_or_iterable=%s)", model_or_iterable)
 
     def is_registered(self, model):
         """
         Check if a model class is registered with this `AdminSite`.
         """
+        logger.debug(">>> Entering is_registered(model=%s)", model)
+        logger.debug("<<< Exiting is_registered(model=%s)", model)
         return model in self._registry
 
     def get_model_admin(self, model):
+        logger.debug(">>> Entering get_model_admin(model=%s)", model)
         try:
+            logger.debug("<<< Exiting get_model_admin(model=%s)", model)
             return self._registry[model]
         except KeyError:
+            logger.error("Exception in get_model_admin(model=%s)", model, exc_info=True)
             raise NotRegistered(f"The model {model.__name__} is not registered.")
 
     def add_action(self, action, name=None):
         """
         Register an action to be available globally.
         """
+        logger.debug(">>> Entering add_action(action=%s,name=%s)", action, name)
         name = name or action.__name__
+        logger.debug("add_action(action=%s,name=%s): name → %s", action, name, name)
         self._actions[name] = action
         self._global_actions[name] = action
+        logger.debug("<<< Exiting add_action(action=%s,name=%s)", action, name)
 
     def disable_action(self, name):
         """
         Disable a globally-registered action. Raise KeyError for invalid names.
         """
+        logger.debug(">>> Entering disable_action(name=%s)", name)
         del self._actions[name]
+        logger.debug("<<< Exiting disable_action(name=%s)", name)
 
     def get_action(self, name):
         """
         Explicitly get a registered global action whether it's enabled or
         not. Raise KeyError for invalid names.
         """
+        logger.debug(">>> Entering get_action(name=%s)", name)
+        logger.debug("<<< Exiting get_action(name=%s)", name)
         return self._global_actions[name]
 
     @property
@@ -199,6 +235,8 @@ class AdminSite:
         """
         Get all the enabled actions as an iterable of (name, func).
         """
+        logger.debug(">>> Entering actions()")
+        logger.debug("<<< Exiting actions()")
         return self._actions.items()
 
     def has_permission(self, request):
@@ -206,6 +244,8 @@ class AdminSite:
         Return True if the given HttpRequest has permission to view
         *at least one* page in the admin site.
         """
+        logger.debug(">>> Entering has_permission(request=%s)", request)
+        logger.debug("<<< Exiting has_permission(request=%s)", request)
         return request.user.is_active and request.user.is_staff
 
     def admin_view(self, view, cacheable=False):
@@ -233,9 +273,11 @@ class AdminSite:
         """
 
         def inner(request, *args, **kwargs):
+            logger.debug(">>> Entering inner(request=%s)", request)
             if not self.has_permission(request):
                 if request.path == reverse("admin:logout", current_app=self.name):
                     index_path = reverse("admin:index", current_app=self.name)
+                    logger.debug("inner(request=%s): index_path → %s", request, index_path)
                     return HttpResponseRedirect(index_path)
                 # Inner import to prevent django.contrib.admin (app) from
                 # importing django.contrib.auth.models.User (unrelated model).
@@ -245,6 +287,7 @@ class AdminSite:
                     request.get_full_path(),
                     reverse("admin:login", current_app=self.name),
                 )
+            logger.debug("<<< Exiting inner(request=%s)", request)
             return view(request, *args, **kwargs)
 
         if not cacheable:
@@ -259,7 +302,10 @@ class AdminSite:
         from django.urls import include, path, re_path
 
         def wrap(view, cacheable=False):
+            logger.debug(">>> Entering wrap(view=%s,cacheable=%s)", view, cacheable)
             def wrapper(*args, **kwargs):
+                logger.debug(">>> Entering wrapper()")
+                logger.debug("<<< Exiting wrapper()")
                 return self.admin_view(view, cacheable)(*args, **kwargs)
 
             wrapper.admin_site = self
@@ -319,6 +365,8 @@ class AdminSite:
 
     @property
     def urls(self):
+        logger.debug(">>> Entering urls()")
+        logger.debug("<<< Exiting urls()")
         return self.get_urls(), "admin", self.name
 
     def each_context(self, request):
@@ -329,10 +377,14 @@ class AdminSite:
         For sites running on a subpath, use the SCRIPT_NAME value if site_url
         hasn't been customized.
         """
+        logger.debug(">>> Entering each_context(request=%s)", request)
         script_name = request.META["SCRIPT_NAME"]
+        logger.debug("each_context(self=%s,request=%s): script_name → %s", self, request, script_name)
+        logger.debug("each_context(request=%s): script_name → %s", request, script_name)
         site_url = (
             script_name if self.site_url == "/" and script_name else self.site_url
         )
+        logger.debug("<<< Exiting each_context(request=%s)", request)
         return {
             "site_title": self.site_title,
             "site_header": self.site_header,
@@ -348,10 +400,13 @@ class AdminSite:
         """
         Handle the "change password" task -- both form display and validation.
         """
+        logger.debug(">>> Entering password_change(request=%s,extra_context=%s)", request, extra_context)
         from django.contrib.admin.forms import AdminPasswordChangeForm
         from django.contrib.auth.views import PasswordChangeView
 
         url = reverse("admin:password_change_done", current_app=self.name)
+        logger.info("password_change(self=%s,request=%s,extra_context=%s): url → %s", self, request, extra_context, url)
+        logger.debug("password_change(request=%s,extra_context=%s): url → %s", request, extra_context, url)
         defaults = {
             "form_class": self.password_change_form or AdminPasswordChangeForm,
             "success_url": url,
@@ -360,6 +415,8 @@ class AdminSite:
         if self.password_change_template is not None:
             defaults["template_name"] = self.password_change_template
         request.current_app = self.name
+        logger.debug("password_change(self=%s,request=%s,extra_context=%s): request.current_app → %s", self, request, extra_context, request.current_app)
+        logger.debug("<<< Exiting password_change(request=%s,extra_context=%s)", request, extra_context)
         return PasswordChangeView.as_view(**defaults)(request)
 
     def password_change_done(self, request, extra_context=None):
@@ -383,6 +440,8 @@ class AdminSite:
         `extra_context` is unused but present for consistency with the other
         admin views.
         """
+        logger.debug(">>> Entering i18n_javascript(request=%s,extra_context=%s)", request, extra_context)
+        logger.debug("<<< Exiting i18n_javascript(request=%s,extra_context=%s)", request, extra_context)
         return JavaScriptCatalog.as_view(packages=["django.contrib.admin"])(request)
 
     def logout(self, request, extra_context=None):
@@ -391,6 +450,7 @@ class AdminSite:
 
         This should *not* assume the user is already logged in.
         """
+        logger.debug(">>> Entering logout(request=%s,extra_context=%s)", request, extra_context)
         from django.contrib.auth.views import LogoutView
 
         defaults = {
@@ -405,6 +465,8 @@ class AdminSite:
         if self.logout_template is not None:
             defaults["template_name"] = self.logout_template
         request.current_app = self.name
+        logger.debug("logout(self=%s,request=%s,extra_context=%s): request.current_app → %s", self, request, extra_context, request.current_app)
+        logger.debug("<<< Exiting logout(request=%s,extra_context=%s)", request, extra_context)
         return LogoutView.as_view(**defaults)(request)
 
     @method_decorator(never_cache)
@@ -413,6 +475,7 @@ class AdminSite:
         """
         Display the login form for the given HttpRequest.
         """
+        logger.debug(">>> Entering login(request=%s,extra_context=%s)", request, extra_context)
         # Since this module gets imported in the application's root package,
         # it cannot import models from other applications at the module level,
         # and django.contrib.admin.forms eventually imports User.
@@ -424,6 +487,7 @@ class AdminSite:
         )
         if request.method == "GET" and self.has_permission(request):
             # Already logged-in, redirect accordingly.
+            logger.debug("login(self=%s,request=%s,extra_context=%s): context → %s", self, request, extra_context, context)
             return HttpResponseRedirect(redirect_url)
 
         context = {
@@ -442,39 +506,57 @@ class AdminSite:
             "template_name": self.login_template or "admin/login.html",
         }
         request.current_app = self.name
+        logger.debug("login(self=%s,request=%s,extra_context=%s): request.current_app → %s", self, request, extra_context, request.current_app)
+        logger.debug("<<< Exiting login(request=%s,extra_context=%s)", request, extra_context)
         return LoginView.as_view(**defaults)(request)
 
     def autocomplete_view(self, request):
+        logger.debug(">>> Entering autocomplete_view(request=%s)", request)
+        logger.debug("<<< Exiting autocomplete_view(request=%s)", request)
         return AutocompleteJsonView.as_view(admin_site=self)(request)
 
     def shortcut_view(self, request, content_type_id, object_id):
+        logger.debug(">>> Entering shortcut_view(request=%s,content_type_id=%s,object_id=%s)", request, content_type_id, object_id)
         from django.contrib.contenttypes import views as contenttype_views
         from django.contrib.contenttypes.models import ContentType
 
         try:
             content_type = ContentType.objects.get_for_id(int(content_type_id))
+            logger.debug("shortcut_view(self=%s,request=%s,content_type_id=%s,object_id=%s): content_type → %s", self, request, content_type_id, object_id, content_type)
+            logger.debug("shortcut_view(request=%s,content_type_id=%s,object_id=%s): content_type → %s", request, content_type_id, object_id, content_type)
         except (ContentType.DoesNotExist, ValueError):
+            logger.error("Exception in shortcut_view(request=%s,content_type_id=%s,object_id=%s)", request, content_type_id, object_id, exc_info=True)
             pass
         else:
             model_class = content_type.model_class()
+            logger.debug("shortcut_view(self=%s,request=%s,content_type_id=%s,object_id=%s): model_class → %s", self, request, content_type_id, object_id, model_class)
+            logger.debug("shortcut_view(request=%s,content_type_id=%s,object_id=%s): model_class → %s", request, content_type_id, object_id, model_class)
             if (
                 model_class is not None
                 and self.is_registered(model_class)
                 and not self.get_model_admin(model_class).has_view_permission(request)
             ):
                 raise PermissionDenied
+        logger.debug("<<< Exiting shortcut_view(request=%s,content_type_id=%s,object_id=%s)", request, content_type_id, object_id)
         return contenttype_views.shortcut(request, content_type_id, object_id)
 
     @no_append_slash
     def catch_all_view(self, request, url):
+        logger.debug(">>> Entering catch_all_view(request=%s,url=%s)", request, url)
+        logger.debug("catch_all_view(request=%s,url=%s): urlconf → %s", request, url, urlconf)
+        logger.debug("catch_all_view(self=%s,request=%s,url=%s): urlconf → %s", self, request, url, urlconf)
+        logger.debug("catch_all_view(request=%s,url=%s): match → %s", request, url, match)
+        logger.debug("catch_all_view(self=%s,request=%s,url=%s): match → %s", self, request, url, match)
         if settings.APPEND_SLASH and not url.endswith("/"):
             urlconf = getattr(request, "urlconf", None)
             try:
                 match = resolve("%s/" % request.path_info, urlconf)
             except Resolver404:
+                logger.error("Exception in catch_all_view(request=%s,url=%s)", request, url, exc_info=True)
                 pass
             else:
                 if getattr(match.func, "should_append_slash", True):
+                    logger.debug("<<< Exiting catch_all_view(request=%s,url=%s)", request, url)
                     return HttpResponsePermanentRedirect(
                         request.get_full_path(force_append_slash=True)
                     )
@@ -485,7 +567,9 @@ class AdminSite:
         Build the app dictionary. The optional `label` parameter filters models
         of a specific app.
         """
+        logger.debug(">>> Entering _build_app_dict(request=%s,label=%s)", request, label)
         app_dict = {}
+        logger.debug("_build_app_dict(self=%s,request=%s,label=%s): app_dict → %s", self, request, label, app_dict)
 
         if label:
             models = {
@@ -498,19 +582,27 @@ class AdminSite:
 
         for model, model_admin in models.items():
             app_label = model._meta.app_label
+            logger.debug("_build_app_dict(self=%s,request=%s,label=%s): app_label → %s", self, request, label, app_label)
 
             has_module_perms = model_admin.has_module_permission(request)
+            logger.debug("_build_app_dict(self=%s,request=%s,label=%s): has_module_perms → %s", self, request, label, has_module_perms)
+            logger.debug("_build_app_dict(request=%s,label=%s): has_module_perms → %s", request, label, has_module_perms)
             if not has_module_perms:
                 continue
 
             perms = model_admin.get_model_perms(request)
+            logger.debug("_build_app_dict(self=%s,request=%s,label=%s): perms → %s", self, request, label, perms)
+            logger.debug("_build_app_dict(request=%s,label=%s): perms → %s", request, label, perms)
 
             # Check whether user has any perm for this module.
             # If so, add the module to the model_list.
             if True not in perms.values():
                 continue
+                logger.debug("_build_app_dict(self=%s,request=%s,label=%s): model_dict → %s", self, request, label, model_dict)
 
             info = (app_label, model._meta.model_name)
+            logger.debug("_build_app_dict(self=%s,request=%s,label=%s): info → %s", self, request, label, info)
+            logger.debug("_build_app_dict(request=%s,label=%s): info → %s", request, label, info)
             model_dict = {
                 "model": model,
                 "name": capfirst(model._meta.verbose_name_plural),
@@ -526,6 +618,7 @@ class AdminSite:
                         "admin:%s_%s_changelist" % info, current_app=self.name
                     )
                 except NoReverseMatch:
+                    logger.error("Exception in _build_app_dict(request=%s,label=%s)", request, label, exc_info=True)
                     pass
             if perms.get("add"):
                 try:
@@ -536,6 +629,9 @@ class AdminSite:
                     pass
 
             if app_label in app_dict:
+                logger.debug("_build_app_dict(self=%s,request=%s,label=%s): current_app → %s", self, request, label, current_app)
+                logger.debug("_build_app_dict(request=%s,label=%s): kwargs → %s", request, label, kwargs)
+                logger.debug("_build_app_dict(self=%s,request=%s,label=%s): kwargs → %s", self, request, label, kwargs)
                 app_dict[app_label]["models"].append(model_dict)
             else:
                 app_dict[app_label] = {
@@ -550,6 +646,7 @@ class AdminSite:
                     "models": [model_dict],
                 }
 
+        logger.debug("<<< Exiting _build_app_dict(request=%s,label=%s)", request, label)
         return app_dict
 
     def get_app_list(self, request, app_label=None):
@@ -557,7 +654,12 @@ class AdminSite:
         Return a sorted list of all the installed apps that have been
         registered in this site.
         """
+        logger.debug(">>> Entering get_app_list(request=%s,app_label=%s)", request, app_label)
+        logger.debug("get_app_list(request=%s,app_label=%s): app_list → %s", request, app_label, app_list)
+        logger.debug("get_app_list(self=%s,request=%s,app_label=%s): app_list → %s", self, request, app_label, app_list)
         app_dict = self._build_app_dict(request, app_label)
+        logger.debug("get_app_list(self=%s,request=%s,app_label=%s): app_dict → %s", self, request, app_label, app_dict)
+        logger.debug("get_app_list(request=%s,app_label=%s): app_dict → %s", request, app_label, app_dict)
 
         # Sort the apps alphabetically.
         app_list = sorted(app_dict.values(), key=lambda x: x["name"].lower())
@@ -566,6 +668,7 @@ class AdminSite:
         for app in app_list:
             app["models"].sort(key=lambda x: x["name"])
 
+        logger.debug("<<< Exiting get_app_list(request=%s,app_label=%s)", request, app_label)
         return app_list
 
     def index(self, request, extra_context=None):
@@ -614,15 +717,22 @@ class AdminSite:
         )
 
     def get_log_entries(self, request):
+        logger.debug(">>> Entering get_log_entries(request=%s)", request)
         from django.contrib.admin.models import LogEntry
 
+        logger.debug("<<< Exiting get_log_entries(request=%s)", request)
         return LogEntry.objects.select_related("content_type", "user")
 
 
 class DefaultAdminSite(LazyObject):
     def _setup(self):
+        logger.debug(">>> Entering _setup()")
         AdminSiteClass = import_string(apps.get_app_config("admin").default_site)
+        logger.debug("_setup(): AdminSiteClass → %s", AdminSiteClass)
+        logger.debug("_setup(self=%s): AdminSiteClass → %s", self, AdminSiteClass)
         self._wrapped = AdminSiteClass()
+        logger.debug("_setup(): self._wrapped → %s", self._wrapped)
+        logger.debug("<<< Exiting _setup()")
 
     def __repr__(self):
         return repr(self._wrapped)

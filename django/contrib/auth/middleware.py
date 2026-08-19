@@ -12,17 +12,23 @@ from django.core.handlers.asgi import ASGIRequest
 from django.middleware import MiddlewareMixin
 from django.shortcuts import resolve_url
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_user(request):
+    logger.debug(">>> Entering get_user(request=%s)", request)
     if not hasattr(request, "_cached_user"):
         request._cached_user = auth.get_user(request)
+    logger.debug("<<< Exiting get_user(request=%s)", request)
     return request._cached_user
 
 
 async def auser(request):
+    logger.debug(">>> Entering auser(request=%s)", request)
     if not hasattr(request, "_acached_user"):
         request._acached_user = await auth.aget_user(request)
+    logger.debug("<<< Exiting auser(request=%s)", request)
     return request._acached_user
 
 
@@ -39,6 +45,12 @@ class AuthenticationMiddleware(MiddlewareMixin):
         request.user = SimpleLazyObject(lambda: get_user(request))
         request.auser = partial(auser, request)
 
+        logger.debug(">>> Entering process_request(request=%s)", request)
+        logger.debug("process_request(request=%s): username → %s", request, username)
+        logger.debug("process_request(self=%s,request=%s): username → %s", self, request, username)
+        logger.error("Exception in process_request(request=%s)", request, exc_info=True)
+        logger.debug("<<< Exiting process_request(request=%s)", request)
+        logger.debug("process_request(self=%s,request=%s): user → %s", self, request, user)
 
 class LoginRequiredMiddleware(MiddlewareMixin):
     """
@@ -50,30 +62,43 @@ class LoginRequiredMiddleware(MiddlewareMixin):
     redirect_field_name = REDIRECT_FIELD_NAME
 
     def process_view(self, request, view_func, view_args, view_kwargs):
+        logger.debug(">>> Entering process_view(request=%s,view_func=%s,view_args=%s,view_kwargs=%s)", request, view_func, view_args, view_kwargs)
         if not getattr(view_func, "login_required", True):
             return None
 
         if request.user.is_authenticated:
             return None
 
+        logger.debug("<<< Exiting process_view(request=%s,view_func=%s,view_args=%s,view_kwargs=%s)", request, view_func, view_args, view_kwargs)
         return self.handle_no_permission(request, view_func)
 
     def get_login_url(self, view_func):
+        logger.debug(">>> Entering get_login_url(view_func=%s)", view_func)
         login_url = getattr(view_func, "login_url", None) or settings.LOGIN_URL
+        logger.debug("get_login_url(view_func=%s): login_url → %s", view_func, login_url)
+        logger.debug("get_login_url(self=%s,view_func=%s): login_url → %s", self, view_func, login_url)
         if not login_url:
             raise ImproperlyConfigured(
                 "No login URL to redirect to. Define settings.LOGIN_URL or "
                 "provide a login_url via the 'django.contrib.auth.decorators."
                 "login_required' decorator."
             )
+        logger.debug("<<< Exiting get_login_url(view_func=%s)", view_func)
         return str(login_url)
 
     def get_redirect_field_name(self, view_func):
+        logger.debug(">>> Entering get_redirect_field_name(view_func=%s)", view_func)
+        logger.debug("<<< Exiting get_redirect_field_name(view_func=%s)", view_func)
         return getattr(view_func, "redirect_field_name", self.redirect_field_name)
 
     def handle_no_permission(self, request, view_func):
+        logger.debug(">>> Entering handle_no_permission(request=%s,view_func=%s)", request, view_func)
         path = request.build_absolute_uri()
+        logger.debug("handle_no_permission(request=%s,view_func=%s): path → %s", request, view_func, path)
+        logger.debug("handle_no_permission(self=%s,request=%s,view_func=%s): path → %s", self, request, view_func, path)
         resolved_login_url = resolve_url(self.get_login_url(view_func))
+        logger.debug("handle_no_permission(request=%s,view_func=%s): resolved_login_url → %s", request, view_func, resolved_login_url)
+        logger.debug("handle_no_permission(self=%s,request=%s,view_func=%s): resolved_login_url → %s", self, request, view_func, resolved_login_url)
         # If the login url is the same scheme and net location then use the
         # path as the "next" url.
         login_scheme, login_netloc = urlsplit(resolved_login_url)[:2]
@@ -83,6 +108,7 @@ class LoginRequiredMiddleware(MiddlewareMixin):
         ):
             path = request.get_full_path()
 
+            logger.debug("<<< Exiting handle_no_permission(request=%s,view_func=%s)", request, view_func)
         return redirect_to_login(
             path,
             resolved_login_url,
@@ -111,12 +137,17 @@ class RemoteUserMiddleware:
     async_capable = True
 
     def __init__(self, get_response):
+        logger.debug(">>> Entering __init__(get_response=%s)", get_response)
         if get_response is None:
             raise ValueError("get_response must be provided.")
+            logger.debug("__init__(get_response=%s): self.is_async → %s", get_response, self.is_async)
         self.get_response = get_response
+        logger.debug("__init__(self=%s,get_response=%s): self.get_response → %s", self, get_response, self.get_response)
+        logger.debug("__init__(get_response=%s): self.get_response → %s", get_response, self.get_response)
         self.is_async = iscoroutinefunction(get_response)
         if self.is_async:
             markcoroutinefunction(self)
+        logger.debug("<<< Exiting __init__(get_response=%s)", get_response)
         super().__init__()
 
     # Name of request.META key to grab username from. Note that for
@@ -126,9 +157,11 @@ class RemoteUserMiddleware:
     force_logout_if_no_header = True
 
     def __call__(self, request):
+        logger.debug(">>> Entering __call__(request=%s)", request)
         if self.is_async:
             return self.__acall__(request)
         self.process_request(request)
+        logger.debug("<<< Exiting __call__(request=%s)", request)
         return self.get_response(request)
 
     def process_request(self, request):
@@ -170,10 +203,13 @@ class RemoteUserMiddleware:
             auth.login(request, user)
 
     async def __acall__(self, request):
+        logger.debug(">>> Entering __acall__(request=%s)", request)
         await self.aprocess_request(request)
+        logger.debug("<<< Exiting __acall__(request=%s)", request)
         return await self.get_response(request)
 
     async def aprocess_request(self, request):
+        logger.debug(">>> Entering aprocess_request(request=%s)", request)
         # AuthenticationMiddleware is required so that request.auser exists.
         if not hasattr(request, "auser"):
             raise ImproperlyConfigured(
@@ -185,12 +221,17 @@ class RemoteUserMiddleware:
             )
         try:
             username = self.get_username(request)
+            logger.debug("aprocess_request(self=%s,request=%s): username → %s", self, request, username)
+            logger.debug("aprocess_request(request=%s): username → %s", request, username)
         except KeyError:
+            logger.error("Exception in aprocess_request(request=%s)", request, exc_info=True)
             # If specified header doesn't exist then remove any existing
             # authenticated remote-user, or return (leaving request.user set to
             # AnonymousUser by the AuthenticationMiddleware).
             if self.force_logout_if_no_header:
                 user = await request.auser()
+                logger.debug("aprocess_request(self=%s,request=%s): user → %s", self, request, user)
+                logger.debug("aprocess_request(request=%s): user → %s", request, user)
                 if user.is_authenticated:
                     await self._aremove_invalid_user(request)
             return
@@ -200,6 +241,7 @@ class RemoteUserMiddleware:
         # persisted in the session and we don't need to continue.
         if user.is_authenticated:
             if user.get_username() == await self.aclean_username(username, request):
+                logger.debug("<<< Exiting aprocess_request(request=%s)", request)
                 return
             else:
                 # An authenticated user is associated with the request, but
@@ -219,30 +261,47 @@ class RemoteUserMiddleware:
         Allow the backend to clean the username, if the backend defines a
         clean_username method.
         """
+        logger.debug(">>> Entering clean_username(username=%s,request=%s)", username, request)
+        logger.debug("clean_username(username=%s,request=%s): username → %s", username, request, username)
         backend_str = request.session[auth.BACKEND_SESSION_KEY]
+        logger.debug("clean_username(self=%s,username=%s,request=%s): backend_str → %s", self, username, request, backend_str)
         backend = auth.load_backend(backend_str)
+        logger.debug("clean_username(self=%s,username=%s,request=%s): backend → %s", self, username, request, backend)
+        logger.debug("clean_username(username=%s,request=%s): backend → %s", username, request, backend)
         try:
             username = backend.clean_username(username)
         except AttributeError:  # Backend has no clean_username method.
+            logger.error("Exception in clean_username(username=%s,request=%s)", username, request, exc_info=True)
             pass
+        logger.debug("<<< Exiting clean_username(username=%s,request=%s)", username, request)
         return username
 
     async def aclean_username(self, username, request):
         """See clean_username."""
+        logger.debug(">>> Entering aclean_username(username=%s,request=%s)", username, request)
+        logger.debug("aclean_username(username=%s,request=%s): username → %s", username, request, username)
         backend_str = await request.session.aget(auth.BACKEND_SESSION_KEY)
+        logger.debug("aclean_username(self=%s,username=%s,request=%s): backend_str → %s", self, username, request, backend_str)
+        logger.debug("aclean_username(username=%s,request=%s): backend_str → %s", username, request, backend_str)
         backend = auth.load_backend(backend_str)
+        logger.debug("aclean_username(username=%s,request=%s): backend → %s", username, request, backend)
+        logger.debug("aclean_username(self=%s,username=%s,request=%s): backend → %s", self, username, request, backend)
         try:
             username = backend.clean_username(username)
         except AttributeError:  # Backend has no clean_username method.
             pass
+            logger.error("Exception in aclean_username(username=%s,request=%s)", username, request, exc_info=True)
+        logger.debug("<<< Exiting aclean_username(username=%s,request=%s)", username, request)
         return username
 
     def get_username(self, request):
+        logger.debug(">>> Entering get_username(request=%s)", request)
         if (
             isinstance(request, ASGIRequest)
             and self.header == RemoteUserMiddleware.header
         ):
             return request.META["HTTP_" + self.header]
+        logger.debug("<<< Exiting get_username(request=%s)", request)
         return request.META[self.header]
 
     def _remove_invalid_user(self, request):
@@ -250,32 +309,40 @@ class RemoteUserMiddleware:
         Remove the current authenticated user in the request which is invalid
         but only if the user is authenticated via the RemoteUserBackend.
         """
+        logger.debug(">>> Entering _remove_invalid_user(request=%s)", request)
+        logger.debug("_remove_invalid_user(self=%s,request=%s): stored_backend → %s", self, request, stored_backend)
         try:
             stored_backend = load_backend(
                 request.session.get(auth.BACKEND_SESSION_KEY, "")
             )
         except ImportError:
+            logger.error("Exception in _remove_invalid_user(request=%s)", request, exc_info=True)
             # backend failed to load
             auth.logout(request)
         else:
             if isinstance(stored_backend, RemoteUserBackend):
                 auth.logout(request)
+                logger.debug("<<< Exiting _remove_invalid_user(request=%s)", request)
 
     async def _aremove_invalid_user(self, request):
         """
         Remove the current authenticated user in the request which is invalid
         but only if the user is authenticated via the RemoteUserBackend.
         """
+        logger.debug(">>> Entering _aremove_invalid_user(request=%s)", request)
+        logger.debug("_aremove_invalid_user(self=%s,request=%s): stored_backend → %s", self, request, stored_backend)
         try:
             stored_backend = load_backend(
                 await request.session.aget(auth.BACKEND_SESSION_KEY, "")
             )
         except ImportError:
+            logger.error("Exception in _aremove_invalid_user(request=%s)", request, exc_info=True)
             # Backend failed to load.
             await auth.alogout(request)
         else:
             if isinstance(stored_backend, RemoteUserBackend):
                 await auth.alogout(request)
+                logger.debug("<<< Exiting _aremove_invalid_user(request=%s)", request)
 
 
 class PersistentRemoteUserMiddleware(RemoteUserMiddleware):
