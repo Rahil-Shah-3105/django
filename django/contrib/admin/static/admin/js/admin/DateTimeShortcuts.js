@@ -1,3 +1,4 @@
+const logger = console;
 /*global Calendar, CalendarNamespace, findPosX, findPosY, get_format, gettext, gettext_noop, interpolate, ngettext, quickElement*/
 // Inserts shortcut buttons after all of the following:
 //     <input type="text" class="vDateField">
@@ -295,8 +296,11 @@
             };
 
             function getFormattedDate(offset) {
+				logger.debug(`>>> Entering getFormattedDate(offset=${offset})`);
                 const d = DateTimeShortcuts.now();
                 d.setDate(d.getDate() + offset);
+				logger.debug(`getFormattedDate(offset=${offset}): d → ${d}`);
+				logger.debug(`<<< Exiting getFormattedDate(offset=${offset})`);
                 return CalendarNamespace.formatDate(
                     d.getDate(),
                     d.getMonth() + 1,

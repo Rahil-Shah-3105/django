@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     const toggleNavSidebar = document.getElementById("toggle-nav-sidebar");
@@ -14,6 +15,7 @@
         navSidebar.setAttribute("aria-expanded", navSidebarIsOpen);
 
         toggleNavSidebar.addEventListener("click", function () {
+			logger.debug('>>> Entering addEventListener()');
             if (navSidebarIsOpen === "true") {
                 navSidebarIsOpen = "false";
             } else {
@@ -24,13 +26,16 @@
                 navSidebarIsOpen,
             );
             main.classList.toggle("shifted");
+			logger.debug('<<< Exiting addEventListener()');
             navSidebar.setAttribute("aria-expanded", navSidebarIsOpen);
         });
     }
 
     function initSidebarQuickFilter() {
+		logger.debug('>>> Entering initSidebarQuickFilter()');
         const options = [];
         const navSidebar = document.getElementById("nav-sidebar");
+		logger.debug(`initSidebarQuickFilter(): navSidebar → ${navSidebar}`);
         if (!navSidebar) {
             return;
         }
@@ -39,9 +44,11 @@
         });
 
         function checkValue(event) {
+			logger.debug(`>>> Entering checkValue(event=${event})`);
             let filterValue = event.target.value;
             if (filterValue) {
                 filterValue = filterValue.toLowerCase();
+				logger.debug(`checkValue(event=${event}): filterValue → ${filterValue}`);
             }
             if (event.key === "Escape") {
                 filterValue = "";
@@ -50,6 +57,7 @@
             let matches = false;
             for (const o of options) {
                 let displayValue = "";
+				logger.debug(`checkValue(event=${event}): displayValue → ${displayValue}`);
                 if (filterValue) {
                     if (o.title.toLowerCase().indexOf(filterValue) === -1) {
                         displayValue = "none";
@@ -64,6 +72,7 @@
                 event.target.classList.remove("no-results");
             } else {
                 event.target.classList.add("no-results");
+				logger.debug(`<<< Exiting checkValue(event=${event})`);
             }
             sessionStorage.setItem(
                 "django.admin.navSidebarFilterValue",
@@ -83,6 +92,7 @@
             nav.value = storedValue;
             checkValue({ target: nav, key: "" });
         }
+		logger.debug('<<< Exiting initSidebarQuickFilter()');
     }
     window.initSidebarQuickFilter = initSidebarQuickFilter;
     initSidebarQuickFilter();

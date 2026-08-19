@@ -6,6 +6,8 @@ from django.core import checks
 from django.utils.module_loading import import_string
 
 from .management import _get_builtin_permissions
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _subclass_index(class_path, candidate_paths):
@@ -13,20 +15,27 @@ def _subclass_index(class_path, candidate_paths):
     Return the index of dotted class path (or a subclass of that class) in a
     list of candidate paths. If it does not exist, return -1.
     """
+    logger.debug(">>> Entering _subclass_index(class_path=%s,candidate_paths=%s)", class_path, candidate_paths)
     cls = import_string(class_path)
+    logger.debug("_subclass_index(class_path=%s,candidate_paths=%s): cls → %s", class_path, candidate_paths, cls)
     for index, path in enumerate(candidate_paths):
         try:
             candidate_cls = import_string(path)
+            logger.debug("_subclass_index(class_path=%s,candidate_paths=%s): candidate_cls → %s", class_path, candidate_paths, candidate_cls)
             if issubclass(candidate_cls, cls):
                 return index
         except (ImportError, TypeError):
+            logger.error("Exception in _subclass_index(class_path=%s,candidate_paths=%s)", class_path, candidate_paths, exc_info=True)
             continue
+    logger.debug("<<< Exiting _subclass_index(class_path=%s,candidate_paths=%s)", class_path, candidate_paths)
     return -1
 
 
 def check_user_model(app_configs, **kwargs):
+    logger.debug(">>> Entering check_user_model(app_configs=%s)", app_configs)
     if app_configs is None:
         cls = apps.get_model(settings.AUTH_USER_MODEL)
+        logger.debug("check_user_model(app_configs=%s): cls → %s", app_configs, cls)
     else:
         app_label, model_name = settings.AUTH_USER_MODEL.split(".")
         for app_config in app_configs:
@@ -40,9 +49,11 @@ def check_user_model(app_configs, **kwargs):
             return []
 
     errors = []
+    logger.debug("check_user_model(app_configs=%s): errors → %s", app_configs, errors)
 
     # Check that REQUIRED_FIELDS is a list
     if not isinstance(cls.REQUIRED_FIELDS, (list, tuple)):
+        logger.debug("check_user_model(app_configs=%s): obj → %s", app_configs, obj)
         errors.append(
             checks.Error(
                 "'REQUIRED_FIELDS' must be a list or tuple.",
@@ -53,6 +64,7 @@ def check_user_model(app_configs, **kwargs):
 
     # Check that the USERNAME FIELD isn't included in REQUIRED_FIELDS.
     if cls.USERNAME_FIELD in cls.REQUIRED_FIELDS:
+        logger.debug("check_user_model(app_configs=%s): hint → %s", app_configs, hint)
         errors.append(
             checks.Error(
                 "The field named as the 'USERNAME_FIELD' "
@@ -117,12 +129,15 @@ def check_user_model(app_configs, **kwargs):
                 id="auth.C010",
             )
         )
+    logger.debug("<<< Exiting check_user_model(app_configs=%s)", app_configs)
     return errors
 
 
 def check_models_permissions(app_configs, **kwargs):
+    logger.debug(">>> Entering check_models_permissions(app_configs=%s)", app_configs)
     if app_configs is None:
         models = apps.get_models()
+        logger.debug("check_models_permissions(app_configs=%s): models → %s", app_configs, models)
     else:
         models = chain.from_iterable(
             app_config.get_models() for app_config in app_configs
@@ -135,17 +150,23 @@ def check_models_permissions(app_configs, **kwargs):
 
     for model in models:
         opts = model._meta
+        logger.debug("check_models_permissions(app_configs=%s): opts → %s", app_configs, opts)
+        logger.debug("check_models_permissions(app_configs=%s): max_builtin_permission_name_length → %s", app_configs, max_builtin_permission_name_length)
         builtin_permissions = dict(_get_builtin_permissions(opts))
+        logger.debug("check_models_permissions(app_configs=%s): builtin_permissions → %s", app_configs, builtin_permissions)
         # Check builtin permission name length.
         max_builtin_permission_name_length = (
             max(len(name) for name in builtin_permissions.values())
             if builtin_permissions
             else 0
         )
+        logger.debug("check_models_permissions(app_configs=%s): id → %s", app_configs, id)
+        logger.debug("check_models_permissions(app_configs=%s): verbose_name_max_length → %s", app_configs, verbose_name_max_length)
         if max_builtin_permission_name_length > permission_name_max_length:
             verbose_name_max_length = permission_name_max_length - (
                 max_builtin_permission_name_length - len(opts.verbose_name_raw)
             )
+            logger.debug("check_models_permissions(app_configs=%s): obj → %s", app_configs, obj)
             errors.append(
                 checks.Error(
                     "The verbose_name of model '%s' must be at most %d "
@@ -181,6 +202,7 @@ def check_models_permissions(app_configs, **kwargs):
                 )
             )
         codenames = set()
+        logger.debug("check_models_permissions(app_configs=%s): codenames → %s", app_configs, codenames)
         for codename, name in opts.permissions:
             # Check custom permission name length.
             if len(name) > permission_name_max_length:
@@ -233,11 +255,14 @@ def check_models_permissions(app_configs, **kwargs):
                 )
             codenames.add(codename)
 
+    logger.debug("<<< Exiting check_models_permissions(app_configs=%s)", app_configs)
     return errors
 
 
 def check_middleware(app_configs, **kwargs):
+    logger.debug(">>> Entering check_middleware(app_configs=%s)", app_configs)
     errors = []
+    logger.debug("check_middleware(app_configs=%s): errors → %s", app_configs, errors)
 
     login_required_index = _subclass_index(
         "django.contrib.auth.middleware.LoginRequiredMiddleware",
@@ -250,6 +275,7 @@ def check_middleware(app_configs, **kwargs):
             settings.MIDDLEWARE,
         )
         if auth_index == -1 or auth_index > login_required_index:
+            logger.debug("check_middleware(app_configs=%s): id → %s", app_configs, id)
             errors.append(
                 checks.Error(
                     "In order to use django.contrib.auth.middleware."
@@ -258,4 +284,5 @@ def check_middleware(app_configs, **kwargs):
                     id="auth.E013",
                 )
             )
+    logger.debug("<<< Exiting check_middleware(app_configs=%s)", app_configs)
     return errors

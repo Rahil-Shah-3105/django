@@ -1,3 +1,4 @@
+const logger = console;
 /*global XRegExp*/
 "use strict";
 {
@@ -487,6 +488,7 @@
 
     const Downcoder = {
         Initialize: function () {
+			logger.debug('>>> Entering Initialize()');
             if (Downcoder.map) {
                 // already made
                 return;
@@ -494,6 +496,7 @@
             Downcoder.map = {};
             for (const lookup of ALL_DOWNCODE_MAPS) {
                 Object.assign(Downcoder.map, lookup);
+				logger.debug('<<< Exiting Initialize()');
             }
             Downcoder.regex = new RegExp(
                 Object.keys(Downcoder.map).join("|"),
@@ -503,13 +506,17 @@
     };
 
     function downcode(slug) {
+		logger.debug(`>>> Entering downcode(slug=${slug})`);
         Downcoder.Initialize();
         return slug.replace(Downcoder.regex, function (m) {
+		logger.debug('>>> Entering replace()');
+		logger.debug(`<<< Exiting downcode(slug=${slug})`);
             return Downcoder.map[m];
         });
     }
 
     function URLify(s, num_chars, allowUnicode) {
+		logger.debug(`>>> Entering URLify(s=${s},num_chars=${num_chars},allowUnicode=${allowUnicode})`);
         // changes, e.g., "Petty theft" to "petty-theft"
         if (!allowUnicode) {
             s = downcode(s);
@@ -526,6 +533,8 @@
         s = s.replace(/^\s+|\s+$/g, ""); // trim leading/trailing spaces
         s = s.replace(/[-\s]+/g, "-"); // convert spaces to hyphens
         s = s.substring(0, num_chars); // trim to first num_chars chars
+		logger.debug(`URLify(s=${s},num_chars=${num_chars},allowUnicode=${allowUnicode}): s → ${s}`);
+		logger.debug(`<<< Exiting URLify(s=${s},num_chars=${num_chars},allowUnicode=${allowUnicode})`);
         return s.replace(/-+$/g, ""); // trim any trailing hyphens
     }
     window.URLify = URLify;

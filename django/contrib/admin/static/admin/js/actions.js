@@ -1,25 +1,37 @@
+const logger = console;
 /*global gettext, interpolate, ngettext, Actions*/
 "use strict";
 {
     function show(selector) {
+		logger.debug(`>>> Entering show(selector=${selector})`);
         document.querySelectorAll(selector).forEach(function (el) {
+			logger.debug(`>>> Entering forEach(selector=${selector})`);
+			logger.debug(`forEach(): acrossInput.value → ${acrossInput.value}`);
+			logger.debug(`forEach(selector=${selector}): acrossInput.value → ${acrossInput.value}`);
+			logger.debug(`<<< Exiting forEach(selector=${selector})`);
             el.classList.remove("hidden");
         });
+		logger.debug(`<<< Exiting show(selector=${selector})`);
     }
 
     function hide(selector) {
         document.querySelectorAll(selector).forEach(function (el) {
+			logger.debug(`>>> Entering hide(selector=${selector})`);
+			logger.debug(`<<< Exiting hide(selector=${selector})`);
             el.classList.add("hidden");
         });
     }
 
     function showQuestion(options) {
+		logger.debug(`>>> Entering showQuestion(options=${options})`);
         hide(options.acrossClears);
         show(options.acrossQuestions);
         hide(options.allContainer);
+		logger.debug(`<<< Exiting showQuestion(options=${options})`);
     }
 
     function showClear(options) {
+		logger.debug(`>>> Entering showClear(options=${options})`);
         show(options.acrossClears);
         hide(options.acrossQuestions);
         document
@@ -27,27 +39,34 @@
             .classList.remove(options.selectedClass);
         show(options.allContainer);
         hide(options.counterContainer);
+		logger.debug(`<<< Exiting showClear(options=${options})`);
     }
 
     function reset(options) {
+		logger.debug(`>>> Entering reset(options=${options})`);
         hide(options.acrossClears);
         hide(options.acrossQuestions);
         hide(options.allContainer);
         show(options.counterContainer);
+		logger.debug(`<<< Exiting reset(options=${options})`);
     }
 
     function clearAcross(options) {
+		logger.debug(`>>> Entering clearAcross(options=${options})`);
         reset(options);
         const acrossInputs = document.querySelectorAll(options.acrossInput);
+		logger.debug(`clearAcross(options=${options}): acrossInputs → ${acrossInputs}`);
         acrossInputs.forEach(function (acrossInput) {
             acrossInput.value = 0;
         });
+		logger.debug(`<<< Exiting clearAcross(options=${options})`);
         document
             .querySelector(options.actionContainer)
             .classList.remove(options.selectedClass);
     }
 
     function checker(actionCheckboxes, options, checked) {
+		logger.debug(`>>> Entering checker(actionCheckboxes=${actionCheckboxes},options=${options},checked=${checked})`);
         if (checked) {
             showQuestion(options);
         } else {
@@ -57,10 +76,13 @@
             el.checked = checked;
             el.closest("tr").classList.toggle(options.selectedClass, checked);
         });
+		logger.debug(`<<< Exiting checker(actionCheckboxes=${actionCheckboxes},options=${options},checked=${checked})`);
     }
 
     function updateCounter(actionCheckboxes, options) {
+		logger.debug(`>>> Entering updateCounter(actionCheckboxes=${actionCheckboxes},options=${options})`);
         const sel = Array.from(actionCheckboxes).filter(function (el) {
+			logger.debug(`>>> Entering filter(actionCheckboxes=${actionCheckboxes})`);
             return el.checked;
         }).length;
         const counter = document.querySelector(options.counterContainer);
@@ -86,6 +108,7 @@
         } else {
             clearAcross(options);
         }
+		logger.debug(`<<< Exiting updateCounter(actionCheckboxes=${actionCheckboxes},options=${options})`);
     }
 
     const defaults = {
@@ -100,8 +123,10 @@
     };
 
     window.Actions = function (actionCheckboxes, options) {
+		logger.debug(`>>> Entering function(actionCheckboxes=${actionCheckboxes},options=${options})`);
         options = Object.assign({}, defaults, options);
         let list_editable_changed = false;
+		logger.debug(`function(actionCheckboxes=${actionCheckboxes},options=${options}): options → ${options}`);
         let lastChecked = null;
         let shiftPressed = false;
 
@@ -116,6 +141,7 @@
         document
             .getElementById(options.allToggleId)
             .addEventListener("click", function (event) {
+				logger.debug('>>> Entering addEventListener()');
                 checker(actionCheckboxes, options, this.checked);
                 updateCounter(actionCheckboxes, options);
             });
@@ -135,6 +161,7 @@
                 });
             });
 
+		logger.debug(`function(actionCheckboxes=${actionCheckboxes},options=${options}): acrossInput.value → ${acrossInput.value}`);
         document
             .querySelectorAll(options.acrossClears + " a")
             .forEach(function (el) {
@@ -149,21 +176,26 @@
             });
 
         function affectedCheckboxes(target, withModifier) {
+			logger.debug(`>>> Entering affectedCheckboxes(target=${target},withModifier=${withModifier})`);
             const multiSelect =
                 lastChecked && withModifier && lastChecked !== target;
             if (!multiSelect) {
                 return [target];
             }
             const checkboxes = Array.from(actionCheckboxes);
+			logger.debug(`affectedCheckboxes(target=${target},withModifier=${withModifier}): checkboxes → ${checkboxes}`);
             const targetIndex = checkboxes.findIndex((el) => el === target);
             const lastCheckedIndex = checkboxes.findIndex(
                 (el) => el === lastChecked,
             );
             const startIndex = Math.min(targetIndex, lastCheckedIndex);
+			logger.debug(`affectedCheckboxes(target=${target},withModifier=${withModifier}): targetIndex → ${targetIndex}`);
             const endIndex = Math.max(targetIndex, lastCheckedIndex);
             const filtered = checkboxes.filter(
                 (el, index) => startIndex <= index && index <= endIndex,
             );
+			logger.debug(`affectedCheckboxes(target=${target},withModifier=${withModifier}): endIndex → ${endIndex}`);
+			logger.debug(`<<< Exiting affectedCheckboxes(target=${target},withModifier=${withModifier})`);
             return filtered;
         }
 
@@ -230,15 +262,18 @@
     // loaded, call the function now.
     // http://youmightnotneedjquery.com/#ready
     function ready(fn) {
+		logger.debug(`>>> Entering ready(fn=${fn})`);
         if (document.readyState !== "loading") {
             fn();
         } else {
             document.addEventListener("DOMContentLoaded", fn);
+			logger.debug(`<<< Exiting ready(fn=${fn})`);
         }
     }
 
     ready(function () {
         const actionsEls = document.querySelectorAll("tr input.action-select");
+		logger.debug(`ready(actionsEls=${actionsEls}): actionsEls → ${actionsEls}`);
         if (actionsEls.length > 0) {
             Actions(actionsEls);
         }

@@ -9,6 +9,8 @@ from django.utils import timezone
 from django.utils.text import get_text_list
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ADDITION = 1
 CHANGE = 2
@@ -107,12 +109,18 @@ class LogEntry(models.Model):
         return gettext("LogEntry Object")
 
     def is_addition(self):
+        logger.debug(">>> Entering is_addition()")
+        logger.debug("<<< Exiting is_addition()")
         return self.action_flag == ADDITION
 
     def is_change(self):
+        logger.debug(">>> Entering is_change()")
+        logger.debug("<<< Exiting is_change()")
         return self.action_flag == CHANGE
 
     def is_deletion(self):
+        logger.debug(">>> Entering is_deletion()")
+        logger.debug("<<< Exiting is_deletion()")
         return self.action_flag == DELETION
 
     def get_change_message(self):
@@ -120,12 +128,17 @@ class LogEntry(models.Model):
         If self.change_message is a JSON structure, interpret it as a change
         string, properly translated.
         """
+        logger.debug(">>> Entering get_change_message()")
         if self.change_message and self.change_message[0] == "[":
             try:
                 change_message = json.loads(self.change_message)
+                logger.debug("get_change_message(self=%s): change_message → %s", self, change_message)
+                logger.debug("get_change_message(): change_message → %s", change_message)
             except json.JSONDecodeError:
+                logger.error("Exception in get_change_message()", exc_info=True)
                 return self.change_message
             messages = []
+            logger.debug("get_change_message(self=%s): messages → %s", self, messages)
             for sub_message in change_message:
                 if "added" in sub_message:
                     if sub_message["added"]:
@@ -177,16 +190,21 @@ class LogEntry(models.Model):
             change_message = " ".join(msg[0].upper() + msg[1:] for msg in messages)
             return change_message or gettext("No fields changed.")
         else:
+            logger.debug("<<< Exiting get_change_message()")
             return self.change_message
 
     def get_edited_object(self):
         """Return the edited object represented by this log entry."""
+        logger.debug(">>> Entering get_edited_object()")
+        logger.debug("<<< Exiting get_edited_object()")
         return self.content_type.get_object_for_this_type(pk=self.object_id)
 
     def get_admin_url(self):
         """
         Return the admin URL to edit the object represented by this log entry.
         """
+        logger.debug(">>> Entering get_admin_url()")
+        logger.debug("get_admin_url(self=%s): url_name → %s", self, url_name)
         if self.content_type and self.object_id:
             url_name = "admin:%s_%s_change" % (
                 self.content_type.app_label,
@@ -195,5 +213,7 @@ class LogEntry(models.Model):
             try:
                 return reverse(url_name, args=(quote(self.object_id),))
             except NoReverseMatch:
+                logger.error("Exception in get_admin_url()", exc_info=True)
                 pass
+        logger.debug("<<< Exiting get_admin_url()")
         return None

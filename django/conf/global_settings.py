@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 Default Django settings. Override these with settings in the module pointed to
 by the DJANGO_SETTINGS_MODULE environment variable.
@@ -7,6 +9,8 @@ by the DJANGO_SETTINGS_MODULE environment variable.
 # This is defined here as a do-nothing function because we can't import
 # django.utils.translation -- that module depends on the settings.
 def gettext_noop(s):
+    logger.debug(">>> Entering gettext_noop(s=%s)", s)
+    logger.debug("<<< Exiting gettext_noop(s=%s)", s)
     return s
 
 

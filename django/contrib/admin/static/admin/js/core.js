@@ -1,11 +1,15 @@
+const logger = console;
 // Core JavaScript helper functions
 "use strict";
 
 // quickElement(tagType, parentReference [, textInChildNode, attribute, attributeValue ...]);
 function quickElement() {
+	logger.debug('>>> Entering quickElement()');
     const obj = document.createElement(arguments[0]);
     if (arguments[2]) {
+		logger.debug(`quickElement(): obj → ${obj}`);
         const textNode = document.createTextNode(arguments[2]);
+		logger.debug(`quickElement(): textNode → ${textNode}`);
         obj.appendChild(textNode);
     }
     const len = arguments.length;
@@ -13,13 +17,16 @@ function quickElement() {
         obj.setAttribute(arguments[i], arguments[i + 1]);
     }
     arguments[1].appendChild(obj);
+	logger.debug('<<< Exiting quickElement()');
     return obj;
 }
 
 // "a" is reference to an object
 function removeChildren(a) {
+	logger.debug(`>>> Entering removeChildren(a=${a})`);
     while (a.hasChildNodes()) {
         a.removeChild(a.lastChild);
+		logger.debug(`<<< Exiting removeChildren(a=${a})`);
     }
 }
 
@@ -28,6 +35,7 @@ function removeChildren(a) {
 // See https://www.quirksmode.org/js/findpos.html
 // ----------------------------------------------------------------------------
 function findPosX(obj) {
+	logger.debug(`>>> Entering findPosX(obj=${obj})`);
     let curleft = 0;
     if (obj.offsetParent) {
         while (obj.offsetParent) {
@@ -37,10 +45,12 @@ function findPosX(obj) {
     } else if (obj.x) {
         curleft += obj.x;
     }
+	logger.debug(`<<< Exiting findPosX(obj=${obj})`);
     return curleft;
 }
 
 function findPosY(obj) {
+	logger.debug(`>>> Entering findPosY(obj=${obj})`);
     let curtop = 0;
     if (obj.offsetParent) {
         while (obj.offsetParent) {
@@ -50,6 +60,7 @@ function findPosY(obj) {
     } else if (obj.y) {
         curtop += obj.y;
     }
+	logger.debug(`<<< Exiting findPosY(obj=${obj})`);
     return curtop;
 }
 
@@ -82,6 +93,7 @@ function findPosY(obj) {
     };
 
     Date.prototype.getTwoDigitMinute = function () {
+		logger.debug('>>> Entering function()');
         return this.getMinutes() < 10
             ? "0" + this.getMinutes()
             : this.getMinutes();
@@ -157,7 +169,9 @@ function findPosY(obj) {
     // ----------------------------------------------------------------------------
     String.prototype.strptime = function (format) {
         const split_format = format.split(/[.\-/]/);
+		logger.debug(`function(format=${format}): split_format → ${split_format}`);
         const date = this.split(/[.\-/]/);
+		logger.debug(`function(format=${format}): date → ${date}`);
         let i = 0;
         let day, month, year;
         while (i < split_format.length) {
@@ -181,6 +195,7 @@ function findPosY(obj) {
                         year =
                             new Date(Date.UTC(date[i], 0)).getUTCFullYear() +
                             100;
+							logger.debug(`function(format=${format}): year → ${year}`);
                     }
                     break;
             }

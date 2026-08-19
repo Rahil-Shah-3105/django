@@ -14,6 +14,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.utils.functional import cached_property
 from django.utils.text import capfirst
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class NotRunningInTTYException(Exception):
@@ -30,16 +32,21 @@ class Command(BaseCommand):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__()")
         self.UserModel = get_user_model()
+        logger.debug("__init__(): self.UserModel → %s", self.UserModel)
         self.username_field = self.UserModel._meta.get_field(
             self.UserModel.USERNAME_FIELD
         )
+        logger.debug("<<< Exiting __init__()")
 
     def add_arguments(self, parser):
+        logger.debug(">>> Entering add_arguments(parser=%s)", parser)
         parser.add_argument(
             "--%s" % self.UserModel.USERNAME_FIELD,
             help="Specifies the login for the superuser.",
         )
+        logger.debug("add_arguments(self=%s,parser=%s): help → %s", self, parser, help)
         parser.add_argument(
             "--noinput",
             "--no-input",
@@ -53,12 +60,17 @@ class Command(BaseCommand):
                 % self.UserModel.USERNAME_FIELD
             ),
         )
+        logger.debug("add_arguments(parser=%s): help → %s", parser, help)
         parser.add_argument(
             "--database",
             default=DEFAULT_DB_ALIAS,
             choices=tuple(connections),
             help='Specifies the database to use. Default is "default".',
         )
+        logger.debug("add_arguments(self=%s,parser=%s): action → %s", self, parser, action)
+        logger.debug("add_arguments(parser=%s): action → %s", parser, action)
+        logger.debug("add_arguments(self=%s,parser=%s): dest → %s", self, parser, dest)
+        logger.debug("add_arguments(parser=%s): dest → %s", parser, dest)
         for field_name in self.UserModel.REQUIRED_FIELDS:
             field = self.UserModel._meta.get_field(field_name)
             if field.many_to_many:
@@ -71,6 +83,7 @@ class Command(BaseCommand):
                         "relation through model, which is not supported." % field_name
                     )
                 else:
+                    logger.debug("add_arguments(self=%s,parser=%s): default → %s", self, parser, default)
                     parser.add_argument(
                         "--%s" % field_name,
                         action="append",
@@ -79,24 +92,38 @@ class Command(BaseCommand):
                             "multiple times." % field_name,
                         ),
                     )
+                    logger.debug("add_arguments(self=%s,parser=%s): choices → %s", self, parser, choices)
+                    logger.debug("add_arguments(parser=%s): choices → %s", parser, choices)
             else:
                 parser.add_argument(
                     "--%s" % field_name,
                     help="Specifies the %s for the superuser." % field_name,
                 )
+                logger.debug("<<< Exiting add_arguments(parser=%s)", parser)
 
     def execute(self, *args, **options):
+        logger.debug(">>> Entering execute()")
         self.stdin = options.get("stdin", sys.stdin)  # Used for testing
+        logger.debug("execute(): self.stdin → %s", self.stdin)
+        logger.debug("<<< Exiting execute()")
         return super().execute(*args, **options)
 
     def handle(self, *args, **options):
+        logger.debug(">>> Entering handle()")
         username = options[self.UserModel.USERNAME_FIELD]
+        logger.debug("handle(): username → %s", username)
         database = options["database"]
+        logger.debug("handle(): database → %s", database)
+        logger.debug("handle(self=%s): database → %s", self, database)
         user_data = {}
+        logger.debug("handle(): user_data → %s", user_data)
+        logger.debug("handle(self=%s): user_data → %s", self, user_data)
         verbose_field_name = self.username_field.verbose_name
+        logger.debug("handle(self=%s): verbose_field_name → %s", self, verbose_field_name)
         try:
             self.UserModel._meta.get_field(PASSWORD_FIELD)
         except exceptions.FieldDoesNotExist:
+            logger.error("Exception in handle(): %s", str(err), exc_info=True)
             pass
         else:
             # If not provided, create the user with an unusable password.
@@ -106,9 +133,14 @@ class Command(BaseCommand):
                 # Same as user_data but without many to many fields and with
                 # foreign keys as fake model instances instead of raw IDs.
                 fake_user_data = {}
+                logger.debug("handle(self=%s): fake_user_data → %s", self, fake_user_data)
+                logger.debug("handle(): fake_user_data → %s", fake_user_data)
                 if hasattr(self.stdin, "isatty") and not self.stdin.isatty():
                     raise NotRunningInTTYException
+                    logger.debug("handle(self=%s): error_msg → %s", self, error_msg)
                 default_username = get_default_username(database=database)
+                logger.debug("handle(self=%s): default_username → %s", self, default_username)
+                logger.debug("handle(): default_username → %s", default_username)
                 if username:
                     error_msg = self._validate_username(
                         username, verbose_field_name, database
@@ -121,6 +153,8 @@ class Command(BaseCommand):
                         "%s cannot be blank." % capfirst(verbose_field_name)
                     )
                 # Prompt for username.
+                logger.debug("handle(): message → %s", message)
+                logger.debug("handle(self=%s): message → %s", self, message)
                 while username is None:
                     message = self._get_input_message(
                         self.username_field, default_username
@@ -145,12 +179,16 @@ class Command(BaseCommand):
                 # Prompt for required fields.
                 for field_name in self.UserModel.REQUIRED_FIELDS:
                     field = self.UserModel._meta.get_field(field_name)
+                    logger.debug("handle(self=%s): field → %s", self, field)
+                    logger.debug("handle(): field → %s", field)
                     user_data[field_name] = options[field_name]
                     if user_data[field_name] is not None:
                         user_data[field_name] = field.clean(user_data[field_name], None)
+                        logger.debug("handle(): input_value → %s", input_value)
                     while user_data[field_name] is None:
                         message = self._get_input_message(field)
                         input_value = self.get_input_data(field, message)
+                        logger.debug("handle(self=%s): input_value → %s", self, input_value)
                         user_data[field_name] = input_value
                         if field.many_to_many and input_value:
                             if not input_value.strip():
@@ -170,6 +208,10 @@ class Command(BaseCommand):
                         )
 
                 # Prompt for a password if the model has one.
+                logger.debug("handle(): password2 → <redacted>")
+                logger.debug("handle(): password → <redacted>")
+                logger.warning("handle(self=%s): password → %s", self, password)
+                logger.debug("handle(self=%s): password2 → %s", self, password2)
                 while PASSWORD_FIELD in user_data and user_data[PASSWORD_FIELD] is None:
                     password = getpass.getpass()
                     password2 = getpass.getpass("Password (again): ")
@@ -183,6 +225,7 @@ class Command(BaseCommand):
                         continue
                     try:
                         validate_password(password2, self.UserModel(**fake_user_data))
+                        logger.debug("handle(): response → %s", response)
                     except exceptions.ValidationError as err:
                         self.stderr.write("\n".join(err.messages))
                         response = input(
@@ -218,6 +261,10 @@ class Command(BaseCommand):
                         raise CommandError(error_msg)
 
                 user_data[self.UserModel.USERNAME_FIELD] = username
+                logger.debug("handle(): value → %s", value)
+                logger.debug("handle(): env_var → %s", env_var)
+                logger.debug("handle(self=%s): env_var → %s", self, env_var)
+                logger.debug("handle(self=%s): value → %s", self, value)
                 for field_name in self.UserModel.REQUIRED_FIELDS:
                     env_var = "DJANGO_SUPERUSER_" + field_name.upper()
                     value = options[field_name] or os.environ.get(env_var)
@@ -252,24 +299,30 @@ class Command(BaseCommand):
                 "You can run `manage.py createsuperuser` in your project "
                 "to create one manually."
             )
+            logger.debug("<<< Exiting handle()")
 
     def get_input_data(self, field, message, default=None):
         """
         Override this method if you want to customize data inputs or
         validation exceptions.
         """
+        logger.debug(">>> Entering get_input_data(field=%s,message=%s,default=%s)", field, message, default)
         raw_value = input(message)
         if default and raw_value == "":
             raw_value = default
         try:
             val = field.clean(raw_value, None)
+            logger.debug("get_input_data(self=%s,field=%s,message=%s,default=%s): val → %s", self, field, message, default, val)
         except exceptions.ValidationError as e:
+            logger.error("Exception in get_input_data(field=%s,message=%s,default=%s): %s", field, message, default, str(e), exc_info=True)
             self.stderr.write("Error: %s" % "; ".join(e.messages))
             val = None
 
+        logger.debug("<<< Exiting get_input_data(field=%s,message=%s,default=%s)", field, message, default)
         return val
 
     def _get_input_message(self, field, default=None):
+        logger.debug(">>> Entering _get_input_message(field=%s,default=%s)", field, default)
         return "%s%s%s: " % (
             capfirst(field.verbose_name),
             " (leave blank to use '%s')" % default if default else "",
@@ -287,10 +340,13 @@ class Command(BaseCommand):
                 else ""
             ),
         )
+        logger.debug("<<< Exiting _get_input_message(field=%s,default=%s)", field, default)
 
     @cached_property
     def username_is_unique(self):
+        logger.debug(">>> Entering username_is_unique()")
         if self.username_field.unique:
+            logger.debug("<<< Exiting username_is_unique()")
             return True
         return any(
             len(unique_constraint.fields) == 1
@@ -300,16 +356,20 @@ class Command(BaseCommand):
 
     @cached_property
     def natural_key_defined(self):
+        logger.debug(">>> Entering natural_key_defined()")
+        logger.debug("<<< Exiting natural_key_defined()")
         return hasattr(self.UserModel._default_manager, "get_by_natural_key")
 
     def _validate_username(self, username, verbose_field_name, database):
         """Validate username. If invalid, return a string error message."""
+        logger.debug(">>> Entering _validate_username(username=%s,verbose_field_name=%s,database=%s)", username, verbose_field_name, database)
         if self.username_is_unique and self.natural_key_defined:
             try:
                 self.UserModel._default_manager.db_manager(database).get_by_natural_key(
                     username
                 )
             except self.UserModel.DoesNotExist:
+                logger.error("Exception in _validate_username(username=%s,verbose_field_name=%s,database=%s): %s", username, verbose_field_name, database, str(e), exc_info=True)
                 pass
             else:
                 return "Error: That %s is already taken." % verbose_field_name
@@ -318,4 +378,5 @@ class Command(BaseCommand):
         try:
             self.username_field.clean(username, None)
         except exceptions.ValidationError as e:
+            logger.debug("<<< Exiting _validate_username(username=%s,verbose_field_name=%s,database=%s)", username, verbose_field_name, database)
             return "; ".join(e.messages)
