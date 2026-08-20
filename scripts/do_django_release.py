@@ -12,6 +12,8 @@ import os
 import re
 import subprocess
 from datetime import date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 checksum_file_text = """This file contains MD5, SHA1, and SHA256 checksums for the
 source-code tarball and wheel files of Django {django_version}, released {release_date}.
@@ -67,36 +69,51 @@ The {django_version} tag points to commit {commit_hash}.
 
 
 def build_artifacts():
+    logger.debug(">>> Entering build_artifacts()")
     from build.__main__ import main as build_main
 
     build_main([])
+    logger.debug("<<< Exiting build_artifacts()")
 
 
 def do_checksum(checksum_algo, release_file, dist_path):
+    logger.debug(">>> Entering do_checksum(checksum_algo=%s,release_file=%s,dist_path=%s)", checksum_algo, release_file, dist_path)
     with open(os.path.join(dist_path, release_file), "rb") as f:
+        logger.error("Exception in do_checksum(checksum_algo=%s,release_file=%s,dist_path=%s)", checksum_algo, release_file, dist_path, exc_info=True)
+        logger.debug("<<< Exiting do_checksum(checksum_algo=%s,release_file=%s,dist_path=%s)", checksum_algo, release_file, dist_path)
         return checksum_algo(f.read()).hexdigest()
 
 
 def get_commit_hash():
+    logger.debug(">>> Entering get_commit_hash()")
+    logger.debug("<<< Exiting get_commit_hash()")
     return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 
 
 def parse_major_version(django_version):
+    logger.debug(">>> Entering parse_major_version(django_version=%s)", django_version)
     major = ".".join(django_version.split(".")[:2])
+    logger.debug("parse_major_version(django_version=%s): major → %s", django_version, major)
     match = re.search("[abrc]", major)
     if match:
+        logger.debug("parse_major_version(django_version=%s): match → %s", django_version, match)
         major = major[: match.start()]
+        logger.debug("<<< Exiting parse_major_version(django_version=%s)", django_version)
     return major
 
 
 def find_release_artifacts(dist_path):
+    logger.debug(">>> Entering find_release_artifacts(dist_path=%s)", dist_path)
     wheel_name = None
+    logger.debug("find_release_artifacts(dist_path=%s): wheel_name → %s", dist_path, wheel_name)
     tarball_name = None
+    logger.debug("find_release_artifacts(dist_path=%s): tarball_name → %s", dist_path, tarball_name)
     for f in os.listdir(dist_path):
         if f.endswith(".whl"):
             wheel_name = f
         elif f.endswith(".tar.gz"):
             tarball_name = f
+    logger.debug("<<< Exiting find_release_artifacts(dist_path=%s)", dist_path)
     return wheel_name, tarball_name
 
 
@@ -138,11 +155,16 @@ def create_checksum_file(
 
 
 def main():
+    logger.debug(">>> Entering main()")
     pgp_key_id = os.getenv("PGP_KEY_ID")
+    logger.debug("main(): pgp_key_id → %s", pgp_key_id)
     pgp_key_url = os.getenv("PGP_KEY_URL")
+    logger.debug("main(): pgp_key_url → %s", pgp_key_url)
     pgp_email = os.getenv("PGP_EMAIL")
+    logger.debug("main(): pgp_email → %s", pgp_email)
     dest_folder = os.path.expanduser(os.getenv("DEST_FOLDER"))
 
+    logger.debug("main(): dest_folder → %s", dest_folder)
     assert (
         pgp_key_id
     ), "Missing PGP_KEY_ID: Set this env var to your PGP key ID (used for signing)."
@@ -157,22 +179,32 @@ def main():
     subprocess.call(["git", "clean", "-fdx"])
 
     commit_hash = get_commit_hash()
+    logger.debug("main(): commit_hash → %s", commit_hash)
 
     django_repo_path = os.path.abspath(os.path.curdir)
+    logger.debug("main(): django_repo_path → %s", django_repo_path)
     dist_path = os.path.join(django_repo_path, "dist")
+    logger.debug("main(): dist_path → %s", dist_path)
 
     # Build release files.
     build_artifacts()
     wheel_name, tarball_name = find_release_artifacts(dist_path)
+    logger.debug("main(): tarball_name → %s", tarball_name)
+    logger.debug("main(): wheel_name → %s", wheel_name)
+    logger.debug("main(): checksum_file_path → %s", checksum_file_path)
 
     assert wheel_name is not None
     assert tarball_name is not None
 
     django_version = wheel_name.split("-")[1]
+    logger.debug("main(): django_version → %s", django_version)
     django_major_version = parse_major_version(django_version)
+    logger.debug("main(): django_major_version → %s", django_major_version)
     artifacts_path = os.path.join(dest_folder, django_version)
+    logger.debug("main(): artifacts_path → %s", artifacts_path)
     os.makedirs(artifacts_path, exist_ok=True)
     release_date = date.today().strftime("%B %-d, %Y")
+    logger.debug("main(): release_date → %s", release_date)
     checksum_file_path = os.path.join(
         artifacts_path, f"Django-{django_version}.checksum.txt"
     )
@@ -219,6 +251,7 @@ def main():
 
     # Sign the checksum file, this may prompt for a passphrase.
     pgp_email_flag = f"-u {pgp_email} " if pgp_email else ""
+    logger.debug("main(): pgp_email_flag → %s", pgp_email_flag)
     print(f"gpg --clearsign {pgp_email_flag}--digest-algo SHA256 {checksum_file_path}")
     # Create, verify and push tag.
     print(f'git tag --sign --message="Tag {django_version}" {django_version}')
@@ -258,6 +291,7 @@ def main():
     print("git push --tags")
 
     print("\n\nDONE!!!")
+    logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

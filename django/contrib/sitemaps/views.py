@@ -9,6 +9,8 @@ from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import http_date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @dataclass
@@ -18,10 +20,14 @@ class SitemapIndexItem:
 
 
 def x_robots_tag(func):
+    logger.debug(">>> Entering x_robots_tag(func=%s)", func)
     @wraps(func)
     def inner(request, *args, **kwargs):
+        logger.debug(">>> Entering inner(request=%s)", request)
         response = func(request, *args, **kwargs)
+        logger.debug("inner(request=%s): response → %s", request, response)
         response.headers["X-Robots-Tag"] = "noindex, noodp, noarchive"
+        logger.debug("<<< Exiting inner(request=%s)", request)
         return response
 
     return inner
@@ -32,10 +38,13 @@ def _get_latest_lastmod(current_lastmod, new_lastmod):
     Returns the latest `lastmod` where `lastmod` can be either a date or a
     datetime.
     """
+    logger.debug(">>> Entering _get_latest_lastmod(current_lastmod=%s,new_lastmod=%s)", current_lastmod, new_lastmod)
     if not isinstance(new_lastmod, datetime.datetime):
         new_lastmod = datetime.datetime.combine(new_lastmod, datetime.time.min)
+        logger.debug("_get_latest_lastmod(current_lastmod=%s,new_lastmod=%s): new_lastmod → %s", current_lastmod, new_lastmod, new_lastmod)
     if timezone.is_naive(new_lastmod):
         new_lastmod = timezone.make_aware(new_lastmod, datetime.UTC)
+    logger.debug("<<< Exiting _get_latest_lastmod(current_lastmod=%s,new_lastmod=%s)", current_lastmod, new_lastmod)
     return new_lastmod if current_lastmod is None else max(current_lastmod, new_lastmod)
 
 

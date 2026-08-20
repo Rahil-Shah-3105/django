@@ -5,6 +5,8 @@ from django.http import HttpResponseForbidden
 from django.template import Context, Engine, TemplateDoesNotExist, loader
 from django.utils.translation import gettext as _
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 CSRF_FAILURE_TEMPLATE_NAME = "403_csrf.html"
 
@@ -16,6 +18,8 @@ def builtin_template_path(name):
     Avoid calling this function at the module level or in a class-definition
     because __file__ may not exist, e.g. in frozen environments.
     """
+    logger.debug(">>> Entering builtin_template_path(name=%s)", name)
+    logger.debug("<<< Exiting builtin_template_path(name=%s)", name)
     return Path(__file__).parent / "templates" / name
 
 
@@ -23,6 +27,7 @@ def csrf_failure(request, reason="", template_name=CSRF_FAILURE_TEMPLATE_NAME):
     """
     Default view used when request fails CSRF protection
     """
+    logger.debug(">>> Entering csrf_failure(request=%s,reason=%s,template_name=%s)", request, reason, template_name)
     from django.middleware.csrf import REASON_NO_CSRF_COOKIE, REASON_NO_REFERER
     from django.template.context_processors import csp
 
@@ -68,8 +73,11 @@ def csrf_failure(request, reason="", template_name=CSRF_FAILURE_TEMPLATE_NAME):
     } | csp(request)
     try:
         t = loader.get_template(template_name)
+        logger.debug("csrf_failure(request=%s,reason=%s,template_name=%s): t → %s", request, reason, template_name, t)
         body = t.render(request=request)
+        logger.debug("csrf_failure(request=%s,reason=%s,template_name=%s): body → %s", request, reason, template_name, body)
     except TemplateDoesNotExist:
+        logger.error("Exception in csrf_failure(request=%s,reason=%s,template_name=%s)", request, reason, template_name, exc_info=True)
         if template_name == CSRF_FAILURE_TEMPLATE_NAME:
             # If the default template doesn't exist, use the fallback template.
             with builtin_template_path("csrf_403.html").open(encoding="utf-8") as fh:
@@ -78,4 +86,5 @@ def csrf_failure(request, reason="", template_name=CSRF_FAILURE_TEMPLATE_NAME):
         else:
             # Raise if a developer-specified template doesn't exist.
             raise
+    logger.debug("<<< Exiting csrf_failure(request=%s,reason=%s,template_name=%s)", request, reason, template_name)
     return HttpResponseForbidden(body)

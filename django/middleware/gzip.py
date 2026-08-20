@@ -2,6 +2,8 @@ from django.middleware import MiddlewareMixin
 from django.utils.cache import patch_vary_headers
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.text import acompress_sequence, compress_sequence, compress_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 re_accepts_gzip = _lazy_re_compile(r"\bgzip\b")
 
@@ -16,6 +18,7 @@ class GZipMiddleware(MiddlewareMixin):
     max_random_bytes = 100
 
     def process_response(self, request, response):
+        logger.debug(">>> Entering process_response(request=%s,response=%s)", request, response)
         # It's not worth attempting to compress really short responses.
         if not response.streaming and len(response.content) < 200:
             return response
@@ -32,6 +35,7 @@ class GZipMiddleware(MiddlewareMixin):
 
         if response.streaming:
             if response.is_async:
+                logger.debug("process_response(self=%s,request=%s,response=%s): max_random_bytes → %s", self, request, response, max_random_bytes)
                 response.streaming_content = acompress_sequence(
                     response.streaming_content,
                     max_random_bytes=self.max_random_bytes,
@@ -53,14 +57,17 @@ class GZipMiddleware(MiddlewareMixin):
             if len(compressed_content) >= len(response.content):
                 return response
             response.content = compressed_content
+            logger.debug("process_response(self=%s,request=%s,response=%s): response.content → %s", self, request, response, response.content)
             response.headers["Content-Length"] = str(len(response.content))
 
         # If there is a strong ETag, make it weak to fulfill the requirements
         # of RFC 9110 Section 8.8.1 while also allowing conditional request
         # matches on ETags.
         etag = response.get("ETag")
+        logger.debug("process_response(self=%s,request=%s,response=%s): etag → %s", self, request, response, etag)
         if etag and etag.startswith('"'):
             response.headers["ETag"] = "W/" + etag
         response.headers["Content-Encoding"] = "gzip"
 
+        logger.debug("<<< Exiting process_response(request=%s,response=%s)", request, response)
         return response

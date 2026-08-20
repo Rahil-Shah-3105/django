@@ -9,6 +9,8 @@ from django.utils.translation import override
 from .exceptions import NoReverseMatch, Resolver404
 from .resolvers import _get_cached_resolver, get_ns_resolver, get_resolver
 from .utils import get_callable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # SCRIPT_NAME prefixes for each thread are stored here. If there's no entry for
 # the current thread (which is the only one we ever access), it is assumed to
@@ -20,8 +22,11 @@ _urlconfs = Local()
 
 
 def resolve(path, urlconf=None):
+    logger.debug(">>> Entering resolve(path=%s,urlconf=%s)", path, urlconf)
     if urlconf is None:
         urlconf = get_urlconf()
+        logger.debug("resolve(path=%s,urlconf=%s): urlconf → %s", path, urlconf, urlconf)
+    logger.debug("<<< Exiting resolve(path=%s,urlconf=%s)", path, urlconf)
     return get_resolver(urlconf).resolve(path)
 
 
@@ -112,18 +117,23 @@ reverse_lazy = lazy(reverse, str)
 
 
 def clear_url_caches():
+    logger.debug(">>> Entering clear_url_caches()")
     get_callable.cache_clear()
     _get_cached_resolver.cache_clear()
     get_ns_resolver.cache_clear()
+    logger.debug("<<< Exiting clear_url_caches()")
 
 
 def set_script_prefix(prefix):
     """
     Set the script prefix for the current thread.
     """
+    logger.debug(">>> Entering set_script_prefix(prefix=%s)", prefix)
     if not prefix.endswith("/"):
         prefix += "/"
+        logger.debug("<<< Exiting set_script_prefix(prefix=%s)", prefix)
     _prefixes.value = prefix
+    logger.debug("set_script_prefix(prefix=%s): _prefixes.value → %s", prefix, _prefixes.value)
 
 
 def get_script_prefix():
@@ -132,6 +142,8 @@ def get_script_prefix():
     wishes to construct their own URLs manually (although accessing the request
     instance is normally going to be a lot cleaner).
     """
+    logger.debug(">>> Entering get_script_prefix()")
+    logger.debug("<<< Exiting get_script_prefix()")
     return getattr(_prefixes, "value", "/")
 
 
@@ -139,10 +151,13 @@ def clear_script_prefix():
     """
     Unset the script prefix for the current thread.
     """
+    logger.debug(">>> Entering clear_script_prefix()")
     try:
         del _prefixes.value
     except AttributeError:
+        logger.error("Exception in clear_script_prefix()", exc_info=True)
         pass
+        logger.debug("<<< Exiting clear_script_prefix()")
 
 
 def set_urlconf(urlconf_name):
@@ -151,11 +166,14 @@ def set_urlconf(urlconf_name):
     default one in settings). If urlconf_name is None, revert back to the
     default.
     """
+    logger.debug(">>> Entering set_urlconf(urlconf_name=%s)", urlconf_name)
     if urlconf_name:
         _urlconfs.value = urlconf_name
+        logger.debug("set_urlconf(urlconf_name=%s): _urlconfs.value → %s", urlconf_name, _urlconfs.value)
     else:
         if hasattr(_urlconfs, "value"):
             del _urlconfs.value
+            logger.debug("<<< Exiting set_urlconf(urlconf_name=%s)", urlconf_name)
 
 
 def get_urlconf(default=None):
@@ -163,6 +181,8 @@ def get_urlconf(default=None):
     Return the root URLconf to use for the current thread or asyncio task if it
     has been changed from the default one.
     """
+    logger.debug(">>> Entering get_urlconf(default=%s)", default)
+    logger.debug("<<< Exiting get_urlconf(default=%s)", default)
     return getattr(_urlconfs, "value", default)
 
 
@@ -172,9 +192,12 @@ def is_valid_path(path, urlconf=None):
     resolver, False otherwise. This is a convenience method to make working
     with "is this a match?" cases easier, avoiding try...except blocks.
     """
+    logger.debug(">>> Entering is_valid_path(path=%s,urlconf=%s)", path, urlconf)
     try:
+        logger.error("Exception in is_valid_path(path=%s,urlconf=%s)", path, urlconf, exc_info=True)
         return resolve(path, urlconf)
     except Resolver404:
+        logger.debug("<<< Exiting is_valid_path(path=%s,urlconf=%s)", path, urlconf)
         return False
 
 
@@ -184,11 +207,15 @@ def translate_url(url, lang_code):
     the `lang_code` language (either by i18n_patterns or by translated regex).
     Return the original URL if no translated version is found.
     """
+    logger.debug(">>> Entering translate_url(url=%s,lang_code=%s)", url, lang_code)
     parsed = urlsplit(url)
+    logger.debug("translate_url(url=%s,lang_code=%s): parsed → %s", url, lang_code, parsed)
     try:
         # URL may be encoded.
         match = resolve(unquote(parsed.path))
+        logger.debug("translate_url(url=%s,lang_code=%s): match → %s", url, lang_code, match)
     except Resolver404:
+        logger.error("Exception in translate_url(url=%s,lang_code=%s)", url, lang_code, exc_info=True)
         pass
     else:
         to_be_reversed = (
@@ -205,4 +232,5 @@ def translate_url(url, lang_code):
                 url = urlunsplit(
                     (parsed.scheme, parsed.netloc, url, parsed.query, parsed.fragment)
                 )
+    logger.debug("<<< Exiting translate_url(url=%s,lang_code=%s)", url, lang_code)
     return url

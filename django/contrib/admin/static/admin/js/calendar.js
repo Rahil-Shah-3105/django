@@ -1,3 +1,4 @@
+const logger = console;
 /*global gettext, pgettext, get_format, interpolate, quickElement, removeChildren*/
 /*
 calendar.js - Calendar functions by Adrian Holovaty
@@ -64,9 +65,12 @@ depends on core.js for utility functions like removeChildren or quickElement
         ],
         firstDayOfWeek: parseInt(get_format("FIRST_DAY_OF_WEEK")),
         isLeapYear: function (year) {
+			logger.debug(`>>> Entering isLeapYear(year=${year})`);
+			logger.debug(`<<< Exiting isLeapYear(year=${year})`);
             return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
         },
         getDaysInMonth: function (month, year) {
+			logger.debug(`>>> Entering getDaysInMonth(month=${month},year=${year})`);
             let days;
             if (
                 month === 1 ||
@@ -89,10 +93,12 @@ depends on core.js for utility functions like removeChildren or quickElement
                 days = 29;
             } else {
                 days = 28;
+				logger.debug(`<<< Exiting getDaysInMonth(month=${month},year=${year})`);
             }
             return days;
         },
         formatDate: function (day, month, year) {
+			logger.debug(`>>> Entering formatDate(day=${day},month=${month},year=${year})`);
             return interpolate(
                 gettext("%(month)s %(day)s, %(year)s"),
                 {
@@ -102,12 +108,16 @@ depends on core.js for utility functions like removeChildren or quickElement
                 },
                 true,
             );
+			logger.debug(`<<< Exiting formatDate(day=${day},month=${month},year=${year})`);
         },
         // Return the current date adjusted for the server timezone.
         serverToday: function () {
+			logger.debug('>>> Entering serverToday()');
             const today = new Date();
             const serverOffset = document.body.dataset.adminUtcOffset;
+			logger.debug(`serverToday(): today → ${today}`);
             if (serverOffset) {
+				logger.debug('<<< Exiting serverToday()');
                 const localOffset = today.getTimezoneOffset() * -60;
                 today.setTime(
                     today.getTime() + 1000 * (serverOffset - localOffset),
@@ -116,12 +126,18 @@ depends on core.js for utility functions like removeChildren or quickElement
             return today;
         },
         draw: function (month, year, div_id, callback, selected) {
+			logger.debug(`>>> Entering draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected})`);
             // month = 1-12, year = 1-9999
             const today = CalendarNamespace.serverToday();
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): today → ${today}`);
             const todayDay = today.getDate();
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): todayDay → ${todayDay}`);
             const todayMonth = today.getMonth() + 1;
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): todayMonth → ${todayMonth}`);
             const todayYear = today.getFullYear();
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): todayYear → ${todayYear}`);
             let todayClass = "";
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): todayClass → ${todayClass}`);
 
             // Use UTC functions here because the date field does not contain time
             // and using the UTC function variants prevent the local time offset
@@ -143,8 +159,11 @@ depends on core.js for utility functions like removeChildren or quickElement
 
             month = parseInt(month);
             year = parseInt(year);
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): month → ${month}`);
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): year → ${year}`);
             const calDiv = document.getElementById(div_id);
             removeChildren(calDiv);
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): calDiv → ${calDiv}`);
             const calTable = document.createElement("table");
             quickElement(
                 "caption",
@@ -152,9 +171,12 @@ depends on core.js for utility functions like removeChildren or quickElement
                 CalendarNamespace.monthsOfYear[month - 1] + " " + year,
             );
             const tableBody = quickElement("tbody", calTable);
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): calTable → ${calTable}`);
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): tableBody → ${tableBody}`);
 
             // Draw days-of-week header
             let tableRow = quickElement("tr", tableBody);
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): tableRow → ${tableRow}`);
             for (let i = 0; i < 7; i++) {
                 const dayAbbrev =
                     CalendarNamespace.daysOfWeekAbbrev[
@@ -165,6 +187,7 @@ depends on core.js for utility functions like removeChildren or quickElement
                         (i + CalendarNamespace.firstDayOfWeek) % 7
                     ];
                 const th = quickElement("th", tableRow, dayInitial);
+				logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): th → ${th}`);
                 th.setAttribute("aria-label", dayAbbrev);
             }
 
@@ -174,6 +197,8 @@ depends on core.js for utility functions like removeChildren or quickElement
                 1 - CalendarNamespace.firstDayOfWeek,
             ).getDay();
             const days = CalendarNamespace.getDaysInMonth(month, year);
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): startingPos → ${startingPos}`);
+			logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): days → ${days}`);
 
             let nonDayCell;
 
@@ -182,12 +207,17 @@ depends on core.js for utility functions like removeChildren or quickElement
             for (let i = 0; i < startingPos; i++) {
                 nonDayCell = quickElement("td", tableRow, " ");
                 nonDayCell.className = "nonday";
+				logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): nonDayCell → ${nonDayCell}`);
+				logger.debug(`draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected}): nonDayCell.className → ${nonDayCell.className}`);
             }
 
+			logger.debug(`<<< Exiting draw(month=${month},year=${year},div_id=${div_id},callback=${callback},selected=${selected})`);
             function calendarMonth(y, m) {
                 function onClick(e) {
+					logger.debug(`>>> Entering onClick(e=${e})`);
                     e.preventDefault();
                     callback(y, m, this.textContent);
+					logger.debug(`<<< Exiting onClick(e=${e})`);
                 }
                 return onClick;
             }
@@ -272,6 +302,7 @@ depends on core.js for utility functions like removeChildren or quickElement
 
     // Calendar -- A calendar instance
     function Calendar(div_id, callback, selected) {
+		logger.debug(`>>> Entering Calendar(div_id=${div_id},callback=${callback},selected=${selected})`);
         // div_id (string) is the ID of the element in which the calendar will
         //     be displayed
         // callback (string) is the name of a JavaScript function that will be
@@ -279,15 +310,21 @@ depends on core.js for utility functions like removeChildren or quickElement
         //     calendar is clicked
         this.div_id = div_id;
         this.callback = callback;
+		logger.debug(`Calendar(div_id=${div_id},callback=${callback},selected=${selected}): div_id → ${div_id}`);
+		logger.debug(`Calendar(div_id=${div_id},callback=${callback},selected=${selected}): this.div_id → ${this.div_id}`);
+		logger.debug(`Calendar(div_id=${div_id},callback=${callback},selected=${selected}): callback → ${callback}`);
         this.today = CalendarNamespace.serverToday();
         this.currentMonth = this.today.getMonth() + 1;
         this.currentYear = this.today.getFullYear();
         if (typeof selected !== "undefined") {
             this.selected = selected;
+			logger.debug(`Calendar(div_id=${div_id},callback=${callback},selected=${selected}): this.callback → ${this.callback}`);
         }
+		logger.debug(`<<< Exiting Calendar(div_id=${div_id},callback=${callback},selected=${selected})`);
     }
     Calendar.prototype = {
         drawCurrent: function () {
+			logger.debug('>>> Entering drawCurrent()');
             CalendarNamespace.draw(
                 this.currentMonth,
                 this.currentYear,
@@ -295,18 +332,25 @@ depends on core.js for utility functions like removeChildren or quickElement
                 this.callback,
                 this.selected,
             );
+			logger.debug('<<< Exiting drawCurrent()');
         },
         drawDate: function (month, year, selected) {
+			logger.debug(`>>> Entering drawDate(month=${month},year=${year},selected=${selected})`);
             this.currentMonth = month;
             this.currentYear = year;
 
+			logger.debug(`drawDate(month=${month},year=${year},selected=${selected}): this.currentMonth → ${this.currentMonth}`);
             if (selected) {
                 this.selected = selected;
+				logger.debug(`drawDate(month=${month},year=${year},selected=${selected}): this.currentYear → ${this.currentYear}`);
             }
 
+			logger.debug(`drawDate(month=${month},year=${year},selected=${selected}): selected → ${selected}`);
             this.drawCurrent();
+			logger.debug(`<<< Exiting drawDate(month=${month},year=${year},selected=${selected})`);
         },
         drawPreviousMonth: function () {
+			logger.debug('>>> Entering drawPreviousMonth()');
             if (this.currentMonth === 1) {
                 this.currentMonth = 12;
                 this.currentYear--;
@@ -314,8 +358,10 @@ depends on core.js for utility functions like removeChildren or quickElement
                 this.currentMonth--;
             }
             this.drawCurrent();
+			logger.debug('<<< Exiting drawPreviousMonth()');
         },
         drawNextMonth: function () {
+			logger.debug('>>> Entering drawNextMonth()');
             if (this.currentMonth === 12) {
                 this.currentMonth = 1;
                 this.currentYear++;
@@ -323,14 +369,19 @@ depends on core.js for utility functions like removeChildren or quickElement
                 this.currentMonth++;
             }
             this.drawCurrent();
+			logger.debug('<<< Exiting drawNextMonth()');
         },
         drawPreviousYear: function () {
+			logger.debug('>>> Entering drawPreviousYear()');
             this.currentYear--;
             this.drawCurrent();
+			logger.debug('<<< Exiting drawPreviousYear()');
         },
         drawNextYear: function () {
+			logger.debug('>>> Entering drawNextYear()');
             this.currentYear++;
             this.drawCurrent();
+			logger.debug('<<< Exiting drawNextYear()');
         },
     };
     window.Calendar = Calendar;

@@ -10,16 +10,21 @@ from django.db.models.lookups import (
     LessThan,
     LessThanOrEqual,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_normalized_value(value, lhs):
+    logger.debug(">>> Entering get_normalized_value(value=%s,lhs=%s)", value, lhs)
     from django.db.models import Model
 
     if isinstance(value, Model):
         if not value._is_pk_set():
             raise ValueError("Model instances passed to related filters must be saved.")
         value_list = []
+        logger.debug("get_normalized_value(value=%s,lhs=%s): value_list → %s", value, lhs, value_list)
         sources = composite.unnest(lhs.output_field.path_infos[-1].target_fields)
+        logger.debug("get_normalized_value(value=%s,lhs=%s): sources → %s", value, lhs, sources)
         for source in sources:
             while not isinstance(value, source.model) and source.remote_field:
                 source = source.remote_field.model._meta.get_field(
@@ -28,6 +33,7 @@ def get_normalized_value(value, lhs):
             try:
                 value_list.append(getattr(value, source.attname))
             except AttributeError:
+                logger.error("Exception in get_normalized_value(value=%s,lhs=%s)", value, lhs, exc_info=True)
                 # A case like
                 # Restaurant.objects.filter(place=restaurant_instance), where
                 # place is a OneToOneField and the primary key of Restaurant.
@@ -36,11 +42,13 @@ def get_normalized_value(value, lhs):
         return tuple(value_list)
     if not isinstance(value, tuple):
         return (value,)
+    logger.debug("<<< Exiting get_normalized_value(value=%s,lhs=%s)", value, lhs)
     return value
 
 
 class RelatedIn(In):
     def get_prep_lookup(self):
+        logger.debug(">>> Entering get_prep_lookup()")
         from django.db.models.sql.query import Query  # avoid circular import
 
         if isinstance(self.lhs, ColPairs):
@@ -50,10 +58,12 @@ class RelatedIn(In):
                 and self.lhs.output_field.related_model is self.rhs.model
             ):
                 self.rhs.set_values([f.name for f in self.lhs.sources])
+                logger.debug("get_prep_lookup(self=%s): rhs → %s", self, rhs)
         else:
             if self.rhs_is_direct_value():
                 # If we get here, we are dealing with single-column relations.
                 self.rhs = [get_normalized_value(val, self.lhs)[0] for val in self.rhs]
+                logger.debug("get_prep_lookup(): self.rhs → %s", self.rhs)
                 # We need to run the related field's get_prep_value(). Consider
                 # case ForeignKey to IntegerField given value 'abc'. The
                 # ForeignKey itself doesn't have validation for non-integers,
@@ -63,6 +73,7 @@ class RelatedIn(In):
                     # assume there is only one as we don't get to the direct
                     # value branch otherwise.
                     target_field = self.lhs.output_field.path_infos[-1].target_fields[
+                    logger.debug("get_prep_lookup(self=%s): target_field → %s", self, target_field)
                         -1
                     ]
                     self.rhs = [target_field.get_prep_value(v) for v in self.rhs]
@@ -81,6 +92,7 @@ class RelatedIn(In):
                 else:
                     target_field = self.lhs.field.target_field.name
                 self.rhs.set_values([target_field])
+        logger.debug("<<< Exiting get_prep_lookup()")
         return super().get_prep_lookup()
 
     def as_sql(self, compiler, connection):
@@ -92,6 +104,12 @@ class RelatedIn(In):
                 lookup = TupleIn(self.lhs, self.rhs)
             return compiler.compile(lookup)
 
+        logger.debug(">>> Entering as_sql(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("as_sql(compiler=%s,connection=%s): lookup → %s", compiler, connection, lookup)
+        logger.debug("as_sql(compiler=%s,connection=%s): self.rhs → %s", compiler, connection, self.rhs)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): lookup_class → %s", self, compiler, connection, lookup_class)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): lookup → %s", self, compiler, connection, lookup)
+        logger.debug("<<< Exiting as_sql(compiler=%s,connection=%s)", compiler, connection)
         return super().as_sql(compiler, connection)
 
 

@@ -21,6 +21,8 @@ from django.contrib.gis.geos.prototypes.io import MAX_GEOM_COLLECTIONS
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Field
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Local cache of the spatial_ref_sys table, which holds SRID data for each
 # spatial database alias. This cache exists so that the database isn't queried
@@ -39,12 +41,17 @@ def get_srid_info(srid, connection):
     given SRID from the `spatial_ref_sys` (or equivalent) spatial database
     table for the given database connection. These results are cached.
     """
+    logger.debug(">>> Entering get_srid_info(srid=%s,connection=%s)", srid, connection)
+    logger.debug("get_srid_info(srid=%s,connection=%s): geodetic → %s", srid, connection, geodetic)
     from django.contrib.gis.gdal import SpatialReference
 
     try:
+        logger.debug("get_srid_info(srid=%s,connection=%s): spheroid → %s", srid, connection, spheroid)
         # The SpatialRefSys model for the spatial backend.
         SpatialRefSys = connection.ops.spatial_ref_sys()
+        logger.debug("get_srid_info(srid=%s,connection=%s): SpatialRefSys → %s", srid, connection, SpatialRefSys)
     except NotImplementedError:
+        logger.error("Exception in get_srid_info(srid=%s,connection=%s)", srid, connection, exc_info=True)
         SpatialRefSys = None
 
     alias, get_srs = (
@@ -57,8 +64,11 @@ def get_srid_info(srid, connection):
         if SpatialRefSys
         else (None, SpatialReference)
     )
+    logger.debug("get_srid_info(srid=%s,connection=%s): units_name → %s", srid, connection, units_name)
     if srid not in _srid_cache[alias]:
         srs = get_srs(srid)
+        logger.debug("get_srid_info(srid=%s,connection=%s): srs → %s", srid, connection, srs)
+        logger.debug("get_srid_info(srid=%s,connection=%s): units → %s", srid, connection, units)
         units, units_name = srs.units
         _srid_cache[alias][srid] = SRIDCacheEntry(
             units=units,
@@ -68,6 +78,7 @@ def get_srid_info(srid, connection):
             geodetic=srs.geographic,
         )
 
+    logger.debug("<<< Exiting get_srid_info(srid=%s,connection=%s)", srid, connection)
     return _srid_cache[alias][srid]
 
 
@@ -97,19 +108,23 @@ class BaseSpatialField(Field):
          Set this instead of 'db_index' for geographic fields since index
          creation is different for geometry columns.
         """
+        logger.debug(">>> Entering __init__(verbose_name=%s,srid=%s,spatial_index=%s)", verbose_name, srid, spatial_index)
 
         # Setting the index flag with the value of the `spatial_index` keyword.
         self.spatial_index = spatial_index
+        logger.debug("__init__(self=%s,verbose_name=%s,srid=%s,spatial_index=%s): self.spatial_index → %s", self, verbose_name, srid, spatial_index, self.spatial_index)
 
         # Setting the SRID and getting the units. Unit information must be
         # easily available in the field instance for distance queries.
         self.srid = srid
+        logger.debug("__init__(self=%s,verbose_name=%s,srid=%s,spatial_index=%s): self.srid → %s", self, verbose_name, srid, spatial_index, self.srid)
 
         # Setting the verbose_name keyword argument with the positional
         # first parameter, so this works like normal fields.
         kwargs["verbose_name"] = verbose_name
 
         super().__init__(**kwargs)
+        logger.debug("<<< Exiting __init__(verbose_name=%s,srid=%s,spatial_index=%s)", verbose_name, srid, spatial_index)
 
     def deconstruct(self):
         name, path, args, kwargs = super().deconstruct()
@@ -118,18 +133,28 @@ class BaseSpatialField(Field):
         kwargs["srid"] = self.srid
         if self.spatial_index is not True:
             kwargs["spatial_index"] = self.spatial_index
+        logger.debug(">>> Entering deconstruct()")
+        logger.debug("<<< Exiting deconstruct()")
         return name, path, args, kwargs
 
     def db_type(self, connection):
+        logger.debug(">>> Entering db_type(connection=%s)", connection)
+        logger.debug("<<< Exiting db_type(connection=%s)", connection)
         return connection.ops.geo_db_type(self)
 
     def spheroid(self, connection):
+        logger.debug(">>> Entering spheroid(connection=%s)", connection)
+        logger.debug("<<< Exiting spheroid(connection=%s)", connection)
         return get_srid_info(self.srid, connection).spheroid
 
     def units(self, connection):
+        logger.debug(">>> Entering units(connection=%s)", connection)
+        logger.debug("<<< Exiting units(connection=%s)", connection)
         return get_srid_info(self.srid, connection).units
 
     def units_name(self, connection):
+        logger.debug(">>> Entering units_name(connection=%s)", connection)
+        logger.debug("<<< Exiting units_name(connection=%s)", connection)
         return get_srid_info(self.srid, connection).units_name
 
     def geodetic(self, connection):
@@ -137,6 +162,8 @@ class BaseSpatialField(Field):
         Return true if this field's SRID corresponds with a coordinate
         system that uses non-projected units (e.g., latitude/longitude).
         """
+        logger.debug(">>> Entering geodetic(connection=%s)", connection)
+        logger.debug("<<< Exiting geodetic(connection=%s)", connection)
         return get_srid_info(self.srid, connection).geodetic
 
     def get_placeholder_sql(self, value, compiler, connection):
@@ -144,6 +171,8 @@ class BaseSpatialField(Field):
         Return the placeholder for the spatial column for the
         given value.
         """
+        logger.debug(">>> Entering get_placeholder_sql(value=%s,compiler=%s,connection=%s)", value, compiler, connection)
+        logger.debug("<<< Exiting get_placeholder_sql(value=%s,compiler=%s,connection=%s)", value, compiler, connection)
         return connection.ops.get_geom_placeholder_sql(self, value, compiler)
 
     def get_srid(self, obj):
@@ -153,10 +182,13 @@ class BaseSpatialField(Field):
         or raster doesn't have an SRID, then the SRID of the field will be
         returned.
         """
+        logger.debug(">>> Entering get_srid(obj=%s)", obj)
         srid = obj.srid  # SRID of given geometry.
+        logger.debug("get_srid(self=%s,obj=%s): srid → %s", self, obj, srid)
         if srid is None or self.srid == -1 or (srid == -1 and self.srid != -1):
             return self.srid
         else:
+            logger.debug("<<< Exiting get_srid(obj=%s)", obj)
             return srid
 
     def get_db_prep_value(self, value, connection, *args, **kwargs):
@@ -178,6 +210,7 @@ class BaseSpatialField(Field):
         Unless the user opts in by wrapping values in a GDALRaster, raise
         DisallowedRasterLookup for values that fetch or write to disk.
         """
+        logger.debug(">>> Entering get_raster_prep_value(value=%s,is_candidate=%s)", value, is_candidate)
         if isinstance(value, gdal.GDALRaster):
             return value
         gdal.GDALRaster.check_raster_lookup_value(value)
@@ -185,11 +218,16 @@ class BaseSpatialField(Field):
             try:
                 return gdal.GDALRaster(value)
             except GDALException:
+                logger.error("Exception in get_raster_prep_value(value=%s,is_candidate=%s)", value, is_candidate, exc_info=True)
                 pass
+        logger.debug("<<< Exiting get_raster_prep_value(value=%s,is_candidate=%s)", value, is_candidate)
         return None
 
     def get_prep_value(self, value):
         obj = super().get_prep_value(value)
+        logger.debug(">>> Entering get_prep_value(value=%s)", value)
+        logger.debug("get_prep_value(self=%s,value=%s): obj → %s", self, value, obj)
+        logger.debug("get_prep_value(value=%s): obj → %s", value, obj)
         if obj is None:
             return None
         # When the input is not a geometry or raster, attempt to construct one
@@ -204,10 +242,13 @@ class BaseSpatialField(Field):
             )
             # Try to convert the input to raster.
             raster = None
+            logger.debug("get_prep_value(self=%s,value=%s): raster → %s", self, value, raster)
             blocked_err = None
+            logger.debug("get_prep_value(self=%s,value=%s): blocked_err → %s", self, value, blocked_err)
             try:
                 raster = self.get_raster_prep_value(obj, is_candidate)
             except DisallowedRasterLookup as err:
+                logger.error("Exception in get_prep_value(value=%s): %s", value, str(err), exc_info=True)
                 if isinstance(obj, dict):
                     raise err
                 # Don't immediately raise in case this is a valid GEOSGeometry.
@@ -239,6 +280,7 @@ class BaseSpatialField(Field):
 
         # Assigning the SRID value.
         obj.srid = self.get_srid(obj)
+        logger.debug("<<< Exiting get_prep_value(value=%s)", value)
         return obj
 
 
@@ -328,8 +370,11 @@ class GeometryField(BaseSpatialField):
             self.attname,
             SpatialProxy(self.geom_class or GEOSGeometry, self, load_func=GEOSGeometry),
         )
+        logger.debug(">>> Entering contribute_to_class(name=%s)", name)
+        logger.debug("<<< Exiting contribute_to_class(name=%s)", name)
 
     def formfield(self, **kwargs):
+        logger.debug(">>> Entering formfield()")
         defaults = {
             "form_class": self.form_class,
             "geom_type": self.geom_type,
@@ -337,10 +382,13 @@ class GeometryField(BaseSpatialField):
             "max_geom_collections": self.max_geom_collections,
             **kwargs,
         }
+        logger.debug("formfield(self=%s): defaults → %s", self, defaults)
         if self.dim > 2 and not getattr(
             defaults["form_class"].widget, "supports_3d", False
         ):
+            logger.debug("formfield(): defaults → %s", defaults)
             defaults.setdefault("widget", forms.Textarea)
+        logger.debug("<<< Exiting formfield()")
         return super().formfield(**defaults)
 
     def select_format(self, compiler, sql, params):
@@ -349,8 +397,10 @@ class GeometryField(BaseSpatialField):
         of the spatial backend. For example, Oracle and MySQL require custom
         selection formats in order to retrieve geometries in OGC WKB.
         """
+        logger.debug(">>> Entering select_format(compiler=%s,sql=%s,params=%s)", compiler, sql, params)
         if not compiler.query.subquery:
             return compiler.connection.ops.select % sql, params
+        logger.debug("<<< Exiting select_format(compiler=%s,sql=%s,params=%s)", compiler, sql, params)
         return sql, params
 
 
@@ -410,6 +460,8 @@ class ExtentField(Field):
     description = _("Extent Aggregate Field")
 
     def get_internal_type(self):
+        logger.debug(">>> Entering get_internal_type()")
+        logger.debug("<<< Exiting get_internal_type()")
         return "ExtentField"
 
     def select_format(self, compiler, sql, params):
@@ -427,6 +479,7 @@ class RasterField(BaseSpatialField):
     geography = False
 
     def _check_connection(self, connection):
+        logger.debug(">>> Entering _check_connection(connection=%s)", connection)
         # Make sure raster fields are used only on backends with raster
         # support.
         if (
@@ -436,12 +489,15 @@ class RasterField(BaseSpatialField):
             raise ImproperlyConfigured(
                 "Raster fields require backends with raster support."
             )
+            logger.debug("<<< Exiting _check_connection(connection=%s)", connection)
 
     def db_type(self, connection):
         self._check_connection(connection)
         return super().db_type(connection)
 
     def from_db_value(self, value, expression, connection):
+        logger.debug(">>> Entering from_db_value(value=%s,expression=%s,connection=%s)", value, expression, connection)
+        logger.debug("<<< Exiting from_db_value(value=%s,expression=%s,connection=%s)", value, expression, connection)
         return connection.ops.parse_raster(value)
 
     def contribute_to_class(self, cls, name, **kwargs):
@@ -453,15 +509,20 @@ class RasterField(BaseSpatialField):
         setattr(cls, self.attname, SpatialProxy(gdal.GDALRaster, self))
 
     def get_transform(self, name):
+        logger.debug(">>> Entering get_transform(name=%s)", name)
         from django.contrib.gis.db.models.lookups import RasterBandTransform
 
         try:
             band_index = int(name)
+            logger.debug("get_transform(self=%s,name=%s): band_index → %s", self, name, band_index)
+            logger.debug("get_transform(name=%s): band_index → %s", name, band_index)
             return type(
                 "SpecificRasterBandTransform",
                 (RasterBandTransform,),
                 {"band_index": band_index},
             )
         except ValueError:
+            logger.error("Exception in get_transform(name=%s)", name, exc_info=True)
             pass
+            logger.debug("<<< Exiting get_transform(name=%s)", name)
         return super().get_transform(name)

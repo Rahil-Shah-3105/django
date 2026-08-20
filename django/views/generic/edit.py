@@ -8,6 +8,8 @@ from django.views.generic.detail import (
     SingleObjectMixin,
     SingleObjectTemplateResponseMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FormMixin(ContextMixin):
@@ -20,24 +22,35 @@ class FormMixin(ContextMixin):
 
     def get_initial(self):
         """Return the initial data to use for forms on this view."""
+        logger.debug(">>> Entering get_initial()")
+        logger.debug("<<< Exiting get_initial()")
         return self.initial.copy()
 
     def get_prefix(self):
         """Return the prefix to use for forms."""
+        logger.debug(">>> Entering get_prefix()")
+        logger.debug("<<< Exiting get_prefix()")
         return self.prefix
 
     def get_form_class(self):
         """Return the form class to use."""
+        logger.debug(">>> Entering get_form_class()")
+        logger.debug("get_form_class(self=%s): model → %s", self, model)
+        logger.debug("<<< Exiting get_form_class()")
         return self.form_class
 
     def get_form(self, form_class=None):
         """Return an instance of the form to be used in this view."""
+        logger.debug(">>> Entering get_form(form_class=%s)", form_class)
         if form_class is None:
             form_class = self.get_form_class()
+            logger.debug("get_form(form_class=%s): form_class → %s", form_class, form_class)
+        logger.debug("<<< Exiting get_form(form_class=%s)", form_class)
         return form_class(**self.get_form_kwargs())
 
     def get_form_kwargs(self):
         """Return the keyword arguments for instantiating the form."""
+        logger.debug(">>> Entering get_form_kwargs()")
         kwargs = {
             "initial": self.get_initial(),
             "prefix": self.get_prefix(),
@@ -50,26 +63,37 @@ class FormMixin(ContextMixin):
                     "files": self.request.FILES,
                 }
             )
+        logger.debug("<<< Exiting get_form_kwargs()")
         return kwargs
 
     def get_success_url(self):
         """Return the URL to redirect to after processing a valid form."""
         if not self.success_url:
             raise ImproperlyConfigured("No URL to redirect to. Provide a success_url.")
+        logger.debug(">>> Entering get_success_url()")
+        logger.debug("get_success_url(): url → %s", url)
+        logger.info("get_success_url(self=%s): url → %s", self, url)
+        logger.error("Exception in get_success_url()", exc_info=True)
+        logger.debug("<<< Exiting get_success_url()")
         return str(self.success_url)  # success_url may be lazy
 
     def form_valid(self, form):
         """If the form is valid, redirect to the supplied URL."""
+        logger.debug("form_valid(form=%s): self.object → %s", form, self.object)
+        logger.debug("<<< Exiting form_valid(form=%s)", form)
         return HttpResponseRedirect(self.get_success_url())
 
     def form_invalid(self, form):
         """If the form is invalid, render the invalid form."""
+        logger.debug(">>> Entering form_invalid(form=%s)", form)
+        logger.debug("<<< Exiting form_invalid(form=%s)", form)
         return self.render_to_response(self.get_context_data(form=form))
 
     def get_context_data(self, **kwargs):
         """Insert the form into the context dict."""
         if "form" not in kwargs:
             kwargs["form"] = self.get_form()
+        logger.debug("<<< Exiting get_context_data()")
         return super().get_context_data(**kwargs)
 
 
@@ -139,6 +163,8 @@ class ProcessFormView(View):
 
     def get(self, request, *args, **kwargs):
         """Handle GET requests: instantiate a blank version of the form."""
+        logger.debug(">>> Entering get(request=%s)", request)
+        logger.debug("<<< Exiting get(request=%s)", request)
         return self.render_to_response(self.get_context_data())
 
     def post(self, request, *args, **kwargs):
@@ -155,6 +181,8 @@ class ProcessFormView(View):
     # PUT is a valid HTTP verb for creating (with a known URL) or editing an
     # object, note that browsers only support POST for now.
     def put(self, *args, **kwargs):
+        logger.debug(">>> Entering put()")
+        logger.debug("<<< Exiting put()")
         return self.post(*args, **kwargs)
 
 
@@ -222,13 +250,23 @@ class DeletionMixin:
         Call the delete() method on the fetched object and then redirect to the
         success URL.
         """
+        logger.debug(">>> Entering delete(request=%s)", request)
         self.object = self.get_object()
+        logger.debug("delete(request=%s): self.object → %s", request, self.object)
         success_url = self.get_success_url()
+        logger.debug("delete(self=%s,request=%s): success_url → %s", self, request, success_url)
+        logger.debug("delete(request=%s): success_url → %s", request, success_url)
         self.object.delete()
+        logger.debug("<<< Exiting delete(request=%s)", request)
         return HttpResponseRedirect(success_url)
 
     # Add support for browsers which only accept GET and POST for now.
     def post(self, request, *args, **kwargs):
+        logger.debug(">>> Entering post(request=%s)", request)
+        logger.debug("post(request=%s): form → %s", request, form)
+        logger.debug("post(request=%s): self.object → %s", request, self.object)
+        logger.debug("post(self=%s,request=%s): form → %s", self, request, form)
+        logger.debug("<<< Exiting post(request=%s)", request)
         return self.delete(request, *args, **kwargs)
 
     def get_success_url(self):

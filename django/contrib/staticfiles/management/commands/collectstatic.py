@@ -8,6 +8,8 @@ from django.core.files.storage import FileSystemStorage
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.color import no_style
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -21,24 +23,39 @@ class Command(BaseCommand):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__()")
         self.copied_files = []
+        logger.debug("__init__(self=%s): self.copied_files → %s", self, self.copied_files)
         self.symlinked_files = []
+        logger.debug("__init__(self=%s): self.symlinked_files → %s", self, self.symlinked_files)
         self.unmodified_files = []
+        logger.debug("__init__(self=%s): self.unmodified_files → %s", self, self.unmodified_files)
         self.post_processed_files = []
+        logger.debug("__init__(self=%s): self.post_processed_files → %s", self, self.post_processed_files)
         self.skipped_files = []
+        logger.debug("__init__(self=%s): self.skipped_files → %s", self, self.skipped_files)
         self.deleted_files = []
+        logger.debug("__init__(self=%s): self.deleted_files → %s", self, self.deleted_files)
         self.storage = staticfiles_storage
+        logger.debug("__init__(self=%s): self.storage → %s", self, self.storage)
+        logger.debug("<<< Exiting __init__()")
         self.style = no_style()
+        logger.debug("__init__(): self.style → %s", self.style)
 
     @cached_property
     def local(self):
+        logger.debug(">>> Entering local()")
         try:
             self.storage.path("")
         except NotImplementedError:
+            logger.error("Exception in local()", exc_info=True)
             return False
+        logger.debug("<<< Exiting local()")
+        logger.debug("add_arguments(self=%s,parser=%s): action → %s", self, parser, action)
         return True
 
     def add_arguments(self, parser):
+        logger.debug(">>> Entering add_arguments(parser=%s)", parser)
         parser.add_argument(
             "--noinput",
             "--no-input",
@@ -52,6 +69,7 @@ class Command(BaseCommand):
             dest="post_process",
             help="Do NOT post process collected files.",
         )
+        logger.debug("add_arguments(parser=%s): action → %s", parser, action)
         parser.add_argument(
             "-i",
             "--ignore",
@@ -62,12 +80,14 @@ class Command(BaseCommand):
             help="Ignore files or directories matching this glob-style "
             "pattern. Use multiple times to ignore more.",
         )
+        logger.debug("add_arguments(self=%s,parser=%s): dest → %s", self, parser, dest)
         parser.add_argument(
             "-n",
             "--dry-run",
             action="store_true",
             help="Do everything except modify the filesystem.",
         )
+        logger.debug("add_arguments(parser=%s): dest → %s", parser, dest)
         parser.add_argument(
             "-c",
             "--clear",
@@ -75,6 +95,7 @@ class Command(BaseCommand):
             help="Clear the existing files using the storage "
             "before trying to copy or link the original file.",
         )
+        logger.debug("add_arguments(self=%s,parser=%s): help → %s", self, parser, help)
         parser.add_argument(
             "-l",
             "--link",
@@ -90,21 +111,37 @@ class Command(BaseCommand):
                 "'CVS', '.*' and '*~')."
             ),
         )
+        logger.debug("<<< Exiting add_arguments(parser=%s)", parser)
 
     def set_options(self, **options):
         """
         Set instance variables based on an options dict
         """
+        logger.debug(">>> Entering set_options()")
+        logger.debug("set_options(self=%s): self.post_process → %s", self, self.post_process)
         self.interactive = options["interactive"]
+        logger.debug("set_options(self=%s): self.interactive → %s", self, self.interactive)
+        logger.debug("set_options(): self.interactive → %s", self.interactive)
         self.verbosity = options["verbosity"]
+        logger.debug("set_options(self=%s): self.verbosity → %s", self, self.verbosity)
+        logger.debug("set_options(): self.verbosity → %s", self.verbosity)
         self.symlink = options["link"]
+        logger.debug("set_options(self=%s): self.symlink → %s", self, self.symlink)
+        logger.debug("set_options(): self.symlink → %s", self.symlink)
         self.clear = options["clear"]
+        logger.debug("set_options(): self.clear → %s", self.clear)
+        logger.debug("set_options(self=%s): self.clear → %s", self, self.clear)
         self.dry_run = options["dry_run"]
+        logger.debug("set_options(): self.dry_run → %s", self.dry_run)
+        logger.debug("set_options(self=%s): self.dry_run → %s", self, self.dry_run)
         ignore_patterns = options["ignore_patterns"]
+        logger.debug("set_options(): ignore_patterns → %s", ignore_patterns)
+        logger.debug("set_options(self=%s): ignore_patterns → %s", self, ignore_patterns)
         if options["use_default_ignore_patterns"]:
             ignore_patterns += apps.get_app_config("staticfiles").ignore_patterns
         self.ignore_patterns = list({os.path.normpath(p) for p in ignore_patterns})
         self.post_process = options["post_process"]
+        logger.debug("<<< Exiting set_options()")
 
     def collect(self):
         """
@@ -112,23 +149,43 @@ class Command(BaseCommand):
 
         Split off from handle() to facilitate testing.
         """
+        logger.debug(">>> Entering collect()")
         if self.symlink and not self.local:
             raise CommandError("Can't symlink to a remote destination.")
+            logger.debug(">>> Entering handle()")
+            logger.debug("handle(): message → %s", message)
+            logger.debug("handle(self=%s): message → %s", self, message)
+            logger.debug("handle(self=%s): destination_path → %s", self, destination_path)
+            logger.debug("handle(self=%s): should_warn_user → %s", self, should_warn_user)
+            logger.debug("<<< Exiting handle()")
+            logger.debug("handle(): skipped_count → %s", skipped_count)
+            logger.debug("handle(): collected → %s", collected)
+            logger.debug("handle(self=%s): collected → %s", self, collected)
+            logger.debug("handle(): post_processed_count → %s", post_processed_count)
+            logger.debug("handle(): unmodified_count → %s", unmodified_count)
+            logger.debug("handle(): deleted_count → %s", deleted_count)
+            logger.debug("handle(): modified_count → %s", modified_count)
+            logger.debug("handle(self=%s): unmodified_count → %s", self, unmodified_count)
+            logger.debug("handle(self=%s): post_processed_count → %s", self, post_processed_count)
+            logger.debug("handle(self=%s): skipped_count → %s", self, skipped_count)
 
         if self.clear:
             self.clear_dir("")
 
         if self.symlink:
             handler = self.link_file
+            logger.debug("collect(self=%s): handler → %s", self, handler)
         else:
             handler = self.copy_file
 
         found_files = {}
+        logger.debug("collect(self=%s): found_files → %s", self, found_files)
         for finder in get_finders():
             for path, storage in finder.list(self.ignore_patterns):
                 # Prefix the relative path if the source storage contains it
                 if getattr(storage, "prefix", None):
                     prefixed_path = os.path.join(storage.prefix, path)
+                    logger.debug("collect(self=%s): prefixed_path → %s", self, prefixed_path)
                 else:
                     prefixed_path = path
 
@@ -137,6 +194,7 @@ class Command(BaseCommand):
                     handler(path, prefixed_path, storage)
                 else:
                     self.skipped_files.append(prefixed_path)
+                    logger.debug("collect(self=%s): level → %s", self, level)
                     self.log(
                         "Found another file with the destination path '%s'. It "
                         "will be ignored since only the first encountered file "
@@ -148,6 +206,8 @@ class Command(BaseCommand):
         # Storage backends may define a post_process() method.
         if self.post_process and hasattr(self.storage, "post_process"):
             processor = self.storage.post_process(found_files, dry_run=self.dry_run)
+            logger.debug("collect(self=%s): processor → %s", self, processor)
+            logger.debug("collect(): processor → %s", processor)
             for original_path, processed_path, processed in processor:
                 if isinstance(processed, Exception):
                     self.stderr.write("Post-processing '%s' failed!" % original_path)
@@ -156,6 +216,8 @@ class Command(BaseCommand):
                     self.stderr.write()
                     # Re-raise exceptions as CommandError and display notes.
                     message = str(processed)
+                    logger.debug("collect(self=%s): message → %s", self, message)
+                    logger.debug("collect(): message → %s", message)
                     if hasattr(processed, "__notes__"):
                         message += "\n" + "\n".join(processed.__notes__)
                     raise CommandError(message) from processed
@@ -168,6 +230,7 @@ class Command(BaseCommand):
                 else:
                     self.log("Skipped post-processing '%s'" % original_path)
 
+                    logger.debug("<<< Exiting collect()")
         return {
             "modified": self.copied_files + self.symlinked_files,
             "unmodified": self.unmodified_files,
@@ -177,6 +240,7 @@ class Command(BaseCommand):
         }
 
     def handle(self, **options):
+        logger.debug(">>> Entering handle()")
         self.set_options(**options)
         message = ["\n"]
         if self.dry_run:
@@ -213,6 +277,7 @@ class Command(BaseCommand):
                 "Type 'yes' to continue, or 'no' to cancel: "
             )
             if input("".join(message)) != "yes":
+                logger.debug("<<< Exiting handle()")
                 raise CommandError("Collecting static files cancelled.")
 
         collected = self.collect()
@@ -260,22 +325,29 @@ class Command(BaseCommand):
         """
         Small log helper
         """
+        logger.debug(">>> Entering log(msg=%s,level=%s)", msg, level)
         if self.verbosity >= level:
             self.stdout.write(msg)
+            logger.debug("<<< Exiting log(msg=%s,level=%s)", msg, level)
 
     def is_local_storage(self):
+        logger.debug(">>> Entering is_local_storage()")
+        logger.debug("<<< Exiting is_local_storage()")
         return isinstance(self.storage, FileSystemStorage)
 
     def clear_dir(self, path):
         """
         Delete the given relative path using the destination storage backend.
         """
+        logger.debug(">>> Entering clear_dir(path=%s)", path)
         if not self.storage.exists(path):
+            logger.debug("<<< Exiting clear_dir(path=%s)", path)
             return
 
         dirs, files = self.storage.listdir(path)
         for f in files:
             fpath = os.path.join(path, f)
+            logger.debug("clear_dir(self=%s,path=%s): fpath → %s", self, path, fpath)
             if self.dry_run:
                 self.log("Pretending to delete '%s'" % fpath, level=2)
                 self.deleted_files.append(fpath)
@@ -284,7 +356,9 @@ class Command(BaseCommand):
                 self.deleted_files.append(fpath)
                 try:
                     full_path = self.storage.path(fpath)
+                    logger.debug("clear_dir(self=%s,path=%s): full_path → %s", self, path, full_path)
                 except NotImplementedError:
+                    logger.error("Exception in clear_dir(path=%s)", path, exc_info=True)
                     self.storage.delete(fpath)
                 else:
                     if not os.path.exists(full_path) and os.path.lexists(full_path):
@@ -299,23 +373,31 @@ class Command(BaseCommand):
         """
         Check if the target file should be deleted if it already exists.
         """
+        logger.debug(">>> Entering delete_file(path=%s,prefixed_path=%s,source_storage=%s)", path, prefixed_path, source_storage)
         if self.storage.exists(prefixed_path):
             try:
                 # When was the target file modified last time?
                 target_last_modified = self.storage.get_modified_time(prefixed_path)
+                logger.debug("delete_file(self=%s,path=%s,prefixed_path=%s,source_storage=%s): target_last_modified → %s", self, path, prefixed_path, source_storage, target_last_modified)
+                logger.debug("delete_file(path=%s,prefixed_path=%s,source_storage=%s): target_last_modified → %s", path, prefixed_path, source_storage, target_last_modified)
             except (OSError, NotImplementedError):
+                logger.error("Exception in delete_file(path=%s,prefixed_path=%s,source_storage=%s)", path, prefixed_path, source_storage, exc_info=True)
                 # The storage doesn't support get_modified_time() or failed
                 pass
             else:
                 try:
                     # When was the source file modified last time?
                     source_last_modified = source_storage.get_modified_time(path)
+                    logger.debug("delete_file(self=%s,path=%s,prefixed_path=%s,source_storage=%s): source_last_modified → %s", self, path, prefixed_path, source_storage, source_last_modified)
+                    logger.debug("delete_file(path=%s,prefixed_path=%s,source_storage=%s): source_last_modified → %s", path, prefixed_path, source_storage, source_last_modified)
                 except (OSError, NotImplementedError):
                     pass
                 else:
                     # The full path of the target file
                     if self.local:
                         full_path = self.storage.path(prefixed_path)
+                        logger.debug("delete_file(self=%s,path=%s,prefixed_path=%s,source_storage=%s): full_path → %s", self, path, prefixed_path, source_storage, full_path)
+                        logger.debug("delete_file(path=%s,prefixed_path=%s,source_storage=%s): full_path → %s", path, prefixed_path, source_storage, full_path)
                         # If it's --link mode and the path isn't a link (i.e.
                         # the previous collectstatic wasn't with --link) or if
                         # it's non-link mode and the path is a link (i.e. the
@@ -328,6 +410,7 @@ class Command(BaseCommand):
                     else:
                         # In remote storages, skipping is only based on the
                         # modified times since symlinks aren't relevant.
+                        logger.debug("delete_file(self=%s,path=%s,prefixed_path=%s,source_storage=%s): microsecond → %s", self, path, prefixed_path, source_storage, microsecond)
                         can_skip_unmodified_files = True
                     # Avoid sub-second precision (see #14665, #19540)
                     file_is_unmodified = target_last_modified.replace(
@@ -344,32 +427,38 @@ class Command(BaseCommand):
             else:
                 self.log("Deleting '%s'" % path)
                 self.storage.delete(prefixed_path)
+        logger.debug("<<< Exiting delete_file(path=%s,prefixed_path=%s,source_storage=%s)", path, prefixed_path, source_storage)
         return True
 
     def link_file(self, path, prefixed_path, source_storage):
         """
         Attempt to link ``path``
         """
+        logger.debug(">>> Entering link_file(path=%s,prefixed_path=%s,source_storage=%s)", path, prefixed_path, source_storage)
         # Skip this file if it was already copied earlier
         if prefixed_path in self.symlinked_files:
             return self.log("Skipping '%s' (already linked earlier)" % path)
         # Delete the target file if needed or break
         if not self.delete_file(path, prefixed_path, source_storage):
+            logger.debug("<<< Exiting link_file(path=%s,prefixed_path=%s,source_storage=%s)", path, prefixed_path, source_storage)
             return
         # The full path of the source file
         source_path = source_storage.path(path)
+        logger.debug("link_file(self=%s,path=%s,prefixed_path=%s,source_storage=%s): source_path → %s", self, path, prefixed_path, source_storage, source_path)
         # Finally link the file
         if self.dry_run:
             self.log("Pretending to link '%s'" % source_path, level=1)
         else:
             self.log("Linking '%s'" % source_path, level=2)
             full_path = self.storage.path(prefixed_path)
+            logger.debug("link_file(self=%s,path=%s,prefixed_path=%s,source_storage=%s): full_path → %s", self, path, prefixed_path, source_storage, full_path)
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
             try:
                 if os.path.lexists(full_path):
                     os.unlink(full_path)
                 os.symlink(source_path, full_path)
             except NotImplementedError:
+                logger.error("Exception in link_file(path=%s,prefixed_path=%s,source_storage=%s): %s", path, prefixed_path, source_storage, str(e), exc_info=True)
                 import platform
 
                 raise CommandError(
@@ -385,19 +474,23 @@ class Command(BaseCommand):
         """
         Attempt to copy ``path`` with storage
         """
+        logger.debug(">>> Entering copy_file(path=%s,prefixed_path=%s,source_storage=%s)", path, prefixed_path, source_storage)
         # Skip this file if it was already copied earlier
         if prefixed_path in self.copied_files:
             return self.log("Skipping '%s' (already copied earlier)" % path)
         # Delete the target file if needed or break
         if not self.delete_file(path, prefixed_path, source_storage):
+            logger.debug("<<< Exiting copy_file(path=%s,prefixed_path=%s,source_storage=%s)", path, prefixed_path, source_storage)
             return
         # The full path of the source file
         source_path = source_storage.path(path)
+        logger.debug("copy_file(self=%s,path=%s,prefixed_path=%s,source_storage=%s): source_path → %s", self, path, prefixed_path, source_storage, source_path)
         # Finally start copying
         if self.dry_run:
             self.log("Pretending to copy '%s'" % source_path, level=1)
         else:
             self.log("Copying '%s'" % source_path, level=2)
             with source_storage.open(path) as source_file:
+                logger.error("Exception in copy_file(path=%s,prefixed_path=%s,source_storage=%s)", path, prefixed_path, source_storage, exc_info=True)
                 self.storage.save(prefixed_path, source_file)
         self.copied_files.append(prefixed_path)

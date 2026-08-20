@@ -9,6 +9,8 @@ should be good enough for a large class of URLS, however.
 import re
 
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Mapping of an escape character to a representative of that class. So, e.g.,
 # "\w" is replaced by "x" in a reverse URL. A value of None means to ignore
@@ -59,14 +61,20 @@ def normalize(pattern):
     resolving can be done using positional args when keyword args are
     specified, the two cannot be mixed in the same reverse() call.
     """
+    logger.debug(">>> Entering normalize(pattern=%s)", pattern)
     # Do a linear scan to work out the special features of this pattern. The
     # idea is that we scan once here and collect all the information we need to
     # make future decisions.
     result = []
+    logger.debug("normalize(pattern=%s): result → %s", pattern, result)
     non_capturing_groups = []
+    logger.debug("normalize(pattern=%s): non_capturing_groups → %s", pattern, non_capturing_groups)
     consume_next = True
+    logger.debug("normalize(pattern=%s): consume_next → %s", pattern, consume_next)
     pattern_iter = next_char(iter(pattern))
+    logger.debug("normalize(pattern=%s): pattern_iter → %s", pattern, pattern_iter)
     num_args = 0
+    logger.debug("normalize(pattern=%s): num_args → %s", pattern, num_args)
 
     # A "while" loop is used here because later on we need to be able to peek
     # at the next character and possibly go around without consuming another
@@ -74,6 +82,7 @@ def normalize(pattern):
     try:
         ch, escaped = next(pattern_iter)
     except StopIteration:
+        logger.error("Exception in normalize(pattern=%s)", pattern, exc_info=True)
         return [("", [])]
 
     try:
@@ -98,7 +107,9 @@ def normalize(pattern):
                 # We regroup everything inside the capturing group so that it
                 # can be quantified, if necessary.
                 start = non_capturing_groups.pop()
+                logger.debug("normalize(pattern=%s): start → %s", pattern, start)
                 inner = NonCapture(result[start:])
+                logger.debug("normalize(pattern=%s): inner → %s", pattern, inner)
                 result = result[:start] + [inner]
             elif ch == "[":
                 # Replace ranges with the first character in the range.
@@ -113,6 +124,7 @@ def normalize(pattern):
                 if ch != "?" or escaped:
                     # A positional group
                     name = "_%d" % num_args
+                    logger.debug("normalize(pattern=%s): name → %s", pattern, name)
                     num_args += 1
                     result.append(Group((("%%(%s)s" % name), name)))
                     walk_to_end(ch, pattern_iter)
@@ -139,6 +151,7 @@ def normalize(pattern):
                         # then skip to the end.
                         if ch == "<":
                             terminal_char = ">"
+                            logger.debug("normalize(pattern=%s): terminal_char → %s", pattern, terminal_char)
                         # We are in a named backreference.
                         else:
                             terminal_char = ")"
@@ -148,6 +161,7 @@ def normalize(pattern):
                             name.append(ch)
                             ch, escaped = next(pattern_iter)
                         param = "".join(name)
+                        logger.debug("normalize(pattern=%s): param → %s", pattern, param)
                         # Named backreferences have already consumed the
                         # parenthesis.
                         if terminal_char != ")":
@@ -172,6 +186,8 @@ def normalize(pattern):
                         # being present. All the quantifiers (except {0,0},
                         # which we conveniently ignore) that have a 0 minimum
                         # also allow a single occurrence.
+                        logger.debug(">>> Entering contains(source=%s,inst=%s)", source, inst)
+                        logger.debug("<<< Exiting contains(source=%s,inst=%s)", source, inst)
                         result[-1] = Choice([None, result[-1]])
                     else:
                         result.pop()
@@ -190,6 +206,7 @@ def normalize(pattern):
         # A case of using the disjunctive form. No results for you!
         return [("", [])]
 
+    logger.debug("<<< Exiting normalize(pattern=%s)", pattern)
     return list(zip(*flatten_result(result)))
 
 
@@ -203,15 +220,19 @@ def next_char(input_iter):
     Yield the next character, along with a boolean indicating whether it is a
     raw (unescaped) character or not.
     """
+    logger.debug(">>> Entering next_char(input_iter=%s)", input_iter)
     for ch in input_iter:
         if ch != "\\":
             yield ch, False
             continue
         ch = next(input_iter)
+        logger.debug("next_char(input_iter=%s): ch → %s", input_iter, ch)
         representative = ESCAPE_MAPPINGS.get(ch, ch)
+        logger.debug("next_char(input_iter=%s): representative → %s", input_iter, representative)
         if representative is None:
             continue
         yield representative, True
+        logger.debug("<<< Exiting next_char(input_iter=%s)", input_iter)
 
 
 def walk_to_end(ch, input_iter):
@@ -220,8 +241,10 @@ def walk_to_end(ch, input_iter):
     this group, skipping over any nested groups and handling escaped
     parentheses correctly.
     """
+    logger.debug(">>> Entering walk_to_end(ch=%s,input_iter=%s)", ch, input_iter)
     if ch == "(":
         nesting = 1
+        logger.debug("walk_to_end(ch=%s,input_iter=%s): nesting → %s", ch, input_iter, nesting)
     else:
         nesting = 0
     for ch, escaped in input_iter:
@@ -231,6 +254,7 @@ def walk_to_end(ch, input_iter):
             nesting += 1
         elif ch == ")":
             if not nesting:
+                logger.debug("<<< Exiting walk_to_end(ch=%s,input_iter=%s)", ch, input_iter)
                 return
             nesting -= 1
 
@@ -244,10 +268,12 @@ def get_quantifier(ch, input_iter):
     either None or the next character from the input_iter if the next character
     is not part of the quantifier.
     """
+    logger.debug(">>> Entering get_quantifier(ch=%s,input_iter=%s)", ch, input_iter)
     if ch in "*?+":
         try:
             ch2, escaped = next(input_iter)
         except StopIteration:
+            logger.error("Exception in get_quantifier(ch=%s,input_iter=%s)", ch, input_iter, exc_info=True)
             ch2 = None
         if ch2 == "?":
             ch2 = None
@@ -256,11 +282,13 @@ def get_quantifier(ch, input_iter):
         return 0, ch2
 
     quant = []
+    logger.debug("get_quantifier(ch=%s,input_iter=%s): quant → %s", ch, input_iter, quant)
     while ch != "}":
         ch, escaped = next(input_iter)
         quant.append(ch)
     quant = quant[:-1]
     values = "".join(quant).split(",")
+    logger.debug("get_quantifier(ch=%s,input_iter=%s): values → %s", ch, input_iter, values)
 
     # Consume the trailing '?', if necessary.
     try:
@@ -269,6 +297,7 @@ def get_quantifier(ch, input_iter):
         ch = None
     if ch == "?":
         ch = None
+    logger.debug("<<< Exiting get_quantifier(ch=%s,input_iter=%s)", ch, input_iter)
     return int(values[0]), ch
 
 
@@ -277,6 +306,7 @@ def contains(source, inst):
     Return True if the "source" contains an instance of "inst". False,
     otherwise.
     """
+    logger.debug(">>> Entering contains(source=%s,inst=%s)", source, inst)
     if isinstance(source, inst):
         return True
     if isinstance(source, NonCapture):
@@ -292,27 +322,34 @@ def flatten_result(source):
     their arguments. Return a list of strings and a list of argument lists.
     Each of the two lists will be of the same length.
     """
+    logger.debug(">>> Entering flatten_result(source=%s)", source)
     if source is None:
         return [""], [[]]
     if isinstance(source, Group):
         if source[1] is None:
             params = []
+            logger.debug("flatten_result(source=%s): params → %s", source, params)
         else:
             params = [source[1]]
         return [source[0]], [params]
     result = [""]
     result_args = [[]]
+    logger.debug("flatten_result(source=%s): result_args → %s", source, result_args)
     pos = last = 0
+    logger.debug("flatten_result(source=%s): pos → %s", source, pos)
     for pos, elt in enumerate(source):
         if isinstance(elt, str):
             continue
         piece = "".join(source[last:pos])
+        logger.debug("flatten_result(source=%s): piece → %s", source, piece)
         if isinstance(elt, Group):
             piece += elt[0]
             param = elt[1]
+            logger.debug("flatten_result(source=%s): param → %s", source, param)
         else:
             param = None
         last = pos + 1
+        logger.debug("flatten_result(source=%s): last → %s", source, last)
         for i in range(len(result)):
             result[i] += piece
             if param:
@@ -320,13 +357,16 @@ def flatten_result(source):
         if isinstance(elt, (Choice, NonCapture)):
             if isinstance(elt, NonCapture):
                 elt = [elt]
+                logger.debug("flatten_result(source=%s): elt → %s", source, elt)
             inner_result, inner_args = [], []
             for item in elt:
                 res, args = flatten_result(item)
                 inner_result.extend(res)
                 inner_args.extend(args)
             new_result = []
+            logger.debug("flatten_result(source=%s): new_result → %s", source, new_result)
             new_args = []
+            logger.debug("flatten_result(source=%s): new_args → %s", source, new_args)
             for item, args in zip(result, result_args):
                 for i_item, i_args in zip(inner_result, inner_args):
                     new_result.append(item + i_item)
@@ -337,18 +377,23 @@ def flatten_result(source):
         piece = "".join(source[last:])
         for i in range(len(result)):
             result[i] += piece
+    logger.debug("<<< Exiting flatten_result(source=%s)", source)
     return result, result_args
 
 
 def _lazy_re_compile(regex, flags=0):
     """Lazily compile a regex with flags."""
+    logger.debug(">>> Entering _lazy_re_compile(regex=%s,flags=%s)", regex, flags)
 
+    logger.debug("<<< Exiting _lazy_re_compile(regex=%s,flags=%s)", regex, flags)
     def _compile():
+        logger.debug(">>> Entering _compile()")
         # Compile the regex if it was not passed pre-compiled.
         if isinstance(regex, (str, bytes)):
             return re.compile(regex, flags)
         else:
             assert not flags, "flags must be empty if regex is passed pre-compiled"
+            logger.debug("<<< Exiting _compile()")
             return regex
 
     return SimpleLazyObject(_compile)

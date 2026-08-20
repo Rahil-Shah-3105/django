@@ -8,6 +8,8 @@ be interpreted by the HTML engine (e.g. '<') into the appropriate entities.
 from functools import wraps
 
 from django.utils.functional import keep_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SafeData:
@@ -19,6 +21,8 @@ class SafeData:
 
         This allows other template engines to understand Django's SafeData.
         """
+        logger.debug(">>> Entering __html__()")
+        logger.debug("<<< Exiting __html__()")
         return self
 
 
@@ -35,6 +39,7 @@ class SafeString(str, SafeData):
         Concatenating a safe string with another safe bytestring or
         safe string is safe. Otherwise, the result is no longer safe.
         """
+        logger.debug(">>> Entering __add__(rhs=%s)", rhs)
         if isinstance(rhs, str):
             t = super().__add__(rhs)
             if isinstance(rhs, SafeData):
@@ -44,9 +49,12 @@ class SafeString(str, SafeData):
         # Give the rhs object a chance to handle the addition, for example if
         # the rhs object's class implements `__radd__`. More details:
         # https://docs.python.org/3/reference/datamodel.html#object.__radd__
+        logger.debug("<<< Exiting __add__(rhs=%s)", rhs)
         return NotImplemented
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return self
 
 
@@ -54,8 +62,11 @@ SafeText = SafeString  # For backwards compatibility since Django 2.0.
 
 
 def _safety_decorator(safety_marker, func):
+    logger.debug(">>> Entering _safety_decorator(safety_marker=%s,func=%s)", safety_marker, func)
     @wraps(func)
     def wrapper(*args, **kwargs):
+        logger.debug(">>> Entering wrapper()")
+        logger.debug("<<< Exiting wrapper()")
         return safety_marker(func(*args, **kwargs))
 
     return wrapper
@@ -71,6 +82,7 @@ def mark_safe(s):
 
     Can be called multiple times on a single string.
     """
+    logger.debug(">>> Entering mark_safe(s=%s)", s)
     if hasattr(s, "__html__"):
         return s
     if callable(s):

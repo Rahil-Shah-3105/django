@@ -2,6 +2,8 @@ import os
 import pathlib
 
 from django.core.exceptions import SuspiciousFileOperation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def validate_file_name(name, allow_relative_path=False):
@@ -50,28 +52,38 @@ class FileProxyMixin:
 
     @property
     def closed(self):
+        logger.debug(">>> Entering closed()")
+        logger.debug("<<< Exiting closed()")
         return not self.file or self.file.closed
 
     def readable(self):
+        logger.debug(">>> Entering readable()")
         if self.closed:
             return False
         if hasattr(self.file, "readable"):
             return self.file.readable()
+        logger.debug("<<< Exiting readable()")
         return True
 
     def writable(self):
+        logger.debug(">>> Entering writable()")
         if self.closed:
             return False
         if hasattr(self.file, "writable"):
             return self.file.writable()
+        logger.debug("<<< Exiting writable()")
         return "w" in getattr(self.file, "mode", "")
 
     def seekable(self):
+        logger.debug(">>> Entering seekable()")
         if self.closed:
             return False
         if hasattr(self.file, "seekable"):
             return self.file.seekable()
+        logger.debug("<<< Exiting seekable()")
         return True
 
     def __iter__(self):
+        logger.debug(">>> Entering __iter__()")
+        logger.debug("<<< Exiting __iter__()")
         return iter(self.file)

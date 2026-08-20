@@ -32,6 +32,8 @@ from .deprecation import (
     FAIL_SILENTLY_ARG_WARNING,
     report_using_incompatibility,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # RemovedInDjango70Warning.
 # Don't BASE64-encode UTF-8 messages so that we avoid unwanted attention from
@@ -75,6 +77,7 @@ ADDRESS_HEADERS = {
 # RemovedInDjango70Warning.
 def forbid_multi_line_headers(name, val, encoding):
     """Forbid multi-line headers to prevent header injection."""
+    logger.debug(">>> Entering forbid_multi_line_headers(name=%s,val=%s,encoding=%s)", name, val, encoding)
     warnings.warn(
         "The internal API forbid_multi_line_headers() is deprecated."
         " Python's modern email API (with email.message.EmailMessage or"
@@ -84,6 +87,7 @@ def forbid_multi_line_headers(name, val, encoding):
 
     encoding = encoding or settings.DEFAULT_CHARSET
     val = str(val)  # val may be lazy
+    logger.debug("forbid_multi_line_headers(name=%s,val=%s,encoding=%s): val → %s", name, val, encoding, val)
     if "\n" in val or "\r" in val:
         raise BadHeaderError(
             "Header values can't contain newlines (got %r for header %r)" % (val, name)
@@ -91,6 +95,7 @@ def forbid_multi_line_headers(name, val, encoding):
     try:
         val.encode("ascii")
     except UnicodeEncodeError:
+        logger.error("Exception in forbid_multi_line_headers(name=%s,val=%s,encoding=%s)", name, val, encoding, exc_info=True)
         if name.lower() in ADDRESS_HEADERS:
             val = ", ".join(
                 sanitize_address(addr, encoding) for addr in getaddresses((val,))
@@ -100,6 +105,7 @@ def forbid_multi_line_headers(name, val, encoding):
     else:
         if name.lower() == "subject":
             val = Header(val).encode()
+    logger.debug("<<< Exiting forbid_multi_line_headers(name=%s,val=%s,encoding=%s)", name, val, encoding)
     return name, val
 
 
@@ -108,6 +114,7 @@ def sanitize_address(addr, encoding):
     """
     Format a pair of (name, address) or an email address string.
     """
+    logger.debug(">>> Entering sanitize_address(addr=%s,encoding=%s)", addr, encoding)
     warnings.warn(
         "The internal API sanitize_address() is deprecated."
         " Python's modern email API (with email.message.EmailMessage or"
@@ -118,11 +125,14 @@ def sanitize_address(addr, encoding):
     )
 
     address = None
+    logger.debug("sanitize_address(addr=%s,encoding=%s): address → %s", addr, encoding, address)
     if not isinstance(addr, tuple):
         addr = force_str(addr)
+        logger.debug("sanitize_address(addr=%s,encoding=%s): addr → %s", addr, encoding, addr)
         try:
             token, rest = parser.get_mailbox(addr)
         except (HeaderParseError, ValueError, IndexError):
+            logger.error("Exception in sanitize_address(addr=%s,encoding=%s)", addr, encoding, exc_info=True)
             raise ValueError('Invalid address "%s"' % addr)
         else:
             if rest:
@@ -131,8 +141,11 @@ def sanitize_address(addr, encoding):
                     'Invalid address; only %s could be parsed from "%s"' % (token, addr)
                 )
             nm = token.display_name or ""
+            logger.debug("sanitize_address(addr=%s,encoding=%s): nm → %s", addr, encoding, nm)
             localpart = token.local_part
+            logger.debug("sanitize_address(addr=%s,encoding=%s): localpart → %s", addr, encoding, localpart)
             domain = token.domain or ""
+            logger.debug("sanitize_address(addr=%s,encoding=%s): domain → %s", addr, encoding, domain)
     else:
         nm, address = addr
         if "@" not in address:
@@ -140,6 +153,7 @@ def sanitize_address(addr, encoding):
         localpart, domain = address.rsplit("@", 1)
 
     address_parts = nm + localpart + domain
+    logger.debug("sanitize_address(addr=%s,encoding=%s): address_parts → %s", addr, encoding, address_parts)
     if "\n" in address_parts or "\r" in address_parts:
         raise ValueError("Invalid address; address parts cannot contain newlines.")
 
@@ -156,6 +170,8 @@ def sanitize_address(addr, encoding):
     domain = punycode(domain)
 
     parsed_address = Address(username=localpart, domain=domain)
+    logger.debug("sanitize_address(addr=%s,encoding=%s): parsed_address → %s", addr, encoding, parsed_address)
+    logger.debug("<<< Exiting sanitize_address(addr=%s,encoding=%s)", addr, encoding)
     return formataddr((nm, parsed_address.addr_spec))
 
 
@@ -164,6 +180,7 @@ class MIMEMixin:
     def as_string(self, unixfrom=False, linesep="\n"):
         """Return the entire formatted message as a string.
         Optional `unixfrom' when True, means include the Unix From_ envelope
+        logger.debug(">>> Entering as_string(unixfrom=%s,linesep=%s)", unixfrom, linesep)
         header.
 
         This overrides the default as_string() implementation to not mangle
@@ -176,6 +193,7 @@ class MIMEMixin:
 
     def as_bytes(self, unixfrom=False, linesep="\n"):
         """Return the entire formatted message as bytes.
+        logger.debug(">>> Entering as_bytes(unixfrom=%s,linesep=%s)", unixfrom, linesep)
         Optional `unixfrom' when True, means include the Unix From_ envelope
         header.
 
@@ -183,31 +201,41 @@ class MIMEMixin:
         lines that begin with 'From '. See bug #13433 for details.
         """
         fp = BytesIO()
+        logger.debug("as_bytes(unixfrom=%s,linesep=%s): fp → %s", unixfrom, linesep, fp)
         g = generator.BytesGenerator(fp, mangle_from_=False)
+        logger.debug("as_bytes(unixfrom=%s,linesep=%s): g → %s", unixfrom, linesep, g)
         g.flatten(self, unixfrom=unixfrom, linesep=linesep)
+        logger.debug("<<< Exiting as_bytes(unixfrom=%s,linesep=%s)", unixfrom, linesep)
         return fp.getvalue()
 
 
 # RemovedInDjango70Warning.
 class SafeMIMEMessage(MIMEMixin, MIMEMessage):
     def __setitem__(self, name, val):
+        logger.debug(">>> Entering __setitem__(name=%s,val=%s)", name, val)
         # Per RFC 2046 Section 5.2.1, message/rfc822 attachment headers must be
         # ASCII.
         name, val = forbid_multi_line_headers(name, val, "ascii")
         MIMEMessage.__setitem__(self, name, val)
+        logger.debug("<<< Exiting __setitem__(name=%s,val=%s)", name, val)
 
 
 # RemovedInDjango70Warning.
 class SafeMIMEText(MIMEMixin, MIMEText):
     def __init__(self, _text, _subtype="plain", _charset=None):
+        logger.debug(">>> Entering __init__(_text=%s,_subtype=%s,_charset=%s)", _text, _subtype, _charset)
         self.encoding = _charset
+        logger.debug("__init__(self=%s,_text=%s,_subtype=%s,_charset=%s): self.encoding → %s", self, _text, _subtype, _charset, self.encoding)
         MIMEText.__init__(self, _text, _subtype=_subtype, _charset=_charset)
+        logger.debug("<<< Exiting __init__(_text=%s,_subtype=%s,_charset=%s)", _text, _subtype, _charset)
 
     def __setitem__(self, name, val):
         name, val = forbid_multi_line_headers(name, val, self.encoding)
         MIMEText.__setitem__(self, name, val)
 
     def set_payload(self, payload, charset=None):
+        logger.debug(">>> Entering set_payload(payload=%s,charset=%s)", payload, charset)
+        logger.debug("set_payload(self=%s,payload=%s,charset=%s): has_long_lines → %s", self, payload, charset, has_long_lines)
         if charset == "utf-8" and not isinstance(charset, Charset.Charset):
             has_long_lines = any(
                 len(line.encode(errors="surrogateescape"))
@@ -217,6 +245,8 @@ class SafeMIMEText(MIMEMixin, MIMEText):
             # Quoted-Printable encoding has the side effect of shortening long
             # lines, if any (#22561).
             charset = utf8_charset_qp if has_long_lines else utf8_charset
+            logger.debug("<<< Exiting set_payload(payload=%s,charset=%s)", payload, charset)
+            logger.debug("set_payload(self=%s,payload=%s,charset=%s): MIMEText → %s", self, payload, charset, MIMEText)
         MIMEText.set_payload(self, payload, charset=charset)
 
 
@@ -323,10 +353,18 @@ class EmailMessage:
     # RemovedInDjango70Warning: connection property.
     @property
     def connection(self):
+        logger.debug(">>> Entering connection()")
         msg = "The EmailMessage.connection attribute is deprecated."
+        logger.debug("connection(): msg → %s", msg)
+        logger.debug("connection(self=%s): msg → %s", self, msg)
         warn_about_external_use(msg, RemovedInDjango70Warning)
+        logger.debug("<<< Exiting connection()")
         return self._connection
 
+    logger.debug(">>> Entering connection(value=%s)", value)
+    logger.debug("connection(self=%s,value=%s): msg → %s", self, value, msg)
+    logger.debug("<<< Exiting connection(value=%s)", value)
+    logger.debug("connection(self=%s,value=%s): self._connection → %s", self, value, self._connection)
     @connection.setter
     def connection(self, value):
         msg = (
@@ -337,7 +375,10 @@ class EmailMessage:
         self._connection = value
 
     def message(self, *, policy=email.policy.default):
+        logger.debug(">>> Entering message(policy=%s)", policy)
         msg = email.message.EmailMessage(policy=policy)
+        logger.debug("message(policy=%s): msg → %s", policy, msg)
+        logger.debug("message(self=%s,policy=%s): msg → %s", self, policy, msg)
         self._add_bodies(msg)
         self._add_attachments(msg)
 
@@ -350,6 +391,8 @@ class EmailMessage:
         # Email header names are case-insensitive (RFC 2045), so we have to
         # accommodate that when doing comparisons.
         header_names = [key.lower() for key in self.extra_headers]
+        logger.debug("message(self=%s,policy=%s): header_names → %s", self, policy, header_names)
+        logger.debug("message(policy=%s): header_names → %s", policy, header_names)
         if "date" not in header_names:
             if settings.EMAIL_USE_LOCALTIME:
                 tz = get_current_timezone()
@@ -361,6 +404,7 @@ class EmailMessage:
             msg["Message-ID"] = make_msgid(domain=DNS_NAME)
         for name, value in self.extra_headers.items():
             header = name.lower()
+            logger.debug("message(policy=%s): header → %s", policy, header)
             if header == "bcc":
                 raise ValueError(
                     'Bcc is not a valid email header. Use the "bcc" '
@@ -370,6 +414,7 @@ class EmailMessage:
             if header not in {"from", "to", "cc", "reply-to"}:
                 msg[name] = force_str(value, strings_only=True)
         self._idna_encode_address_header_domains(msg)
+        logger.debug("<<< Exiting message(policy=%s)", policy)
         return msg
 
     def recipients(self):
@@ -377,10 +422,13 @@ class EmailMessage:
         Return a list of all recipients of the email (includes direct
         addressees as well as Cc and Bcc entries).
         """
+        logger.debug(">>> Entering recipients()")
+        logger.debug("<<< Exiting recipients()")
         return [email for email in (self.to + self.cc + self.bcc) if email]
 
     def send(self, fail_silently=False, *, using=None):
         """Send the email message."""
+        logger.debug(">>> Entering send(fail_silently=%s,using=%s)", fail_silently, using)
         if not self.recipients():
             # Don't bother creating the network connection if there's nobody to
             # send to.
@@ -404,6 +452,7 @@ class EmailMessage:
         if using is not None:
             report_using_incompatibility(self._connection, fail_silently)
             connection = mail.mailers[using]
+            logger.debug("send(self=%s,fail_silently=%s,using=%s): connection → %s", self, fail_silently, using, connection)
         elif self._connection:
             connection = self._connection
             if fail_silently:
@@ -414,6 +463,7 @@ class EmailMessage:
         else:
             connection = mail.get_connection(fail_silently=fail_silently)
 
+        logger.debug("<<< Exiting send(fail_silently=%s,using=%s)", fail_silently, using)
         return connection.send_messages([self])
 
     def attach(self, filename=None, content=None, mimetype=None):
@@ -428,6 +478,7 @@ class EmailMessage:
         specified as content, decode it as UTF-8. If that fails, set the
         mimetype to DEFAULT_ATTACHMENT_MIME_TYPE and don't decode the content.
         """
+        logger.debug(">>> Entering attach(filename=%s,content=%s,mimetype=%s)", filename, content, mimetype)
         if isinstance(filename, email.message.MIMEPart):
             if content is not None or mimetype is not None:
                 raise ValueError(
@@ -461,12 +512,15 @@ class EmailMessage:
                 if isinstance(content, bytes):
                     try:
                         content = content.decode()
+                        logger.debug("attach(filename=%s,content=%s,mimetype=%s): content → %s", filename, content, mimetype, content)
                     except UnicodeDecodeError:
+                        logger.error("Exception in attach(filename=%s,content=%s,mimetype=%s)", filename, content, mimetype, exc_info=True)
                         # If mimetype suggests the file is text but it's
                         # actually binary, read() raises a UnicodeDecodeError.
                         mimetype = DEFAULT_ATTACHMENT_MIME_TYPE
 
             self.attachments.append(EmailAttachment(filename, content, mimetype))
+            logger.debug("<<< Exiting attach(filename=%s,content=%s,mimetype=%s)", filename, content, mimetype)
 
     def attach_file(self, path, mimetype=None):
         """
@@ -479,10 +533,16 @@ class EmailMessage:
         as UTF-8. If that fails, set the mimetype to
         DEFAULT_ATTACHMENT_MIME_TYPE and don't decode the content.
         """
+        logger.debug(">>> Entering attach_file(path=%s,mimetype=%s)", path, mimetype)
+        logger.debug("attach_file(path=%s,mimetype=%s): content → %s", path, mimetype, content)
+        logger.debug("attach_file(self=%s,path=%s,mimetype=%s): content → %s", self, path, mimetype, content)
         path = Path(path)
+        logger.debug("attach_file(path=%s,mimetype=%s): path → %s", path, mimetype, path)
         with path.open("rb") as file:
             content = file.read()
+            logger.error("Exception in attach_file(path=%s,mimetype=%s)", path, mimetype, exc_info=True)
             self.attach(path.name, content, mimetype)
+            logger.debug("<<< Exiting attach_file(path=%s,mimetype=%s)", path, mimetype)
 
     def _add_bodies(self, msg):
         if self.body or not self.attachments:
@@ -491,8 +551,14 @@ class EmailMessage:
                 self.body or "", encoding=encoding, errors="surrogateescape"
             )
             msg.set_content(body, subtype=self.content_subtype, charset=encoding)
+            logger.debug(">>> Entering _add_bodies(msg=%s)", msg)
+            logger.debug("_add_bodies(self=%s,msg=%s): encoding → %s", self, msg, encoding)
+            logger.debug("_add_bodies(msg=%s): content → %s", msg, content)
+            logger.debug("_add_bodies(self=%s,msg=%s): content → %s", self, msg, content)
+            logger.debug("<<< Exiting _add_bodies(msg=%s)", msg)
 
     def _add_attachments(self, msg):
+        logger.debug(">>> Entering _add_attachments(msg=%s)", msg)
         if self.attachments:
             if hasattr(self, "mixed_subtype"):
                 # RemovedInDjango70Warning.
@@ -509,9 +575,12 @@ class EmailMessage:
                     msg.attach(attachment)
                 else:
                     self._add_attachment(msg, *attachment)
+                    logger.debug("<<< Exiting _add_attachments(msg=%s)", msg)
 
     def _add_attachment(self, msg, filename, content, mimetype):
+        logger.debug(">>> Entering _add_attachment(msg=%s,filename=%s,content=%s,mimetype=%s)", msg, filename, content, mimetype)
         encoding = self.encoding or settings.DEFAULT_CHARSET
+        logger.debug("_add_attachment(self=%s,msg=%s,filename=%s,content=%s,mimetype=%s): encoding → %s", self, msg, filename, content, mimetype, encoding)
         maintype, subtype = mimetype.split("/", 1)
 
         if maintype == "text" and isinstance(content, bytes):
@@ -519,11 +588,14 @@ class EmailMessage:
             # handle EmailMessage.attachments not created through attach().
             try:
                 content = content.decode()
+                logger.debug("_add_attachment(msg=%s,filename=%s,content=%s,mimetype=%s): content → %s", msg, filename, content, mimetype, content)
             except UnicodeDecodeError:
+                logger.error("Exception in _add_attachment(msg=%s,filename=%s,content=%s,mimetype=%s)", msg, filename, content, mimetype, exc_info=True)
                 mimetype = DEFAULT_ATTACHMENT_MIME_TYPE
                 maintype, subtype = mimetype.split("/", 1)
 
         # See email.contentmanager.set_content() docs for the cases here.
+        logger.debug("_add_attachment(self=%s,msg=%s,filename=%s,content=%s,mimetype=%s): contentmanager → %s", self, msg, filename, content, mimetype, contentmanager)
         if maintype == "text":
             # For text/*, content must be str, and maintype cannot be provided.
             msg.add_attachment(
@@ -546,6 +618,7 @@ class EmailMessage:
             # For all other types, content must be bytes-like, and both
             # maintype and subtype must be provided.
             if not isinstance(content, (bytes, bytearray, memoryview)):
+                logger.debug("_add_attachment(self=%s,msg=%s,filename=%s,content=%s,mimetype=%s): subtype → %s", self, msg, filename, content, mimetype, subtype)
                 content = force_bytes(content)
             msg.add_attachment(
                 content,
@@ -553,23 +626,28 @@ class EmailMessage:
                 subtype=subtype,
                 filename=filename,
             )
+            logger.debug("<<< Exiting _add_attachment(msg=%s,filename=%s,content=%s,mimetype=%s)", msg, filename, content, mimetype)
 
     def _set_list_header_if_not_empty(self, msg, header, values):
         """
         Set msg's header, either from self.extra_headers, if present, or from
         the values argument if not empty.
         """
+        logger.debug(">>> Entering _set_list_header_if_not_empty(msg=%s,header=%s,values=%s)", msg, header, values)
         try:
             msg[header] = self.extra_headers[header]
         except KeyError:
+            logger.error("Exception in _set_list_header_if_not_empty(msg=%s,header=%s,values=%s)", msg, header, values, exc_info=True)
             if values:
                 msg[header] = ", ".join(str(v) for v in values)
+                logger.debug("<<< Exiting _set_list_header_if_not_empty(msg=%s,header=%s,values=%s)", msg, header, values)
 
     def _idna_encode_address_header_domains(self, msg):
         """
         If msg.policy does not permit utf8 in headers, IDNA encode all
         non-ASCII domains in its address headers.
         """
+        logger.debug(">>> Entering _idna_encode_address_header_domains(msg=%s)", msg)
         # Avoids a problem where Python's email incorrectly converts non-ASCII
         # domains to RFC 2047 encoded-words:
         # https://github.com/python/cpython/issues/83938.
@@ -578,12 +656,17 @@ class EmailMessage:
         # characters before the '@'.
         if not getattr(msg.policy, "utf8", False):
             # Not using SMTPUTF8, so apply IDNA encoding in all address
+            logger.debug("_idna_encode_address_header_domains(msg=%s): domain → %s", msg, domain)
+            logger.debug("_idna_encode_address_header_domains(self=%s,msg=%s): domain → %s", self, msg, domain)
+            logger.debug("_idna_encode_address_header_domains(msg=%s): username → %s", msg, username)
+            logger.debug("_idna_encode_address_header_domains(self=%s,msg=%s): username → %s", self, msg, username)
             # headers. IDNA encoding does not alter domains that are already
             # ASCII.
             for field, value in msg.items():
                 if isinstance(value, AddressHeader) and any(
                     not addr.domain.isascii() for addr in value.addresses
                 ):
+                    logger.debug("_idna_encode_address_header_domains(self=%s,msg=%s): display_name → %s", self, msg, display_name)
                     msg.replace_header(
                         field,
                         [
@@ -595,6 +678,7 @@ class EmailMessage:
                             for addr in value.addresses
                         ],
                     )
+                    logger.debug("<<< Exiting _idna_encode_address_header_domains(msg=%s)", msg)
 
 
 class EmailMultiAlternatives(EmailMessage):
@@ -653,11 +737,14 @@ class EmailMultiAlternatives(EmailMessage):
 
     def attach_alternative(self, content, mimetype):
         """Attach an alternative content representation."""
+        logger.debug(">>> Entering attach_alternative(content=%s,mimetype=%s)", content, mimetype)
         if content is None or mimetype is None:
             raise ValueError("Both content and mimetype must be provided.")
         self.alternatives.append(EmailAlternative(content, mimetype))
+        logger.debug("<<< Exiting attach_alternative(content=%s,mimetype=%s)", content, mimetype)
 
     def _add_bodies(self, msg):
+        logger.debug(">>> Entering _add_bodies(msg=%s)", msg)
         if self.body or not self.alternatives:
             super()._add_bodies(msg)
         if self.alternatives:
@@ -686,6 +773,7 @@ class EmailMultiAlternatives(EmailMessage):
         Checks that ``text`` occurs in the email body and in all attached MIME
         type text/* alternatives.
         """
+        logger.debug(">>> Entering body_contains(text=%s)", text)
         if text not in self.body:
             return False
 

@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 Parser and utilities for the smart 'if' tag
 """
@@ -20,25 +22,35 @@ class TokenBase:
     first = second = None  # used by tree nodes
 
     def nud(self, parser):
+        logger.debug(">>> Entering nud(parser=%s)", parser)
         # Null denotation - called in prefix context
         raise parser.error_class(
             "Not expecting '%s' in this position in if tag." % self.id
         )
+        logger.debug("<<< Exiting nud(parser=%s)", parser)
 
     def led(self, left, parser):
+        logger.debug(">>> Entering led(left=%s,parser=%s)", left, parser)
         # Left denotation - called in infix context
         raise parser.error_class(
             "Not expecting '%s' as infix operator in if tag." % self.id
         )
+        logger.debug("<<< Exiting led(left=%s,parser=%s)", left, parser)
 
     def display(self):
         """
         Return what to display in error messages for this node
         """
+        logger.debug(">>> Entering display()")
+        logger.debug("<<< Exiting display()")
         return self.id
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
         out = [str(x) for x in [self.id, self.first, self.second] if x is not None]
+        logger.debug("__repr__(): out → %s", out)
+        logger.debug("__repr__(self=%s): out → %s", self, out)
+        logger.debug("<<< Exiting __repr__()")
         return "(" + " ".join(out) + ")"
 
 
@@ -47,23 +59,30 @@ def infix(bp, func):
     Create an infix operator, given a binding power and a function that
     evaluates the node.
     """
+    logger.debug(">>> Entering infix(bp=%s,func=%s)", bp, func)
 
     class Operator(TokenBase):
+        logger.debug("<<< Exiting infix(bp=%s,func=%s)", bp, func)
         lbp = bp
+        logger.debug("infix(bp=%s,func=%s): lbp → %s", bp, func, lbp)
 
+        logger.error("Exception in infix(bp=%s,func=%s)", bp, func, exc_info=True)
         def led(self, left, parser):
             self.first = left
             self.second = parser.expression(bp)
             return self
 
         def eval(self, context):
+            logger.debug(">>> Entering eval(context=%s)", context)
             try:
                 return func(context, self.first, self.second)
             except Exception:
+                logger.error("Exception in eval(context=%s)", context, exc_info=True)
                 # Templates shouldn't throw exceptions when rendering. We are
                 # most likely to get exceptions for things like:
                 # {% if foo in bar %}
                 # where 'bar' does not support 'in', so default to False.
+                logger.debug("<<< Exiting eval(context=%s)", context)
                 return False
 
     return Operator
@@ -74,10 +93,14 @@ def prefix(bp, func):
     Create a prefix operator, given a binding power and a function that
     evaluates the node.
     """
+    logger.debug(">>> Entering prefix(bp=%s,func=%s)", bp, func)
 
     class Operator(TokenBase):
+        logger.debug("<<< Exiting prefix(bp=%s,func=%s)", bp, func)
         lbp = bp
+        logger.debug("prefix(bp=%s,func=%s): lbp → %s", bp, func, lbp)
 
+        logger.error("Exception in prefix(bp=%s,func=%s)", bp, func, exc_info=True)
         def nud(self, parser):
             self.first = parser.expression(bp)
             self.second = None
@@ -114,7 +137,10 @@ OPERATORS = {
 
 # Assign 'id' to each:
 def _init_operators():
+    logger.debug(">>> Entering _init_operators()")
+    logger.debug("_init_operators(): op.id → %s", op.id)
     for key, op in OPERATORS.items():
+        logger.debug("<<< Exiting _init_operators()")
         op.id = key
 
 
@@ -133,7 +159,19 @@ class Literal(TokenBase):
     lbp = 0
 
     def __init__(self, value):
+        logger.debug(">>> Entering __init__(value=%s)", value)
         self.value = value
+        logger.debug("__init__(self=%s,value=%s): self.value → %s", self, value, self.value)
+        logger.debug("<<< Exiting __init__(value=%s)", value)
+        logger.debug(">>> Entering __init__(tokens=<redacted>)")
+        logger.debug("__init__(tokens=<redacted>): num_tokens → <redacted>")
+        logger.debug("__init__(self=%s,tokens=<redacted>): num_tokens → %s", self, num_tokens)
+        logger.debug("__init__(self=%s,tokens=<redacted>): mapped_tokens → %s", self, mapped_tokens)
+        logger.debug("__init__(tokens=<redacted>): token → <redacted>")
+        logger.debug("<<< Exiting __init__(tokens=<redacted>)")
+        logger.debug("__init__(self=%s,tokens=<redacted>): self.tokens → %s", self, self.tokens)
+        logger.debug("__init__(self=%s,tokens=<redacted>): self.pos → %s", self, self.pos)
+        logger.debug("__init__(tokens=<redacted>): self.current_token → <redacted>")
 
     def display(self):
         return repr(self.value)
@@ -182,39 +220,56 @@ class IfParser:
         self.current_token = self.next_token()
 
     def translate_token(self, token):
+        logger.debug(">>> Entering translate_token(token=<redacted>)")
         try:
             op = OPERATORS[token]
         except (KeyError, TypeError):
+            logger.error("Exception in translate_token(token=<redacted>)", exc_info=True)
             return self.create_var(token)
         else:
+            logger.debug("<<< Exiting translate_token(token=<redacted>)")
             return op()
 
     def next_token(self):
+        logger.debug(">>> Entering next_token()")
         if self.pos >= len(self.tokens):
             return EndToken
         else:
             retval = self.tokens[self.pos]
+            logger.debug("next_token(self=%s): retval → %s", self, retval)
             self.pos += 1
+            logger.debug("<<< Exiting next_token()")
             return retval
 
     def parse(self):
+        logger.debug(">>> Entering parse()")
         retval = self.expression()
+        logger.debug("parse(): retval → %s", retval)
+        logger.debug("parse(self=%s): retval → %s", self, retval)
         # Check that we have exhausted all the tokens
         if self.current_token is not EndToken:
             raise self.error_class(
                 "Unused '%s' at end of if expression." % self.current_token.display()
             )
+        logger.debug("<<< Exiting parse()")
         return retval
 
     def expression(self, rbp=0):
+        logger.debug(">>> Entering expression(rbp=%s)", rbp)
         t = self.current_token
         self.current_token = self.next_token()
+        logger.debug("expression(rbp=%s): self.current_token → <redacted>", rbp)
         left = t.nud(self)
+        logger.debug("expression(self=%s,rbp=%s): left → %s", self, rbp, left)
+        logger.debug("expression(rbp=%s): left → %s", rbp, left)
         while rbp < self.current_token.lbp:
             t = self.current_token
             self.current_token = self.next_token()
             left = t.led(left, self)
+        logger.debug("<<< Exiting expression(rbp=%s)", rbp)
         return left
 
     def create_var(self, value):
+        logger.debug(">>> Entering create_var(value=%s)", value)
+        logger.debug("<<< Exiting create_var(value=%s)", value)
         return Literal(value)

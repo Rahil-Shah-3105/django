@@ -19,6 +19,8 @@ from django.contrib.gis.geos.prototypes.io import wkb_r
 from django.contrib.gis.measure import Distance
 from django.db.backends.oracle.operations import DatabaseOperations
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_TOLERANCE = "0.05"
 
@@ -42,16 +44,23 @@ class SDORelate(SpatialOperator):
     sql_template = "SDO_RELATE(%(lhs)s, %(rhs)s, 'mask=%(mask)s') = 'TRUE'"
 
     def check_relate_argument(self, arg):
+        logger.debug(">>> Entering check_relate_argument(arg=%s)", arg)
         masks = (
             "TOUCH|OVERLAPBDYDISJOINT|OVERLAPBDYINTERSECT|EQUAL|INSIDE|COVEREDBY|"
             "CONTAINS|COVERS|ANYINTERACT|ON"
         )
+        logger.debug("check_relate_argument(self=%s,arg=%s): masks → %s", self, arg, masks)
         mask_regex = re.compile(r"^(%s)(\+(%s))*$" % (masks, masks), re.I)
+        logger.debug("check_relate_argument(arg=%s): mask_regex → %s", arg, mask_regex)
+        logger.debug("check_relate_argument(self=%s,arg=%s): mask_regex → %s", self, arg, mask_regex)
         if not isinstance(arg, str) or not mask_regex.match(arg):
             raise ValueError('Invalid SDO_RELATE mask: "%s"' % arg)
+            logger.debug("<<< Exiting check_relate_argument(arg=%s)", arg)
 
     def as_sql(self, connection, lookup, template_params, sql_params):
+        logger.debug(">>> Entering as_sql(connection=%s,lookup=%s,template_params=%s,sql_params=%s)", connection, lookup, template_params, sql_params)
         template_params["mask"] = sql_params[-1]
+        logger.debug("<<< Exiting as_sql(connection=%s,lookup=%s,template_params=%s,sql_params=%s)", connection, lookup, template_params, sql_params)
         return super().as_sql(connection, lookup, template_params, sql_params[:-1])
 
 
@@ -120,6 +129,7 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
 
     @cached_property
     def unsupported_functions(self):
+        logger.debug(">>> Entering unsupported_functions()")
         unsupported = {
             "AsKML",
             "AsSVG",
@@ -138,23 +148,32 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
             "SnapToGrid",
             "Translate",
         }
+        logger.debug("unsupported_functions(self=%s): unsupported → %s", self, unsupported)
         if self.connection.oracle_version < (23,):
             unsupported.add("GeometryType")
+        logger.debug("<<< Exiting unsupported_functions()")
         return unsupported
 
     def geo_quote_name(self, name):
+        logger.debug(">>> Entering geo_quote_name(name=%s)", name)
+        logger.debug("<<< Exiting geo_quote_name(name=%s)", name)
         return super().geo_quote_name(name).upper()
 
     def convert_extent(self, clob):
+        logger.debug(">>> Entering convert_extent(clob=%s)", clob)
         if clob:
             # Generally, Oracle returns a polygon for the extent -- however,
             # it can return a single point if there's only one Point in the
             # table.
             ext_geom = GEOSGeometry(memoryview(clob.read()))
+            logger.debug("convert_extent(self=%s,clob=%s): ext_geom → %s", self, clob, ext_geom)
+            logger.debug("convert_extent(clob=%s): ext_geom → %s", clob, ext_geom)
             gtype = str(ext_geom.geom_type)
+            logger.debug("convert_extent(clob=%s): gtype → %s", clob, gtype)
             if gtype == "Polygon":
                 # Construct the 4-tuple from the coordinates in the polygon.
                 shell = ext_geom.shell
+                logger.debug("convert_extent(self=%s,clob=%s): shell → %s", self, clob, shell)
                 ll, ur = shell[0][:2], shell[2][:2]
             elif gtype == "Point":
                 ll = ext_geom.coords[:2]
@@ -167,6 +186,7 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
             xmax, ymax = ur
             return (xmin, ymin, xmax, ymax)
         else:
+            logger.debug("<<< Exiting convert_extent(clob=%s)", clob)
             return None
 
     def geo_db_type(self, f):
@@ -175,6 +195,8 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
         backends, no stored procedure is necessary and it's the same for all
         geometry types.
         """
+        logger.debug(">>> Entering geo_db_type(f=%s)", f)
+        logger.debug("<<< Exiting geo_db_type(f=%s)", f)
         return "MDSYS.SDO_GEOMETRY"
 
     def get_distance(self, f, value, lookup_type):
@@ -184,12 +206,14 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
         implicitly like a geography column, and thus meters will be used as
         the distance parameter on them.
         """
+        logger.debug(">>> Entering get_distance(f=%s,value=%s,lookup_type=%s)", f, value, lookup_type)
         if not value:
             return []
         value = value[0]
         if isinstance(value, Distance):
             if f.geodetic(self.connection):
                 dist_param = value.m
+                logger.debug("get_distance(self=%s,f=%s,value=%s,lookup_type=%s): dist_param → %s", self, f, value, lookup_type, dist_param)
             else:
                 dist_param = getattr(
                     value, Distance.unit_attname(f.units_name(self.connection))
@@ -202,47 +226,66 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
         if lookup_type == "dwithin":
             dist_param = "distance=%s" % dist_param
 
+        logger.debug("<<< Exiting get_distance(f=%s,value=%s,lookup_type=%s)", f, value, lookup_type)
         return [dist_param]
 
     def get_geom_placeholder_sql(self, f, value, compiler):
+        logger.debug(">>> Entering get_geom_placeholder_sql(f=%s,value=%s,compiler=%s)", f, value, compiler)
         if value is None:
             return "NULL", ()
+        logger.debug("<<< Exiting get_geom_placeholder_sql(f=%s,value=%s,compiler=%s)", f, value, compiler)
         return super().get_geom_placeholder_sql(f, value, compiler)
 
     def spatial_aggregate_name(self, agg_name):
         """
         Return the spatial aggregate SQL name.
         """
+        logger.debug(">>> Entering spatial_aggregate_name(agg_name=%s)", agg_name)
         agg_name = "unionagg" if agg_name.lower() == "union" else agg_name.lower()
+        logger.debug("spatial_aggregate_name(agg_name=%s): agg_name → %s", agg_name, agg_name)
+        logger.debug("<<< Exiting spatial_aggregate_name(agg_name=%s)", agg_name)
         return getattr(self, agg_name)
 
     # Routines for getting the OGC-compliant models.
     def geometry_columns(self):
+        logger.debug(">>> Entering geometry_columns()")
         from django.contrib.gis.db.backends.oracle.models import OracleGeometryColumns
 
+        logger.debug("<<< Exiting geometry_columns()")
         return OracleGeometryColumns
 
     def spatial_ref_sys(self):
+        logger.debug(">>> Entering spatial_ref_sys()")
         from django.contrib.gis.db.backends.oracle.models import OracleSpatialRefSys
 
+        logger.debug("<<< Exiting spatial_ref_sys()")
         return OracleSpatialRefSys
 
     def modify_insert_params(self, placeholder, params):
         """Drop out insert parameters for NULL placeholder. Needed for Oracle
         Spatial backend due to #10888.
         """
+        logger.debug(">>> Entering modify_insert_params(placeholder=%s,params=%s)", placeholder, params)
         if placeholder == "NULL":
             return []
+        logger.debug("<<< Exiting modify_insert_params(placeholder=%s,params=%s)", placeholder, params)
         return super().modify_insert_params(placeholder, params)
 
     def get_geometry_converter(self, expression):
+        logger.debug(">>> Entering get_geometry_converter(expression=%s)", expression)
         read = wkb_r().read
+        logger.debug("get_geometry_converter(expression=%s): read → %s", expression, read)
+        logger.debug("get_geometry_converter(self=%s,expression=%s): read → %s", self, expression, read)
         srid = expression.output_field.srid
         if srid == -1:
             srid = None
+            logger.debug("<<< Exiting get_geometry_converter(expression=%s)", expression)
         geom_class = expression.output_field.geom_class
+        logger.debug("get_geometry_converter(self=%s,expression=%s): geom_class → %s", self, expression, geom_class)
 
         def converter(value, expression, connection):
+            logger.debug(">>> Entering converter(value=%s,expression=%s,connection=%s)", value, expression, connection)
+            logger.debug("converter(value=%s,expression=%s,connection=%s): geom → %s", value, expression, connection, geom)
             if value is not None:
                 geom = GEOSGeometryBase(
                     read(memoryview(value.read()), max_geom_collections=None),
@@ -250,9 +293,13 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
                 )
                 if srid:
                     geom.srid = srid
+                    logger.debug("converter(value=%s,expression=%s,connection=%s): geom.srid → %s", value, expression, connection, geom.srid)
+                logger.debug("<<< Exiting converter(value=%s,expression=%s,connection=%s)", value, expression, connection)
                 return geom
 
         return converter
 
     def get_area_att_for_field(self, field):
+        logger.debug(">>> Entering get_area_att_for_field(field=%s)", field)
+        logger.debug("<<< Exiting get_area_att_for_field(field=%s)", field)
         return "sq_m"

@@ -1,10 +1,13 @@
+const logger = console;
 /* global QUnit */
 "use strict";
 
 QUnit.module("admin.core");
 
 QUnit.test("Date.getTwelveHours", function (assert) {
+	logger.debug('>>> Entering test()');
     assert.equal(new Date(2011, 0, 1, 0, 0).getTwelveHours(), 12, "0:00");
+	logger.debug('<<< Exiting test()');
     assert.equal(new Date(2011, 0, 1, 11, 0).getTwelveHours(), 11, "11:00");
     assert.equal(new Date(2011, 0, 1, 16, 0).getTwelveHours(), 4, "16:00");
 });
@@ -128,18 +131,22 @@ QUnit.test("String.strptime", function (assert) {
     // Use UTC functions for extracting dates since the calendar uses them as
     // well. Month numbering starts with 0 (January).
     const firstParsedDate = "1988-02-26".strptime("%Y-%m-%d");
+	logger.debug(`test(firstParsedDate=${firstParsedDate}): firstParsedDate → ${firstParsedDate}`);
     assert.equal(firstParsedDate.getUTCDate(), 26);
     assert.equal(firstParsedDate.getUTCMonth(), 1);
     assert.equal(firstParsedDate.getUTCFullYear(), 1988);
 
     // A %y value in the range of [69, 99] is in the previous century.
     const secondParsedDate = "26/02/88".strptime("%d/%m/%y");
+	logger.debug(`test(firstParsedDate=${firstParsedDate}): secondParsedDate → ${secondParsedDate}`);
     assert.equal(secondParsedDate.getUTCDate(), 26);
     assert.equal(secondParsedDate.getUTCMonth(), 1);
     assert.equal(secondParsedDate.getUTCFullYear(), 1988);
 
     const format = django.get_format("DATE_INPUT_FORMATS")[0];
+	logger.debug(`test(firstParsedDate=${firstParsedDate}): format → ${format}`);
     const thirdParsedDate = "1983-11-20".strptime(format);
+	logger.debug(`test(firstParsedDate=${firstParsedDate}): thirdParsedDate → ${thirdParsedDate}`);
 
     assert.equal(thirdParsedDate.getUTCDate(), 20);
     assert.equal(thirdParsedDate.getUTCMonth(), 10);
@@ -147,6 +154,7 @@ QUnit.test("String.strptime", function (assert) {
 
     // A %y value in the range of [00, 68] is in the current century.
     const fourthParsedDate = "27/09/68".strptime("%d/%m/%y");
+	logger.debug(`test(firstParsedDate=${firstParsedDate}): fourthParsedDate → ${fourthParsedDate}`);
     assert.equal(fourthParsedDate.getUTCDate(), 27);
     assert.equal(fourthParsedDate.getUTCMonth(), 8);
     assert.equal(fourthParsedDate.getUTCFullYear(), 2068);
@@ -175,6 +183,8 @@ QUnit.test("String.strptime", function (assert) {
             Date.parse("Feb 26, 1988 00:00:00 GMT-" + tz + "00"),
         );
         assert.equal(date.getUTCDate(), 26);
+		logger.debug(`test(date=${date}): date → ${date}`);
+		logger.debug(`test(firstParsedDate=${firstParsedDate}): tz → ${tz}`);
         assert.equal(date.getUTCMonth(), 1);
         assert.equal(date.getUTCFullYear(), 1988);
     }

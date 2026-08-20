@@ -13,26 +13,39 @@ from django.contrib.gis.gdal.prototypes.generation import (
     string_output,
     void_output,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ### Generation routines specific to this module ###
 def env_func(f, argtypes):
     "For getting OGREnvelopes."
+    logger.debug(">>> Entering env_func(f=%s,argtypes=%s)", f, argtypes)
     f.argtypes = argtypes
+    logger.debug("env_func(f=%s,argtypes=%s): f.argtypes → %s", f, argtypes, f.argtypes)
     f.restype = None
+    logger.debug("env_func(f=%s,argtypes=%s): f.restype → %s", f, argtypes, f.restype)
     f.errcheck = check_envelope
+    logger.debug("env_func(f=%s,argtypes=%s): f.errcheck → %s", f, argtypes, f.errcheck)
+    logger.debug("<<< Exiting env_func(f=%s,argtypes=%s)", f, argtypes)
     return f
 
 
 def pnt_func(f):
     "For accessing point information."
+    logger.debug(">>> Entering pnt_func(f=%s)", f)
+    logger.debug("<<< Exiting pnt_func(f=%s)", f)
     return double_output(f, [c_void_p, c_int])
 
 
 def topology_func(f):
+    logger.debug(">>> Entering topology_func(f=%s)", f)
     f.argtypes = [c_void_p, c_void_p]
+    logger.debug("topology_func(f=%s): f.argtypes → %s", f, f.argtypes)
     f.restype = c_int
+    logger.debug("topology_func(f=%s): f.restype → %s", f, f.restype)
     f.errcheck = lambda result, func, cargs: bool(result)
+    logger.debug("<<< Exiting topology_func(f=%s)", f)
     return f
 
 

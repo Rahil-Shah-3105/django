@@ -15,18 +15,24 @@ from django.db.backends.base.creation import BaseDatabaseCreation
 from django.db.backends.base.introspection import BaseDatabaseIntrospection
 from django.db.backends.base.operations import BaseDatabaseOperations
 from django.db.backends.dummy.features import DummyDatabaseFeatures
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def complain(*args, **kwargs):
+    logger.debug(">>> Entering complain()")
     raise ImproperlyConfigured(
         "settings.DATABASES is improperly configured. "
         "Please supply the ENGINE value. Check "
         "settings documentation for more details."
     )
+    logger.debug("<<< Exiting complain()")
 
 
 def ignore(*args, **kwargs):
+    logger.debug(">>> Entering ignore()")
     pass
+    logger.debug("<<< Exiting ignore()")
 
 
 class DatabaseOperations(BaseDatabaseOperations):
@@ -73,4 +79,6 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     ops_class = DatabaseOperations
 
     def is_usable(self):
+        logger.debug(">>> Entering is_usable()")
+        logger.debug("<<< Exiting is_usable()")
         return True

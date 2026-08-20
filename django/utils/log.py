@@ -68,15 +68,18 @@ DEFAULT_LOGGING = {
 
 
 def configure_logging(logging_config, logging_settings):
+    request_logger.debug(">>> Entering configure_logging(logging_config=%s,logging_settings=%s)", logging_config, logging_settings)
     if logging_config:
         # First find the logging configuration function ...
         logging_config_func = import_string(logging_config)
+        request_logger.debug("configure_logging(logging_config=%s,logging_settings=%s): logging_config_func → %s", logging_config, logging_settings, logging_config_func)
 
         logging.config.dictConfig(DEFAULT_LOGGING)
 
         # ... then invoke it with the logging settings
         if logging_settings:
             logging_config_func(logging_settings)
+            request_logger.debug("<<< Exiting configure_logging(logging_config=%s,logging_settings=%s)", logging_config, logging_settings)
 
 
 class AdminEmailHandler(logging.Handler):
@@ -119,14 +122,20 @@ class AdminEmailHandler(logging.Handler):
         self.reporter_class = import_string(
             reporter_class or settings.DEFAULT_EXCEPTION_REPORTER
         )
+        request_logger.debug(">>> Entering __init__(callback=%s)", callback)
+        request_logger.debug("<<< Exiting __init__(callback=%s)", callback)
 
     def emit(self, record):
+        request_logger.debug(">>> Entering emit(record=%s)", record)
         # Early return when no email will be sent.
         if (
             not settings.ADMINS
             # Method not overridden.
             and self.send_mail.__func__ is AdminEmailHandler.send_mail
         ):
+            request_logger.debug("<<< Exiting emit(record=%s)", record)
+            request_logger.debug("emit(self=%s,record=%s): subject → %s", self, record, subject)
+            request_logger.debug("emit(self=%s,record=%s): request → %s", self, record, request)
             return
         try:
             request = record.request
@@ -140,6 +149,7 @@ class AdminEmailHandler(logging.Handler):
                 record.getMessage(),
             )
         except Exception:
+            request_logger.error("Exception in emit(record=%s)", record, exc_info=True)
             subject = "%s: %s" % (record.levelname, record.getMessage())
             request = None
         subject = self.format_subject(subject)
@@ -147,40 +157,54 @@ class AdminEmailHandler(logging.Handler):
         # Since we add a nicely formatted traceback on our own, create a copy
         # of the log record without the exception data.
         no_exc_record = copy(record)
+        request_logger.debug("emit(self=%s,record=%s): no_exc_record → %s", self, record, no_exc_record)
+        request_logger.debug("emit(self=%s,record=%s): no_exc_record.exc_info → %s", self, record, no_exc_record.exc_info)
+        request_logger.debug("emit(self=%s,record=%s): no_exc_record.exc_text → %s", self, record, no_exc_record.exc_text)
         no_exc_record.exc_info = None
         no_exc_record.exc_text = None
 
         if record.exc_info:
             exc_info = record.exc_info
+            request_logger.debug("emit(self=%s,record=%s): exc_info → %s", self, record, exc_info)
         else:
             exc_info = (None, record.getMessage(), None)
 
+            request_logger.debug("emit(self=%s,record=%s): message → %s", self, record, message)
+            request_logger.debug("emit(self=%s,record=%s): reporter → %s", self, record, reporter)
         reporter = self.reporter_class(request, is_email=True, *exc_info)
         message = "%s\n\n%s" % (
             self.format(no_exc_record),
             reporter.get_traceback_text(),
         )
         html_message = reporter.get_traceback_html() if self.include_html else None
+        request_logger.debug("emit(self=%s,record=%s): html_message → %s", self, record, html_message)
         self.send_mail(subject, message, html_message=html_message)
 
     def send_mail(self, subject, message, *args, **kwargs):
+        request_logger.debug(">>> Entering send_mail(subject=%s,message=%s)", subject, message)
+        request_logger.debug("send_mail(self=%s,subject=%s,message=%s): backend → %s", self, subject, message, backend)
+        request_logger.debug("send_mail(self=%s,subject=%s,message=%s): connection → %s", self, subject, message, connection)
         # RemovedInDjango70Warning.
         if not mail.mailers._is_configured:
             connection = mail.get_connection(
                 backend=self.email_backend, fail_silently=True
             )
             mail.mail_admins(subject, message, *args, connection=connection, **kwargs)
+            request_logger.debug("<<< Exiting send_mail(subject=%s,message=%s)", subject, message)
             return
 
         try:
             mail.mail_admins(subject, message, *args, using=self.using, **kwargs)
         except mail.MailerDoesNotExist:
+            request_logger.error("Exception in send_mail(subject=%s,message=%s)", subject, message, exc_info=True)
             pass
 
     def format_subject(self, subject):
         """
         Escape CR and LF characters.
         """
+        request_logger.debug(">>> Entering format_subject(subject=%s)", subject)
+        request_logger.debug("<<< Exiting format_subject(subject=%s)", subject)
         return subject.replace("\n", "\\n").replace("\r", "\\r")
 
 
@@ -192,11 +216,17 @@ class CallbackFilter(logging.Filter):
     """
 
     def __init__(self, callback):
+        request_logger.debug("__init__(self=%s,callback=%s): self.callback → %s", self, callback, self.callback)
         self.callback = callback
+        request_logger.debug(">>> Entering __init__()")
+        request_logger.debug("__init__(): self.style → %s", self.style)
+        request_logger.debug("<<< Exiting __init__()")
 
     def filter(self, record):
+        request_logger.debug(">>> Entering filter(record=%s)", record)
         if self.callback(record):
             return 1
+        request_logger.debug("<<< Exiting filter(record=%s)", record)
         return 0
 
 
@@ -218,9 +248,13 @@ class ServerFormatter(logging.Formatter):
         super().__init__(*args, **kwargs)
 
     def format(self, record):
+        request_logger.debug(">>> Entering format(record=%s)", record)
+        request_logger.debug("format(self=%s,record=%s): msg → %s", self, record, msg)
+        request_logger.debug("format(record=%s): msg → %s", record, msg)
         msg = record.msg
         status_code = getattr(record, "status_code", None)
 
+        request_logger.debug("format(record=%s): status_code → %s", record, status_code)
         if status_code:
             if 200 <= status_code < 300:
                 # Put 2XX first, since it should be the common case
@@ -243,9 +277,12 @@ class ServerFormatter(logging.Formatter):
             record.server_time = self.formatTime(record, self.datefmt)
 
         record.msg = msg
+        request_logger.debug("format(self=%s,record=%s): record.msg → %s", self, record, record.msg)
         return super().format(record)
 
     def uses_server_time(self):
+        request_logger.debug(">>> Entering uses_server_time()")
+        request_logger.debug("<<< Exiting uses_server_time()")
         return self._fmt.find("{server_time}") >= 0
 
 

@@ -1,5 +1,7 @@
 from django.db import ProgrammingError
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseDatabaseFeatures:
@@ -455,31 +457,43 @@ class BaseDatabaseFeatures:
     supports_uuid7_function_shift = False
 
     def __init__(self, connection):
+        logger.debug(">>> Entering __init__(connection=%s)", connection)
         self.connection = connection
+        logger.debug("__init__(self=%s,connection=%s): self.connection → %s", self, connection, self.connection)
+        logger.debug("<<< Exiting __init__(connection=%s)", connection)
 
     def __del__(self):
+        logger.debug(">>> Entering __del__()")
         del self.connection
+        logger.debug("<<< Exiting __del__()")
 
     @cached_property
     def supports_explaining_query_execution(self):
         """Does this backend support explaining query execution?"""
+        logger.debug(">>> Entering supports_explaining_query_execution()")
+        logger.debug("<<< Exiting supports_explaining_query_execution()")
         return self.connection.ops.explain_prefix is not None
 
     @cached_property
     def supports_transactions(self):
         """Confirm support for transactions."""
+        logger.debug(">>> Entering supports_transactions()")
         with self.connection.cursor() as cursor:
+            logger.error("Exception in supports_transactions()", exc_info=True)
             cursor.execute("CREATE TABLE ROLLBACK_TEST (X INT)")
             self.connection.set_autocommit(False)
+            logger.debug("supports_transactions(self=%s): connection → %s", self, connection)
             cursor.execute("INSERT INTO ROLLBACK_TEST (X) VALUES (8)")
             self.connection.rollback()
             self.connection.set_autocommit(True)
             cursor.execute("SELECT COUNT(X) FROM ROLLBACK_TEST")
             (count,) = cursor.fetchone()
             cursor.execute("DROP TABLE ROLLBACK_TEST")
+        logger.debug("<<< Exiting supports_transactions()")
         return count == 0
 
     def allows_group_by_selected_pks_on_model(self, model):
+        logger.debug(">>> Entering allows_group_by_selected_pks_on_model(model=%s)", model)
         if not self.allows_group_by_selected_pks:
             return False
         return model._meta.managed

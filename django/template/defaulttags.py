@@ -41,6 +41,8 @@ from .context import Context
 from .defaultfilters import date
 from .library import Library
 from .smartif import IfParser, Literal
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -49,8 +51,17 @@ class AutoEscapeControlNode(Node):
     """Implement the actions of the autoescape tag."""
 
     def __init__(self, setting, nodelist):
+        logger.debug(">>> Entering __init__(setting=%s,nodelist=%s)", setting, nodelist)
         self.setting = setting
+        logger.debug("__init__(setting=%s,nodelist=%s): self.setting → %s", setting, nodelist, self.setting)
+        logger.debug("__init__(self=%s,setting=%s,nodelist=%s): self.setting → %s", self, setting, nodelist, self.setting)
         self.nodelist = nodelist
+        logger.debug("__init__(self=%s,setting=%s,nodelist=%s): self.nodelist → %s", self, setting, nodelist, self.nodelist)
+        logger.debug("<<< Exiting __init__(setting=%s,nodelist=%s)", setting, nodelist)
+        logger.debug(">>> Entering __init__(cyclevars=%s,variable_name=%s,silent=%s)", cyclevars, variable_name, silent)
+        logger.debug("__init__(self=%s,cyclevars=%s,variable_name=%s,silent=%s): self.cyclevars → %s", self, cyclevars, variable_name, silent, self.cyclevars)
+        logger.debug("__init__(self=%s,cyclevars=%s,variable_name=%s,silent=%s): self.variable_name → %s", self, cyclevars, variable_name, silent, self.variable_name)
+        logger.debug("<<< Exiting __init__(cyclevars=%s,variable_name=%s,silent=%s)", cyclevars, variable_name, silent)
 
     def render(self, context):
         old_setting = context.autoescape
@@ -100,6 +111,10 @@ class CycleNode(Node):
         self.cyclevars = cyclevars
         self.variable_name = variable_name
         self.silent = silent
+        logger.debug("__init__(self=%s,cyclevars=%s,variable_name=%s,silent=%s): self.silent → %s", self, cyclevars, variable_name, silent, self.silent)
+        logger.debug(">>> Entering __init__(filter_expr=%s,nodelist=%s)", filter_expr, nodelist)
+        logger.debug("__init__(self=%s,filter_expr=%s,nodelist=%s): self.filter_expr → %s", self, filter_expr, nodelist, self.filter_expr)
+        logger.debug("<<< Exiting __init__(filter_expr=%s,nodelist=%s)", filter_expr, nodelist)
 
     def render(self, context):
         if self not in context.render_context:
@@ -117,7 +132,9 @@ class CycleNode(Node):
         """
         Reset the cycle iteration back to the beginning.
         """
+        logger.debug(">>> Entering reset(context=%s)", context)
         context.render_context[self] = itertools_cycle(self.cyclevars)
+        logger.debug("<<< Exiting reset(context=%s)", context)
 
 
 class DebugNode(Node):
@@ -137,6 +154,10 @@ class FilterNode(Node):
     def __init__(self, filter_expr, nodelist):
         self.filter_expr = filter_expr
         self.nodelist = nodelist
+        logger.debug("__init__(self=%s,filter_expr=%s,nodelist=%s): self.nodelist → %s", self, filter_expr, nodelist, self.nodelist)
+        logger.debug(">>> Entering __init__(variables=%s,asvar=%s)", variables, asvar)
+        logger.debug("__init__(self=%s,variables=%s,asvar=%s): self.vars → %s", self, variables, asvar, self.vars)
+        logger.debug("<<< Exiting __init__(variables=%s,asvar=%s)", variables, asvar)
 
     def render(self, context):
         output = self.nodelist.render(context)
@@ -149,6 +170,7 @@ class FirstOfNode(Node):
     def __init__(self, variables, asvar=None):
         self.vars = variables
         self.asvar = asvar
+        logger.debug("__init__(self=%s,variables=%s,asvar=%s): self.asvar → %s", self, variables, asvar, self.asvar)
 
     def render(self, context):
         first = ""
@@ -160,6 +182,21 @@ class FirstOfNode(Node):
         if self.asvar:
             context[self.asvar] = first
             return ""
+        logger.debug(">>> Entering render(context=%s)", context)
+        logger.debug("render(context=%s): len_values → %s", context, len_values)
+        logger.debug("render(self=%s,context=%s): parentloop → %s", self, context, parentloop)
+        logger.debug("render(context=%s): values → %s", context, values)
+        logger.error("Exception in render(context=%s)", context, exc_info=True)
+        logger.debug("render(self=%s,context=%s): values → %s", self, context, values)
+        logger.debug("render(self=%s,context=%s): len_values → %s", self, context, len_values)
+        logger.debug("render(self=%s,context=%s): nodelist → %s", self, context, nodelist)
+        logger.debug("render(self=%s,context=%s): num_loopvars → %s", self, context, num_loopvars)
+        logger.debug("render(self=%s,context=%s): unpack → %s", self, context, unpack)
+        logger.debug("render(self=%s,context=%s): loop_dict → %s", self, context, loop_dict)
+        logger.debug("render(self=%s,context=%s): pop_context → %s", self, context, pop_context)
+        logger.debug("render(self=%s,context=%s): len_item → %s", self, context, len_item)
+        logger.debug("render(self=%s,context=%s): unpacked_vars → %s", self, context, unpacked_vars)
+        logger.debug("<<< Exiting render(context=%s)", context)
         return first
 
 
@@ -177,9 +214,16 @@ class ForNode(Node):
             self.nodelist_empty = NodeList()
         else:
             self.nodelist_empty = nodelist_empty
+            logger.debug(">>> Entering __init__(nodelist_true=%s,nodelist_false=%s)", nodelist_true, nodelist_false)
+            logger.debug("__init__(self=%s,nodelist_true=%s,nodelist_false=%s): self.nodelist_true → %s", self, nodelist_true, nodelist_false, self.nodelist_true)
+            logger.debug("__init__(self=%s,nodelist_true=%s,nodelist_false=%s): self.nodelist_false → %s", self, nodelist_true, nodelist_false, self.nodelist_false)
+            logger.debug("<<< Exiting __init__(nodelist_true=%s,nodelist_false=%s)", nodelist_true, nodelist_false)
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
         reversed_text = " reversed" if self.is_reversed else ""
+        logger.debug("__repr__(self=%s): reversed_text → %s", self, reversed_text)
+        logger.debug("<<< Exiting __repr__()")
         return "<%s: for %s in %s, tail_len: %d%s>" % (
             self.__class__.__name__,
             ", ".join(self.loopvars),
@@ -260,9 +304,14 @@ class IfChangedNode(Node):
     child_nodelists = ("nodelist_true", "nodelist_false")
 
     def __init__(self, nodelist_true, nodelist_false, *varlist):
+        logger.debug(">>> Entering __init__(nodelist_true=%s,nodelist_false=%s)", nodelist_true, nodelist_false)
         self.nodelist_true = nodelist_true
         self.nodelist_false = nodelist_false
         self._varlist = varlist
+        logger.debug("__init__(self=%s,nodelist_true=%s,nodelist_false=%s): self._varlist → %s", self, nodelist_true, nodelist_false, self._varlist)
+        logger.debug("<<< Exiting __init__(nodelist_true=%s,nodelist_false=%s)", nodelist_true, nodelist_false)
+        logger.debug(">>> Entering __init__(conditions_nodelists=%s)", conditions_nodelists)
+        logger.debug("<<< Exiting __init__(conditions_nodelists=%s)", conditions_nodelists)
 
     def render(self, context):
         # Init state storage
@@ -290,6 +339,7 @@ class IfChangedNode(Node):
         return ""
 
     def _get_context_stack_frame(self, context):
+        logger.debug(">>> Entering _get_context_stack_frame(context=%s)", context)
         # The Context object behaves like a stack where each template tag can
         # create a new scope. Find the place where to store the state to detect
         # changes.
@@ -301,22 +351,32 @@ class IfChangedNode(Node):
         else:
             # Using ifchanged outside loops. Effectively this is a no-op
             # because the state is associated with 'self'.
+            logger.debug("<<< Exiting _get_context_stack_frame(context=%s)", context)
             return context.render_context
 
 
 class IfNode(Node):
     def __init__(self, conditions_nodelists):
         self.conditions_nodelists = conditions_nodelists
+        logger.debug("__init__(self=%s,conditions_nodelists=%s): self.conditions_nodelists → %s", self, conditions_nodelists, self.conditions_nodelists)
+        logger.debug(">>> Entering __init__(count=%s,method=%s,common=%s)", count, method, common)
+        logger.debug("__init__(self=%s,count=%s,method=%s,common=%s): self.count → %s", self, count, method, common, self.count)
+        logger.debug("__init__(count=%s,method=%s,common=%s): self.count → %s", count, method, common, self.count)
+        logger.debug("__init__(self=%s,count=%s,method=%s,common=%s): self.common → %s", self, count, method, common, self.common)
 
     def __repr__(self):
         return "<%s>" % self.__class__.__name__
 
     def __iter__(self):
+        logger.debug(">>> Entering __iter__()")
         for _, nodelist in self.conditions_nodelists:
             yield from nodelist
+            logger.debug("<<< Exiting __iter__()")
 
     @property
     def nodelist(self):
+        logger.debug(">>> Entering nodelist()")
+        logger.debug("<<< Exiting nodelist()")
         return NodeList(self)
 
     def render(self, context):
@@ -339,7 +399,13 @@ class LoremNode(Node):
     def __init__(self, count, method, common):
         self.count = count
         self.method = method
+        logger.debug("__init__(self=%s,count=%s,method=%s,common=%s): self.method → %s", self, count, method, common, self.method)
         self.common = common
+        logger.debug("<<< Exiting __init__(count=%s,method=%s,common=%s)", count, method, common)
+        logger.debug(">>> Entering __init__(target=%s,expression=%s,var_name=%s)", target, expression, var_name)
+        logger.debug("__init__(self=%s,target=%s,expression=%s,var_name=%s): self.target → %s", self, target, expression, var_name, self.target)
+        logger.debug("__init__(self=%s,target=%s,expression=%s,var_name=%s): self.expression → %s", self, target, expression, var_name, self.expression)
+        logger.debug("<<< Exiting __init__(target=%s,expression=%s,var_name=%s)", target, expression, var_name)
 
     def render(self, context):
         try:
@@ -363,11 +429,17 @@ class RegroupNode(Node):
         self.target = target
         self.expression = expression
         self.var_name = var_name
+        logger.debug("__init__(self=%s,target=%s,expression=%s,var_name=%s): self.var_name → %s", self, target, expression, var_name, self.var_name)
+        logger.debug(">>> Entering __init__(format_string=%s,asvar=%s)", format_string, asvar)
+        logger.debug("__init__(self=%s,format_string=%s,asvar=%s): self.format_string → %s", self, format_string, asvar, self.format_string)
+        logger.debug("<<< Exiting __init__(format_string=%s,asvar=%s)", format_string, asvar)
 
     def resolve_expression(self, obj, context):
+        logger.debug(">>> Entering resolve_expression(obj=%s,context=%s)", obj, context)
         # This method is called for each object in self.target. See regroup()
         # for the reason why we temporarily put the object in the context.
         context[self.var_name] = obj
+        logger.debug("<<< Exiting resolve_expression(obj=%s,context=%s)", obj, context)
         return self.expression.resolve(context, ignore_failures=True)
 
     def render(self, context):
@@ -398,6 +470,11 @@ class NowNode(Node):
     def __init__(self, format_string, asvar=None):
         self.format_string = format_string
         self.asvar = asvar
+        logger.debug("__init__(self=%s,format_string=%s,asvar=%s): self.asvar → %s", self, format_string, asvar, self.asvar)
+        logger.debug(">>> Entering __init__(partial_name=%s,inline=%s,nodelist=%s)", partial_name, inline, nodelist)
+        logger.debug("__init__(self=%s,partial_name=%s,inline=%s,nodelist=%s): self.partial_name → %s", self, partial_name, inline, nodelist, self.partial_name)
+        logger.debug("__init__(self=%s,partial_name=%s,inline=%s,nodelist=%s): self.inline → %s", self, partial_name, inline, nodelist, self.inline)
+        logger.debug("<<< Exiting __init__(partial_name=%s,inline=%s,nodelist=%s)", partial_name, inline, nodelist)
 
     def render(self, context):
         tzinfo = timezone.get_current_timezone() if settings.USE_TZ else None
@@ -415,6 +492,11 @@ class PartialDefNode(Node):
         self.partial_name = partial_name
         self.inline = inline
         self.nodelist = nodelist
+        logger.debug("__init__(self=%s,partial_name=%s,inline=%s,nodelist=%s): self.nodelist → %s", self, partial_name, inline, nodelist, self.nodelist)
+        logger.debug(">>> Entering __init__(partial_name=%s,partial_mapping=<redacted>)", partial_name)
+        logger.debug("<<< Exiting __init__(partial_name=%s,partial_mapping=<redacted>)", partial_name)
+        logger.debug("__init__(self=%s,partial_name=%s,partial_mapping=<redacted>): self.partial_name → %s", self, partial_name, self.partial_name)
+        logger.debug("__init__(self=%s,partial_name=%s,partial_mapping=<redacted>): self.partial_mapping → %s", self, partial_name, self.partial_mapping)
 
     def render(self, context):
         return self.nodelist.render(context) if self.inline else ""
@@ -425,6 +507,8 @@ class PartialNode(Node):
         # Defer lookup in `partial_mapping` and nodelist to runtime.
         self.partial_name = partial_name
         self.partial_mapping = partial_mapping
+        logger.debug(">>> Entering __init__(node=%s)", node)
+        logger.debug("<<< Exiting __init__(node=%s)", node)
 
     def render(self, context):
         try:
@@ -438,6 +522,9 @@ class PartialNode(Node):
 class ResetCycleNode(Node):
     def __init__(self, node):
         self.node = node
+        logger.debug("__init__(self=%s,node=%s): self.node → %s", self, node, self.node)
+        logger.debug(">>> Entering __init__(nodelist=%s)", nodelist)
+        logger.debug("<<< Exiting __init__(nodelist=%s)", nodelist)
 
     def render(self, context):
         self.node.reset(context)
@@ -447,6 +534,9 @@ class ResetCycleNode(Node):
 class SpacelessNode(Node):
     def __init__(self, nodelist):
         self.nodelist = nodelist
+        logger.debug("__init__(self=%s,nodelist=%s): self.nodelist → %s", self, nodelist, self.nodelist)
+        logger.debug(">>> Entering __init__(tagtype=%s)", tagtype)
+        logger.debug("<<< Exiting __init__(tagtype=%s)", tagtype)
 
     def render(self, context):
         from django.utils.html import strip_spaces_between_tags
@@ -468,6 +558,12 @@ class TemplateTagNode(Node):
 
     def __init__(self, tagtype):
         self.tagtype = tagtype
+        logger.debug("__init__(self=%s,tagtype=%s): self.tagtype → %s", self, tagtype, self.tagtype)
+        logger.debug(">>> Entering __init__(view_name=%s,args=%s,kwargs=%s,asvar=%s)", view_name, args, kwargs, asvar)
+        logger.debug("__init__(self=%s,view_name=%s,args=%s,kwargs=%s,asvar=%s): self.view_name → %s", self, view_name, args, kwargs, asvar, self.view_name)
+        logger.debug("__init__(self=%s,view_name=%s,args=%s,kwargs=%s,asvar=%s): self.args → %s", self, view_name, args, kwargs, asvar, self.args)
+        logger.debug("__init__(self=%s,view_name=%s,args=%s,kwargs=%s,asvar=%s): self.kwargs → %s", self, view_name, args, kwargs, asvar, self.kwargs)
+        logger.debug("<<< Exiting __init__(view_name=%s,args=%s,kwargs=%s,asvar=%s)", view_name, args, kwargs, asvar)
 
     def render(self, context):
         return self.mapping.get(self.tagtype, "")
@@ -481,6 +577,9 @@ class URLNode(Node):
         self.args = args
         self.kwargs = kwargs
         self.asvar = asvar
+        logger.debug("__init__(self=%s,view_name=%s,args=%s,kwargs=%s,asvar=%s): self.asvar → %s", self, view_name, args, kwargs, asvar, self.asvar)
+        logger.debug(">>> Entering __init__(content=%s)", content)
+        logger.debug("<<< Exiting __init__(content=%s)", content)
 
     def __repr__(self):
         return "<%s view_name='%s' args=%s kwargs=%s as=%s>" % (
@@ -525,6 +624,12 @@ class URLNode(Node):
 class VerbatimNode(Node):
     def __init__(self, content):
         self.content = content
+        logger.debug("__init__(self=%s,content=%s): self.content → %s", self, content, self.content)
+        logger.debug(">>> Entering __init__(val_expr=%s,max_expr=%s,max_width=%s,asvar=%s)", val_expr, max_expr, max_width, asvar)
+        logger.debug("__init__(self=%s,val_expr=%s,max_expr=%s,max_width=%s,asvar=%s): self.val_expr → %s", self, val_expr, max_expr, max_width, asvar, self.val_expr)
+        logger.debug("__init__(self=%s,val_expr=%s,max_expr=%s,max_width=%s,asvar=%s): self.max_expr → %s", self, val_expr, max_expr, max_width, asvar, self.max_expr)
+        logger.debug("__init__(self=%s,val_expr=%s,max_expr=%s,max_width=%s,asvar=%s): self.max_width → %s", self, val_expr, max_expr, max_width, asvar, self.max_width)
+        logger.debug("<<< Exiting __init__(val_expr=%s,max_expr=%s,max_width=%s,asvar=%s)", val_expr, max_expr, max_width, asvar)
 
     def render(self, context):
         return self.content
@@ -536,6 +641,11 @@ class WidthRatioNode(Node):
         self.max_expr = max_expr
         self.max_width = max_width
         self.asvar = asvar
+        logger.debug("__init__(self=%s,val_expr=%s,max_expr=%s,max_width=%s,asvar=%s): self.asvar → %s", self, val_expr, max_expr, max_width, asvar, self.asvar)
+        logger.debug(">>> Entering __init__(var=%s,name=%s,nodelist=%s,extra_context=%s)", var, name, nodelist, extra_context)
+        logger.debug("__init__(self=%s,var=%s,name=%s,nodelist=%s,extra_context=%s): self.nodelist → %s", self, var, name, nodelist, extra_context, self.nodelist)
+        logger.debug("__init__(self=%s,var=%s,name=%s,nodelist=%s,extra_context=%s): self.extra_context → %s", self, var, name, nodelist, extra_context, self.extra_context)
+        logger.debug("<<< Exiting __init__(var=%s,name=%s,nodelist=%s,extra_context=%s)", var, name, nodelist, extra_context)
 
     def render(self, context):
         try:
@@ -571,6 +681,10 @@ class WithNode(Node):
         self.extra_context = extra_context or {}
         if name:
             self.extra_context[name] = var
+            logger.debug("<<< Exiting __init__(var=%s,name=%s,nodelist=%s,extra_context=%s)", var, name, nodelist, extra_context)
+            logger.debug(">>> Entering __init__(value=%s,text=%s)", value, text)
+            logger.debug("__init__(self=%s,value=%s,text=%s): self.value → %s", self, value, text, self.value)
+            logger.debug("<<< Exiting __init__(value=%s,text=%s)", value, text)
 
     def __repr__(self):
         return "<%s>" % self.__class__.__name__
@@ -586,16 +700,21 @@ def autoescape(parser, token):
     """
     Force autoescape behavior for this block.
     """
+    logger.debug(">>> Entering autoescape(parser=%s,token=<redacted>)", parser)
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     args = token.contents.split()
+    logger.debug("autoescape(parser=%s,token=<redacted>): args → %s", parser, args)
     if len(args) != 2:
         raise TemplateSyntaxError("'autoescape' tag requires exactly one argument.")
     arg = args[1]
+    logger.debug("autoescape(parser=%s,token=<redacted>): arg → %s", parser, arg)
     if arg not in ("on", "off"):
         raise TemplateSyntaxError("'autoescape' argument should be 'on' or 'off'")
     nodelist = parser.parse(("endautoescape",))
+    logger.debug("autoescape(parser=%s,token=<redacted>): nodelist → %s", parser, nodelist)
     parser.delete_first_token()
+    logger.debug("<<< Exiting autoescape(parser=%s,token=<redacted>)", parser)
     return AutoEscapeControlNode((arg == "on"), nodelist)
 
 
@@ -641,6 +760,7 @@ def cycle(parser, token):
             <tr class="{{ rowcolors }}">{% include "subtemplate.html " %}</tr>
         {% endfor %}
     """
+    logger.debug(">>> Entering cycle(parser=%s,token=<redacted>)", parser)
     # Note: This returns the exact same node on each {% cycle name %} call;
     # that is, the node object returned from {% cycle a b c as name %} and the
     # one returned from {% cycle name %} are the exact same object. This
@@ -655,6 +775,7 @@ def cycle(parser, token):
     # {% resetcycle %}.
 
     args = token.split_contents()
+    logger.debug("cycle(parser=%s,token=<redacted>): args → %s", parser, args)
 
     if len(args) < 2:
         raise TemplateSyntaxError("'cycle' tag requires at least two arguments")
@@ -662,6 +783,7 @@ def cycle(parser, token):
     if len(args) == 2:
         # {% cycle foo %} case.
         name = args[1]
+        logger.debug("cycle(parser=%s,token=<redacted>): name → %s", parser, name)
         if not hasattr(parser, "_named_cycle_nodes"):
             raise TemplateSyntaxError(
                 "No named cycles in template. '%s' is not defined" % name
@@ -671,6 +793,7 @@ def cycle(parser, token):
         return parser._named_cycle_nodes[name]
 
     as_form = False
+    logger.debug("cycle(parser=%s,token=<redacted>): as_form → %s", parser, as_form)
 
     if len(args) > 4:
         # {% cycle ... as foo [silent] %} case.
@@ -682,6 +805,7 @@ def cycle(parser, token):
                 )
             as_form = True
             silent = True
+            logger.debug("cycle(parser=%s,token=<redacted>): silent → %s", parser, silent)
             args = args[:-1]
         elif args[-2] == "as":
             as_form = True
@@ -690,19 +814,26 @@ def cycle(parser, token):
     if as_form:
         name = args[-1]
         values = [parser.compile_filter(arg) for arg in args[1:-2]]
+        logger.debug("cycle(parser=%s,token=<redacted>): values → %s", parser, values)
         node = CycleNode(values, name, silent=silent)
+        logger.debug("cycle(parser=%s,token=<redacted>): node → %s", parser, node)
         if not hasattr(parser, "_named_cycle_nodes"):
             parser._named_cycle_nodes = {}
+            logger.debug("cycle(parser=%s,token=<redacted>): parser._named_cycle_nodes → %s", parser, parser._named_cycle_nodes)
         parser._named_cycle_nodes[name] = node
     else:
         values = [parser.compile_filter(arg) for arg in args[1:]]
         node = CycleNode(values)
     parser._last_cycle_node = node
+    logger.debug("cycle(parser=%s,token=<redacted>): parser._last_cycle_node → %s", parser, parser._last_cycle_node)
+    logger.debug("<<< Exiting cycle(parser=%s,token=<redacted>)", parser)
     return node
 
 
 @register.tag
 def csrf_token(parser, token):
+    logger.debug(">>> Entering csrf_token(parser=%s,token=<redacted>)", parser)
+    logger.debug("<<< Exiting csrf_token(parser=%s,token=<redacted>)", parser)
     return CsrfTokenNode()
 
 
@@ -718,6 +849,8 @@ def debug(parser, token):
             {% debug %}
         </pre>
     """
+    logger.debug(">>> Entering debug(parser=%s,token=<redacted>)", parser)
+    logger.debug("<<< Exiting debug(parser=%s,token=<redacted>)", parser)
     return DebugNode()
 
 
@@ -739,19 +872,24 @@ def do_filter(parser, token):
     Instead, use the ``autoescape`` tag to manage autoescaping for blocks of
     template code.
     """
+    logger.debug(">>> Entering do_filter(parser=%s,token=<redacted>)", parser)
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     _, rest = token.contents.split(None, 1)
     filter_expr = parser.compile_filter("var|%s" % (rest))
+    logger.debug("do_filter(parser=%s,token=<redacted>): filter_expr → %s", parser, filter_expr)
     for func, unused in filter_expr.filters:
         filter_name = getattr(func, "_filter_name", None)
+        logger.debug("do_filter(parser=%s,token=<redacted>): filter_name → %s", parser, filter_name)
         if filter_name in ("escape", "safe"):
             raise TemplateSyntaxError(
                 '"filter %s" is not permitted. Use the "autoescape" tag instead.'
                 % filter_name
             )
     nodelist = parser.parse(("endfilter",))
+    logger.debug("do_filter(parser=%s,token=<redacted>): nodelist → %s", parser, nodelist)
     parser.delete_first_token()
+    logger.debug("<<< Exiting do_filter(parser=%s,token=<redacted>)", parser)
     return FilterNode(filter_expr, nodelist)
 
 
@@ -793,14 +931,18 @@ def firstof(parser, token):
 
         {% firstof var1 var2|safe var3 "<strong>fallback</strong>"|safe %}
     """
+    logger.debug(">>> Entering firstof(parser=%s,token=<redacted>)", parser)
     bits = token.split_contents()[1:]
+    logger.debug("firstof(parser=%s,token=<redacted>): bits → %s", parser, bits)
     asvar = None
+    logger.debug("firstof(parser=%s,token=<redacted>): asvar → %s", parser, asvar)
     if not bits:
         raise TemplateSyntaxError("'firstof' statement requires at least one argument")
 
     if len(bits) >= 2 and bits[-2] == "as":
         asvar = bits[-1]
         bits = bits[:-2]
+    logger.debug("<<< Exiting firstof(parser=%s,token=<redacted>)", parser)
     return FirstOfNode([parser.compile_filter(bit) for bit in bits], asvar)
 
 
@@ -908,13 +1050,20 @@ def do_for(parser, token):
 
 class TemplateLiteral(Literal):
     def __init__(self, value, text):
+        logger.debug(">>> Entering __init__(value=%s,text=%s)", value, text)
         self.value = value
         self.text = text  # for better error messages
+        logger.debug("__init__(self=%s,value=%s,text=%s): self.text → %s", self, value, text, self.text)
+        logger.debug("__init__(self=%s,parser=%s): self.template_parser → %s", self, parser, self.template_parser)
 
     def display(self):
+        logger.debug(">>> Entering display()")
+        logger.debug("<<< Exiting display()")
         return self.text
 
     def eval(self, context):
+        logger.debug(">>> Entering eval(context=%s)", context)
+        logger.debug("<<< Exiting eval(context=%s)", context)
         return self.value.resolve(context, ignore_failures=True)
 
 
@@ -926,6 +1075,8 @@ class TemplateIfParser(IfParser):
         super().__init__(*args, **kwargs)
 
     def create_var(self, value):
+        logger.debug(">>> Entering create_var(value=%s)", value)
+        logger.debug("<<< Exiting create_var(value=%s)", value)
         return TemplateLiteral(self.template_parser.compile_filter(value), value)
 
 
@@ -988,12 +1139,18 @@ def do_if(parser, token):
 
     Operator precedence follows Python.
     """
+    logger.debug(">>> Entering do_if(parser=%s,token=<redacted>)", parser)
     # {% if ... %}
     bits = token.split_contents()[1:]
+    logger.debug("do_if(parser=%s,token=<redacted>): bits → %s", parser, bits)
     condition = TemplateIfParser(parser, bits).parse()
+    logger.debug("do_if(parser=%s,token=<redacted>): condition → %s", parser, condition)
     nodelist = parser.parse(("elif", "else", "endif"))
+    logger.debug("do_if(parser=%s,token=<redacted>): nodelist → %s", parser, nodelist)
     conditions_nodelists = [(condition, nodelist)]
+    logger.debug("do_if(parser=%s,token=<redacted>): conditions_nodelists → %s", parser, conditions_nodelists)
     token = parser.next_token()
+    logger.debug("do_if(parser=%s,token=<redacted>): token → <redacted>", parser)
 
     # {% elif ... %} (repeatable)
     while token.contents.startswith("elif"):
@@ -1017,6 +1174,7 @@ def do_if(parser, token):
             )
         )
 
+    logger.debug("<<< Exiting do_if(parser=%s,token=<redacted>)", parser)
     return IfNode(conditions_nodelists)
 
 
@@ -1063,9 +1221,12 @@ def ifchanged(parser, token):
 
 
 def find_library(parser, name):
+    logger.debug(">>> Entering find_library(parser=%s,name=%s)", parser, name)
     try:
+        logger.debug("<<< Exiting find_library(parser=%s,name=%s)", parser, name)
         return parser.libraries[name]
     except KeyError:
+        logger.error("Exception in find_library(parser=%s,name=%s)", parser, name, exc_info=True)
         raise TemplateSyntaxError(
             "'%s' is not a registered tag library. Must be one of:\n%s"
             % (
@@ -1079,9 +1240,12 @@ def load_from_library(library, label, names):
     """
     Return a subset of tags and filters from a library.
     """
+    logger.debug(">>> Entering load_from_library(library=%s,label=%s,names=%s)", library, label, names)
     subset = Library()
+    logger.debug("load_from_library(library=%s,label=%s,names=%s): subset → %s", library, label, names, subset)
     for name in names:
         found = False
+        logger.debug("load_from_library(library=%s,label=%s,names=%s): found → %s", library, label, names, found)
         if name in library.tags:
             found = True
             subset.tags[name] = library.tags[name]
@@ -1096,6 +1260,7 @@ def load_from_library(library, label, names):
                     label,
                 ),
             )
+    logger.debug("<<< Exiting load_from_library(library=%s,label=%s,names=%s)", library, label, names)
     return subset
 
 
@@ -1114,20 +1279,26 @@ def load(parser, token):
 
         {% load byline from news %}
     """
+    logger.debug(">>> Entering load(parser=%s,token=<redacted>)", parser)
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     bits = token.contents.split()
+    logger.debug("load(parser=%s,token=<redacted>): bits → %s", parser, bits)
     if len(bits) >= 4 and bits[-2] == "from":
         # from syntax is used; load individual tags from the library
         name = bits[-1]
+        logger.debug("load(parser=%s,token=<redacted>): name → %s", parser, name)
         lib = find_library(parser, name)
+        logger.debug("load(parser=%s,token=<redacted>): lib → %s", parser, lib)
         subset = load_from_library(lib, name, bits[1:-2])
+        logger.debug("load(parser=%s,token=<redacted>): subset → %s", parser, subset)
         parser.add_library(subset)
     else:
         # one or more libraries are specified; load and add them to the parser
         for name in bits[1:]:
             lib = find_library(parser, name)
             parser.add_library(lib)
+    logger.debug("<<< Exiting load(parser=%s,token=<redacted>)", parser)
     return LoadNode()
 
 
@@ -1156,25 +1327,32 @@ def lorem(parser, token):
       and two random paragraphs each wrapped in HTML ``<p>`` tags
     * ``{% lorem 2 w random %}`` outputs two random latin words
     """
+    logger.debug(">>> Entering lorem(parser=%s,token=<redacted>)", parser)
     bits = list(token.split_contents())
+    logger.debug("lorem(parser=%s,token=<redacted>): bits → %s", parser, bits)
     tagname = bits[0]
+    logger.debug("lorem(parser=%s,token=<redacted>): tagname → %s", parser, tagname)
     # Random bit
     common = bits[-1] != "random"
+    logger.debug("lorem(parser=%s,token=<redacted>): common → %s", parser, common)
     if not common:
         bits.pop()
     # Method bit
     if bits[-1] in ("w", "p", "b"):
         method = bits.pop()
+        logger.debug("lorem(parser=%s,token=<redacted>): method → %s", parser, method)
     else:
         method = "b"
     # Count bit
     if len(bits) > 1:
         count = bits.pop()
+        logger.debug("lorem(parser=%s,token=<redacted>): count → %s", parser, count)
     else:
         count = "1"
     count = parser.compile_filter(count)
     if len(bits) != 1:
         raise TemplateSyntaxError("Incorrect format for %r tag" % tagname)
+    logger.debug("<<< Exiting lorem(parser=%s,token=<redacted>)", parser)
     return LoremNode(count, method, common)
 
 
@@ -1190,14 +1368,19 @@ def now(parser, token):
 
         It is {% now "jS F Y H:i" %}
     """
+    logger.debug(">>> Entering now(parser=%s,token=<redacted>)", parser)
     bits = token.split_contents()
+    logger.debug("now(parser=%s,token=<redacted>): bits → %s", parser, bits)
     asvar = None
+    logger.debug("now(parser=%s,token=<redacted>): asvar → %s", parser, asvar)
     if len(bits) == 4 and bits[-2] == "as":
         asvar = bits[-1]
         bits = bits[:-2]
     if len(bits) != 2:
         raise TemplateSyntaxError("'now' statement takes one argument")
     format_string = bits[1][1:-1]
+    logger.debug("now(parser=%s,token=<redacted>): format_string → %s", parser, format_string)
+    logger.debug("<<< Exiting now(parser=%s,token=<redacted>)", parser)
     return NowNode(format_string, asvar)
 
 
@@ -1218,9 +1401,11 @@ def partialdef_func(parser, token):
     The optional ``inline`` argument renders the partial's contents
     immediately, at the point where it is defined.
     """
+    logger.debug(">>> Entering partialdef_func(parser=%s,token=<redacted>)", parser)
     match token.split_contents():
         case "partialdef", partial_name, "inline":
             inline = True
+            logger.debug("partialdef_func(parser=%s,token=<redacted>): inline → %s", parser, inline)
         case "partialdef", partial_name, _:
             raise TemplateSyntaxError(
                 "The 'inline' argument does not have any parameters; either use "
@@ -1235,20 +1420,29 @@ def partialdef_func(parser, token):
 
     # Parse the content until the end tag.
     valid_endpartials = ("endpartialdef", f"endpartialdef {partial_name}")
+    logger.debug("partialdef_func(parser=%s,token=<redacted>): valid_endpartials → %s", parser, valid_endpartials)
 
     pos_open = getattr(token, "position", None)
+    logger.debug("partialdef_func(parser=%s,token=<redacted>): pos_open → %s", parser, pos_open)
     source_start = pos_open[0] if isinstance(pos_open, tuple) else None
+    logger.debug("partialdef_func(parser=%s,token=<redacted>): source_start → %s", parser, source_start)
 
     nodelist = parser.parse(valid_endpartials)
+    logger.debug("partialdef_func(parser=%s,token=<redacted>): nodelist → %s", parser, nodelist)
     endpartial = parser.next_token()
+    logger.debug("partialdef_func(parser=%s,token=<redacted>): endpartial → %s", parser, endpartial)
     if endpartial.contents not in valid_endpartials:
         parser.invalid_block_tag(endpartial, "endpartialdef", valid_endpartials)
 
     pos_close = getattr(endpartial, "position", None)
+    logger.debug("partialdef_func(parser=%s,token=<redacted>): pos_close → %s", parser, pos_close)
     source_end = pos_close[1] if isinstance(pos_close, tuple) else None
+    logger.debug("partialdef_func(parser=%s,token=<redacted>): source_end → %s", parser, source_end)
 
     # Store the partial nodelist in the parser.extra_data attribute.
+    logger.debug("partialdef_func(parser=%s,token=<redacted>): extra_data → %s", parser, extra_data)
     partials = parser.extra_data.setdefault("partials", {})
+    logger.debug("partialdef_func(parser=%s,token=<redacted>): partials → %s", parser, partials)
     if partial_name in partials:
         raise TemplateSyntaxError(
             f"Partial '{partial_name}' is already defined in the "
@@ -1262,6 +1456,7 @@ def partialdef_func(parser, token):
         source_end=source_end,
     )
 
+    logger.debug("<<< Exiting partialdef_func(parser=%s,token=<redacted>)", parser)
     return PartialDefNode(partial_name, inline, nodelist)
 
 
@@ -1322,11 +1517,17 @@ def querystring(context, *args, **kwargs):
         {# Use multiple positional and keyword arguments #}
         {% querystring my_query_dict my_dict foo=3 bar=None %}
     """
+    logger.debug(">>> Entering querystring(context=%s)", context)
+    logger.debug("querystring(context=%s): query_string → %s", context, query_string)
+    logger.debug("querystring(context=%s): args → %s", context, args)
+    logger.debug("querystring(context=%s): items → %s", context, items)
+    logger.debug("querystring(context=%s): params → %s", context, params)
     if not args:
         args = [context.request.GET]
     params = QueryDict(mutable=True)
     for d in [*args, kwargs]:
         if not isinstance(d, Mapping):
+            logger.debug("<<< Exiting querystring(context=%s)", context)
             raise TemplateSyntaxError(
                 "querystring requires mappings for positional arguments (got "
                 "%r instead)." % d
@@ -1396,15 +1597,19 @@ def regroup(parser, token):
 
         {% regroup musicians|dictsort:"instrument" by instrument as grouped %}
     """
+    logger.debug(">>> Entering regroup(parser=%s,token=<redacted>)", parser)
     bits = token.split_contents()
+    logger.debug("regroup(parser=%s,token=<redacted>): bits → %s", parser, bits)
     if len(bits) != 6:
         raise TemplateSyntaxError("'regroup' tag takes five arguments")
     target = parser.compile_filter(bits[1])
+    logger.debug("regroup(parser=%s,token=<redacted>): target → %s", parser, target)
     if bits[2] != "by":
         raise TemplateSyntaxError("second argument to 'regroup' tag must be 'by'")
     if bits[4] != "as":
         raise TemplateSyntaxError("next-to-last argument to 'regroup' tag must be 'as'")
     var_name = bits[5]
+    logger.debug("regroup(parser=%s,token=<redacted>): var_name → %s", parser, var_name)
     # RegroupNode will take each item in 'target', put it in the context under
     # 'var_name', evaluate 'var_name'.'expression' in the current context, and
     # group by the resulting value. After all items are processed, it will
@@ -1414,6 +1619,7 @@ def regroup(parser, token):
     expression = parser.compile_filter(
         var_name + VARIABLE_ATTRIBUTE_SEPARATOR + bits[3]
     )
+    logger.debug("<<< Exiting regroup(parser=%s,token=<redacted>)", parser)
     return RegroupNode(target, expression, var_name)
 
 
@@ -1426,18 +1632,23 @@ def resetcycle(parser, token):
     matches the argument, else reset the last rendered cycle tag (named or
     unnamed).
     """
+    logger.debug(">>> Entering resetcycle(parser=%s,token=<redacted>)", parser)
     args = token.split_contents()
+    logger.debug("resetcycle(parser=%s,token=<redacted>): args → %s", parser, args)
 
     if len(args) > 2:
         raise TemplateSyntaxError("%r tag accepts at most one argument." % args[0])
 
     if len(args) == 2:
         name = args[1]
+        logger.debug("resetcycle(parser=%s,token=<redacted>): name → %s", parser, name)
         try:
             return ResetCycleNode(parser._named_cycle_nodes[name])
         except (AttributeError, KeyError):
+            logger.error("Exception in resetcycle(parser=%s,token=<redacted>)", parser, exc_info=True)
             raise TemplateSyntaxError("Named cycle '%s' does not exist." % name)
     try:
+        logger.debug("<<< Exiting resetcycle(parser=%s,token=<redacted>)", parser)
         return ResetCycleNode(parser._last_cycle_node)
     except AttributeError:
         raise TemplateSyntaxError("No cycles in template.")
@@ -1469,8 +1680,11 @@ def spaceless(parser, token):
             </strong>
         {% endspaceless %}
     """
+    logger.debug(">>> Entering spaceless(parser=%s,token=<redacted>)", parser)
     nodelist = parser.parse(("endspaceless",))
+    logger.debug("spaceless(parser=%s,token=<redacted>): nodelist → %s", parser, nodelist)
     parser.delete_first_token()
+    logger.debug("<<< Exiting spaceless(parser=%s,token=<redacted>)", parser)
     return SpacelessNode(nodelist)
 
 
@@ -1557,15 +1771,22 @@ def url(parser, token):
         {% url url_name client.id %}
         {% endwith %}
     """
+    logger.debug(">>> Entering url(parser=%s,token=<redacted>)", parser)
+    logger.debug("url(parser=%s,token=<redacted>): name → %s", parser, name)
     bits = token.split_contents()
+    logger.debug("url(parser=%s,token=<redacted>): bits → %s", parser, bits)
     if len(bits) < 2:
         raise TemplateSyntaxError(
             "'%s' takes at least one argument, a URL pattern name." % bits[0]
         )
     viewname = parser.compile_filter(bits[1])
+    logger.debug("url(parser=%s,token=<redacted>): viewname → %s", parser, viewname)
     args = []
+    logger.debug("url(parser=%s,token=<redacted>): args → %s", parser, args)
     kwargs = {}
+    logger.debug("url(parser=%s,token=<redacted>): kwargs → %s", parser, kwargs)
     asvar = None
+    logger.debug("url(parser=%s,token=<redacted>): asvar → %s", parser, asvar)
     bits = bits[2:]
     if len(bits) >= 2 and bits[-2] == "as":
         asvar = bits[-1]
@@ -1573,6 +1794,7 @@ def url(parser, token):
 
     for bit in bits:
         match = kwarg_re.match(bit)
+        logger.debug("url(parser=%s,token=<redacted>): match → %s", parser, match)
         if not match:
             raise TemplateSyntaxError("Malformed arguments to url tag")
         name, value = match.groups()
@@ -1581,6 +1803,7 @@ def url(parser, token):
         else:
             args.append(parser.compile_filter(value))
 
+    logger.debug("<<< Exiting url(parser=%s,token=<redacted>)", parser)
     return URLNode(viewname, args, kwargs, asvar)
 
 
@@ -1602,8 +1825,11 @@ def verbatim(parser, token):
             ...
         {% endverbatim myblock %}
     """
+    logger.debug(">>> Entering verbatim(parser=%s,token=<redacted>)", parser)
     nodelist = parser.parse(("endverbatim",))
+    logger.debug("verbatim(parser=%s,token=<redacted>): nodelist → %s", parser, nodelist)
     parser.delete_first_token()
+    logger.debug("<<< Exiting verbatim(parser=%s,token=<redacted>)", parser)
     return VerbatimNode(nodelist.render(Context()))
 
 
@@ -1629,7 +1855,12 @@ def widthratio(parser, token):
         {% widthratio this_value max_value max_width as width %}
         {% blocktranslate %}The width is: {{ width }}{% endblocktranslate %}
     """
+    logger.debug(">>> Entering widthratio(parser=%s,token=<redacted>)", parser)
+    logger.debug("widthratio(parser=%s,token=<redacted>): width → %s", parser, width)
+    logger.debug("widthratio(parser=%s,token=<redacted>): height → %s", parser, height)
+    logger.debug("widthratio(parser=%s,token=<redacted>): asvar → %s", parser, asvar)
     bits = token.split_contents()
+    logger.debug("widthratio(parser=%s,token=<redacted>): bits → %s", parser, bits)
     if len(bits) == 4:
         tag, this_value_expr, max_value_expr, max_width = bits
         asvar = None
@@ -1640,6 +1871,7 @@ def widthratio(parser, token):
                 "Invalid syntax in widthratio tag. Expecting 'as' keyword"
             )
     else:
+        logger.debug("<<< Exiting widthratio(parser=%s,token=<redacted>)", parser)
         raise TemplateSyntaxError("widthratio takes at least three arguments")
 
     return WidthRatioNode(
@@ -1671,9 +1903,13 @@ def do_with(parser, token):
     The legacy format of ``{% with person.some_sql_method as total %}`` is
     still accepted.
     """
+    logger.debug(">>> Entering do_with(parser=%s,token=<redacted>)", parser)
     bits = token.split_contents()
+    logger.debug("do_with(parser=%s,token=<redacted>): bits → %s", parser, bits)
     remaining_bits = bits[1:]
+    logger.debug("do_with(parser=%s,token=<redacted>): remaining_bits → %s", parser, remaining_bits)
     extra_context = token_kwargs(remaining_bits, parser, support_legacy=True)
+    logger.debug("do_with(parser=%s,token=<redacted>): extra_context → %s", parser, extra_context)
     if not extra_context:
         raise TemplateSyntaxError(
             "%r expected at least one variable assignment" % bits[0]
@@ -1683,10 +1919,14 @@ def do_with(parser, token):
             "%r received an invalid token: %r" % (bits[0], remaining_bits[0])
         )
     nodelist = parser.parse(("endwith",))
+    logger.debug("do_with(parser=%s,token=<redacted>): nodelist → %s", parser, nodelist)
     parser.delete_first_token()
+    logger.debug("<<< Exiting do_with(parser=%s,token=<redacted>)", parser)
     return WithNode(None, None, nodelist, extra_context=extra_context)
 
 
 @register.simple_tag(takes_context=True)
 def csp_nonce_attr(context, media=None):
+    logger.debug(">>> Entering csp_nonce_attr(context=%s,media=%s)", context, media)
+    logger.debug("<<< Exiting csp_nonce_attr(context=%s,media=%s)", context, media)
     return csp.nonce_attr(context, media)

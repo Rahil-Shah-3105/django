@@ -17,22 +17,28 @@ from django.db.models.lookups import (
     YearLte,
 )
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TimezoneMixin:
     tzinfo = None
 
     def get_tzname(self):
+        logger.debug(">>> Entering get_tzname()")
         # Timezone conversions must happen to the input datetime *before*
         # applying a function. 2015-12-31 23:00:00 -02:00 is stored in the
         # database as 2016-01-01 01:00:00 +00:00. Any results should be
         # based on the input datetime not the stored datetime.
         tzname = None
+        logger.debug("get_tzname(self=%s): tzname → %s", self, tzname)
+        logger.debug("get_tzname(): tzname → %s", tzname)
         if settings.USE_TZ:
             if self.tzinfo is None:
                 tzname = timezone.get_current_timezone_name()
             else:
                 tzname = timezone._get_timezone_name(self.tzinfo)
+        logger.debug("<<< Exiting get_tzname()")
         return tzname
 
 
@@ -41,16 +47,24 @@ class Extract(TimezoneMixin, Transform):
     output_field = IntegerField()
 
     def __init__(self, expression, lookup_name=None, tzinfo=None, **extra):
+        logger.debug(">>> Entering __init__(expression=%s,lookup_name=%s,tzinfo=%s)", expression, lookup_name, tzinfo)
         if self.lookup_name is None:
             self.lookup_name = lookup_name
+            logger.debug("__init__(self=%s,expression=%s,lookup_name=%s,tzinfo=%s): self.lookup_name → %s", self, expression, lookup_name, tzinfo, self.lookup_name)
         if self.lookup_name is None:
             raise ValueError("lookup_name must be provided")
         self.tzinfo = tzinfo
         super().__init__(expression, **extra)
+        logger.debug("__init__(self=%s,expression=%s,lookup_name=%s,tzinfo=%s): self.tzinfo → %s", self, expression, lookup_name, tzinfo, self.tzinfo)
+        logger.debug("<<< Exiting __init__(expression=%s,lookup_name=%s,tzinfo=%s)", expression, lookup_name, tzinfo)
 
     def as_sql(self, compiler, connection):
+        logger.debug(">>> Entering as_sql(compiler=%s,connection=%s)", compiler, connection)
         sql, params = compiler.compile(self.lhs)
         lhs_output_field = self.lhs.output_field
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): lhs_output_field → %s", self, compiler, connection, lhs_output_field)
+        logger.debug("as_sql(compiler=%s,connection=%s): tzname → %s", compiler, connection, tzname)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): tzname → %s", self, compiler, connection, tzname)
         if isinstance(lhs_output_field, DateTimeField):
             tzname = self.get_tzname()
             sql, params = connection.ops.datetime_extract_sql(
@@ -78,6 +92,7 @@ class Extract(TimezoneMixin, Transform):
             # resolve_expression has already validated the output_field so this
             # assert should never be hit.
             assert False, "Tried to Extract from an invalid type."
+        logger.debug("<<< Exiting as_sql(compiler=%s,connection=%s)", compiler, connection)
         return sql, params
 
     def resolve_expression(
@@ -215,19 +230,26 @@ class Now(Func):
     output_field = DateTimeField()
 
     def as_postgresql(self, compiler, connection, **extra_context):
+        logger.debug(">>> Entering as_postgresql(compiler=%s,connection=%s)", compiler, connection)
         # PostgreSQL's CURRENT_TIMESTAMP means "the time at the start of the
         # transaction". Use STATEMENT_TIMESTAMP to be cross-compatible with
         # other databases.
+        logger.debug("<<< Exiting as_postgresql(compiler=%s,connection=%s)", compiler, connection)
         return self.as_sql(
             compiler, connection, template="STATEMENT_TIMESTAMP()", **extra_context
         )
 
     def as_mysql(self, compiler, connection, **extra_context):
+        logger.debug(">>> Entering as_mysql(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("<<< Exiting as_mysql(compiler=%s,connection=%s)", compiler, connection)
         return self.as_sql(
             compiler, connection, template="CURRENT_TIMESTAMP(6)", **extra_context
         )
 
     def as_sqlite(self, compiler, connection, **extra_context):
+        logger.debug(">>> Entering as_sqlite(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("as_sqlite(self=%s,compiler=%s,connection=%s): template → %s", self, compiler, connection, template)
+        logger.debug("<<< Exiting as_sqlite(compiler=%s,connection=%s)", compiler, connection)
         return self.as_sql(
             compiler,
             connection,
@@ -236,6 +258,8 @@ class Now(Func):
         )
 
     def as_oracle(self, compiler, connection, **extra_context):
+        logger.debug(">>> Entering as_oracle(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("<<< Exiting as_oracle(compiler=%s,connection=%s)", compiler, connection)
         return self.as_sql(
             compiler, connection, template="LOCALTIMESTAMP", **extra_context
         )
@@ -342,6 +366,8 @@ class TruncBase(TimezoneMixin, Transform):
         return copy
 
     def convert_value(self, value, expression, connection):
+        logger.debug(">>> Entering convert_value(value=%s,expression=%s,connection=%s)", value, expression, connection)
+        logger.debug("<<< Exiting convert_value(value=%s,expression=%s,connection=%s)", value, expression, connection)
         return connection.ops.convert_trunc_expression(value, expression)
 
 

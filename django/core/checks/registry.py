@@ -3,6 +3,8 @@ from itertools import chain
 
 from django.db import connections
 from django.utils.inspect import func_accepts_kwargs
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Tags:
@@ -30,8 +32,12 @@ class Tags:
 
 class CheckRegistry:
     def __init__(self):
+        logger.debug(">>> Entering __init__()")
         self.registered_checks = set()
+        logger.debug("__init__(): self.registered_checks → %s", self.registered_checks)
         self.deployment_checks = set()
+        logger.debug("__init__(): self.deployment_checks → %s", self.deployment_checks)
+        logger.debug("<<< Exiting __init__()")
 
     def register(self, check=None, *tags, **kwargs):
         """
@@ -45,12 +51,15 @@ class CheckRegistry:
             @registry.register('mytag', 'anothertag')
             def my_check(app_configs, **kwargs):
                 # ... perform checks and collect `errors` ...
+                logger.debug("inner(check=%s): checks → %s", check, checks)
+                logger.debug("inner(check=%s): check.tags → %s", check, check.tags)
                 return errors
             # or
             registry.register(my_check, 'mytag', 'anothertag')
         """
 
         def inner(check):
+            logger.debug(">>> Entering inner(check=%s)", check)
             if not func_accepts_kwargs(check):
                 raise TypeError(
                     "Check functions must accept keyword arguments (**kwargs)."
@@ -62,6 +71,7 @@ class CheckRegistry:
                 else self.registered_checks
             )
             checks.add(check)
+            logger.debug("<<< Exiting inner(check=%s)", check)
             return check
 
         if callable(check):
@@ -106,9 +116,13 @@ class CheckRegistry:
         return errors
 
     def tag_exists(self, tag, include_deployment_checks=False):
+        logger.debug(">>> Entering tag_exists(tag=%s,include_deployment_checks=%s)", tag, include_deployment_checks)
+        logger.debug("<<< Exiting tag_exists(tag=%s,include_deployment_checks=%s)", tag, include_deployment_checks)
         return tag in self.tags_available(include_deployment_checks)
 
     def tags_available(self, deployment_checks=False):
+        logger.debug(">>> Entering tags_available(deployment_checks=%s)", deployment_checks)
+        logger.debug("<<< Exiting tags_available(deployment_checks=%s)", deployment_checks)
         return set(
             chain.from_iterable(
                 check.tags for check in self.get_checks(deployment_checks)
@@ -116,9 +130,13 @@ class CheckRegistry:
         )
 
     def get_checks(self, include_deployment_checks=False):
+        logger.debug(">>> Entering get_checks(include_deployment_checks=%s)", include_deployment_checks)
         checks = list(self.registered_checks)
+        logger.debug("get_checks(include_deployment_checks=%s): checks → %s", include_deployment_checks, checks)
+        logger.debug("get_checks(self=%s,include_deployment_checks=%s): checks → %s", self, include_deployment_checks, checks)
         if include_deployment_checks:
             checks.extend(self.deployment_checks)
+        logger.debug("<<< Exiting get_checks(include_deployment_checks=%s)", include_deployment_checks)
         return checks
 
 

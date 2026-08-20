@@ -8,6 +8,8 @@ from asgiref.sync import sync_to_async
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.module_loading import import_string
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidCacheBackendError(ImproperlyConfigured):
@@ -38,6 +40,8 @@ def default_key_func(key, key_prefix, version):
     the `key_prefix`. KEY_FUNCTION can be used to specify an alternate
     function with custom key making behavior.
     """
+    logger.debug(">>> Entering default_key_func(key=%s,key_prefix=%s,version=%s)", key, key_prefix, version)
+    logger.debug("<<< Exiting default_key_func(key=%s,key_prefix=%s,version=%s)", key, key_prefix, version)
     return "%s:%s:%s" % (key_prefix, version, key)
 
 
@@ -47,11 +51,13 @@ def get_key_func(key_func):
 
     Default to ``default_key_func``.
     """
+    logger.debug(">>> Entering get_key_func(key_func=%s)", key_func)
     if key_func is not None:
         if callable(key_func):
             return key_func
         else:
             return import_string(key_func)
+    logger.debug("<<< Exiting get_key_func(key_func=%s)", key_func)
     return default_key_func
 
 
@@ -59,28 +65,44 @@ class BaseCache:
     _missing_key = object()
 
     def __init__(self, params):
+        logger.debug(">>> Entering __init__(params=%s)", params)
         timeout = params.get("timeout", params.get("TIMEOUT", 300))
+        logger.info("__init__(self=%s,params=%s): timeout → %s", self, params, timeout)
         if timeout is not None:
             try:
+                logger.debug("__init__(params=%s): max_entries → %s", params, max_entries)
                 timeout = int(timeout)
             except (ValueError, TypeError):
+                logger.error("Exception in __init__(params=%s)", params, exc_info=True)
                 timeout = 300
         self.default_timeout = timeout
+        logger.debug("__init__(self=%s,params=%s): self.default_timeout → %s", self, params, self.default_timeout)
 
         options = params.get("OPTIONS", {})
+        logger.debug("__init__(self=%s,params=%s): options → %s", self, params, options)
+        logger.debug("__init__(params=%s): options → %s", params, options)
         max_entries = params.get("max_entries", options.get("MAX_ENTRIES", 300))
+        logger.debug("__init__(self=%s,params=%s): max_entries → %s", self, params, max_entries)
         try:
             self._max_entries = int(max_entries)
         except (ValueError, TypeError):
             self._max_entries = 300
+            logger.debug("__init__(self=%s,params=%s): self._max_entries → %s", self, params, self._max_entries)
 
         cull_frequency = params.get("cull_frequency", options.get("CULL_FREQUENCY", 3))
+        logger.debug("__init__(self=%s,params=%s): cull_frequency → %s", self, params, cull_frequency)
+        logger.debug("__init__(params=%s): cull_frequency → %s", params, cull_frequency)
         try:
             self._cull_frequency = int(cull_frequency)
         except (ValueError, TypeError):
             self._cull_frequency = 3
+            logger.debug("__init__(self=%s,params=%s): self._cull_frequency → %s", self, params, self._cull_frequency)
+            logger.debug("__init__(params=%s): self.version → %s", params, self.version)
+            logger.debug("__init__(params=%s): self.key_func → %s", params, self.key_func)
 
+            logger.debug("<<< Exiting __init__(params=%s)", params)
         self.key_prefix = params.get("KEY_PREFIX", "")
+        logger.debug("__init__(params=%s): self.key_prefix → %s", params, self.key_prefix)
         self.version = params.get("VERSION", 1)
         self.key_func = get_key_func(params.get("KEY_FUNCTION"))
 
@@ -89,11 +111,13 @@ class BaseCache:
         Return the timeout value usable by this backend based upon the provided
         timeout.
         """
+        logger.debug(">>> Entering get_backend_timeout(timeout=%s)", timeout)
         if timeout == DEFAULT_TIMEOUT:
             timeout = self.default_timeout
         elif timeout == 0:
             # ticket 21147 - avoid time.time() related precision issues
             timeout = -1
+        logger.debug("<<< Exiting get_backend_timeout(timeout=%s)", timeout)
         return None if timeout is None else time.time() + timeout
 
     def make_key(self, key, version=None):

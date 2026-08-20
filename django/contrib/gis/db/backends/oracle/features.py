@@ -3,6 +3,8 @@ from django.db.backends.oracle.features import (
     DatabaseFeatures as OracleDatabaseFeatures,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseSpatialFeatures, OracleDatabaseFeatures):
@@ -17,6 +19,8 @@ class DatabaseFeatures(BaseSpatialFeatures, OracleDatabaseFeatures):
     @cached_property
     def django_test_skips(self):
         skips = super().django_test_skips
+        logger.debug(">>> Entering django_test_skips()")
+        logger.debug("django_test_skips(self=%s): skips → %s", self, skips)
         skips.update(
             {
                 "Oracle doesn't support spatial operators in constraints.": {
@@ -29,4 +33,6 @@ class DatabaseFeatures(BaseSpatialFeatures, OracleDatabaseFeatures):
                 },
             }
         )
+        logger.debug("django_test_skips(): skips → %s", skips)
+        logger.debug("<<< Exiting django_test_skips()")
         return skips

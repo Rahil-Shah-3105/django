@@ -28,6 +28,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic.base import TemplateView
 from django.views.generic.edit import FormView
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -38,6 +40,8 @@ class RedirectURLMixin:
     success_url_allowed_hosts = set()
 
     def get_success_url(self):
+        logger.debug(">>> Entering get_success_url()")
+        logger.debug("<<< Exiting get_success_url()")
         return self.get_redirect_url() or self.get_default_redirect_url()
 
     def get_redirect_url(self, request=None):
@@ -46,6 +50,13 @@ class RedirectURLMixin:
         Optionally takes a request argument, allowing use outside class-based
         views.
         """
+        logger.debug(">>> Entering get_redirect_url(request=%s)", request)
+        logger.debug("get_redirect_url(request=%s): require_https → %s", request, require_https)
+        logger.debug("get_redirect_url(request=%s): allowed_hosts → %s", request, allowed_hosts)
+        logger.debug("get_redirect_url(self=%s,request=%s): allowed_hosts → %s", self, request, allowed_hosts)
+        logger.debug("get_redirect_url(self=%s,request=%s): require_https → %s", self, request, require_https)
+        logger.info("get_redirect_url(self=%s,request=%s): url → %s", self, request, url)
+        logger.debug("get_redirect_url(self=%s,request=%s): url_is_safe → %s", self, request, url_is_safe)
         if request is None:
             request = self.request
         redirect_to = request.POST.get(
@@ -56,11 +67,15 @@ class RedirectURLMixin:
             allowed_hosts=self.get_success_url_allowed_hosts(request),
             require_https=request.is_secure(),
         )
+        logger.debug("get_redirect_url(self=%s,request=%s): redirect_to → %s", self, request, redirect_to)
+        logger.debug("<<< Exiting get_redirect_url(request=%s)", request)
         return redirect_to if url_is_safe else ""
 
     def get_success_url_allowed_hosts(self, request=None):
+        logger.debug(">>> Entering get_success_url_allowed_hosts(request=%s)", request)
         if request is None:
             request = self.request
+        logger.debug("<<< Exiting get_success_url_allowed_hosts(request=%s)", request)
         return {request.get_host(), *self.success_url_allowed_hosts}
 
     def get_default_redirect_url(self):
@@ -70,6 +85,7 @@ class RedirectURLMixin:
         raise ImproperlyConfigured("No URL to redirect to. Provide a next_page.")
 
 
+        logger.debug("<<< Exiting get_default_redirect_url()")
 @method_decorator(
     [login_not_required, sensitive_post_parameters(), csrf_protect, never_cache],
     name="dispatch",
@@ -86,14 +102,24 @@ class LoginView(RedirectURLMixin, FormView):
     extra_context = None
 
     def dispatch(self, request, *args, **kwargs):
+        logger.debug(">>> Entering dispatch(request=%s)", request)
         if self.redirect_authenticated_user and self.request.user.is_authenticated:
             redirect_to = self.get_success_url()
+            logger.debug("dispatch(request=%s): redirect_to → %s", request, redirect_to)
             if redirect_to == self.request.path:
                 raise ValueError(
                     "Redirection loop for authenticated user detected. Check that "
                     "your LOGIN_REDIRECT_URL doesn't point to a login page."
                 )
             return HttpResponseRedirect(redirect_to)
+        logger.debug(">>> Entering dispatch()")
+        logger.debug("dispatch(self=%s): self.validlink → %s", self, self.validlink)
+        logger.debug("dispatch(): self.user → %s", self.user)
+        logger.debug("dispatch(): token → <redacted>")
+        logger.debug("dispatch(): session_token → <redacted>")
+        logger.debug("dispatch(self=%s): session_token → %s", self, session_token)
+        logger.debug("dispatch(self=%s): redirect_url → %s", self, redirect_url)
+        logger.debug("<<< Exiting dispatch()")
         return super().dispatch(request, *args, **kwargs)
 
     def get_default_redirect_url(self):
@@ -101,9 +127,12 @@ class LoginView(RedirectURLMixin, FormView):
         if self.next_page:
             return resolve_url(self.next_page)
         else:
+            logger.debug(">>> Entering get_default_redirect_url()")
             return resolve_url(settings.LOGIN_REDIRECT_URL)
 
     def get_form_class(self):
+        logger.debug(">>> Entering get_form_class()")
+        logger.debug("<<< Exiting get_form_class()")
         return self.authentication_form or self.form_class
 
     def get_form_kwargs(self):
@@ -114,6 +143,8 @@ class LoginView(RedirectURLMixin, FormView):
     def form_valid(self, form):
         """Security check complete. Log the user in."""
         auth_login(self.request, form.get_user())
+        logger.debug("form_valid(self=%s,form=%s): opts → %s", self, form, opts)
+        logger.debug("<<< Exiting form_valid(form=%s)", form)
         return HttpResponseRedirect(self.get_success_url())
 
     def get_context_data(self, **kwargs):
@@ -142,15 +173,19 @@ class LogoutView(RedirectURLMixin, TemplateView):
 
     def post(self, request, *args, **kwargs):
         """Logout may be done via POST."""
+        logger.debug(">>> Entering post(request=%s)", request)
         auth_logout(request)
         redirect_to = self.get_success_url()
+        logger.debug("post(self=%s,request=%s): redirect_to → %s", self, request, redirect_to)
         if redirect_to != request.get_full_path():
             # Redirect to target page once the session has been cleared.
             return HttpResponseRedirect(redirect_to)
+        logger.debug("<<< Exiting post(request=%s)", request)
         return super().get(request, *args, **kwargs)
 
     def get_default_redirect_url(self):
         """Return the default redirect URL."""
+        logger.debug(">>> Entering get_default_redirect_url()")
         if self.next_page:
             return resolve_url(self.next_page)
         elif settings.LOGOUT_REDIRECT_URL:
@@ -177,7 +212,10 @@ def logout_then_login(request, login_url=None):
     """
     Log out the user if they are logged in. Then redirect to the login page.
     """
+    logger.debug(">>> Entering logout_then_login(request=%s,login_url=%s)", request, login_url)
     login_url = resolve_url(login_url or settings.LOGIN_URL)
+    logger.debug("logout_then_login(request=%s,login_url=%s): login_url → %s", request, login_url, login_url)
+    logger.debug("<<< Exiting logout_then_login(request=%s,login_url=%s)", request, login_url)
     return LogoutView.as_view(next_page=login_url)(request)
 
 
@@ -185,14 +223,19 @@ def redirect_to_login(next, login_url=None, redirect_field_name=REDIRECT_FIELD_N
     """
     Redirect the user to the login page, passing the given 'next' page.
     """
+    logger.debug(">>> Entering redirect_to_login(next=%s,login_url=%s,redirect_field_name=%s)", next, login_url, redirect_field_name)
     resolved_url = resolve_url(login_url or settings.LOGIN_URL)
+    logger.debug("redirect_to_login(next=%s,login_url=%s,redirect_field_name=%s): resolved_url → %s", next, login_url, redirect_field_name, resolved_url)
 
     login_url_parts = list(urlsplit(resolved_url))
+    logger.debug("redirect_to_login(next=%s,login_url=%s,redirect_field_name=%s): login_url_parts → %s", next, login_url, redirect_field_name, login_url_parts)
     if redirect_field_name:
         querystring = QueryDict(login_url_parts[3], mutable=True)
+        logger.debug("redirect_to_login(next=%s,login_url=%s,redirect_field_name=%s): querystring → %s", next, login_url, redirect_field_name, querystring)
         querystring[redirect_field_name] = next
         login_url_parts[3] = querystring.urlencode(safe="/")
 
+    logger.debug("<<< Exiting redirect_to_login(next=%s,login_url=%s,redirect_field_name=%s)", next, login_url, redirect_field_name)
     return HttpResponseRedirect(urlunsplit(login_url_parts))
 
 
@@ -298,7 +341,13 @@ class PasswordResetConfirmView(PasswordContextMixin, FormView):
         return self.render_to_response(self.get_context_data())
 
     def get_user(self, uidb64):
+        logger.debug(">>> Entering get_user(uidb64=%s)", uidb64)
+        logger.debug("get_user(uidb64=%s): uid → %s", uidb64, uid)
+        logger.debug("get_user(self=%s,uidb64=%s): uid → %s", self, uidb64, uid)
+        logger.debug("get_user(uidb64=%s): pk → %s", uidb64, pk)
+        logger.debug("get_user(self=%s,uidb64=%s): user → %s", self, uidb64, user)
         try:
+            logger.error("Exception in get_user(uidb64=%s)", uidb64, exc_info=True)
             # urlsafe_base64_decode() decodes to bytestring
             uid = urlsafe_base64_decode(uidb64).decode()
             pk = UserModel._meta.pk.to_python(uid)
@@ -311,11 +360,16 @@ class PasswordResetConfirmView(PasswordContextMixin, FormView):
             ValidationError,
         ):
             user = None
+        logger.debug("<<< Exiting get_user(uidb64=%s)", uidb64)
         return user
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["user"] = self.user
+        logger.debug(">>> Entering get_form_kwargs()")
+        logger.debug("get_form_kwargs(self=%s): kwargs → %s", self, kwargs)
+        logger.debug("get_form_kwargs(): kwargs → %s", kwargs)
+        logger.debug("<<< Exiting get_form_kwargs()")
         return kwargs
 
     def form_valid(self, form):

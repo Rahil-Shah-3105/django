@@ -9,20 +9,30 @@ from django.template import TemplateDoesNotExist
 from django.template.backends.django import copy_exception
 
 from .base import Loader as BaseLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Loader(BaseLoader):
     def __init__(self, engine, loaders):
+        logger.debug(">>> Entering __init__(engine=%s,loaders=%s)", engine, loaders)
         self.get_template_cache = {}
+        logger.debug("__init__(self=%s,engine=%s,loaders=%s): self.get_template_cache → %s", self, engine, loaders, self.get_template_cache)
         self.loaders = engine.get_template_loaders(loaders)
+        logger.debug("__init__(engine=%s,loaders=%s): self.loaders → %s", engine, loaders, self.loaders)
         super().__init__(engine)
+        logger.debug("<<< Exiting __init__(engine=%s,loaders=%s)", engine, loaders)
 
     def get_dirs(self):
+        logger.debug(">>> Entering get_dirs()")
         for loader in self.loaders:
             if hasattr(loader, "get_dirs"):
                 yield from loader.get_dirs()
+                logger.debug("<<< Exiting get_dirs()")
 
     def get_contents(self, origin):
+        logger.debug(">>> Entering get_contents(origin=%s)", origin)
+        logger.debug("<<< Exiting get_contents(origin=%s)", origin)
         return origin.loader.get_contents(origin)
 
     def get_template(self, template_name, skip=None):
@@ -44,9 +54,15 @@ class Loader(BaseLoader):
         memory leak. Thus, unraised copies of the exceptions are cached and
         copies of those copies are raised after they're fetched from the cache.
         """
+        logger.debug(">>> Entering get_template(template_name=%s,skip=%s)", template_name, skip)
+        logger.warning("get_template(self=%s,template_name=%s,skip=%s): key → %s", self, template_name, skip, key)
         key = self.cache_key(template_name, skip)
+        logger.debug("get_template(template_name=%s,skip=%s): key → %s", template_name, skip, key)
         cached = self.get_template_cache.get(key)
+        logger.debug("get_template(self=%s,template_name=%s,skip=%s): cached → %s", self, template_name, skip, cached)
+        logger.debug("get_template(template_name=%s,skip=%s): cached → %s", template_name, skip, cached)
         if cached:
+            logger.error("Exception in get_template(template_name=%s,skip=%s): %s", template_name, skip, str(e), exc_info=True)
             if isinstance(cached, type) and issubclass(cached, TemplateDoesNotExist):
                 raise cached(template_name)
             elif isinstance(cached, TemplateDoesNotExist):
@@ -63,11 +79,14 @@ class Loader(BaseLoader):
         else:
             self.get_template_cache[key] = template
 
+        logger.debug("<<< Exiting get_template(template_name=%s,skip=%s)", template_name, skip)
         return template
 
     def get_template_sources(self, template_name):
+        logger.debug(">>> Entering get_template_sources(template_name=%s)", template_name)
         for loader in self.loaders:
             yield from loader.get_template_sources(template_name)
+            logger.debug("<<< Exiting get_template_sources(template_name=%s)", template_name)
 
     def cache_key(self, template_name, skip=None):
         """
@@ -81,7 +100,11 @@ class Loader(BaseLoader):
             y -> a -> a
             z -> a -> a
         """
+        logger.debug(">>> Entering cache_key(template_name=%s,skip=%s)", template_name, skip)
+        logger.debug("cache_key(self=%s,template_name=%s,skip=%s): matching → %s", self, template_name, skip, matching)
         skip_prefix = ""
+        logger.debug("cache_key(self=%s,template_name=%s,skip=%s): skip_prefix → %s", self, template_name, skip, skip_prefix)
+        logger.debug("cache_key(template_name=%s,skip=%s): skip_prefix → %s", template_name, skip, skip_prefix)
 
         if skip:
             matching = [
@@ -90,11 +113,16 @@ class Loader(BaseLoader):
             if matching:
                 skip_prefix = self.generate_hash(matching)
 
+        logger.debug("<<< Exiting cache_key(template_name=%s,skip=%s)", template_name, skip)
         return "-".join(s for s in (str(template_name), skip_prefix) if s)
 
     def generate_hash(self, values):
+        logger.debug(">>> Entering generate_hash(values=%s)", values)
+        logger.debug("<<< Exiting generate_hash(values=%s)", values)
         return hashlib.sha1("|".join(values).encode()).hexdigest()
 
     def reset(self):
         "Empty the template cache."
+        logger.debug(">>> Entering reset()")
+        logger.debug("<<< Exiting reset()")
         self.get_template_cache.clear()

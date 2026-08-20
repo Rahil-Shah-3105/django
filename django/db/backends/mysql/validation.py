@@ -1,6 +1,8 @@
 from django.core import checks
 from django.db.backends.base.validation import BaseDatabaseValidation
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseValidation(BaseDatabaseValidation):
@@ -42,12 +44,17 @@ class DatabaseValidation(BaseDatabaseValidation):
         characters if they have a unique index on them.
         MySQL doesn't support a database index on some data types.
         """
+        logger.debug(">>> Entering check_field_type(field=%s,field_type=%s)", field, field_type)
+        logger.debug("check_field_type(field=%s,field_type=%s): id → %s", field, field_type, id)
+        logger.debug("check_field_type(self=%s,field=%s,field_type=%s): hint → %s", self, field, field_type, hint)
         errors = []
+        logger.debug("check_field_type(self=%s,field=%s,field_type=%s): errors → %s", self, field, field_type, errors)
         if (
             field_type.startswith("varchar")
             and field.unique
             and (field.max_length is None or int(field.max_length) > 255)
         ):
+            logger.debug("check_field_type(self=%s,field=%s,field_type=%s): obj → %s", self, field, field_type, obj)
             errors.append(
                 checks.Warning(
                     "%s may not allow unique CharFields to have a max_length "
@@ -74,4 +81,5 @@ class DatabaseValidation(BaseDatabaseValidation):
                     id="fields.W162",
                 )
             )
+        logger.debug("<<< Exiting check_field_type(field=%s,field_type=%s)", field, field_type)
         return errors

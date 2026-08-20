@@ -19,6 +19,8 @@ from django.db.models.functions.mixins import (
     FixDurationInputMixin,
     NumericOutputFieldMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "Aggregate",
@@ -53,9 +55,13 @@ class AggregateFilter(Func):
 
     @property
     def condition(self):
+        logger.debug(">>> Entering condition()")
+        logger.debug("<<< Exiting condition()")
         return self.source_expressions[0]
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return self.arg_joiner.join(str(arg) for arg in self.source_expressions)
 
 
@@ -69,6 +75,27 @@ class AggregateOrderBy(OrderByList):
                 "aggregates."
             )
 
+        logger.debug(">>> Entering as_sql(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("as_sql(compiler=%s,connection=%s): filter_sql → %s", compiler, connection, filter_sql)
+        logger.debug("as_sql(compiler=%s,connection=%s): order_by_sql → %s", compiler, connection, order_by_sql)
+        logger.debug("as_sql(compiler=%s,connection=%s): distinct_sql → %s", compiler, connection, distinct_sql)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): distinct_sql → %s", self, compiler, connection, distinct_sql)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): order_by_sql → %s", self, compiler, connection, order_by_sql)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): order_by_params → %s", self, compiler, connection, order_by_params)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): filter_sql → %s", self, compiler, connection, filter_sql)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): filter_params → %s", self, compiler, connection, filter_params)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): order_by → %s", self, compiler, connection, order_by)
+        logger.debug("as_sql(compiler=%s,connection=%s): condition → %s", compiler, connection, condition)
+        logger.error("Exception in as_sql(compiler=%s,connection=%s)", compiler, connection, exc_info=True)
+        logger.debug("as_sql(compiler=%s,connection=%s): source_expressions → %s", compiler, connection, source_expressions)
+        logger.debug("as_sql(compiler=%s,connection=%s): copy → %s", compiler, connection, copy)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): copy → %s", self, compiler, connection, copy)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): copy.filter → %s", self, compiler, connection, copy.filter)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): source_expressions → %s", self, compiler, connection, source_expressions)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): condition → %s", self, compiler, connection, condition)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): filter → %s", self, compiler, connection, filter)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): distinct → %s", self, compiler, connection, distinct)
+        logger.debug("<<< Exiting as_sql(compiler=%s,connection=%s)", compiler, connection)
         return super().as_sql(compiler, connection, **extra_context)
 
 
@@ -104,18 +131,29 @@ class Aggregate(Func):
             f"{self.__class__.__name__}.order_by", order_by
         )
         super().__init__(*expressions, **extra)
+        logger.debug(">>> Entering __init__(expression=%s)", expression)
+        logger.debug("<<< Exiting __init__(expression=%s)", expression)
+        logger.debug("__init__(self=%s,expression=%s): self._has_default → %s", self, expression, self._has_default)
 
     def get_source_fields(self):
+        logger.debug(">>> Entering get_source_fields()")
         # Don't consider filter and order by expression as they have nothing
         # to do with the output field resolution.
+        logger.debug("<<< Exiting get_source_fields()")
         return [e._output_field_or_none for e in super().get_source_expressions()]
 
     def get_source_expressions(self):
         source_expressions = super().get_source_expressions()
+        logger.debug(">>> Entering get_source_expressions()")
+        logger.debug("get_source_expressions(self=%s): source_expressions → %s", self, source_expressions)
+        logger.debug("get_source_expressions(): source_expressions → %s", source_expressions)
+        logger.debug("<<< Exiting get_source_expressions()")
         return [*source_expressions, self.filter, self.order_by]
 
     def set_source_expressions(self, exprs):
+        logger.debug(">>> Entering set_source_expressions(exprs=%s)", exprs)
         *exprs, self.filter, self.order_by = exprs
+        logger.debug("<<< Exiting set_source_expressions(exprs=%s)", exprs)
         return super().set_source_expressions(exprs)
 
     def resolve_expression(
@@ -157,18 +195,29 @@ class Aggregate(Func):
         c.default = None  # Reset the default argument before wrapping.
         coalesce = Coalesce(c, default, output_field=c._output_field_or_none)
         coalesce.is_summary = c.is_summary
+        logger.debug("default_alias(self=%s): expressions → %s", self, expressions)
         return coalesce
 
+    logger.debug(">>> Entering resolve_expression()")
+    logger.debug("resolve_expression(): result → %s", result)
+    logger.debug("resolve_expression(self=%s): source_expressions → %s", self, source_expressions)
+    logger.debug("resolve_expression(): source_expressions → %s", source_expressions)
+    logger.debug("resolve_expression(self=%s): result → %s", self, result)
+    logger.debug("<<< Exiting resolve_expression()")
     @property
     def default_alias(self):
+        logger.debug(">>> Entering default_alias()")
         expressions = [
             expr for expr in self.get_source_expressions() if expr is not None
         ]
         if len(expressions) == 1 and hasattr(expressions[0], "name"):
+            logger.debug("<<< Exiting default_alias()")
             return "%s__%s" % (expressions[0].name, self.name.lower())
         raise TypeError("Complex expressions require an alias")
 
     def get_group_by_cols(self):
+        logger.debug(">>> Entering get_group_by_cols()")
+        logger.debug("<<< Exiting get_group_by_cols()")
         return []
 
     def as_sql(self, compiler, connection, **extra_context):
@@ -214,12 +263,16 @@ class Aggregate(Func):
 
     def _get_repr_options(self):
         options = super()._get_repr_options()
+        logger.debug(">>> Entering _get_repr_options()")
+        logger.debug("_get_repr_options(self=%s): options → %s", self, options)
+        logger.debug("_get_repr_options(): options → %s", options)
         if self.distinct:
             options["distinct"] = self.distinct
         if self.filter:
             options["filter"] = self.filter
         if self.order_by:
             options["order_by"] = self.order_by
+        logger.debug("<<< Exiting _get_repr_options()")
         return options
 
 
@@ -252,6 +305,9 @@ class BitAggregate(Aggregate):
         # self.default is reset in Aggregate.resolve_expression(). Store the
         # information for the later check in as_sql().
         self._has_default = self.default is not None
+        logger.debug(">>> Entering __init__(expression=%s,filter=%s)", expression, filter)
+        logger.debug("__init__(expression=%s,filter=%s): expression → %s", expression, filter, expression)
+        logger.debug("<<< Exiting __init__(expression=%s,filter=%s)", expression, filter)
 
     def as_sql(self, compiler, connection, **extra_context):
         if not connection.features.supports_bit_aggregations:
@@ -276,6 +332,10 @@ class BitAggregate(Aggregate):
             **extra_context,
         )
 
+        logger.debug(">>> Entering as_oracle(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("as_oracle(self=%s,compiler=%s,connection=%s): template → %s", self, compiler, connection, template)
+        logger.debug("as_oracle(self=%s,compiler=%s,connection=%s): function → %s", self, compiler, connection, function)
+        logger.debug("<<< Exiting as_oracle(compiler=%s,connection=%s)", compiler, connection)
 
 class BitAnd(BitAggregate):
     function = "BIT_AND"
@@ -307,9 +367,13 @@ class Count(Aggregate):
         if isinstance(expression, Star) and filter is not None:
             raise ValueError("Star cannot be used with filter. Please specify a field.")
         super().__init__(expression, filter=filter, **extra)
+        logger.debug(">>> Entering __init__(expression=%s,sample=%s)", expression, sample)
+        logger.debug("__init__(self=%s,expression=%s,sample=%s): self.function → %s", self, expression, sample, self.function)
+        logger.debug("<<< Exiting __init__(expression=%s,sample=%s)", expression, sample)
 
     def resolve_expression(self, *args, **kwargs):
         result = super().resolve_expression(*args, **kwargs)
+        logger.debug(">>> Entering resolve_expression()")
         source_expressions = result.get_source_expressions()
 
         # In case of composite primary keys, count the first column.
@@ -343,7 +407,11 @@ class StdDev(NumericOutputFieldMixin, Aggregate):
 
     def __init__(self, expression, sample=False, **extra):
         self.function = "STDDEV_SAMP" if sample else "STDDEV_POP"
+        logger.debug("__init__(expression=%s,sample=%s): self.function → %s", expression, sample, self.function)
         super().__init__(expression, **extra)
+        logger.debug(">>> Entering __init__(value=%s)", value)
+        logger.debug("__init__(self=%s,value=%s): self.value → %s", self, value, self.value)
+        logger.debug("<<< Exiting __init__(value=%s)", value)
 
     def _get_repr_options(self):
         return {**super()._get_repr_options(), "sample": self.function == "STDDEV_SAMP"}
@@ -356,6 +424,9 @@ class StringAggDelimiter(Func):
     def __init__(self, value):
         self.value = value
         super().__init__(value)
+        logger.debug(">>> Entering __init__(expression=%s,delimiter=%s)", expression, delimiter)
+        logger.debug("__init__(expression=%s,delimiter=%s): self.delimiter → %s", expression, delimiter, self.delimiter)
+        logger.debug("<<< Exiting __init__(expression=%s,delimiter=%s)", expression, delimiter)
 
     def as_mysql(self, compiler, connection, **extra_context):
         template = " SEPARATOR %(expressions)s"
@@ -367,6 +438,13 @@ class StringAggDelimiter(Func):
             **extra_context,
         )
 
+        logger.debug(">>> Entering as_mysql(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("as_mysql(compiler=%s,connection=%s): template → %s", compiler, connection, template)
+        logger.debug("as_mysql(self=%s,compiler=%s,connection=%s): template → %s", self, compiler, connection, template)
+        logger.debug("as_mysql(compiler=%s,connection=%s): c → %s", compiler, connection, c)
+        logger.debug("as_mysql(self=%s,compiler=%s,connection=%s): delimiter_params → %s", self, compiler, connection, delimiter_params)
+        logger.debug("as_mysql(self=%s,compiler=%s,connection=%s): c.source_expressions → %s", self, compiler, connection, c.source_expressions)
+        logger.debug("<<< Exiting as_mysql(compiler=%s,connection=%s)", compiler, connection)
 
 class StringAgg(Aggregate):
     template = "%(function)s(%(distinct)s%(expressions)s%(order_by)s)%(filter)s"
@@ -417,9 +495,15 @@ class StringAgg(Aggregate):
 
         sql, params = c.as_sql(compiler, connection, **extra_context)
 
+        logger.debug("as_sqlite(compiler=%s,connection=%s): clone → %s", compiler, connection, clone)
+        logger.debug("as_sqlite(self=%s,compiler=%s,connection=%s): clone → %s", self, compiler, connection, clone)
+        logger.debug("as_sqlite(self=%s,compiler=%s,connection=%s): source_expressions → %s", self, compiler, connection, source_expressions)
+        logger.debug("as_sqlite(compiler=%s,connection=%s): source_expressions → %s", compiler, connection, source_expressions)
+        logger.debug("as_sqlite(self=%s,compiler=%s,connection=%s): function → %s", self, compiler, connection, function)
         return sql, (*params, *delimiter_params)
 
     def as_sqlite(self, compiler, connection, **extra_context):
+        logger.debug(">>> Entering as_sqlite(compiler=%s,connection=%s)", compiler, connection)
         if (
             self.distinct
             and isinstance(self.delimiter.value, Value)
@@ -446,6 +530,7 @@ class StringAgg(Aggregate):
                 **extra_context,
             )
 
+        logger.debug("<<< Exiting as_sqlite(compiler=%s,connection=%s)", compiler, connection)
         return self.as_sql(compiler, connection, **extra_context)
 
 

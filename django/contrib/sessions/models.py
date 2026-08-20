@@ -1,4 +1,6 @@
 from django.contrib.sessions.base_session import AbstractBaseSession, BaseSessionManager
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SessionManager(BaseSessionManager):
@@ -27,8 +29,10 @@ class Session(AbstractBaseSession):
 
     @classmethod
     def get_session_store_class(cls):
+        logger.debug(">>> Entering get_session_store_class()")
         from django.contrib.sessions.backends.db import SessionStore
 
+        logger.debug("<<< Exiting get_session_store_class()")
         return SessionStore
 
     class Meta(AbstractBaseSession.Meta):

@@ -29,6 +29,8 @@ import tarfile
 import zipfile
 
 from django.core.exceptions import SuspiciousOperation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ArchiveException(Exception):
@@ -48,8 +50,11 @@ def extract(path, to_path):
     Unpack the tar or zip file at the specified path to the directory
     specified by to_path.
     """
+    logger.debug(">>> Entering extract(path=%s,to_path=%s)", path, to_path)
     with Archive(path) as archive:
+        logger.error("Exception in extract(path=%s,to_path=%s)", path, to_path, exc_info=True)
         archive.extract(to_path)
+        logger.debug("<<< Exiting extract(path=%s,to_path=%s)", path, to_path)
 
 
 class Archive:
@@ -58,17 +63,24 @@ class Archive:
     """
 
     def __init__(self, file):
+        logger.debug(">>> Entering __init__(file=%s)", file)
         self._archive = self._archive_cls(file)(file)
+        logger.debug("__init__(file=%s): self._archive → %s", file, self._archive)
+        logger.debug("<<< Exiting __init__(file=%s)", file)
 
     @staticmethod
     def _archive_cls(file):
+        logger.debug(">>> Entering _archive_cls(file=%s)", file)
         cls = None
+        logger.debug("_archive_cls(file=%s): cls → %s", file, cls)
         if isinstance(file, str):
             filename = file
+            logger.debug("_archive_cls(file=%s): filename → %s", file, filename)
         else:
             try:
                 filename = file.name
             except AttributeError:
+                logger.error("Exception in _archive_cls(file=%s)", file, exc_info=True)
                 raise UnrecognizedArchiveFormat(
                     "File object not a recognized archive format."
                 )
@@ -81,13 +93,18 @@ class Archive:
             raise UnrecognizedArchiveFormat(
                 "Path not a recognized archive format: %s" % filename
             )
+        logger.debug("<<< Exiting _archive_cls(file=%s)", file)
         return cls
 
     def __enter__(self):
+        logger.debug(">>> Entering __enter__()")
+        logger.debug("<<< Exiting __enter__()")
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
+        logger.debug(">>> Entering __exit__(exc_type=%s,exc_value=%s,traceback=%s)", exc_type, exc_value, traceback)
         self.close()
+        logger.debug("<<< Exiting __exit__(exc_type=%s,exc_value=%s,traceback=%s)", exc_type, exc_value, traceback)
 
     def extract(self, to_path):
         self._archive.extract(to_path)
@@ -96,7 +113,9 @@ class Archive:
         self._archive.list()
 
     def close(self):
+        logger.debug(">>> Entering close()")
         self._archive.close()
+        logger.debug("<<< Exiting close()")
 
 
 class BaseArchive:

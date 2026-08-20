@@ -30,6 +30,8 @@ from django.contrib.gis.geometry import json_regex
 from django.core.exceptions import SuspiciousOperation
 from django.utils.encoding import force_bytes, force_str
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DisallowedRasterLookup(SuspiciousOperation):
@@ -48,16 +50,49 @@ class TransformPoint(list):
     }
 
     def __init__(self, raster, prop):
+        logger.debug(">>> Entering __init__(raster=%s,prop=%s)", raster, prop)
         x = raster.geotransform[self.indices[prop][0]]
         y = raster.geotransform[self.indices[prop][1]]
         super().__init__([x, y])
         self._raster = raster
+        logger.debug("__init__(self=%s,raster=%s,prop=%s): self._raster → %s", self, raster, prop, self._raster)
         self._prop = prop
+        logger.debug("__init__(self=%s,raster=%s,prop=%s): self._prop → %s", self, raster, prop, self._prop)
 
+    logger.debug(">>> Entering __init__(ds_input=%s,write=%s)", ds_input, write)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): self._write → %s", self, ds_input, write, self._write)
+    logger.debug("__init__(ds_input=%s,write=%s): ds_input → %s", ds_input, write, ds_input)
+    logger.error("Exception in __init__(ds_input=%s,write=%s): %s", ds_input, write, str(err), exc_info=True)
+    logger.debug("__init__(ds_input=%s,write=%s): size → %s", ds_input, write, size)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): size → %s", self, ds_input, write, size)
+    logger.debug("__init__(ds_input=%s,write=%s): self._ds_input → %s", ds_input, write, self._ds_input)
+    logger.debug("__init__(ds_input=%s,write=%s): vsi_path → %s", ds_input, write, vsi_path)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): vsi_path → %s", self, ds_input, write, vsi_path)
+    logger.debug("__init__(ds_input=%s,write=%s): driver → %s", ds_input, write, driver)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): driver → %s", self, ds_input, write, driver)
+    logger.debug("__init__(ds_input=%s,write=%s): papsz_options → %s", ds_input, write, papsz_options)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): papsz_options → %s", self, ds_input, write, papsz_options)
+    logger.debug("__init__(ds_input=%s,write=%s): option → %s", ds_input, write, option)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): option → %s", self, ds_input, write, option)
+    logger.debug("__init__(ds_input=%s,write=%s): offset → %s", ds_input, write, offset)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): band → %s", self, ds_input, write, band)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): offset → %s", self, ds_input, write, offset)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): band.nodata_value → %s", self, ds_input, write, band.nodata_value)
+    logger.debug("__init__(ds_input=%s,write=%s): shape → %s", ds_input, write, shape)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): shape → %s", self, ds_input, write, shape)
+    logger.debug("__init__(ds_input=%s,write=%s): data → %s", ds_input, write, data)
+    logger.debug("__init__(ds_input=%s,write=%s): self.srs → %s", ds_input, write, self.srs)
+    logger.debug("__init__(self=%s,ds_input=%s,write=%s): self._ptr → %s", self, ds_input, write, self._ptr)
+    logger.debug("<<< Exiting __init__(ds_input=%s,write=%s)", ds_input, write)
     @property
     def x(self):
+        logger.debug(">>> Entering x()")
+        logger.debug("<<< Exiting x()")
         return self[0]
 
+    logger.debug(">>> Entering x(value=%s)", value)
+    logger.debug("x(self=%s,value=%s): gtf → %s", self, value, gtf)
+    logger.debug("<<< Exiting x(value=%s)", value)
     @x.setter
     def x(self, value):
         gtf = self._raster.geotransform
@@ -66,8 +101,13 @@ class TransformPoint(list):
 
     @property
     def y(self):
+        logger.debug(">>> Entering y()")
+        logger.debug("<<< Exiting y()")
         return self[1]
 
+    logger.debug(">>> Entering y(value=%s)", value)
+    logger.debug("y(self=%s,value=%s): gtf → %s", self, value, gtf)
+    logger.debug("<<< Exiting y(value=%s)", value)
     @y.setter
     def y(self, value):
         gtf = self._raster.geotransform
@@ -100,6 +140,7 @@ class GDALRaster(GDALRasterBase):
                 # GDALOpen will auto-detect the data source type.
                 self._ptr = capi.open_ds(force_bytes(ds_input), self._write)
             except GDALException as err:
+                logger.error("Exception in __init__(ds_input=%s,write=%s): %s", ds_input, write, str(err), exc_info=True)
                 raise GDALException(
                     'Could not open the datasource at "{}" ({}).'.format(ds_input, err)
                 )
@@ -215,20 +256,27 @@ class GDALRaster(GDALRasterBase):
             raise GDALException(
                 'Invalid data source input type: "{}".'.format(type(ds_input))
             )
+            logger.debug("<<< Exiting __init__(ds_input=%s,write=%s)", ds_input, write)
 
     def __del__(self):
+        logger.debug(">>> Entering __del__()")
         if self.is_vsi_based:
             # Remove the temporary file from the VSI in-memory filesystem.
             capi.unlink_vsi_file(force_bytes(self.name))
         super().__del__()
+        logger.debug("<<< Exiting __del__()")
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return self.name
 
     def __repr__(self):
         """
         Short-hand representation because WKB may be very large.
         """
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return "<Raster object at %s>" % hex(addressof(self._ptr))
 
     @classmethod
@@ -238,10 +286,13 @@ class GDALRaster(GDALRasterBase):
         dictionaries, which are then parsed just like direct dictionary inputs.
         This also stringifies Path objects.
         """
+        logger.debug(">>> Entering _preprocess_input(ds_input=%s)", ds_input)
         if isinstance(ds_input, str) and json_regex.match(ds_input):
             ds_input = json.loads(ds_input)
+            logger.debug("_preprocess_input(ds_input=%s): ds_input → %s", ds_input, ds_input)
         if isinstance(ds_input, Path):
             ds_input = str(ds_input)
+        logger.debug("<<< Exiting _preprocess_input(ds_input=%s)", ds_input)
         return ds_input
 
     @classmethod
@@ -251,13 +302,18 @@ class GDALRaster(GDALRasterBase):
         - No dicts, which GDALRaster(write=False) might still write to.
         - No strings or Paths, which might fetch over the virtual filesystem.
         """
+        logger.debug(">>> Entering check_raster_lookup_value(ds_input=%s)", ds_input)
+        logger.debug("check_raster_lookup_value(cls=%s,ds_input=%s): msg → %s", cls, ds_input, msg)
         normalized = cls._preprocess_input(ds_input)
+        logger.debug("check_raster_lookup_value(cls=%s,ds_input=%s): normalized → %s", cls, ds_input, normalized)
+        logger.debug("check_raster_lookup_value(ds_input=%s): normalized → %s", ds_input, normalized)
         if isinstance(normalized, (dict, str)):
             msg = (
                 f"Cannot use object {normalized!r} for a spatial lookup "
                 "parameter. If this is a raster, wrap it with GDALRaster() "
                 "before using it in a lookup to enable writing or fetching."
             )
+            logger.debug("<<< Exiting check_raster_lookup_value(ds_input=%s)", ds_input)
             raise DisallowedRasterLookup(msg)
 
     def _flush(self):
@@ -267,21 +323,26 @@ class GDALRaster(GDALRasterBase):
         nodata_values and pixel values. This function will be called
         automatically wherever it is needed.
         """
+        logger.debug(">>> Entering _flush()")
         # Raise an Exception if the value is being changed in read mode.
         if not self._write:
             raise GDALException(
                 "Raster needs to be opened in write mode to change values."
             )
         capi.flush_ds(self._ptr)
+        logger.debug("<<< Exiting _flush()")
 
     @property
     def vsi_buffer(self):
+        logger.debug(">>> Entering vsi_buffer()")
         if not (
             self.is_vsi_based and self.name.startswith(VSI_MEM_FILESYSTEM_BASE_PATH)
         ):
             return None
         # Prepare an integer that will contain the buffer length.
         out_length = c_int()
+        logger.debug("vsi_buffer(self=%s): out_length → %s", self, out_length)
+        logger.debug("vsi_buffer(self=%s): dat → %s", self, dat)
         # Get the data using the vsi file name.
         dat = capi.get_mem_buffer_from_vsi_file(
             force_bytes(self.name),
@@ -289,10 +350,13 @@ class GDALRaster(GDALRasterBase):
             VSI_DELETE_BUFFER_ON_READ,
         )
         # Read the full buffer pointer.
+        logger.debug("<<< Exiting vsi_buffer()")
         return string_at(dat, out_length.value)
 
     @cached_property
     def is_vsi_based(self):
+        logger.debug(">>> Entering is_vsi_based()")
+        logger.debug("<<< Exiting is_vsi_based()")
         return self._ptr and self.name.startswith(VSI_FILESYSTEM_PREFIX)
 
     @property
@@ -301,6 +365,8 @@ class GDALRaster(GDALRasterBase):
         Return the name of this raster. Corresponds to filename
         for file-based rasters.
         """
+        logger.debug(">>> Entering name()")
+        logger.debug("<<< Exiting name()")
         return force_str(capi.get_ds_description(self._ptr))
 
     @cached_property
@@ -308,7 +374,11 @@ class GDALRaster(GDALRasterBase):
         """
         Return the GDAL Driver used for this raster.
         """
+        logger.debug(">>> Entering driver()")
         ds_driver = capi.get_ds_driver(self._ptr)
+        logger.debug("driver(self=%s): ds_driver → %s", self, ds_driver)
+        logger.debug("driver(): ds_driver → %s", ds_driver)
+        logger.debug("<<< Exiting driver()")
         return Driver(ds_driver)
 
     @property
@@ -316,6 +386,8 @@ class GDALRaster(GDALRasterBase):
         """
         Width (X axis) in pixels.
         """
+        logger.debug(">>> Entering width()")
+        logger.debug("<<< Exiting width()")
         return capi.get_ds_xsize(self._ptr)
 
     @property
@@ -323,6 +395,8 @@ class GDALRaster(GDALRasterBase):
         """
         Height (Y axis) in pixels.
         """
+        logger.debug(">>> Entering height()")
+        logger.debug("<<< Exiting height()")
         return capi.get_ds_ysize(self._ptr)
 
     @property
@@ -330,14 +404,24 @@ class GDALRaster(GDALRasterBase):
         """
         Return the SpatialReference used in this GDALRaster.
         """
+        logger.debug(">>> Entering srs()")
+        logger.debug("srs(): wkt → %s", wkt)
+        logger.debug("srs(self=%s): wkt → %s", self, wkt)
         try:
             wkt = capi.get_ds_projection_ref(self._ptr)
             if not wkt:
                 return None
             return SpatialReference(wkt, srs_type="wkt")
         except SRSException:
+            logger.error("Exception in srs()", exc_info=True)
+            logger.debug("<<< Exiting srs()")
             return None
 
+    logger.debug(">>> Entering srs(value=%s)", value)
+    logger.debug("srs(value=%s): srs → %s", value, srs)
+    logger.debug("srs(self=%s,value=%s): srs → %s", self, value, srs)
+    logger.debug("srs(self=%s,value=%s): capi → %s", self, value, capi)
+    logger.debug("<<< Exiting srs(value=%s)", value)
     @srs.setter
     def srs(self, value):
         """
@@ -359,8 +443,13 @@ class GDALRaster(GDALRasterBase):
         """
         Shortcut to access the srid of this GDALRaster.
         """
+        logger.debug(">>> Entering srid()")
+        logger.debug("<<< Exiting srid()")
         return self.srs.srid
 
+    logger.debug(">>> Entering srid(value=%s)", value)
+    logger.debug("<<< Exiting srid(value=%s)", value)
+    logger.debug("srid(self=%s,value=%s): self.srs → %s", self, value, self.srs)
     @srid.setter
     def srid(self, value):
         """
@@ -375,11 +464,19 @@ class GDALRaster(GDALRasterBase):
         Return the default geotransform if it does not exist or has not been
         set previously. The default is [0.0, 1.0, 0.0, 0.0, 0.0, -1.0].
         """
+        logger.debug(">>> Entering geotransform()")
+        logger.debug("geotransform(): gtf → %s", gtf)
+        logger.debug("geotransform(self=%s): gtf → %s", self, gtf)
         # Create empty ctypes double array for data
         gtf = (c_double * 6)()
         capi.get_ds_geotransform(self._ptr, byref(gtf))
+        logger.debug("<<< Exiting geotransform()")
         return list(gtf)
 
+    logger.debug(">>> Entering geotransform(values=%s)", values)
+    logger.debug("geotransform(values=%s): values → %s", values, values)
+    logger.debug("geotransform(self=%s,values=%s): capi → %s", self, values, capi)
+    logger.debug("<<< Exiting geotransform(values=%s)", values)
     @geotransform.setter
     def geotransform(self, values):
         "Set the geotransform for the data source."
@@ -395,6 +492,8 @@ class GDALRaster(GDALRasterBase):
         """
         Coordinates of the raster origin.
         """
+        logger.debug(">>> Entering origin()")
+        logger.debug("<<< Exiting origin()")
         return TransformPoint(self, "origin")
 
     @property
@@ -402,6 +501,8 @@ class GDALRaster(GDALRasterBase):
         """
         Pixel scale in units of the raster projection.
         """
+        logger.debug(">>> Entering scale()")
+        logger.debug("<<< Exiting scale()")
         return TransformPoint(self, "scale")
 
     @property
@@ -409,6 +510,8 @@ class GDALRaster(GDALRasterBase):
         """
         Skew of pixels (rotation parameters).
         """
+        logger.debug(">>> Entering skew()")
+        logger.debug("<<< Exiting skew()")
         return TransformPoint(self, "skew")
 
     @property
@@ -416,6 +519,17 @@ class GDALRaster(GDALRasterBase):
         """
         Return the extent as a 4-tuple (xmin, ymin, xmax, ymax).
         """
+        logger.debug(">>> Entering extent()")
+        logger.debug("extent(): ymax → %s", ymax)
+        logger.debug("extent(): ymin → %s", ymin)
+        logger.debug("extent(): xmax → %s", xmax)
+        logger.debug("extent(self=%s): xval → %s", self, xval)
+        logger.debug("extent(self=%s): yval → %s", self, yval)
+        logger.debug("extent(): xmin → %s", xmin)
+        logger.debug("extent(self=%s): xmin → %s", self, xmin)
+        logger.debug("extent(self=%s): xmax → %s", self, xmax)
+        logger.debug("extent(self=%s): ymin → %s", self, ymin)
+        logger.debug("extent(self=%s): ymax → %s", self, ymax)
         # Calculate boundary values based on scale and size
         xval = self.origin.x + self.scale.x * self.width
         yval = self.origin.y + self.scale.y * self.height
@@ -425,10 +539,13 @@ class GDALRaster(GDALRasterBase):
         ymin = min(yval, self.origin.y)
         ymax = max(yval, self.origin.y)
 
+        logger.debug("<<< Exiting extent()")
         return xmin, ymin, xmax, ymax
 
     @property
     def bands(self):
+        logger.debug(">>> Entering bands()")
+        logger.debug("<<< Exiting bands()")
         return BandList(self)
 
     def warp(self, ds_input, resampling="NearestNeighbour", max_error=0.0):
@@ -448,9 +565,11 @@ class GDALRaster(GDALRasterBase):
         "resampling" input parameter. The default is NearestNeighbor. For a
         list of all options consult the GDAL_RESAMPLE_ALGORITHMS constant.
         """
+        logger.debug(">>> Entering warp(ds_input=%s,resampling=%s,max_error=%s)", ds_input, resampling, max_error)
         # Get the parameters defining the geotransform, srid, and size of the
         # raster
         ds_input.setdefault("width", self.width)
+        logger.debug("warp(self=%s,ds_input=%s,resampling=%s,max_error=%s): ds_input → %s", self, ds_input, resampling, max_error, ds_input)
         ds_input.setdefault("height", self.height)
         ds_input.setdefault("srid", self.srs.srid)
         ds_input.setdefault("origin", self.origin)
@@ -470,9 +589,12 @@ class GDALRaster(GDALRasterBase):
 
         # Create target raster
         target = GDALRaster(ds_input, write=True)
+        logger.debug("warp(self=%s,ds_input=%s,resampling=%s,max_error=%s): target → %s", self, ds_input, resampling, max_error, target)
+        logger.debug("warp(ds_input=%s,resampling=%s,max_error=%s): target → %s", ds_input, resampling, max_error, target)
 
         # Select resampling algorithm
         algorithm = GDAL_RESAMPLE_ALGORITHMS[resampling]
+        logger.debug("warp(self=%s,ds_input=%s,resampling=%s,max_error=%s): algorithm → %s", self, ds_input, resampling, max_error, algorithm)
 
         # Reproject image
         capi.reproject_image(
@@ -491,16 +613,22 @@ class GDALRaster(GDALRasterBase):
         # Make sure all data is written to file
         target._flush()
 
+        logger.debug("<<< Exiting warp(ds_input=%s,resampling=%s,max_error=%s)", ds_input, resampling, max_error)
         return target
 
     def clone(self, name=None):
         """Return a clone of this GDALRaster."""
+        logger.debug(">>> Entering clone(name=%s)", name)
+        logger.debug("clone(name=%s): clone_name → %s", name, clone_name)
+        logger.debug("clone(self=%s,name=%s): clone_name → %s", self, name, clone_name)
         if name:
+            logger.debug("<<< Exiting clone(name=%s)", name)
             clone_name = name
         elif self.driver.name != "MEM":
             clone_name = self.name + "_copy." + self.driver.name
         else:
             clone_name = os.path.join(VSI_MEM_FILESYSTEM_BASE_PATH, str(uuid.uuid4()))
+        logger.debug("clone(self=%s,name=%s): write → %s", self, name, write)
         return GDALRaster(
             capi.copy_ds(
                 self.driver._ptr,
@@ -573,4 +701,6 @@ class GDALRaster(GDALRasterBase):
         Return information about this raster in a string format equivalent
         to the output of the gdalinfo command line utility.
         """
+        logger.debug(">>> Entering info()")
+        logger.debug("<<< Exiting info()")
         return capi.get_ds_info(self.ptr, None).decode()

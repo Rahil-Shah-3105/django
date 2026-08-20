@@ -15,6 +15,8 @@ from django.utils.hashable import make_hashable
 
 from ..utils import get_blank_choice_label
 from .mixins import FieldCacheMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ForeignObjectRel(FieldCacheMixin):
@@ -64,14 +66,20 @@ class ForeignObjectRel(FieldCacheMixin):
     @cached_property
     def hidden(self):
         """Should the related object be hidden?"""
+        logger.debug(">>> Entering hidden()")
+        logger.debug("<<< Exiting hidden()")
         return bool(self.related_name) and self.related_name[-1] == "+"
 
     @cached_property
     def name(self):
+        logger.debug(">>> Entering name()")
+        logger.debug("<<< Exiting name()")
         return self.field.related_query_name()
 
     @property
     def remote_field(self):
+        logger.debug(">>> Entering remote_field()")
+        logger.debug("<<< Exiting remote_field()")
         return self.field
 
     @property
@@ -80,55 +88,80 @@ class ForeignObjectRel(FieldCacheMixin):
         When filtering against this relation, return the field on the remote
         model against which the filtering should happen.
         """
+        logger.debug(">>> Entering target_field()")
         target_fields = self.path_infos[-1].target_fields
+        logger.debug("target_field(self=%s): target_fields → %s", self, target_fields)
         if len(target_fields) > 1:
             raise exceptions.FieldError(
                 "Can't use target_field for multicolumn relations."
             )
+        logger.debug("<<< Exiting target_field()")
         return target_fields[0]
 
     @cached_property
     def related_model(self):
+        logger.debug(">>> Entering related_model()")
         if not self.field.model:
             raise AttributeError(
                 "This property can't be accessed before self.field.contribute_to_class "
                 "has been called."
             )
+        logger.debug("<<< Exiting related_model()")
         return self.field.model
 
     @cached_property
     def many_to_many(self):
+        logger.debug(">>> Entering many_to_many()")
+        logger.debug("<<< Exiting many_to_many()")
         return self.field.many_to_many
 
     @cached_property
     def many_to_one(self):
+        logger.debug(">>> Entering many_to_one()")
+        logger.debug("<<< Exiting many_to_one()")
         return self.field.one_to_many
 
     @cached_property
     def one_to_many(self):
+        logger.debug(">>> Entering one_to_many()")
+        logger.debug("<<< Exiting one_to_many()")
         return self.field.many_to_one
 
     @cached_property
     def one_to_one(self):
+        logger.debug(">>> Entering one_to_one()")
+        logger.debug("<<< Exiting one_to_one()")
         return self.field.one_to_one
 
     def get_lookup(self, lookup_name):
+        logger.debug(">>> Entering get_lookup(lookup_name=%s)", lookup_name)
+        logger.debug("<<< Exiting get_lookup(lookup_name=%s)", lookup_name)
         return self.field.get_lookup(lookup_name)
 
     def get_lookups(self):
+        logger.debug(">>> Entering get_lookups()")
+        logger.debug("<<< Exiting get_lookups()")
         return self.field.get_lookups()
 
     def get_transform(self, name):
+        logger.debug(">>> Entering get_transform(name=%s)", name)
+        logger.debug("<<< Exiting get_transform(name=%s)", name)
         return self.field.get_transform(name)
 
     def get_internal_type(self):
+        logger.debug(">>> Entering get_internal_type()")
+        logger.debug("<<< Exiting get_internal_type()")
         return self.field.get_internal_type()
 
     @property
     def db_type(self):
+        logger.debug(">>> Entering db_type()")
+        logger.debug("<<< Exiting db_type()")
         return self.field.db_type
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return "<%s: %s.%s>" % (
             type(self).__name__,
             self.related_model._meta.app_label,
@@ -137,6 +170,8 @@ class ForeignObjectRel(FieldCacheMixin):
 
     @property
     def identity(self):
+        logger.debug(">>> Entering identity()")
+        logger.debug("<<< Exiting identity()")
         return (
             self.field,
             self.model,
@@ -150,15 +185,22 @@ class ForeignObjectRel(FieldCacheMixin):
         )
 
     def __eq__(self, other):
+        logger.debug(">>> Entering __eq__(other=%s)", other)
         if not isinstance(other, self.__class__):
             return NotImplemented
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return self.identity == other.identity
 
     def __hash__(self):
+        logger.debug(">>> Entering __hash__()")
+        logger.debug("<<< Exiting __hash__()")
         return hash(self.identity)
 
     def __getstate__(self):
+        logger.debug(">>> Entering __getstate__()")
         state = self.__dict__.copy()
+        logger.debug("__getstate__(): state → %s", state)
+        logger.debug("__getstate__(self=%s): state → %s", self, state)
         # Delete the path_infos cached property because it can be recalculated
         # at first invocation after deserialization. The attribute must be
         # removed because subclasses like ManyToOneRel may have a PathInfo
@@ -167,6 +209,7 @@ class ForeignObjectRel(FieldCacheMixin):
         # This is a reverse relation, so there is no reverse_path_infos to
         # delete.
         state.pop("path_infos", None)
+        logger.debug("<<< Exiting __getstate__()")
         return state
 
     def get_choices(
@@ -192,9 +235,13 @@ class ForeignObjectRel(FieldCacheMixin):
         return (blank_choice if include_blank else []) + [(x.pk, str(x)) for x in qs]
 
     def get_joining_fields(self):
+        logger.debug(">>> Entering get_joining_fields()")
+        logger.debug("<<< Exiting get_joining_fields()")
         return self.field.get_reverse_joining_fields()
 
     def get_extra_restriction(self, alias, related_alias):
+        logger.debug(">>> Entering get_extra_restriction(alias=%s,related_alias=%s)", alias, related_alias)
+        logger.debug("<<< Exiting get_extra_restriction(alias=%s,related_alias=%s)", alias, related_alias)
         return self.field.get_extra_restriction(related_alias, alias)
 
     def set_field_name(self):
@@ -203,15 +250,21 @@ class ForeignObjectRel(FieldCacheMixin):
         of app loading, so set_field_name is called from
         set_attributes_from_rel()
         """
+        logger.debug(">>> Entering set_field_name()")
         # By default foreign object doesn't relate to any remote field (for
         # example custom multicolumn joins currently have no remote field).
+        logger.debug("<<< Exiting set_field_name()")
         self.field_name = None
+        logger.debug("set_field_name(self=%s): self.field_name → %s", self, self.field_name)
 
     @cached_property
     def accessor_name(self):
+        logger.debug(">>> Entering accessor_name()")
+        logger.debug("<<< Exiting accessor_name()")
         return self.get_accessor_name()
 
     def get_accessor_name(self, model=None):
+        logger.debug(">>> Entering get_accessor_name(model=%s)", model)
         # This method encapsulates the logic that decides what name to give an
         # accessor descriptor that retrieves related many-to-one or
         # many-to-many objects. It uses the lowercased object_name + "_set",
@@ -219,6 +272,7 @@ class ForeignObjectRel(FieldCacheMixin):
         # backwards compatibility ModelForms need to be able to provide an
         # alternate model. See BaseInlineFormSet.get_default_prefix().
         opts = model._meta if model else self.related_model._meta
+        logger.debug("get_accessor_name(self=%s,model=%s): opts → %s", self, model, opts)
         model = model or self.related_model
         if self.multiple:
             # If this is a symmetrical m2m relation on self, there is no
@@ -227,16 +281,21 @@ class ForeignObjectRel(FieldCacheMixin):
                 return None
         if self.related_name:
             return self.related_name
+        logger.debug("<<< Exiting get_accessor_name(model=%s)", model)
         return opts.model_name + ("_set" if self.multiple else "")
 
     def get_path_info(self, filtered_relation=None):
+        logger.debug(">>> Entering get_path_info(filtered_relation=%s)", filtered_relation)
         if filtered_relation:
             return self.field.get_reverse_path_info(filtered_relation)
         else:
+            logger.debug("<<< Exiting get_path_info(filtered_relation=%s)", filtered_relation)
             return self.field.reverse_path_infos
 
     @cached_property
     def path_infos(self):
+        logger.debug(">>> Entering path_infos()")
+        logger.debug("<<< Exiting path_infos()")
         return self.get_path_info()
 
     @cached_property
@@ -245,6 +304,8 @@ class ForeignObjectRel(FieldCacheMixin):
         Return the name of the cache key to use for storing an instance of the
         forward model on the reverse model.
         """
+        logger.debug(">>> Entering cache_name()")
+        logger.debug("<<< Exiting cache_name()")
         return self.accessor_name
 
 
@@ -304,6 +365,13 @@ class ManyToOneRel(ForeignObjectRel):
             raise exceptions.FieldDoesNotExist(
                 "No related field named '%s'" % self.field_name
             )
+        logger.debug(">>> Entering get_related_field()")
+        logger.debug("get_related_field(self=%s): opts → %s", self, opts)
+        logger.debug("get_related_field(): field → %s", field)
+        logger.debug("get_related_field(self=%s): field → %s", self, field)
+        logger.debug("get_related_field(): rel → %s", rel)
+        logger.debug("get_related_field(self=%s): rel → %s", self, rel)
+        logger.debug("<<< Exiting get_related_field()")
         return field
 
     def set_field_name(self):

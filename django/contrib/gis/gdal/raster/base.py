@@ -1,5 +1,7 @@
 from django.contrib.gis.gdal.base import GDALBase
 from django.contrib.gis.gdal.prototypes import raster as capi
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GDALRasterBase(GDALBase):
@@ -14,16 +16,22 @@ class GDALRasterBase(GDALBase):
         nested dictionary, where the first-level key is the metadata domain and
         the second-level is the metadata item names and values for that domain.
         """
+        logger.debug(">>> Entering metadata()")
         # The initial metadata domain list contains the default domain.
         # The default is returned if domain name is None.
         domain_list = ["DEFAULT"]
+        logger.debug("metadata(self=%s): domain_list → %s", self, domain_list)
+        logger.debug("metadata(): domain_list → %s", domain_list)
 
         # Get additional metadata domains from the raster.
         meta_list = capi.get_ds_metadata_domain_list(self._ptr)
+        logger.debug("metadata(self=%s): meta_list → %s", self, meta_list)
+        logger.debug("metadata(): meta_list → %s", meta_list)
         if meta_list:
             # The number of domains is unknown, so retrieve data until there
             # are no more values in the ctypes array.
             counter = 0
+            logger.debug("metadata(self=%s): counter → %s", self, counter)
             domain = meta_list[counter]
             while domain:
                 domain_list.append(domain.decode())
@@ -35,6 +43,7 @@ class GDALRasterBase(GDALBase):
 
         # Retrieve metadata values for each domain.
         result = {}
+        logger.debug("metadata(): result → %s", result)
         for domain in domain_list:
             # Get metadata for this domain.
             data = capi.get_ds_metadata(
@@ -46,8 +55,10 @@ class GDALRasterBase(GDALBase):
             # The number of metadata items is unknown, so retrieve data until
             # there are no more values in the ctypes array.
             domain_meta = {}
+            logger.debug("metadata(self=%s): domain_meta → %s", self, domain_meta)
             counter = 0
             item = data[counter]
+            logger.debug("metadata(self=%s): item → %s", self, item)
             while item:
                 key, val = item.decode().split("=")
                 domain_meta[key] = val
@@ -55,8 +66,11 @@ class GDALRasterBase(GDALBase):
                 item = data[counter]
             # The default domain values are returned if domain is None.
             result[domain or "DEFAULT"] = domain_meta
+        logger.debug("<<< Exiting metadata()")
         return result
 
+    logger.debug(">>> Entering metadata(value=%s)", value)
+    logger.debug("metadata(value=%s): domain → %s", value, domain)
     @metadata.setter
     def metadata(self, value):
         """
@@ -74,4 +88,5 @@ class GDALRasterBase(GDALBase):
                     meta_name.encode(),
                     meta_value.encode() if meta_value else None,
                     domain,
+                    logger.debug("<<< Exiting metadata(value=%s)", value)
                 )

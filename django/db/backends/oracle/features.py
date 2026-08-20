@@ -1,6 +1,8 @@
 from django.db import DatabaseError, InterfaceError
 from django.db.backends.base.features import BaseDatabaseFeatures
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -93,10 +95,13 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def supports_json_negative_indexing(self):
+        logger.debug(">>> Entering supports_json_negative_indexing()")
+        logger.debug("<<< Exiting supports_json_negative_indexing()")
         return self.connection.oracle_version >= (21,)
 
     @cached_property
     def django_test_skips(self):
+        logger.debug(">>> Entering django_test_skips()")
         skips = {
             "Oracle doesn't support SHA224.": {
                 "db_functions.text.test_sha224.SHA224Tests.test_basic",
@@ -138,6 +143,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                 "schema.tests.SchemaTests.test_add_generated_field_with_kt_model",
             },
         }
+        logger.debug("django_test_skips(self=%s): skips → %s", self, skips)
         if self.connection.oracle_version < (23,):
             skips.update(
                 {
@@ -166,10 +172,12 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     },
                 }
             )
+        logger.debug("<<< Exiting django_test_skips()")
         return skips
 
     @cached_property
     def introspected_field_types(self):
+        logger.debug(">>> Entering introspected_field_types()")
         return {
             **super().introspected_field_types,
             "GenericIPAddressField": "CharField",
@@ -179,9 +187,11 @@ class DatabaseFeatures(BaseDatabaseFeatures):
             "SmallIntegerField": "IntegerField",
             "TimeField": "DateTimeField",
         }
+        logger.debug("<<< Exiting introspected_field_types()")
 
     @cached_property
     def test_collations(self):
+        logger.debug(">>> Entering test_collations()")
         return {
             "ci": "BINARY_CI",
             "cs": "BINARY",
@@ -189,60 +199,88 @@ class DatabaseFeatures(BaseDatabaseFeatures):
             "swedish_ci": "SWEDISH_CI",
             "virtual": "SWEDISH_CI" if self.supports_collation_on_charfield else None,
         }
+        logger.debug("<<< Exiting test_collations()")
 
     @cached_property
     def supports_collation_on_charfield(self):
+        logger.debug(">>> Entering supports_collation_on_charfield()")
         sql = "SELECT CAST('a' AS VARCHAR2(4001))" + self.bare_select_suffix
+        logger.debug("supports_collation_on_charfield(): sql → %s", sql)
+        logger.debug("supports_collation_on_charfield(self=%s): sql → %s", self, sql)
         with self.connection.cursor() as cursor:
             try:
                 cursor.execute(sql)
+                logger.error("Exception in supports_collation_on_charfield(): %s", str(e), exc_info=True)
             except DatabaseError as e:
                 if e.args[0].code == 910:
                     return False
                 raise
+            logger.debug("<<< Exiting supports_collation_on_charfield()")
             return True
 
     @cached_property
     def supports_primitives_in_json_field(self):
+        logger.debug(">>> Entering supports_primitives_in_json_field()")
+        logger.debug("<<< Exiting supports_primitives_in_json_field()")
         return self.connection.oracle_version >= (21,)
 
     @cached_property
     def supports_frame_exclusion(self):
+        logger.debug(">>> Entering supports_frame_exclusion()")
+        logger.debug("<<< Exiting supports_frame_exclusion()")
         return self.connection.oracle_version >= (21,)
 
     @cached_property
     def supports_boolean_expr_in_select_clause(self):
+        logger.debug(">>> Entering supports_boolean_expr_in_select_clause()")
+        logger.debug("<<< Exiting supports_boolean_expr_in_select_clause()")
         return self.connection.oracle_version >= (23,)
 
     @cached_property
     def supports_comparing_boolean_expr(self):
+        logger.debug(">>> Entering supports_comparing_boolean_expr()")
+        logger.debug("<<< Exiting supports_comparing_boolean_expr()")
         return self.connection.oracle_version >= (23,)
 
     @cached_property
     def supports_aggregation_over_interval_types(self):
+        logger.debug(">>> Entering supports_aggregation_over_interval_types()")
+        logger.debug("<<< Exiting supports_aggregation_over_interval_types()")
         return self.connection.oracle_version >= (23,)
 
     @cached_property
     def bare_select_suffix(self):
+        logger.debug(">>> Entering bare_select_suffix()")
+        logger.debug("<<< Exiting bare_select_suffix()")
         return "" if self.connection.oracle_version >= (23,) else " FROM DUAL"
 
     @cached_property
     def supports_tuple_lookups(self):
+        logger.debug(">>> Entering supports_tuple_lookups()")
         # Support is known to be missing on 23.2 but available on 23.4.
+        logger.debug("<<< Exiting supports_tuple_lookups()")
         return self.connection.oracle_version >= (23, 4)
 
     @cached_property
     def supports_uuid4_function(self):
+        logger.debug(">>> Entering supports_uuid4_function()")
+        logger.debug("<<< Exiting supports_uuid4_function()")
         return self.connection.oracle_version >= (23, 9)
 
     @cached_property
     def supports_uuid4_function_in_default(self):
+        logger.debug(">>> Entering supports_uuid4_function_in_default()")
+        logger.debug("<<< Exiting supports_uuid4_function_in_default()")
         return self.connection.oracle_version >= (23, 26, 2)
 
     @cached_property
     def supports_stored_generated_columns(self):
+        logger.debug(">>> Entering supports_stored_generated_columns()")
+        logger.debug("<<< Exiting supports_stored_generated_columns()")
         return self.connection.oracle_version >= (23, 7)
 
     @cached_property
     def supports_bit_aggregations(self):
+        logger.debug(">>> Entering supports_bit_aggregations()")
+        logger.debug("<<< Exiting supports_bit_aggregations()")
         return self.connection.oracle_version >= (21,)

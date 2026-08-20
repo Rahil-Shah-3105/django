@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from .widgets import OpenLayersWidget
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeometryField(forms.Field):
@@ -45,6 +47,7 @@ class GeometryField(forms.Field):
 
     def to_python(self, value):
         """Transform the value to a Geometry object."""
+        logger.debug(">>> Entering to_python(value=%s)", value)
         if value in self.empty_values:
             return None
 
@@ -57,6 +60,7 @@ class GeometryField(forms.Field):
                         value, max_geom_collections=self.max_geom_collections
                     )
                 except (GEOSException, ValueError, TypeError):
+                    logger.error("Exception in to_python(value=%s)", value, exc_info=True)
                     value = None
             if value is None:
                 raise ValidationError(
@@ -67,9 +71,11 @@ class GeometryField(forms.Field):
         if not value.srid:
             try:
                 value.srid = self.widget.map_srid
+                logger.debug("to_python(self=%s,value=%s): value.srid → %s", self, value, value.srid)
             except AttributeError:
                 if self.srid:
                     value.srid = self.srid
+        logger.debug("<<< Exiting to_python(value=%s)", value)
         return value
 
     def clean(self, value):
@@ -79,6 +85,9 @@ class GeometryField(forms.Field):
         instantiated as a Geometry.
         """
         geom = super().clean(value)
+        logger.debug(">>> Entering clean(value=%s)", value)
+        logger.debug("clean(value=%s): geom → %s", value, geom)
+        logger.debug("clean(self=%s,value=%s): geom → %s", self, value, geom)
         if geom is None:
             return geom
 
@@ -97,19 +106,25 @@ class GeometryField(forms.Field):
             try:
                 geom.transform(self.srid)
             except GEOSException:
+                logger.error("Exception in clean(value=%s)", value, exc_info=True)
                 raise ValidationError(
                     self.error_messages["transform_error"], code="transform_error"
                 )
 
+        logger.debug("<<< Exiting clean(value=%s)", value)
         return geom
 
     def has_changed(self, initial, data):
         """Compare geographic value of data with its initial value."""
+        logger.debug(">>> Entering has_changed(initial=%s,data=%s)", initial, data)
 
         try:
             data = self.to_python(data)
+            logger.debug("has_changed(initial=%s,data=%s): data → %s", initial, data, data)
             initial = self.to_python(initial)
+            logger.debug("has_changed(initial=%s,data=%s): initial → %s", initial, data, initial)
         except ValidationError:
+            logger.error("Exception in has_changed(initial=%s,data=%s)", initial, data, exc_info=True)
             return True
 
         # Only do a geographic comparison if both values are available
@@ -121,6 +136,7 @@ class GeometryField(forms.Field):
             return not initial.equals_exact(data, tolerance=0.000001)
         else:
             # Check for change of state of existence
+            logger.debug("<<< Exiting has_changed(initial=%s,data=%s)", initial, data)
             return bool(initial) != bool(data)
 
 

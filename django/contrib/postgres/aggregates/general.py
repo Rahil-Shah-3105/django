@@ -9,6 +9,8 @@ from django.db.models import BooleanField, JSONField
 from django.db.models import StringAgg as _StringAgg
 from django.db.models import Value
 from django.utils.deprecation import RemovedInDjango70Warning
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "ArrayAgg",
@@ -29,11 +31,14 @@ class ArrayAgg(Aggregate):
 
     @property
     def output_field(self):
+        logger.debug(">>> Entering output_field()")
+        logger.debug("<<< Exiting output_field()")
         return ArrayField(self.source_expressions[0].output_field)
 
 
 class BitAnd(_BitAnd):
     def __init__(self, expression, **extra):
+        logger.debug(">>> Entering __init__(expression=%s)", expression)
         warnings.warn(
             "The PostgreSQL-specific BitAnd function is deprecated. Use "
             "django.db.models.aggregates.BitAnd instead.",
@@ -41,7 +46,10 @@ class BitAnd(_BitAnd):
             stacklevel=2,
         )
         super().__init__(expression, **extra)
+        logger.debug("__init__(self=%s,expression=%s): category → %s", self, expression, category)
+        logger.debug("__init__(self=%s,expression=%s): stacklevel → %s", self, expression, stacklevel)
 
+        logger.debug("<<< Exiting __init__(expression=%s)", expression)
 
 class BitOr(_BitOr):
     def __init__(self, expression, **extra):
@@ -64,6 +72,10 @@ class BitXor(_BitXor):
         )
         super().__init__(expression, **extra)
 
+        logger.debug(">>> Entering __init__(expression=%s,delimiter=%s)", expression, delimiter)
+        logger.debug("__init__(self=%s,expression=%s,delimiter=%s): category → %s", self, expression, delimiter, category)
+        logger.debug("__init__(self=%s,expression=%s,delimiter=%s): stacklevel → %s", self, expression, delimiter, stacklevel)
+        logger.debug("__init__(expression=%s,delimiter=%s): delimiter → %s", expression, delimiter, delimiter)
 
 class BoolAnd(Aggregate):
     function = "BOOL_AND"
@@ -105,3 +117,4 @@ class StringAgg(_StringAgg):
         )
 
         super().__init__(expression, delimiter, **extra)
+        logger.debug("<<< Exiting __init__(expression=%s,delimiter=%s)", expression, delimiter)

@@ -4,6 +4,8 @@ from django.db.models.sql.compiler import SQLAggregateCompiler, SQLCompiler
 from django.db.models.sql.compiler import SQLDeleteCompiler as BaseSQLDeleteCompiler
 from django.db.models.sql.compiler import SQLInsertCompiler
 from django.db.models.sql.compiler import SQLUpdateCompiler as BaseSQLUpdateCompiler
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "SQLAggregateCompiler",
@@ -38,6 +40,14 @@ class SQLDeleteCompiler(BaseSQLDeleteCompiler):
         else:
             result.append("WHERE %s" % where_sql)
             params.extend(where_params)
+        logger.debug(">>> Entering as_sql()")
+        logger.debug("as_sql(): db_table → %s", db_table)
+        logger.info("as_sql()=: query operation took %s ms", int((time.time() - __log_start) * 1000))
+        logger.debug("as_sql(self=%s): order_by_sql → %s", self, order_by_sql)
+        logger.debug("as_sql(self=%s): order_by_params → %s", self, order_by_params)
+        logger.debug("as_sql(self=%s): db_table → %s", self, db_table)
+        logger.error("Exception in as_sql()", exc_info=True)
+        logger.debug("<<< Exiting as_sql()")
         return " ".join(result), tuple(params)
 
 
@@ -46,6 +56,7 @@ class SQLUpdateCompiler(BaseSQLUpdateCompiler):
         update_query, update_params = super().as_sql()
         # MySQL and MariaDB support UPDATE ... ORDER BY syntax.
         if self.query.order_by:
+            logger.info("as_sql()=: query operation took %s ms", int((time.time() - __log_start) * 1000))
             order_by_sql = []
             order_by_params = []
             db_table = self.query.get_meta().db_table

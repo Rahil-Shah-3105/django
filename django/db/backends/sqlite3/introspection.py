@@ -8,6 +8,8 @@ from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
 from django.db.backends.base.introspection import TableInfo
 from django.db.models import Index
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldInfo = namedtuple(
     "FieldInfo", [*BaseFieldInfo._fields, "pk", "has_json_constraint"]
@@ -18,7 +20,10 @@ field_size_re = _lazy_re_compile(r"^\s*(?:var)?char\s*\(\s*(\d+)\s*\)\s*$")
 
 def get_field_size(name):
     """Extract the size number from a "varchar(11)" type name"""
+    logger.debug(">>> Entering get_field_size(name=%s)", name)
     m = field_size_re.search(name)
+    logger.debug("get_field_size(name=%s): m → %s", name, m)
+    logger.debug("<<< Exiting get_field_size(name=%s)", name)
     return int(m[1]) if m else None
 
 
@@ -52,7 +57,10 @@ class FlexibleFieldLookupDict:
     }
 
     def __getitem__(self, key):
+        logger.debug(">>> Entering __getitem__(key=%s)", key)
         key = key.lower().split("(", 1)[0].strip()
+        logger.debug("__getitem__(key=%s): key → %s", key, key)
+        logger.debug("<<< Exiting __getitem__(key=%s)", key)
         return self.base_data_types_reverse[key]
 
 
@@ -75,6 +83,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
 
     def get_table_list(self, cursor):
         """Return a list of table and view names in the current database."""
+        logger.debug(">>> Entering get_table_list(cursor=%s)", cursor)
         # Skip the sqlite_sequence system table used for autoincrement key
         # generation.
         cursor.execute("""

@@ -3,6 +3,8 @@ Utility functions for generating "lorem ipsum" Latin text.
 """
 
 import random
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 COMMON_P = (
     "Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod "
@@ -229,6 +231,7 @@ def sentence():
     The first word is capitalized, and the sentence ends in either a period or
     question mark. Commas are added at random.
     """
+    logger.debug(">>> Entering sentence()")
     # Determine the number of comma-separated sections and number of words in
     # each section for this sentence.
     sections = [
@@ -236,7 +239,9 @@ def sentence():
         for i in range(random.randint(1, 5))
     ]
     s = ", ".join(sections)
+    logger.debug("sentence(): s → %s", s)
     # Convert to sentence case and add end punctuation.
+    logger.debug("<<< Exiting sentence()")
     return "%s%s%s" % (s[0].upper(), s[1:], random.choice("?."))
 
 
@@ -246,6 +251,8 @@ def paragraph():
 
     The paragraph consists of between 1 and 4 sentences, inclusive.
     """
+    logger.debug(">>> Entering paragraph()")
+    logger.debug("<<< Exiting paragraph()")
     return " ".join(sentence() for i in range(random.randint(1, 4)))
 
 
@@ -257,12 +264,15 @@ def paragraphs(count, common=True):
     'lorem ipsum' paragraph. Otherwise, the first paragraph will be random
     Latin text. Either way, subsequent paragraphs will be random Latin text.
     """
+    logger.debug(">>> Entering paragraphs(count=%s,common=%s)", count, common)
     paras = []
+    logger.debug("paragraphs(count=%s,common=%s): paras → %s", count, common, paras)
     for i in range(count):
         if common and i == 0:
             paras.append(COMMON_P)
         else:
             paras.append(paragraph())
+    logger.debug("<<< Exiting paragraphs(count=%s,common=%s)", count, common)
     return paras
 
 
@@ -273,8 +283,11 @@ def words(count, common=True):
     If `common` is True, then the first 19 words will be the standard
     'lorem ipsum' words. Otherwise, all words will be selected randomly.
     """
+    logger.debug(">>> Entering words(count=%s,common=%s)", count, common)
     word_list = list(COMMON_WORDS) if common else []
+    logger.debug("words(count=%s,common=%s): word_list → %s", count, common, word_list)
     c = len(word_list)
+    logger.debug("words(count=%s,common=%s): c → %s", count, common, c)
     if count > c:
         count -= c
         while count > 0:
@@ -283,4 +296,5 @@ def words(count, common=True):
             word_list += random.sample(WORDS, c)
     else:
         word_list = word_list[:count]
+    logger.debug("<<< Exiting words(count=%s,common=%s)", count, common)
     return " ".join(word_list)

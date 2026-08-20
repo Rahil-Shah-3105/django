@@ -14,6 +14,8 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
 
 from .renderers import get_default_renderer
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("BaseForm", "Form")
 
@@ -22,6 +24,7 @@ class DeclarativeFieldsMetaclass(MediaDefiningClass):
     """Collect Fields declared on the base classes."""
 
     def __new__(mcs, name, bases, attrs):
+        logger.debug(">>> Entering __new__(mcs=%s,name=%s,bases=%s,attrs=%s)", mcs, name, bases, attrs)
         # Collect fields from current class and remove them from attrs.
         attrs["declared_fields"] = {
             key: attrs.pop(key)
@@ -33,6 +36,7 @@ class DeclarativeFieldsMetaclass(MediaDefiningClass):
 
         # Walk through the MRO.
         declared_fields = {}
+        logger.debug("__new__(mcs=%s,name=%s,bases=%s,attrs=%s): declared_fields → %s", mcs, name, bases, attrs, declared_fields)
         for base in reversed(new_class.__mro__):
             # Collect fields from base class.
             if hasattr(base, "declared_fields"):
@@ -44,8 +48,11 @@ class DeclarativeFieldsMetaclass(MediaDefiningClass):
                     declared_fields.pop(attr)
 
         new_class.base_fields = declared_fields
+        logger.debug("__new__(mcs=%s,name=%s,bases=%s,attrs=%s): new_class.base_fields → %s", mcs, name, bases, attrs, new_class.base_fields)
         new_class.declared_fields = declared_fields
+        logger.debug("__new__(mcs=%s,name=%s,bases=%s,attrs=%s): new_class.declared_fields → %s", mcs, name, bases, attrs, new_class.declared_fields)
 
+        logger.debug("<<< Exiting __new__(mcs=%s,name=%s,bases=%s,attrs=%s)", mcs, name, bases, attrs)
         return new_class
 
 
@@ -144,21 +151,29 @@ class BaseForm(RenderableFormMixin):
         Ignore unknown fields in field_order to allow disabling fields in form
         subclasses without redefining ordering.
         """
+        logger.debug(">>> Entering order_fields(field_order=%s)", field_order)
         if field_order is None:
+            logger.debug("<<< Exiting order_fields(field_order=%s)", field_order)
+            logger.debug("order_fields(self=%s,field_order=%s): fields → %s", self, field_order, fields)
             return
         fields = {}
         for key in field_order:
             try:
                 fields[key] = self.fields.pop(key)
             except KeyError:  # ignore unknown fields
+                logger.error("Exception in order_fields(field_order=%s)", field_order, exc_info=True)
                 pass
         fields.update(self.fields)  # add remaining fields in original order
         self.fields = fields
+        logger.debug("order_fields(self=%s,field_order=%s): self.fields → %s", self, field_order, self.fields)
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
         if self._errors is None:
             is_valid = "Unknown"
+            logger.debug("__repr__(self=%s): is_valid → %s", self, is_valid)
         else:
+            logger.debug("<<< Exiting __repr__()")
             is_valid = self.is_bound and not self._errors
         return "<%(cls)s bound=%(bound)s, valid=%(valid)s, fields=(%(fields)s)>" % {
             "cls": self.__class__.__name__,
@@ -169,19 +184,26 @@ class BaseForm(RenderableFormMixin):
 
     def _bound_items(self):
         """Yield (name, bf) pairs, where bf is a BoundField object."""
+        logger.debug(">>> Entering _bound_items()")
         for name in self.fields:
             yield name, self[name]
+            logger.debug("<<< Exiting _bound_items()")
 
     def __iter__(self):
         """Yield the form's fields as BoundField objects."""
+        logger.debug(">>> Entering __iter__()")
         for name in self.fields:
             yield self[name]
+            logger.debug("<<< Exiting __iter__()")
 
     def __getitem__(self, name):
         """Return a BoundField with the given name."""
+        logger.debug(">>> Entering __getitem__(name=%s)", name)
         try:
             field = self.fields[name]
+            logger.debug("__getitem__(self=%s,name=%s): field → %s", self, name, field)
         except KeyError:
+            logger.error("Exception in __getitem__(name=%s)", name, exc_info=True)
             raise KeyError(
                 "Key '%s' not found in '%s'. Choices are: %s."
                 % (
@@ -192,17 +214,22 @@ class BaseForm(RenderableFormMixin):
             )
         if name not in self._bound_fields_cache:
             self._bound_fields_cache[name] = field.get_bound_field(self, name)
+        logger.debug("<<< Exiting __getitem__(name=%s)", name)
         return self._bound_fields_cache[name]
 
     @property
     def errors(self):
         """Return an ErrorDict for the data provided for the form."""
+        logger.debug(">>> Entering errors()")
         if self._errors is None:
             self.full_clean()
+        logger.debug("<<< Exiting errors()")
         return self._errors
 
     def is_valid(self):
         """Return True if the form has no errors, or False otherwise."""
+        logger.debug(">>> Entering is_valid()")
+        logger.debug("<<< Exiting is_valid()")
         return self.is_bound and not self.errors
 
     def add_prefix(self, field_name):
@@ -212,20 +239,28 @@ class BaseForm(RenderableFormMixin):
 
         Subclasses may wish to override.
         """
+        logger.debug(">>> Entering add_prefix(field_name=%s)", field_name)
+        logger.debug("<<< Exiting add_prefix(field_name=%s)", field_name)
         return "%s-%s" % (self.prefix, field_name) if self.prefix else field_name
 
     def add_initial_prefix(self, field_name):
         """Add an 'initial' prefix for checking dynamic initial values."""
+        logger.debug(">>> Entering add_initial_prefix(field_name=%s)", field_name)
+        logger.debug("<<< Exiting add_initial_prefix(field_name=%s)", field_name)
         return "initial-%s" % self.add_prefix(field_name)
 
     def _widget_data_value(self, widget, html_name):
+        logger.debug(">>> Entering _widget_data_value(widget=%s,html_name=%s)", widget, html_name)
         # value_from_datadict() gets the data from the data dictionaries.
         # Each widget type knows how to retrieve its own data, because some
         # widgets split data over several HTML fields.
+        logger.debug("<<< Exiting _widget_data_value(widget=%s,html_name=%s)", widget, html_name)
         return widget.value_from_datadict(self.data, self.files, html_name)
 
     @property
     def template_name(self):
+        logger.debug(">>> Entering template_name()")
+        logger.debug("<<< Exiting template_name()")
         return self.renderer.form_template_name
 
     def get_context(self):
@@ -256,6 +291,8 @@ class BaseForm(RenderableFormMixin):
         field -- i.e., from Form.clean(). Return an empty ErrorList if there
         are none.
         """
+        logger.debug(">>> Entering non_field_errors()")
+        logger.debug("<<< Exiting non_field_errors()")
         return self.errors.get(
             NON_FIELD_ERRORS,
             self.error_class(error_class="nonfield", renderer=self.renderer),
@@ -279,6 +316,7 @@ class BaseForm(RenderableFormMixin):
         errors will be added to the fields that correspond to the keys of the
         dictionary.
         """
+        logger.debug(">>> Entering add_error(field=%s,error=%s)", field, error)
         if not isinstance(error, ValidationError):
             # Normalize to ValidationError and let its constructor
             # do the hard work of making sense of the input.
@@ -302,10 +340,14 @@ class BaseForm(RenderableFormMixin):
                         "'%s' has no field named '%s'."
                         % (self.__class__.__name__, field)
                     )
+                    logger.debug("add_error(field=%s,error=%s): error_class → %s", field, error, error_class)
+                    logger.debug("add_error(self=%s,field=%s,error=%s): error_class → %s", self, field, error, error_class)
                 if field == NON_FIELD_ERRORS:
                     self._errors[field] = self.error_class(
                         error_class="nonfield", renderer=self.renderer
                     )
+                    logger.debug("add_error(self=%s,field=%s,error=%s): field_id → %s", self, field, error, field_id)
+                    logger.debug("add_error(self=%s,field=%s,error=%s): renderer → %s", self, field, error, renderer)
                 else:
                     self._errors[field] = self.error_class(
                         renderer=self.renderer,
@@ -314,8 +356,11 @@ class BaseForm(RenderableFormMixin):
             self._errors[field].extend(error_list)
             if field in self.cleaned_data:
                 del self.cleaned_data[field]
+                logger.debug("<<< Exiting add_error(field=%s,error=%s)", field, error)
 
     def has_error(self, field, code=None):
+        logger.debug(">>> Entering has_error(field=%s,code=%s)", field, code)
+        logger.debug("<<< Exiting has_error(field=%s,code=%s)", field, code)
         return field in self.errors and (
             code is None
             or any(error.code == code for error in self.errors.as_data()[field])
@@ -325,13 +370,17 @@ class BaseForm(RenderableFormMixin):
         """
         Clean all of self.data and populate self._errors and self.cleaned_data.
         """
+        logger.debug(">>> Entering full_clean()")
         self._errors = ErrorDict(renderer=self.renderer)
+        logger.debug("full_clean(): self._errors → %s", self._errors)
         if not self.is_bound:  # Stop further processing.
             return
         self.cleaned_data = {}
+        logger.debug("full_clean(self=%s): self.cleaned_data → %s", self, self.cleaned_data)
         # If the form is permitted to be empty, and none of the form data has
         # changed from the initial data, short circuit any validation.
         if self.empty_permitted and not self.has_changed():
+            logger.debug("<<< Exiting full_clean()")
             return
 
         self._clean_fields()
@@ -339,31 +388,45 @@ class BaseForm(RenderableFormMixin):
         self._post_clean()
 
     def _clean_fields(self):
+        logger.debug(">>> Entering _clean_fields()")
         for name, bf in self._bound_items():
             field = bf.field
+            logger.debug("_clean_fields(self=%s): field → %s", self, field)
             try:
                 self.cleaned_data[name] = field._clean_bound_field(bf)
                 if hasattr(self, "clean_%s" % name):
                     value = getattr(self, "clean_%s" % name)()
+                    logger.debug("_clean_fields(self=%s): value → %s", self, value)
+                    logger.debug("_clean_fields(): value → %s", value)
                     self.cleaned_data[name] = value
             except ValidationError as e:
+                logger.error("Exception in _clean_fields(): %s", str(e), exc_info=True)
                 self.add_error(name, e)
+                logger.debug("<<< Exiting _clean_fields()")
 
     def _clean_form(self):
+        logger.debug(">>> Entering _clean_form()")
+        logger.debug("_clean_form(): cleaned_data → %s", cleaned_data)
+        logger.debug("_clean_form(self=%s): cleaned_data → %s", self, cleaned_data)
         try:
             cleaned_data = self.clean()
         except ValidationError as e:
+            logger.error("Exception in _clean_form(): %s", str(e), exc_info=True)
             self.add_error(None, e)
         else:
+            logger.debug("<<< Exiting _clean_form()")
             if cleaned_data is not None:
                 self.cleaned_data = cleaned_data
+                logger.debug("_clean_form(self=%s): self.cleaned_data → %s", self, self.cleaned_data)
 
     def _post_clean(self):
         """
         An internal hook for performing additional cleaning after form cleaning
         is complete. Used for model validation in model forms.
         """
+        logger.debug(">>> Entering _post_clean()")
         pass
+        logger.debug("<<< Exiting _post_clean()")
 
     def clean(self):
         """
@@ -372,22 +435,32 @@ class BaseForm(RenderableFormMixin):
         will not be associated with a particular field; it will have a
         special-case association with the field named '__all__'.
         """
+        logger.debug(">>> Entering clean()")
+        logger.debug("<<< Exiting clean()")
         return self.cleaned_data
 
     def has_changed(self):
         """Return True if data differs from initial."""
+        logger.debug(">>> Entering has_changed()")
+        logger.debug("<<< Exiting has_changed()")
         return bool(self.changed_data)
 
     @cached_property
     def changed_data(self):
+        logger.debug(">>> Entering changed_data()")
+        logger.debug("<<< Exiting changed_data()")
         return [name for name, bf in self._bound_items() if bf._has_changed()]
 
     @property
     def media(self):
         """Return all media required to render the widgets on this form."""
+        logger.debug(">>> Entering media()")
         media = Media()
+        logger.debug("media(self=%s): media → %s", self, media)
+        logger.debug("media(): media → %s", media)
         for field in self.fields.values():
             media += field.widget.media
+        logger.debug("<<< Exiting media()")
         return media
 
     def is_multipart(self):
@@ -395,6 +468,8 @@ class BaseForm(RenderableFormMixin):
         Return True if the form needs to be multipart-encoded, i.e. it has
         FileInput, or False otherwise.
         """
+        logger.debug(">>> Entering is_multipart()")
+        logger.debug("<<< Exiting is_multipart()")
         return any(field.widget.needs_multipart_form for field in self.fields.values())
 
     def hidden_fields(self):
@@ -402,6 +477,8 @@ class BaseForm(RenderableFormMixin):
         Return a list of all the BoundField objects that are hidden fields.
         Useful for manual form layout in templates.
         """
+        logger.debug(">>> Entering hidden_fields()")
+        logger.debug("<<< Exiting hidden_fields()")
         return [field for field in self if field.is_hidden]
 
     def visible_fields(self):
@@ -409,6 +486,8 @@ class BaseForm(RenderableFormMixin):
         Return a list of BoundField objects that aren't hidden fields.
         The opposite of the hidden_fields() method.
         """
+        logger.debug(">>> Entering visible_fields()")
+        logger.debug("<<< Exiting visible_fields()")
         return [field for field in self if not field.is_hidden]
 
     def get_initial_for_field(self, field, field_name):
@@ -416,7 +495,10 @@ class BaseForm(RenderableFormMixin):
         Return initial data for field on form. Use initial data from the form
         or the field, in that order. Evaluate callable values.
         """
+        logger.debug(">>> Entering get_initial_for_field(field=%s,field_name=%s)", field, field_name)
         value = self.initial.get(field_name, field.initial)
+        logger.debug("get_initial_for_field(self=%s,field=%s,field_name=%s): value → %s", self, field, field_name, value)
+        logger.debug("get_initial_for_field(field=%s,field_name=%s): value → %s", field, field_name, value)
         if callable(value):
             value = value()
         # If this is an auto-generated default date, nix the microseconds
@@ -426,6 +508,7 @@ class BaseForm(RenderableFormMixin):
             and not field.widget.supports_microseconds
         ):
             value = value.replace(microsecond=0)
+        logger.debug("<<< Exiting get_initial_for_field(field=%s,field_name=%s)", field, field_name)
         return value
 
 

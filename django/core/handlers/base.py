@@ -31,13 +31,29 @@ class BaseHandler:
         Must be called after the environment is fixed (see __call__ in
         subclasses).
         """
+        logger.debug(">>> Entering load_middleware(is_async=%s)", is_async)
+        logger.debug("load_middleware(is_async=%s): middleware_can_sync → %s", is_async, middleware_can_sync)
+        logger.debug("load_middleware(is_async=%s): middleware_can_async → %s", is_async, middleware_can_async)
+        logger.debug("load_middleware(is_async=%s): middleware → %s", is_async, middleware)
+        logger.debug("load_middleware(self=%s,is_async=%s): middleware → %s", self, is_async, middleware)
+        logger.debug("load_middleware(self=%s,is_async=%s): middleware_can_sync → %s", self, is_async, middleware_can_sync)
+        logger.debug("load_middleware(self=%s,is_async=%s): middleware_can_async → %s", self, is_async, middleware_can_async)
         self._view_middleware = []
+        logger.debug("load_middleware(self=%s,is_async=%s): self._view_middleware → %s", self, is_async, self._view_middleware)
         self._template_response_middleware = []
+        logger.debug("load_middleware(self=%s,is_async=%s): self._template_response_middleware → %s", self, is_async, self._template_response_middleware)
+        logger.debug("load_middleware(is_async=%s): self._template_response_middleware → %s", is_async, self._template_response_middleware)
         self._exception_middleware = []
+        logger.debug("load_middleware(self=%s,is_async=%s): self._exception_middleware → %s", self, is_async, self._exception_middleware)
 
         get_response = self._get_response_async if is_async else self._get_response
+        logger.debug("load_middleware(self=%s,is_async=%s): get_response → %s", self, is_async, get_response)
+        logger.debug("load_middleware(is_async=%s): get_response → %s", is_async, get_response)
         handler = convert_exception_to_response(get_response)
+        logger.debug("load_middleware(self=%s,is_async=%s): handler → %s", self, is_async, handler)
+        logger.debug("load_middleware(is_async=%s): handler → %s", is_async, handler)
         handler_is_async = is_async
+        logger.debug("load_middleware(self=%s,is_async=%s): handler_is_async → %s", self, is_async, handler_is_async)
         for middleware_path in reversed(settings.MIDDLEWARE):
             middleware = import_string(middleware_path)
             middleware_can_sync = getattr(middleware, "sync_capable", True)
@@ -48,10 +64,15 @@ class BaseHandler:
                     "sync_capable/async_capable set to True." % middleware_path
                 )
             elif not handler_is_async and middleware_can_sync:
+                logger.debug("load_middleware(is_async=%s): name → %s", is_async, name)
+                logger.debug("load_middleware(self=%s,is_async=%s): name → %s", self, is_async, name)
                 middleware_is_async = False
+                logger.debug("load_middleware(self=%s,is_async=%s): middleware_is_async → %s", self, is_async, middleware_is_async)
             else:
                 middleware_is_async = middleware_can_async
             try:
+                logger.debug("load_middleware(self=%s,is_async=%s): debug → %s", self, is_async, debug)
+                logger.debug("load_middleware(self=%s,is_async=%s): adapted_handler → %s", self, is_async, adapted_handler)
                 # Adapt handler, if needed.
                 adapted_handler = self.adapt_method_mode(
                     middleware_is_async,
@@ -61,6 +82,8 @@ class BaseHandler:
                     name="middleware %s" % middleware_path,
                 )
                 mw_instance = middleware(adapted_handler)
+                logger.debug("load_middleware(self=%s,is_async=%s): mw_instance → %s", self, is_async, mw_instance)
+                logger.debug("load_middleware(is_async=%s): mw_instance → %s", is_async, mw_instance)
             except MiddlewareNotUsed as exc:
                 if settings.DEBUG:
                     if str(exc):
@@ -101,7 +124,9 @@ class BaseHandler:
         handler = self.adapt_method_mode(is_async, handler, handler_is_async)
         # We only assign to this when initialization is complete as it is used
         # as a flag for initialization being complete.
+        logger.debug("<<< Exiting load_middleware(is_async=%s)", is_async)
         self._middleware_chain = handler
+        logger.debug("load_middleware(self=%s,is_async=%s): self._middleware_chain → %s", self, is_async, self._middleware_chain)
 
     def adapt_method_mode(
         self,
@@ -137,9 +162,12 @@ class BaseHandler:
 
     def get_response(self, request):
         """Return an HttpResponse object for the given HttpRequest."""
+        logger.debug(">>> Entering get_response(request=%s)", request)
         # Setup default url resolver for this thread
         set_urlconf(settings.ROOT_URLCONF)
         response = self._middleware_chain(request)
+        logger.debug("get_response(self=%s,request=%s): response → %s", self, request, response)
+        logger.debug("get_response(request=%s): response → %s", request, response)
         response._resource_closers.append(request.close)
         if response.status_code >= 400:
             log_response(
@@ -149,6 +177,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+        logger.debug("<<< Exiting get_response(request=%s)", request)
         return response
 
     async def get_response_async(self, request):
@@ -159,9 +188,12 @@ class BaseHandler:
         get_response() is too slow. Avoid the context switch by using
         a separate async response path.
         """
+        logger.debug(">>> Entering get_response_async(request=%s)", request)
         # Setup default url resolver for this thread.
         set_urlconf(settings.ROOT_URLCONF)
         response = await self._middleware_chain(request)
+        logger.debug("get_response_async(self=%s,request=%s): response → %s", self, request, response)
+        logger.debug("get_response_async(request=%s): response → %s", request, response)
         response._resource_closers.append(request.close)
         if response.status_code >= 400:
             await sync_to_async(log_response, thread_sensitive=False)(
@@ -171,6 +203,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+        logger.debug("<<< Exiting get_response_async(request=%s)", request)
         return response
 
     def _get_response(self, request):
@@ -179,7 +212,10 @@ class BaseHandler:
         template_response middleware. This method is everything that happens
         inside the request/response middleware.
         """
+        logger.debug(">>> Entering _get_response(request=%s)", request)
         response = None
+        logger.debug("_get_response(self=%s,request=%s): response → %s", self, request, response)
+        logger.debug("_get_response(request=%s): response → %s", request, response)
         callback, callback_args, callback_kwargs = self.resolve_request(request)
 
         # Apply view middleware
@@ -192,12 +228,15 @@ class BaseHandler:
 
         if response is None:
             wrapped_callback = self.make_view_atomic(callback)
+            logger.debug("_get_response(self=%s,request=%s): wrapped_callback → %s", self, request, wrapped_callback)
+            logger.debug("_get_response(request=%s): wrapped_callback → %s", request, wrapped_callback)
             # If it is an asynchronous view, run it in a subthread.
             if iscoroutinefunction(wrapped_callback):
                 wrapped_callback = async_to_sync(wrapped_callback)
             try:
                 response = wrapped_callback(request, *callback_args, **callback_kwargs)
             except Exception as e:
+                logger.error("Exception in _get_response(request=%s): %s", request, str(e), exc_info=True)
                 response = self.process_exception_by_middleware(e, request)
                 if response is None:
                     raise
@@ -211,6 +250,8 @@ class BaseHandler:
             for middleware_method in self._template_response_middleware:
                 response = middleware_method(request, response)
                 # Complain if the template response middleware returned None
+                logger.debug("_get_response(request=%s): name → %s", request, name)
+                logger.debug("_get_response(self=%s,request=%s): name → %s", self, request, name)
                 # (a common error).
                 self.check_response(
                     response,
@@ -225,6 +266,7 @@ class BaseHandler:
                 if response is None:
                     raise
 
+        logger.debug("<<< Exiting _get_response(request=%s)", request)
         return response
 
     async def _get_response_async(self, request):
@@ -233,7 +275,10 @@ class BaseHandler:
         template_response middleware. This method is everything that happens
         inside the request/response middleware.
         """
+        logger.debug(">>> Entering _get_response_async(request=%s)", request)
         response = None
+        logger.debug("_get_response_async(self=%s,request=%s): response → %s", self, request, response)
+        logger.debug("_get_response_async(request=%s): response → %s", request, response)
         callback, callback_args, callback_kwargs = self.resolve_request(request)
 
         # Apply view middleware.
@@ -245,7 +290,9 @@ class BaseHandler:
                 break
 
         if response is None:
+            logger.debug("_get_response_async(self=%s,request=%s): thread_sensitive → %s", self, request, thread_sensitive)
             wrapped_callback = self.make_view_atomic(callback)
+            logger.debug("_get_response_async(self=%s,request=%s): wrapped_callback → %s", self, request, wrapped_callback)
             # If it is a synchronous view, run it in a subthread
             if not iscoroutinefunction(wrapped_callback):
                 wrapped_callback = sync_to_async(
@@ -256,6 +303,7 @@ class BaseHandler:
                     request, *callback_args, **callback_kwargs
                 )
             except Exception as e:
+                logger.error("Exception in _get_response_async(request=%s): %s", request, str(e), exc_info=True)
                 response = await sync_to_async(
                     self.process_exception_by_middleware,
                     thread_sensitive=True,
@@ -272,6 +320,8 @@ class BaseHandler:
             for middleware_method in self._template_response_middleware:
                 response = await middleware_method(request, response)
                 # Complain if the template response middleware returned None or
+                logger.debug("_get_response_async(request=%s): name → %s", request, name)
+                logger.debug("_get_response_async(self=%s,request=%s): name → %s", self, request, name)
                 # an uncalled coroutine.
                 self.check_response(
                     response,
@@ -297,6 +347,7 @@ class BaseHandler:
         # Make sure the response is not a coroutine
         if asyncio.iscoroutine(response):
             raise RuntimeError("Response is still a coroutine.")
+        logger.debug("<<< Exiting _get_response_async(request=%s)", request)
         return response
 
     def resolve_request(self, request):
@@ -304,23 +355,34 @@ class BaseHandler:
         Retrieve/set the urlconf for the request. Return the view resolved,
         with its args and kwargs.
         """
+        logger.debug(">>> Entering resolve_request(request=%s)", request)
         # Work out the resolver.
+        logger.error("Exception in resolve_request(request=%s)", request, exc_info=True)
         if hasattr(request, "urlconf"):
             urlconf = request.urlconf
+            logger.debug("resolve_request(self=%s,request=%s): urlconf → %s", self, request, urlconf)
+            logger.debug("resolve_request(request=%s): resolver → %s", request, resolver)
+            logger.debug("resolve_request(self=%s,request=%s): resolver → %s", self, request, resolver)
             set_urlconf(urlconf)
             resolver = get_resolver(urlconf)
         else:
             resolver = get_resolver()
         # Resolve the view, and assign the match object back to the request.
         resolver_match = resolver.resolve(request.path_info)
+        logger.debug("resolve_request(self=%s,request=%s): resolver_match → %s", self, request, resolver_match)
+        logger.debug("resolve_request(request=%s): resolver_match → %s", request, resolver_match)
         request.resolver_match = resolver_match
+        logger.debug("resolve_request(self=%s,request=%s): request.resolver_match → %s", self, request, request.resolver_match)
+        logger.debug("<<< Exiting resolve_request(request=%s)", request)
         return resolver_match
 
     def check_response(self, response, callback, name=None):
         """
         Raise an error if the view returned None or an uncalled coroutine.
         """
+        logger.debug(">>> Entering check_response(response=%s,callback=%s,name=%s)", response, callback, name)
         if not (response is None or asyncio.iscoroutine(response)):
+            logger.debug("<<< Exiting check_response(response=%s,callback=%s,name=%s)", response, callback, name)
             return
         if not name:
             if isinstance(callback, types.FunctionType):  # FBV
@@ -345,7 +407,10 @@ class BaseHandler:
     # Other utility methods.
 
     def make_view_atomic(self, view):
+        logger.debug(">>> Entering make_view_atomic(view=%s)", view)
         non_atomic_requests = getattr(view, "_non_atomic_requests", set())
+        logger.debug("make_view_atomic(view=%s): non_atomic_requests → %s", view, non_atomic_requests)
+        logger.debug("make_view_atomic(self=%s,view=%s): non_atomic_requests → %s", self, view, non_atomic_requests)
         for alias, settings_dict in connections.settings.items():
             if settings_dict["ATOMIC_REQUESTS"] and alias not in non_atomic_requests:
                 if iscoroutinefunction(view):
@@ -353,6 +418,8 @@ class BaseHandler:
                         "You cannot use ATOMIC_REQUESTS with async views."
                     )
                 view = transaction.atomic(using=alias)(view)
+                logger.debug("make_view_atomic(view=%s): view → %s", view, view)
+        logger.debug("<<< Exiting make_view_atomic(view=%s)", view)
         return view
 
     def process_exception_by_middleware(self, exception, request):
@@ -360,16 +427,21 @@ class BaseHandler:
         Pass the exception to the exception middleware. If no middleware
         return a response for this exception, return None.
         """
+        logger.debug(">>> Entering process_exception_by_middleware(exception=%s,request=%s)", exception, request)
         for middleware_method in self._exception_middleware:
             response = middleware_method(request, exception)
+            logger.debug("process_exception_by_middleware(self=%s,exception=%s,request=%s): response → %s", self, exception, request, response)
             if response:
                 return response
+        logger.debug("<<< Exiting process_exception_by_middleware(exception=%s,request=%s)", exception, request)
         return None
 
 
 def reset_urlconf(sender, **kwargs):
     """Reset the URLconf after each request is finished."""
+    logger.debug(">>> Entering reset_urlconf(sender=%s)", sender)
     set_urlconf(None)
+    logger.debug("<<< Exiting reset_urlconf(sender=%s)", sender)
 
 
 request_finished.connect(reset_urlconf)

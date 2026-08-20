@@ -1,9 +1,12 @@
+const logger = console;
 /* global QUnit, URLify */
 "use strict";
 
 QUnit.module("admin.URLify");
 
 QUnit.test("empty string", function (assert) {
+	logger.debug('>>> Entering test()');
+	logger.debug('<<< Exiting test()');
     assert.strictEqual(URLify("", 8, true), "");
 });
 

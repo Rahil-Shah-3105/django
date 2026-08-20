@@ -5,6 +5,8 @@ from django.template.base import Lexer, TokenType
 from django.utils.regex_helper import _lazy_re_compile
 
 from . import TranslatorCommentWarning, trim_whitespace
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 TRANSLATOR_COMMENT_MARK = "Translators"
 
@@ -16,6 +18,8 @@ def blankout(src, char):
     Change every non-whitespace character to the given char.
     Used in the templatize function.
     """
+    logger.debug(">>> Entering blankout(src=%s,char=%s)", src, char)
+    logger.debug("<<< Exiting blankout(src=%s,char=%s)", src, char)
     return dot_re.sub(char, src)
 
 
@@ -42,24 +46,41 @@ def templatize(src, origin=None):
     does so by translating the Django translation tags into standard gettext
     function invocations.
     """
+    logger.debug(">>> Entering templatize(src=%s,origin=%s)", src, origin)
+    logger.debug("templatize(src=%s,origin=%s): raw_prefix → %s", src, origin, raw_prefix)
     out = StringIO("")
+    logger.debug("templatize(src=%s,origin=%s): out → %s", src, origin, out)
+    logger.debug("<<< Exiting templatize(src=%s,origin=%s)", src, origin)
     message_context = None
+    logger.debug("templatize(src=%s,origin=%s): message_context → %s", src, origin, message_context)
     intrans = False
+    logger.debug("templatize(src=%s,origin=%s): intrans → %s", src, origin, intrans)
     inplural = False
+    logger.debug("templatize(src=%s,origin=%s): inplural → %s", src, origin, inplural)
     trimmed = False
+    logger.debug("templatize(src=%s,origin=%s): trimmed → %s", src, origin, trimmed)
     singular = []
+    logger.debug("templatize(src=%s,origin=%s): singular → %s", src, origin, singular)
     plural = []
+    logger.debug("templatize(src=%s,origin=%s): plural → %s", src, origin, plural)
     incomment = False
+    logger.debug("templatize(src=%s,origin=%s): incomment → %s", src, origin, incomment)
     comment = []
+    logger.debug("templatize(src=%s,origin=%s): comment → %s", src, origin, comment)
     lineno_comment_map = {}
+    logger.debug("templatize(src=%s,origin=%s): lineno_comment_map → %s", src, origin, lineno_comment_map)
     comment_lineno_cache = None
     # Adding the u prefix allows gettext to recognize the string (#26093).
+    logger.debug("templatize(src=%s,origin=%s): comment_lineno_cache → %s", src, origin, comment_lineno_cache)
     raw_prefix = "u"
 
     def join_tokens(tokens, trim=False):
+        logger.debug(">>> Entering join_tokens(tokens=<redacted>,trim=%s)", trim)
         message = "".join(tokens)
+        logger.debug("join_tokens(tokens=<redacted>,trim=%s): message → %s", trim, message)
         if trim:
             message = trim_whitespace(message)
+            logger.debug("<<< Exiting join_tokens(tokens=<redacted>,trim=%s)", trim)
         return message
 
     for t in Lexer(src).tokenize():

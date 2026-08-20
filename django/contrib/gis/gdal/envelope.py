@@ -14,6 +14,8 @@ Lower left (min_x, min_y) o----------+
 from ctypes import Structure, c_double
 
 from django.contrib.gis.gdal.error import GDALException
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # The OGR definition of an Envelope is a C structure containing four doubles.
@@ -42,11 +44,13 @@ class Envelope:
         The initialization function may take an OGREnvelope structure,
         4-element tuple or list, or 4 individual arguments.
         """
+        logger.debug(">>> Entering __init__()")
 
         if len(args) == 1:
             if isinstance(args[0], OGREnvelope):
                 # OGREnvelope (a ctypes Structure) was passed in.
                 self._envelope = args[0]
+                logger.debug("__init__(self=%s): self._envelope → %s", self, self._envelope)
             elif isinstance(args[0], (tuple, list)):
                 # A tuple was passed in.
                 if len(args[0]) != 4:
@@ -69,12 +73,14 @@ class Envelope:
             raise GDALException("Envelope minimum X > maximum X.")
         if self.min_y > self.max_y:
             raise GDALException("Envelope minimum Y > maximum Y.")
+            logger.debug("<<< Exiting __init__()")
 
     def __eq__(self, other):
         """
         Return True if the envelopes are equivalent; can compare against
         other Envelopes and 4-tuples.
         """
+        logger.debug(">>> Entering __eq__(other=%s)", other)
         if isinstance(other, Envelope):
             return (
                 (self.min_x == other.min_x)
@@ -83,6 +89,7 @@ class Envelope:
                 and (self.max_y == other.max_y)
             )
         elif isinstance(other, tuple) and len(other) == 4:
+            logger.debug("<<< Exiting __eq__(other=%s)", other)
             return (
                 (self.min_x == other[0])
                 and (self.min_y == other[1])
@@ -94,15 +101,20 @@ class Envelope:
 
     def __str__(self):
         "Return a string representation of the tuple."
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return str(self.tuple)
 
     def _from_sequence(self, seq):
         "Initialize the C OGR Envelope structure from the given sequence."
+        logger.debug(">>> Entering _from_sequence(seq=%s)", seq)
         self._envelope = OGREnvelope()
+        logger.debug("_from_sequence(seq=%s): self._envelope → %s", seq, self._envelope)
         self._envelope.MinX = seq[0]
         self._envelope.MinY = seq[1]
         self._envelope.MaxX = seq[2]
         self._envelope.MaxY = seq[3]
+        logger.debug("<<< Exiting _from_sequence(seq=%s)", seq)
 
     def expand_to_include(self, *args):
         """
@@ -110,6 +122,7 @@ class Envelope:
         the passed-in 2-tuple (a point), 4-tuple (an extent) or
         envelope.
         """
+        logger.debug(">>> Entering expand_to_include()")
         # We provide a number of different signatures for this method,
         # and the logic here is all about converting them into a
         # 4-tuple single parameter which does the actual work of
@@ -148,6 +161,7 @@ class Envelope:
             return self.expand_to_include((args[0], args[1], args[0], args[1]))
         elif len(args) == 4:
             # Individual parameters passed in.
+            logger.debug("<<< Exiting expand_to_include()")
             return self.expand_to_include(args)
         else:
             raise GDALException("Incorrect number (%d) of arguments." % len(args[0]))
@@ -155,42 +169,58 @@ class Envelope:
     @property
     def min_x(self):
         "Return the value of the minimum X coordinate."
+        logger.debug(">>> Entering min_x()")
+        logger.debug("<<< Exiting min_x()")
         return self._envelope.MinX
 
     @property
     def min_y(self):
         "Return the value of the minimum Y coordinate."
+        logger.debug(">>> Entering min_y()")
+        logger.debug("<<< Exiting min_y()")
         return self._envelope.MinY
 
     @property
     def max_x(self):
         "Return the value of the maximum X coordinate."
+        logger.debug(">>> Entering max_x()")
+        logger.debug("<<< Exiting max_x()")
         return self._envelope.MaxX
 
     @property
     def max_y(self):
         "Return the value of the maximum Y coordinate."
+        logger.debug(">>> Entering max_y()")
+        logger.debug("<<< Exiting max_y()")
         return self._envelope.MaxY
 
     @property
     def ur(self):
         "Return the upper-right coordinate."
+        logger.debug(">>> Entering ur()")
+        logger.debug("<<< Exiting ur()")
         return (self.max_x, self.max_y)
 
     @property
     def ll(self):
         "Return the lower-left coordinate."
+        logger.debug(">>> Entering ll()")
+        logger.debug("<<< Exiting ll()")
         return (self.min_x, self.min_y)
 
     @property
     def tuple(self):
         "Return a tuple representing the envelope."
+        logger.debug(">>> Entering tuple()")
+        logger.debug("<<< Exiting tuple()")
         return (self.min_x, self.min_y, self.max_x, self.max_y)
 
     @property
     def wkt(self):
         "Return WKT representing a Polygon for this envelope."
+        logger.debug(">>> Entering wkt()")
         # TODO: Fix significant figures.
+        logger.debug("<<< Exiting wkt()")
         return "POLYGON((%s %s,%s %s,%s %s,%s %s,%s %s))" % (
             self.min_x,
             self.min_y,

@@ -1,6 +1,8 @@
 from django.contrib.sites.models import Site
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Redirect(models.Model):
@@ -32,4 +34,6 @@ class Redirect(models.Model):
         ordering = ["old_path"]
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return "%s ---> %s" % (self.old_path, self.new_path)

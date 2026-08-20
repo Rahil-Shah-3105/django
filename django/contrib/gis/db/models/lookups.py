@@ -4,10 +4,13 @@ from django.db import NotSupportedError
 from django.db.models import Expression, Lookup, Transform
 from django.db.models.sql.query import Query
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RasterBandTransform(Transform):
     def as_sql(self, compiler, connection):
+        logger.debug("<<< Exiting as_sql(compiler=%s,connection=%s)", compiler, connection)
         return compiler.compile(self.lhs)
 
 
@@ -19,10 +22,13 @@ class GISLookup(Lookup):
     band_lhs = None
 
     def __init__(self, lhs, rhs):
+        logger.debug(">>> Entering __init__(lhs=%s,rhs=%s)", lhs, rhs)
         rhs, *self.rhs_params = rhs if isinstance(rhs, (list, tuple)) else (rhs,)
         super().__init__(lhs, rhs)
         self.template_params = {}
+        logger.debug("__init__(self=%s,lhs=%s,rhs=%s): self.template_params → %s", self, lhs, rhs, self.template_params)
         self.process_rhs_params()
+        logger.debug("<<< Exiting __init__(lhs=%s,rhs=%s)", lhs, rhs)
 
     def process_rhs_params(self):
         if self.rhs_params:
@@ -33,17 +39,23 @@ class GISLookup(Lookup):
                 raise ValueError("Tuple too long for lookup %s." % self.lookup_name)
         elif isinstance(self.lhs, RasterBandTransform):
             self.process_band_indices(only_lhs=True)
+            logger.debug(">>> Entering process_rhs_params()")
+            logger.debug("<<< Exiting process_rhs_params()")
 
     def process_band_indices(self, only_lhs=False):
         """
         Extract the lhs band index from the band transform class and the rhs
         band index from the input tuple.
         """
+        logger.debug(">>> Entering process_band_indices(only_lhs=%s)", only_lhs)
         # PostGIS band indices are 1-based, so the band index needs to be
         # increased to be consistent with the GDALRaster band indices.
         if only_lhs:
             self.band_rhs = 1
+            logger.debug("process_band_indices(self=%s,only_lhs=%s): self.band_rhs → %s", self, only_lhs, self.band_rhs)
             self.band_lhs = self.lhs.band_index + 1
+            logger.debug("process_band_indices(self=%s,only_lhs=%s): self.band_lhs → %s", self, only_lhs, self.band_lhs)
+            logger.debug("<<< Exiting process_band_indices(only_lhs=%s)", only_lhs)
             return
 
         if isinstance(self.lhs, RasterBandTransform):
@@ -54,7 +66,9 @@ class GISLookup(Lookup):
         self.band_rhs, *self.rhs_params = self.rhs_params
 
     def get_db_prep_lookup(self, value, connection):
+        logger.debug(">>> Entering get_db_prep_lookup(value=%s,connection=%s)", value, connection)
         # get_db_prep_lookup is called by process_rhs from super class
+        logger.debug("<<< Exiting get_db_prep_lookup(value=%s,connection=%s)", value, connection)
         return ("%s", (connection.ops.Adapter(value),))
 
     def process_rhs(self, compiler, connection):
@@ -68,11 +82,17 @@ class GISLookup(Lookup):
         return connection.ops.get_geom_placeholder_sql(
             self.lhs.output_field, rhs, compiler
         )
+        logger.debug(">>> Entering process_rhs(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("process_rhs(self=%s,compiler=%s,connection=%s): pattern → %s", self, compiler, connection, pattern)
+        logger.debug("process_rhs(self=%s,compiler=%s,connection=%s): backend_op → %s", self, compiler, connection, backend_op)
+        logger.debug("<<< Exiting process_rhs(compiler=%s,connection=%s)", compiler, connection)
 
     def get_rhs_op(self, connection, rhs):
+        logger.debug(">>> Entering get_rhs_op(connection=%s,rhs=%s)", connection, rhs)
         # Unlike BuiltinLookup, the GIS get_rhs_op() implementation should
         # return an object (SpatialOperator) with an as_sql() method to allow
         # for more complex computations (where the lhs part can be mixed in).
+        logger.debug("<<< Exiting get_rhs_op(connection=%s,rhs=%s)", connection, rhs)
         return connection.ops.gis_operators[self.lookup_name]
 
     def as_sql(self, compiler, connection):
@@ -95,6 +115,10 @@ class GISLookup(Lookup):
 # ------------------
 
 
+logger.debug(">>> Entering as_sql(compiler=%s,connection=%s)", compiler, connection)
+logger.debug("as_sql(self=%s,compiler=%s,connection=%s): spheroid → %s", self, compiler, connection, spheroid)
+logger.debug("as_sql(self=%s,compiler=%s,connection=%s): distance_expr → %s", self, compiler, connection, distance_expr)
+logger.debug("<<< Exiting as_sql(compiler=%s,connection=%s)", compiler, connection)
 @BaseSpatialField.register_lookup
 class OverlapsLeftLookup(GISLookup):
     """
@@ -302,6 +326,7 @@ class DistanceLookupBase(GISLookup):
     sql_template = "%(func)s(%(lhs)s, %(rhs)s) %(op)s %(value)s"
 
     def process_rhs_params(self):
+        logger.debug(">>> Entering process_rhs_params()")
         if not 1 <= len(self.rhs_params) <= 3:
             raise ValueError(
                 "2, 3, or 4-element tuple required for '%s' lookup." % self.lookup_name
@@ -330,12 +355,16 @@ class DistanceLookupBase(GISLookup):
         )
 
 
+        logger.debug(">>> Entering process_distance(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("process_distance(self=%s,compiler=%s,connection=%s): dist_param → %s", self, compiler, connection, dist_param)
+        logger.debug("<<< Exiting process_distance(compiler=%s,connection=%s)", compiler, connection)
 @BaseSpatialField.register_lookup
 class DWithinLookup(DistanceLookupBase):
     lookup_name = "dwithin"
     sql_template = "%(func)s(%(lhs)s, %(rhs)s, %(value)s)"
 
     def process_distance(self, compiler, connection):
+        logger.debug(">>> Entering process_distance(compiler=%s,connection=%s)", compiler, connection)
         dist_param = self.rhs_params[0]
         if (
             not connection.features.supports_dwithin_distance_expr
@@ -357,6 +386,7 @@ class DWithinLookup(DistanceLookupBase):
 
 class DistanceLookupFromFunction(DistanceLookupBase):
     def as_sql(self, compiler, connection):
+        logger.debug(">>> Entering as_sql(compiler=%s,connection=%s)", compiler, connection)
         spheroid = (
             len(self.rhs_params) == 2 and self.rhs_params[-1] == "spheroid"
         ) or None

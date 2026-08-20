@@ -2,6 +2,8 @@ from django.db.models import Func, Index
 from django.utils.functional import cached_property
 
 from .utils import CheckPostgresInstalledMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "BloomIndex",
@@ -17,13 +19,20 @@ __all__ = [
 class PostgresIndex(CheckPostgresInstalledMixin, Index):
     @cached_property
     def max_name_length(self):
+        logger.debug(">>> Entering max_name_length()")
         # Allow an index name longer than 30 characters when the suffix is
         # longer than the usual 3 character limit. The 30 character limit for
         # cross-database compatibility isn't applicable to PostgreSQL-specific
         # indexes.
+        logger.debug("<<< Exiting max_name_length()")
+        logger.debug("create_sql(model=%s,schema_editor=%s,using=%s): statement → %s", model, schema_editor, using, statement)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): with_params → %s", self, model, schema_editor, using, with_params)
+        logger.debug("create_sql(model=%s,schema_editor=%s,using=%s): with_params → %s", model, schema_editor, using, with_params)
         return Index.max_name_length - len(Index.suffix) + len(self.suffix)
 
     def create_sql(self, model, schema_editor, using="", **kwargs):
+        logger.debug(">>> Entering create_sql(model=%s,schema_editor=%s,using=%s)", model, schema_editor, using)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): statement → %s", self, model, schema_editor, using, statement)
         self.check_supported(schema_editor)
         statement = super().create_sql(
             model, schema_editor, using=" USING %s" % (using or self.suffix), **kwargs
@@ -34,10 +43,13 @@ class PostgresIndex(CheckPostgresInstalledMixin, Index):
                 ", ".join(with_params),
                 statement.parts["extra"],
             )
+        logger.debug("<<< Exiting create_sql(model=%s,schema_editor=%s,using=%s)", model, schema_editor, using)
         return statement
 
     def check_supported(self, schema_editor):
+        logger.debug(">>> Entering check_supported(schema_editor=%s)", schema_editor)
         pass
+        logger.debug("<<< Exiting check_supported(schema_editor=%s)", schema_editor)
 
     def get_with_params(self):
         return []
@@ -48,6 +60,7 @@ class BloomIndex(PostgresIndex):
 
     def __init__(self, *expressions, length=None, columns=(), **kwargs):
         super().__init__(*expressions, **kwargs)
+        logger.debug(">>> Entering __init__(length=%s,columns=%s)", length, columns)
         if len(self.fields) > 32:
             raise ValueError("Bloom indexes support a maximum of 32 fields.")
         if not isinstance(columns, (list, tuple)):
@@ -62,7 +75,10 @@ class BloomIndex(PostgresIndex):
             raise ValueError(
                 "BloomIndex.length must be None or an integer from 1 to 4096.",
             )
+            logger.debug("<<< Exiting __init__(length=%s,columns=%s)", length, columns)
+            logger.debug("__init__(self=%s,length=%s,columns=%s): self.columns → %s", self, length, columns, self.columns)
         self.length = length
+        logger.debug("__init__(self=%s,length=%s,columns=%s): self.length → %s", self, length, columns, self.length)
         self.columns = columns
 
     def deconstruct(self):
@@ -95,6 +111,10 @@ class BrinIndex(PostgresIndex):
         self.autosummarize = autosummarize
         self.pages_per_range = pages_per_range
         super().__init__(*expressions, **kwargs)
+        logger.debug(">>> Entering __init__(fillfactor=%s,deduplicate_items=%s)", fillfactor, deduplicate_items)
+        logger.debug("__init__(self=%s,fillfactor=%s,deduplicate_items=%s): self.fillfactor → %s", self, fillfactor, deduplicate_items, self.fillfactor)
+        logger.debug("__init__(self=%s,fillfactor=%s,deduplicate_items=%s): self.deduplicate_items → %s", self, fillfactor, deduplicate_items, self.deduplicate_items)
+        logger.debug("<<< Exiting __init__(fillfactor=%s,deduplicate_items=%s)", fillfactor, deduplicate_items)
 
     def deconstruct(self):
         path, args, kwargs = super().deconstruct()
@@ -129,6 +149,8 @@ class BTreeIndex(PostgresIndex):
             kwargs["fillfactor"] = self.fillfactor
         if self.deduplicate_items is not None:
             kwargs["deduplicate_items"] = self.deduplicate_items
+        logger.debug(">>> Entering deconstruct()")
+        logger.debug("<<< Exiting deconstruct()")
         return path, args, kwargs
 
     def get_with_params(self):
@@ -139,6 +161,9 @@ class BTreeIndex(PostgresIndex):
             with_params.append(
                 "deduplicate_items = %s" % ("on" if self.deduplicate_items else "off")
             )
+        logger.debug(">>> Entering get_with_params()")
+        logger.debug("get_with_params(self=%s): with_params → %s", self, with_params)
+        logger.debug("<<< Exiting get_with_params()")
         return with_params
 
 
@@ -151,6 +176,10 @@ class GinIndex(PostgresIndex):
         self.fastupdate = fastupdate
         self.gin_pending_list_limit = gin_pending_list_limit
         super().__init__(*expressions, **kwargs)
+        logger.debug(">>> Entering __init__(buffering=%s,fillfactor=%s)", buffering, fillfactor)
+        logger.debug("__init__(self=%s,buffering=%s,fillfactor=%s): self.buffering → %s", self, buffering, fillfactor, self.buffering)
+        logger.debug("__init__(self=%s,buffering=%s,fillfactor=%s): self.fillfactor → %s", self, buffering, fillfactor, self.fillfactor)
+        logger.debug("<<< Exiting __init__(buffering=%s,fillfactor=%s)", buffering, fillfactor)
 
     def deconstruct(self):
         path, args, kwargs = super().deconstruct()
@@ -178,6 +207,9 @@ class GistIndex(PostgresIndex):
         self.buffering = buffering
         self.fillfactor = fillfactor
         super().__init__(*expressions, **kwargs)
+        logger.debug(">>> Entering __init__(fillfactor=%s)", fillfactor)
+        logger.debug("__init__(self=%s,fillfactor=%s): self.fillfactor → %s", self, fillfactor, self.fillfactor)
+        logger.debug("<<< Exiting __init__(fillfactor=%s)", fillfactor)
 
     def deconstruct(self):
         path, args, kwargs = super().deconstruct()
@@ -222,6 +254,7 @@ class SpGistIndex(PostgresIndex):
     def __init__(self, *expressions, fillfactor=None, **kwargs):
         self.fillfactor = fillfactor
         super().__init__(*expressions, **kwargs)
+        logger.debug(">>> Entering __init__(expression=%s,name=%s)", expression, name)
 
     def deconstruct(self):
         path, args, kwargs = super().deconstruct()
@@ -242,3 +275,4 @@ class OpClass(Func):
 
     def __init__(self, expression, name):
         super().__init__(expression, name=name)
+        logger.debug("<<< Exiting __init__(expression=%s,name=%s)", expression, name)

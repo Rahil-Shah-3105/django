@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, gettext, ngettext, interpolate, quickElement, SelectFilter*/
 /*
 SelectFilter2 - Turns a multiple-select box into a filter interface.
@@ -8,13 +9,16 @@ Requires core.js and SelectBox.js.
 {
     window.SelectFilter = {
         init: function (field_id, field_name, is_stacked) {
+			logger.debug(`>>> Entering init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked})`);
             if (field_id.match(/__prefix__/)) {
                 // Don't initialize on empty forms.
                 return;
             }
             const from_box = document.getElementById(field_id);
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): from_box → ${from_box}`);
             from_box.id += "_from"; // change its ID
             from_box.className = "filtered";
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): from_box.className → ${from_box.className}`);
             from_box.setAttribute("aria-labelledby", field_id + "_from_label");
             from_box.setAttribute(
                 "aria-describedby",
@@ -23,6 +27,7 @@ Requires core.js and SelectBox.js.
 
             // <div class="selector"> or <div class="selector stacked">
             const selector_div = quickElement("div", from_box.parentNode);
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_div → ${selector_div}`);
             // Make sure the selector div appears between the label and the add link.
             from_box.parentNode.insertBefore(
                 selector_div,
@@ -32,14 +37,17 @@ Requires core.js and SelectBox.js.
                 ? "selector stacked"
                 : "selector";
 
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_div.className → ${selector_div.className}`);
             // <div class="selector-available">
             const selector_available = quickElement("div", selector_div);
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_available → ${selector_available}`);
             selector_available.className = "selector-available";
             const selector_available_title = quickElement(
                 "div",
                 selector_available,
             );
             selector_available_title.id = field_id + "_from_title";
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_available.className → ${selector_available.className}`);
             selector_available_title.className = "selector-available-title";
             quickElement(
                 "label",
@@ -97,6 +105,7 @@ Requires core.js and SelectBox.js.
                 ),
             );
 
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_available_title.id → ${selector_available_title.id}`);
             filter_p.appendChild(document.createTextNode(" "));
 
             const filter_input = quickElement(
@@ -109,6 +118,8 @@ Requires core.js and SelectBox.js.
                 gettext("Filter"),
             );
             filter_input.id = field_id + "_input";
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_available_title.className → ${selector_available_title.className}`);
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): filter_p.className → ${filter_p.className}`);
 
             selector_available.appendChild(from_box);
             const choose_all = quickElement(
@@ -123,8 +134,10 @@ Requires core.js and SelectBox.js.
                 "button",
             );
 
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): filter_input.id → ${filter_input.id}`);
             // <ul class="selector-chooser">
             const selector_chooser = quickElement("ul", selector_div);
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_chooser → ${selector_chooser}`);
             selector_chooser.className = "selector-chooser";
             const add_button = quickElement(
                 "button",
@@ -149,6 +162,7 @@ Requires core.js and SelectBox.js.
                 "button",
             );
 
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_chooser.className → ${selector_chooser.className}`);
             // <div class="selector-chosen">
             const selector_chosen = quickElement(
                 "div",
@@ -158,7 +172,9 @@ Requires core.js and SelectBox.js.
                 field_id + "_selector_chosen",
             );
             selector_chosen.className = "selector-chosen";
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_chosen.className → ${selector_chosen.className}`);
             const selector_chosen_title = quickElement("div", selector_chosen);
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_chosen_title → ${selector_chosen_title}`);
             selector_chosen_title.className = "selector-chosen-title";
             selector_chosen_title.id = field_id + "_to_title";
             quickElement(
@@ -217,6 +233,7 @@ Requires core.js and SelectBox.js.
                 ),
             );
 
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_chosen_title.className → ${selector_chosen_title.className}`);
             filter_selected_p.appendChild(document.createTextNode(" "));
 
             const filter_selected_input = quickElement(
@@ -282,19 +299,25 @@ Requires core.js and SelectBox.js.
                 "button",
             );
 
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): selector_chosen_title.id → ${selector_chosen_title.id}`);
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): filter_selected_p.className → ${filter_selected_p.className}`);
+			logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): filter_selected_input.id → ${filter_selected_input.id}`);
             from_box.name = from_box.name + "_old";
 
             // Set up the JavaScript event handlers for the select box filter interface
             const move_selection = function (e, elem, move_func, from, to) {
                 if (!elem.hasAttribute("disabled")) {
+					logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): from_box.name → ${from_box.name}`);
                     move_func(from, to);
                     SelectFilter.refresh_icons(field_id);
                     SelectFilter.refresh_filtered_selects(field_id);
                     SelectFilter.refresh_filtered_warning(field_id);
                 }
                 e.preventDefault();
+				logger.debug(`<<< Exiting move_selection(e=${e},elem=${elem},move_func=${move_func},from=${from},to=${to})`);
             };
             choose_all.addEventListener("click", function (e) {
+				logger.debug('>>> Entering addEventListener()');
                 move_selection(
                     e,
                     this,
@@ -337,8 +360,10 @@ Requires core.js and SelectBox.js.
                 SelectFilter.refresh_icons(field_id);
             });
             filter_input.addEventListener("keypress", function (e) {
+				logger.debug(`init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked}): filter_selected_input.value → ${filter_selected_input.value}`);
                 SelectFilter.filter_key_press(e, field_id, "_from", "_to");
             });
+			logger.debug(`addEventListener(): field.required → ${field.required}`);
             filter_input.addEventListener("keyup", function (e) {
                 SelectFilter.filter_key_up(e, field_id, "_from");
             });
@@ -385,15 +410,20 @@ Requires core.js and SelectBox.js.
 
             // Initial icon refresh
             SelectFilter.refresh_icons(field_id);
+			logger.debug(`<<< Exiting init(field_id=${field_id},field_name=${field_name},is_stacked=${is_stacked})`);
         },
         any_selected: function (field) {
+			logger.debug(`>>> Entering any_selected(field=${field})`);
             // Temporarily add the required attribute and check validity.
             field.required = true;
             const any_selected = field.checkValidity();
             field.required = false;
+			logger.debug(`any_selected(field=${field}): field.required → ${field.required}`);
+			logger.debug(`<<< Exiting any_selected(field=${field})`);
             return any_selected;
         },
         refresh_filtered_warning: function (field_id) {
+			logger.debug(`>>> Entering refresh_filtered_warning(field_id=${field_id})`);
             const count = SelectBox.get_hidden_node_count(field_id + "_to");
             const selector = document.getElementById(
                 field_id + "_selector_chosen",
@@ -414,10 +444,13 @@ Requires core.js and SelectBox.js.
                 [count],
             );
             if (count > 0) {
+				logger.debug(`refresh_filtered_warning(field_id=${field_id}): count → ${count}`);
                 selector.className += " selector-chosen--with-filtered";
             }
+			logger.debug(`<<< Exiting refresh_filtered_warning(field_id=${field_id})`);
         },
         refresh_filtered_selects: function (field_id) {
+			logger.debug(`>>> Entering refresh_filtered_selects(field_id=${field_id})`);
             SelectBox.filter(
                 field_id + "_from",
                 document.getElementById(field_id + "_input").value,
@@ -426,8 +459,10 @@ Requires core.js and SelectBox.js.
                 field_id + "_to",
                 document.getElementById(field_id + "_selected_input").value,
             );
+			logger.debug(`<<< Exiting refresh_filtered_selects(field_id=${field_id})`);
         },
         refresh_icons: function (field_id) {
+			logger.debug(`>>> Entering refresh_icons(field_id=${field_id})`);
             const from = document.getElementById(field_id + "_from");
             const to = document.getElementById(field_id + "_to");
             // Disabled if no items are selected.
@@ -435,23 +470,30 @@ Requires core.js and SelectBox.js.
                 !SelectFilter.any_selected(from);
             document.getElementById(field_id + "_remove").disabled =
                 !SelectFilter.any_selected(to);
+				logger.debug(`refresh_icons(field_id=${field_id}): from → ${from}`);
+				logger.debug(`refresh_icons(field_id=${field_id}): to → ${to}`);
             // Disabled if the corresponding box is empty.
             document.getElementById(field_id + "_add_all").disabled =
                 !from.querySelector("option");
             document.getElementById(field_id + "_remove_all").disabled =
                 !to.querySelector("option");
+				logger.debug(`<<< Exiting refresh_icons(field_id=${field_id})`);
         },
         filter_key_press: function (event, field_id, source, target) {
+			logger.debug(`>>> Entering filter_key_press(event=${event},field_id=${field_id},source=${source},target=${target})`);
             const source_box = document.getElementById(field_id + source);
             // don't submit form if user pressed Enter
             if (
                 (event.which && event.which === 13) ||
                 (event.keyCode && event.keyCode === 13)
             ) {
+				logger.debug(`filter_key_press(event=${event},field_id=${field_id},source=${source},target=${target}): source_box → ${source_box}`);
                 source_box.selectedIndex = 0;
+				logger.debug(`filter_key_press(event=${event},field_id=${field_id},source=${source},target=${target}): source_box.selectedIndex → ${source_box.selectedIndex}`);
                 SelectBox.move(field_id + source, field_id + target);
                 source_box.selectedIndex = 0;
                 event.preventDefault();
+				logger.debug(`<<< Exiting filter_key_press(event=${event},field_id=${field_id},source=${source},target=${target})`);
             }
         },
         filter_key_up: function (event, field_id, source, filter_input) {
@@ -465,16 +507,20 @@ Requires core.js and SelectBox.js.
             source_box.selectedIndex = temp;
             SelectFilter.refresh_filtered_warning(field_id);
             SelectFilter.refresh_icons(field_id);
+			logger.debug(`<<< Exiting filter_key_up(event=${event},field_id=${field_id},source=${source},filter_input=${filter_input})`);
         },
         filter_key_down: function (event, field_id, source, target) {
+			logger.debug(`>>> Entering filter_key_down(event=${event},field_id=${field_id},source=${source},target=${target})`);
             const source_box = document.getElementById(field_id + source);
             // right key (39) or left key (37)
             const direction = source === "_from" ? 39 : 37;
+			logger.debug(`filter_key_down(event=${event},field_id=${field_id},source=${source},target=${target}): source_box → ${source_box}`);
             // right arrow -- move across
             if (
                 (event.which && event.which === direction) ||
                 (event.keyCode && event.keyCode === direction)
             ) {
+				logger.debug(`filter_key_down(event=${event},field_id=${field_id},source=${source},target=${target}): direction → ${direction}`);
                 const old_index = source_box.selectedIndex;
                 SelectBox.move(field_id + source, field_id + target);
                 SelectFilter.refresh_filtered_selects(field_id);

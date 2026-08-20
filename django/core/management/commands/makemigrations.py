@@ -21,6 +21,8 @@ from django.db.migrations.questioner import (
 from django.db.migrations.state import ProjectState
 from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.migrations.writer import MigrationWriter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -28,27 +30,32 @@ class Command(BaseCommand):
     help = "Creates new migration(s) for apps."
 
     def add_arguments(self, parser):
+        logger.debug(">>> Entering add_arguments(parser=%s)", parser)
         parser.add_argument(
             "args",
             metavar="app_label",
             nargs="*",
             help="Specify the app label(s) to create migrations for.",
         )
+        logger.debug("add_arguments(self=%s,parser=%s): metavar → %s", self, parser, metavar)
         parser.add_argument(
             "--dry-run",
             action="store_true",
             help="Just show what migrations would be made; don't actually write them.",
         )
+        logger.debug("add_arguments(parser=%s): metavar → %s", parser, metavar)
         parser.add_argument(
             "--merge",
             action="store_true",
             help="Enable fixing of migration conflicts.",
         )
+        logger.debug("add_arguments(self=%s,parser=%s): nargs → %s", self, parser, nargs)
         parser.add_argument(
             "--empty",
             action="store_true",
             help="Create an empty migration.",
         )
+        logger.debug("add_arguments(parser=%s): nargs → %s", parser, nargs)
         parser.add_argument(
             "--noinput",
             "--no-input",
@@ -56,17 +63,20 @@ class Command(BaseCommand):
             dest="interactive",
             help="Tells Django to NOT prompt the user for input of any kind.",
         )
+        logger.debug("add_arguments(self=%s,parser=%s): help → %s", self, parser, help)
         parser.add_argument(
             "-n",
             "--name",
             help="Use this name for migration file(s).",
         )
+        logger.debug("add_arguments(self=%s,parser=%s): action → %s", self, parser, action)
         parser.add_argument(
             "--no-header",
             action="store_false",
             dest="include_header",
             help="Do not add header comments to new migration file(s).",
         )
+        logger.debug("add_arguments(parser=%s): action → %s", parser, action)
         parser.add_argument(
             "--check",
             action="store_true",
@@ -94,23 +104,43 @@ class Command(BaseCommand):
                 "resulting operations."
             ),
         )
+        logger.debug("<<< Exiting add_arguments(parser=%s)", parser)
 
     @property
     def log_output(self):
+        logger.debug(">>> Entering log_output()")
+        logger.debug("<<< Exiting log_output()")
         return self.stderr if self.scriptable else self.stdout
 
     def log(self, msg):
+        logger.debug(">>> Entering log(msg=%s)", msg)
         self.log_output.write(msg)
+        logger.debug("<<< Exiting log(msg=%s)", msg)
 
     @no_translations
     def handle(self, *app_labels, **options):
+        logger.debug(">>> Entering handle()")
+        logger.debug("handle(self=%s): self.include_header → %s", self, self.include_header)
+        logger.debug("handle(): self.include_header → %s", self.include_header)
+        logger.debug("handle(self=%s): check_changes → %s", self, check_changes)
+        logger.debug("handle(): check_changes → %s", check_changes)
         self.written_files = []
+        logger.debug("handle(self=%s): self.written_files → %s", self, self.written_files)
         self.verbosity = options["verbosity"]
+        logger.debug("handle(self=%s): self.verbosity → %s", self, self.verbosity)
         self.interactive = options["interactive"]
+        logger.debug("handle(): self.interactive → %s", self.interactive)
+        logger.debug("handle(self=%s): self.interactive → %s", self, self.interactive)
         self.dry_run = options["dry_run"]
+        logger.debug("handle(self=%s): self.dry_run → %s", self, self.dry_run)
         self.merge = options["merge"]
+        logger.debug("handle(): self.merge → %s", self.merge)
+        logger.debug("handle(self=%s): self.merge → %s", self, self.merge)
         self.empty = options["empty"]
+        logger.debug("handle(): self.empty → %s", self.empty)
+        logger.debug("handle(self=%s): self.empty → %s", self, self.empty)
         self.migration_name = options["name"]
+        logger.debug("handle(self=%s): self.migration_name → %s", self, self.migration_name)
         if self.migration_name and not self.migration_name.isidentifier():
             raise CommandError("The migration name must be a valid Python identifier.")
         self.include_header = options["include_header"]
@@ -120,6 +150,13 @@ class Command(BaseCommand):
         self.scriptable = options["scriptable"]
         self.update = options["update"]
         # If logs and prompts are diverted to stderr, remove the ERROR style.
+        logger.debug("handle(self=%s): self.scriptable → %s", self, self.scriptable)
+        logger.debug("handle(): self.scriptable → %s", self.scriptable)
+        logger.debug("handle(self=%s): self.update → %s", self, self.update)
+        logger.debug("handle(): self.update → %s", self.update)
+        logger.debug("handle(): app_labels → %s", app_labels)
+        logger.debug("handle(self=%s): app_labels → %s", self, app_labels)
+        logger.debug("handle(self=%s): has_bad_labels → %s", self, has_bad_labels)
         if self.scriptable:
             self.stderr.style_func = None
 
@@ -130,6 +167,7 @@ class Command(BaseCommand):
             try:
                 apps.get_app_config(app_label)
             except LookupError as err:
+                logger.error("Exception in handle(): %s", str(err), exc_info=True)
                 self.stderr.write(str(err))
                 has_bad_labels = True
         if has_bad_labels:
@@ -138,16 +176,22 @@ class Command(BaseCommand):
         # Load the current graph state. Pass in None for the connection so
         # the loader doesn't try to resolve replaced migrations from DB.
         loader = MigrationLoader(None, ignore_no_migrations=True)
+        logger.debug("handle(self=%s): loader → %s", self, loader)
+        logger.debug("handle(): loader → %s", loader)
 
         # Raise an error if any migrations are applied before their
         # dependencies.
+        logger.debug("handle(self=%s): aliases_to_check → %s", self, aliases_to_check)
         consistency_check_labels = {config.label for config in apps.get_app_configs()}
+        logger.debug("handle(self=%s): consistency_check_labels → %s", self, consistency_check_labels)
+        logger.debug("handle(): consistency_check_labels → %s", consistency_check_labels)
         # Non-default databases are only checked if database routers used.
         aliases_to_check = (
             connections if settings.DATABASE_ROUTERS else [DEFAULT_DB_ALIAS]
         )
         for alias in sorted(aliases_to_check):
             connection = connections[alias]
+            logger.debug("handle(self=%s): connection → %s", self, connection)
             if connection.settings_dict["ENGINE"] != "django.db.backends.dummy" and any(
                 # At least one model must be migrated to the database.
                 router.allow_migrate(
@@ -167,6 +211,7 @@ class Command(BaseCommand):
         # Before anything else, see if there's conflicting apps and drop out
         # hard if there are any and they don't want to merge
         conflicts = loader.detect_conflicts()
+        logger.debug("handle(self=%s): conflicts → %s", self, conflicts)
 
         # If app_labels is specified, filter out conflicting migrations for
         # unspecified apps.
@@ -191,11 +236,17 @@ class Command(BaseCommand):
         # exit
         if self.merge and not conflicts:
             self.log("No conflicts detected to merge.")
+            logger.debug("handle(self=%s): log → %s", self, log)
+            logger.debug("handle(self=%s): verbosity → %s", self, verbosity)
+            logger.debug("handle(self=%s): dry_run → %s", self, dry_run)
+            logger.debug("handle(self=%s): prompt_output → %s", self, prompt_output)
             return
 
         # If they want to merge and there is something to merge, then
         # divert into the merge code
         if self.merge and conflicts:
+            logger.debug("handle(self=%s): specified_apps → %s", self, specified_apps)
+            logger.debug("handle(self=%s): questioner → %s", self, questioner)
             return self.handle_merge(loader, conflicts)
 
         if self.interactive:
@@ -219,11 +270,14 @@ class Command(BaseCommand):
         )
 
         # If they want to make an empty migration, make one for each app
+        logger.debug("handle(self=%s): migration_name → %s", self, migration_name)
         if self.empty:
             if not app_labels:
+                logger.debug("handle(self=%s): graph → %s", self, graph)
                 raise CommandError(
                     "You must supply at least one app label when using --empty."
                 )
+                logger.debug("handle(self=%s): changes → %s", self, changes)
             # Make a fake changes() result we can pass to arrange_for_graph
             changes = {app: [Migration("custom", app)] for app in app_labels}
             changes = autodetector.arrange_for_graph(
@@ -231,7 +285,10 @@ class Command(BaseCommand):
                 graph=loader.graph,
                 migration_name=self.migration_name,
             )
+            logger.debug("handle(self=%s): convert_apps → %s", self, convert_apps)
+            logger.debug("handle(self=%s): trim_to_apps → %s", self, trim_to_apps)
             self.write_migration_files(changes)
+            logger.debug("<<< Exiting handle()")
             return
 
         # Detect changes
@@ -264,9 +321,16 @@ class Command(BaseCommand):
                 sys.exit(1)
 
     def write_to_last_migration_files(self, changes):
+        logger.debug(">>> Entering write_to_last_migration_files(changes=%s)", changes)
+        logger.debug("write_to_last_migration_files(changes=%s): leaf_migration_nodes → %s", changes, leaf_migration_nodes)
+        logger.debug("write_to_last_migration_files(self=%s,changes=%s): leaf_migration_nodes → %s", self, changes, leaf_migration_nodes)
         loader = MigrationLoader(connections[DEFAULT_DB_ALIAS])
+        logger.debug("write_to_last_migration_files(changes=%s): loader → %s", changes, loader)
+        logger.debug("write_to_last_migration_files(self=%s,changes=%s): loader → %s", self, changes, loader)
         new_changes = {}
+        logger.debug("write_to_last_migration_files(self=%s,changes=%s): new_changes → %s", self, changes, new_changes)
         update_previous_migration_paths = {}
+        logger.debug("write_to_last_migration_files(self=%s,changes=%s): update_previous_migration_paths → %s", self, changes, update_previous_migration_paths)
         for app_label, app_migrations in changes.items():
             # Find last migration.
             leaf_migration_nodes = loader.graph.leaf_nodes(app=app_label)
@@ -275,8 +339,10 @@ class Command(BaseCommand):
                     f"App {app_label} has no migration, cannot update last migration."
                 )
             leaf_migration_node = leaf_migration_nodes[0]
+            logger.debug("write_to_last_migration_files(self=%s,changes=%s): leaf_migration_node → %s", self, changes, leaf_migration_node)
             # Multiple leaf nodes have already been checked earlier in command.
             leaf_migration = loader.graph.nodes[leaf_migration_node]
+            logger.debug("write_to_last_migration_files(self=%s,changes=%s): leaf_migration → %s", self, changes, leaf_migration)
             # Updated migration cannot be a squash migration, a dependency of
             # another migration, and cannot be already applied.
             if leaf_migration.replaces:
@@ -314,11 +380,19 @@ class Command(BaseCommand):
                             leaf_migration.dependencies.append(dependency)
                     elif dependency[0] != migration.app_label:
                         leaf_migration.dependencies.append(dependency)
+                        logger.debug("write_to_last_migration_files(changes=%s): suggested_name → %s", changes, suggested_name)
+                        logger.debug("write_to_last_migration_files(changes=%s): optimizer → %s", changes, optimizer)
+                        logger.debug("write_to_last_migration_files(self=%s,changes=%s): optimizer → %s", self, changes, optimizer)
             # Optimize migration.
             optimizer = MigrationOptimizer()
             leaf_migration.operations = optimizer.optimize(
                 leaf_migration.operations, app_label
             )
+            logger.debug("write_to_last_migration_files(changes=%s): name_fragment → %s", changes, name_fragment)
+            logger.debug("write_to_last_migration_files(changes=%s): previous_migration_path → %s", changes, previous_migration_path)
+            logger.debug("write_to_last_migration_files(self=%s,changes=%s): previous_migration_path → %s", self, changes, previous_migration_path)
+            logger.debug("write_to_last_migration_files(self=%s,changes=%s): name_fragment → %s", self, changes, name_fragment)
+            logger.debug("write_to_last_migration_files(self=%s,changes=%s): suggested_name → %s", self, changes, suggested_name)
             # Update name.
             previous_migration_path = MigrationWriter(leaf_migration).path
             name_fragment = self.migration_name or leaf_migration.suggest_name()
@@ -327,28 +401,37 @@ class Command(BaseCommand):
                 new_name = leaf_migration.name + "_updated"
             else:
                 new_name = suggested_name
+                logger.debug("write_to_last_migration_files(self=%s,changes=%s): new_name → %s", self, changes, new_name)
             leaf_migration.name = new_name
+            logger.debug("write_to_last_migration_files(self=%s,changes=%s): leaf_migration.name → %s", self, changes, leaf_migration.name)
             # Register overridden migration.
             new_changes[app_label] = [leaf_migration]
             update_previous_migration_paths[app_label] = previous_migration_path
 
         self.write_migration_files(new_changes, update_previous_migration_paths)
+        logger.debug("<<< Exiting write_to_last_migration_files(changes=%s)", changes)
 
     def write_migration_files(self, changes, update_previous_migration_paths=None):
         """
         Take a changes dict and write them out as migration files.
         """
+        logger.debug(">>> Entering write_migration_files(changes=%s,update_previous_migration_paths=%s)", changes, update_previous_migration_paths)
         directory_created = {}
+        logger.debug("write_migration_files(self=%s,changes=%s,update_previous_migration_paths=%s): directory_created → %s", self, changes, update_previous_migration_paths, directory_created)
         for app_label, app_migrations in changes.items():
             if self.verbosity >= 1:
                 self.log(self.style.MIGRATE_HEADING("Migrations for '%s':" % app_label))
             for migration in app_migrations:
                 # Describe the migration
                 writer = MigrationWriter(migration, self.include_header)
+                logger.debug("write_migration_files(self=%s,changes=%s,update_previous_migration_paths=%s): writer → %s", self, changes, update_previous_migration_paths, writer)
+                logger.debug("write_migration_files(changes=%s,update_previous_migration_paths=%s): writer → %s", changes, update_previous_migration_paths, writer)
                 if self.verbosity >= 1:
                     # Display a relative path if it's below the current working
                     # directory, or an absolute path otherwise.
                     migration_string = self.get_relative_path(writer.path)
+                    logger.debug("write_migration_files(self=%s,changes=%s,update_previous_migration_paths=%s): migration_string → %s", self, changes, update_previous_migration_paths, migration_string)
+                    logger.debug("write_migration_files(changes=%s,update_previous_migration_paths=%s): migration_string → %s", changes, update_previous_migration_paths, migration_string)
                     self.log("  %s\n" % self.style.MIGRATE_LABEL(migration_string))
                     for operation in migration.operations:
                         self.log("    %s" % operation.formatted_description())
@@ -357,9 +440,13 @@ class Command(BaseCommand):
                 if not self.dry_run:
                     # Write the migrations file to the disk.
                     migrations_directory = os.path.dirname(writer.path)
+                    logger.debug("write_migration_files(self=%s,changes=%s,update_previous_migration_paths=%s): migrations_directory → %s", self, changes, update_previous_migration_paths, migrations_directory)
+                    logger.debug("write_migration_files(changes=%s,update_previous_migration_paths=%s): migrations_directory → %s", changes, update_previous_migration_paths, migrations_directory)
                     if not directory_created.get(app_label):
                         os.makedirs(migrations_directory, exist_ok=True)
                         init_path = os.path.join(migrations_directory, "__init__.py")
+                        logger.debug("write_migration_files(self=%s,changes=%s,update_previous_migration_paths=%s): init_path → %s", self, changes, update_previous_migration_paths, init_path)
+                        logger.debug("write_migration_files(changes=%s,update_previous_migration_paths=%s): init_path → %s", changes, update_previous_migration_paths, init_path)
                         if not os.path.isfile(init_path):
                             open(init_path, "w").close()
                         # We just do this once per app
@@ -369,8 +456,13 @@ class Command(BaseCommand):
                         fh.write(migration_string)
                         self.written_files.append(writer.path)
                     if update_previous_migration_paths:
+                        logger.debug("write_migration_files(changes=%s,update_previous_migration_paths=%s): migration_path → %s", changes, update_previous_migration_paths, migration_path)
+                        logger.debug("write_migration_files(self=%s,changes=%s,update_previous_migration_paths=%s): migration_path → %s", self, changes, update_previous_migration_paths, migration_path)
                         prev_path = update_previous_migration_paths[app_label]
+                        logger.debug("write_migration_files(self=%s,changes=%s,update_previous_migration_paths=%s): prev_path → %s", self, changes, update_previous_migration_paths, prev_path)
                         rel_prev_path = self.get_relative_path(prev_path)
+                        logger.debug("write_migration_files(self=%s,changes=%s,update_previous_migration_paths=%s): rel_prev_path → %s", self, changes, update_previous_migration_paths, rel_prev_path)
+                        logger.debug("write_migration_files(changes=%s,update_previous_migration_paths=%s): rel_prev_path → %s", changes, update_previous_migration_paths, rel_prev_path)
                         if writer.needs_manual_porting:
                             migration_path = self.get_relative_path(writer.path)
                             self.log(
@@ -395,15 +487,20 @@ class Command(BaseCommand):
                     )
                     self.log(writer.as_string())
         run_formatters(self.written_files, stderr=self.stderr)
+        logger.debug("<<< Exiting write_migration_files(changes=%s,update_previous_migration_paths=%s)", changes, update_previous_migration_paths)
 
     @staticmethod
     def get_relative_path(path):
+        logger.debug(">>> Entering get_relative_path(path=%s)", path)
         try:
             migration_string = os.path.relpath(path)
+            logger.debug("get_relative_path(path=%s): migration_string → %s", path, migration_string)
         except ValueError:
+            logger.error("Exception in get_relative_path(path=%s)", path, exc_info=True)
             migration_string = path
         if migration_string.startswith(".."):
             migration_string = path
+        logger.debug("<<< Exiting get_relative_path(path=%s)", path)
         return migration_string
 
     def handle_merge(self, loader, conflicts):
@@ -411,6 +508,9 @@ class Command(BaseCommand):
         Handles merging together conflicted migrations interactively,
         if it's safe; otherwise, advises on how to fix it.
         """
+        logger.debug(">>> Entering handle_merge(loader=%s,conflicts=%s)", loader, conflicts)
+        logger.debug("handle_merge(loader=%s,conflicts=%s): questioner → %s", loader, conflicts, questioner)
+        logger.debug("handle_merge(self=%s,loader=%s,conflicts=%s): questioner → %s", self, loader, conflicts, questioner)
         if self.interactive:
             questioner = InteractiveMigrationQuestioner(prompt_output=self.log_output)
         else:
@@ -419,7 +519,11 @@ class Command(BaseCommand):
         for app_label, migration_names in conflicts.items():
             # Grab out the migrations in question, and work out their
             # common ancestor.
+            logger.debug("handle_merge(self=%s,loader=%s,conflicts=%s): migration.ancestry → %s", self, loader, conflicts, migration.ancestry)
+            logger.debug("handle_merge(loader=%s,conflicts=%s): migration → %s", loader, conflicts, migration)
+            logger.debug("handle_merge(self=%s,loader=%s,conflicts=%s): migration → %s", self, loader, conflicts, migration)
             merge_migrations = []
+            logger.debug("handle_merge(self=%s,loader=%s,conflicts=%s): merge_migrations → %s", self, loader, conflicts, merge_migrations)
             for migration_name in migration_names:
                 migration = loader.get_migration(app_label, migration_name)
                 migration.ancestry = [
@@ -428,8 +532,12 @@ class Command(BaseCommand):
                     if mig[0] == migration.app_label
                 ]
                 merge_migrations.append(migration)
+                logger.debug("<<< Exiting handle_merge(loader=%s,conflicts=%s)", loader, conflicts)
 
+                logger.error("Exception in handle_merge(loader=%s,conflicts=%s)", loader, conflicts, exc_info=True)
             def all_items_equal(seq):
+                logger.debug(">>> Entering all_items_equal(seq=%s)", seq)
+                logger.debug("<<< Exiting all_items_equal(seq=%s)", seq)
                 return all(item == seq[0] for item in seq[1:])
 
             merge_migrations_generations = zip(*(m.ancestry for m in merge_migrations))

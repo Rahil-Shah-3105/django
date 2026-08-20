@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 termcolors.py
 """
@@ -45,7 +47,9 @@ def colorize(text="", opts=(), **kwargs):
         print(colorize('and so should this'))
         print('this should not be red')
     """
+    logger.debug(">>> Entering colorize(text=%s,opts=%s)", text, opts)
     code_list = []
+    logger.debug("colorize(text=%s,opts=%s): code_list → %s", text, opts, code_list)
     if text == "" and len(opts) == 1 and opts[0] == "reset":
         return "\x1b[%sm" % RESET
     for k, v in kwargs.items():
@@ -58,6 +62,7 @@ def colorize(text="", opts=(), **kwargs):
             code_list.append(opt_dict[o])
     if "noreset" not in opts:
         text = "%s\x1b[%sm" % (text or "", RESET)
+    logger.debug("<<< Exiting colorize(text=%s,opts=%s)", text, opts)
     return "%s%s" % (("\x1b[%sm" % ";".join(code_list)), text or "")
 
 
@@ -71,6 +76,11 @@ def make_style(opts=(), **kwargs):
         KEYWORD = make_style(fg='yellow')
         COMMENT = make_style(fg='blue', opts=('bold',))
     """
+    logger.debug(">>> Entering make_style(opts=%s)", opts)
+    logger.debug("make_style(opts=%s): KEYWORD → %s", opts, KEYWORD)
+    logger.debug("make_style(opts=%s): COMMENT → %s", opts, COMMENT)
+    logger.debug("make_style(opts=%s): bold_red → %s", opts, bold_red)
+    logger.debug("<<< Exiting make_style(opts=%s)", opts)
     return lambda text: colorize(text, opts, **kwargs)
 
 
@@ -180,6 +190,7 @@ def parse_color_setting(config_string):
     Valid options:
         'bold', 'underscore', 'blink', 'reverse', 'conceal', 'noreset'
     """
+    logger.debug(">>> Entering parse_color_setting(config_string=%s)", config_string)
     if not config_string:
         return PALETTES[DEFAULT_PALETTE]
 
@@ -193,19 +204,23 @@ def parse_color_setting(config_string):
         elif "=" in part:
             # Process a palette defining string
             definition = {}
+            logger.debug("parse_color_setting(config_string=%s): definition → %s", config_string, definition)
 
             # Break the definition into the role,
             # plus the list of specific instructions.
             # The role must be in upper case
             role, instructions = part.split("=")
             role = role.upper()
+            logger.debug("parse_color_setting(config_string=%s): role → %s", config_string, role)
 
             styles = instructions.split(",")
+            logger.debug("parse_color_setting(config_string=%s): styles → %s", config_string, styles)
             styles.reverse()
 
             # The first instruction can contain a slash
             # to break apart fg/bg.
             colors = styles.pop().split("/")
+            logger.debug("parse_color_setting(config_string=%s): colors → %s", config_string, colors)
             colors.reverse()
             fg = colors.pop()
             if fg in color_names:
@@ -215,6 +230,7 @@ def parse_color_setting(config_string):
 
             # All remaining instructions are options
             opts = tuple(s for s in styles if s in opt_dict)
+            logger.debug("parse_color_setting(config_string=%s): opts → %s", config_string, opts)
             if opts:
                 definition["opts"] = opts
 

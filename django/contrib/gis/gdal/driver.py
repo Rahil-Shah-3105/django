@@ -5,6 +5,8 @@ from django.contrib.gis.gdal.error import GDALException
 from django.contrib.gis.gdal.libgdal import GDAL_VERSION
 from django.contrib.gis.gdal.prototypes import ds as capi
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Driver(GDALBase):
@@ -43,6 +45,7 @@ class Driver(GDALBase):
         """
         Initialize an GDAL/OGR driver on either a string or integer input.
         """
+        logger.debug(">>> Entering __init__(dr_input=%s)", dr_input)
         if isinstance(dr_input, str):
             # If a string name of the driver was passed in
             self.ensure_registered()
@@ -51,11 +54,14 @@ class Driver(GDALBase):
             # alias exists for the given driver.
             if dr_input.lower() in self._alias:
                 name = self._alias[dr_input.lower()]
+                logger.debug("__init__(self=%s,dr_input=%s): name → %s", self, dr_input, name)
+                logger.debug("__init__(dr_input=%s): name → %s", dr_input, name)
             else:
                 name = dr_input
 
             # Attempting to get the GDAL/OGR driver by the string name.
             driver = c_void_p(capi.get_driver_by_name(force_bytes(name)))
+            logger.debug("__init__(self=%s,dr_input=%s): driver → %s", self, dr_input, driver)
         elif isinstance(dr_input, int):
             self.ensure_registered()
             driver = capi.get_driver(dr_input)
@@ -71,9 +77,13 @@ class Driver(GDALBase):
             raise GDALException(
                 "Could not initialize GDAL/OGR Driver on input: %s" % dr_input
             )
+            logger.debug("<<< Exiting __init__(dr_input=%s)", dr_input)
         self.ptr = driver
+        logger.debug("__init__(self=%s,dr_input=%s): self.ptr → %s", self, dr_input, self.ptr)
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return self.name
 
     @classmethod
@@ -81,16 +91,20 @@ class Driver(GDALBase):
         """
         Attempt to register all the data source drivers.
         """
+        logger.debug(">>> Entering ensure_registered()")
         # Only register all if the driver count is 0 (or else all drivers will
         # be registered over and over again).
         if not capi.get_driver_count():
             capi.register_all()
+            logger.debug("<<< Exiting ensure_registered()")
 
     @classmethod
     def driver_count(cls):
         """
         Return the number of GDAL/OGR data source drivers registered.
         """
+        logger.debug(">>> Entering driver_count()")
+        logger.debug("<<< Exiting driver_count()")
         return capi.get_driver_count()
 
     @property
@@ -98,4 +112,6 @@ class Driver(GDALBase):
         """
         Return description/name string for this driver.
         """
+        logger.debug(">>> Entering name()")
+        logger.debug("<<< Exiting name()")
         return force_str(capi.get_driver_description(self.ptr))

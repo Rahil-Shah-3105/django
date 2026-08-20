@@ -2,6 +2,8 @@ import operator
 
 from django.db.backends.base.features import BaseDatabaseFeatures
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -64,24 +66,29 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def minimum_database_version(self):
+        logger.debug(">>> Entering minimum_database_version()")
         if self.connection.mysql_is_mariadb:
             return (10, 11)
         else:
+            logger.debug("<<< Exiting minimum_database_version()")
             return (8, 4)
 
     @cached_property
     def test_collations(self):
+        logger.debug(">>> Entering test_collations()")
         return {
             "ci": "utf8mb4_general_ci",
             "non_default": "utf8mb4_esperanto_ci",
             "swedish_ci": "utf8mb4_swedish_ci",
             "virtual": "utf8mb4_esperanto_ci",
         }
+        logger.debug("<<< Exiting test_collations()")
 
     test_now_utc_template = "UTC_TIMESTAMP(6)"
 
     @cached_property
     def django_test_skips(self):
+        logger.debug(">>> Entering django_test_skips()")
         skips = {
             "This doesn't work on MySQL.": {
                 "db_functions.comparison.test_greatest.GreatestTests."
@@ -105,6 +112,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                 "update.tests.AdvancedTests.test_update_ordered_by_m2m_annotation_desc",
             },
         }
+        logger.debug("django_test_skips(self=%s): skips → %s", self, skips)
         if not self.connection.mysql_is_mariadb:
             skips.update(
                 {
@@ -117,6 +125,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     },
                 }
             )
+        logger.debug("<<< Exiting django_test_skips()")
         return skips
 
     @cached_property
@@ -124,6 +133,8 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         """
         Internal method used in Django tests. Don't rely on this from your code
         """
+        logger.debug(">>> Entering _mysql_storage_engine()")
+        logger.debug("<<< Exiting _mysql_storage_engine()")
         return self.connection.mysql_server_data["default_storage_engine"]
 
     @cached_property
@@ -132,19 +143,26 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         Autoincrement primary key can be set to 0 if it doesn't generate new
         autoincrement values.
         """
+        logger.debug(">>> Entering allows_auto_pk_0()")
+        logger.debug("<<< Exiting allows_auto_pk_0()")
         return "NO_AUTO_VALUE_ON_ZERO" in self.connection.sql_mode
 
     @cached_property
     def update_can_self_select(self):
+        logger.debug(">>> Entering update_can_self_select()")
+        logger.debug("<<< Exiting update_can_self_select()")
         return self.connection.mysql_is_mariadb
 
     @cached_property
     def can_introspect_foreign_keys(self):
         "Confirm support for introspected foreign keys"
+        logger.debug(">>> Entering can_introspect_foreign_keys()")
+        logger.debug("<<< Exiting can_introspect_foreign_keys()")
         return self._mysql_storage_engine != "MyISAM"
 
     @cached_property
     def introspected_field_types(self):
+        logger.debug(">>> Entering introspected_field_types()")
         return {
             **super().introspected_field_types,
             "BinaryField": "TextField",
@@ -152,9 +170,12 @@ class DatabaseFeatures(BaseDatabaseFeatures):
             "DurationField": "BigIntegerField",
             "GenericIPAddressField": "CharField",
         }
+        logger.debug("<<< Exiting introspected_field_types()")
 
     @cached_property
     def can_return_columns_from_insert(self):
+        logger.debug(">>> Entering can_return_columns_from_insert()")
+        logger.debug("<<< Exiting can_return_columns_from_insert()")
         return self.connection.mysql_is_mariadb
 
     can_return_rows_from_bulk_insert = property(
@@ -163,23 +184,33 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def has_zoneinfo_database(self):
+        logger.debug(">>> Entering has_zoneinfo_database()")
+        logger.debug("<<< Exiting has_zoneinfo_database()")
         return self.connection.mysql_server_data["has_zoneinfo_database"]
 
     @cached_property
     def is_sql_auto_is_null_enabled(self):
+        logger.debug(">>> Entering is_sql_auto_is_null_enabled()")
+        logger.debug("<<< Exiting is_sql_auto_is_null_enabled()")
         return self.connection.mysql_server_data["sql_auto_is_null"]
 
     @cached_property
     def has_select_for_update_of(self):
+        logger.debug(">>> Entering has_select_for_update_of()")
+        logger.debug("<<< Exiting has_select_for_update_of()")
         return not self.connection.mysql_is_mariadb
 
     @cached_property
     def supported_explain_formats(self):
+        logger.debug(">>> Entering supported_explain_formats()")
         # Alias MySQL's TRADITIONAL to TEXT for consistency with other
         # backends.
         formats = {"JSON", "TEXT", "TRADITIONAL"}
+        logger.debug("supported_explain_formats(self=%s): formats → %s", self, formats)
+        logger.debug("supported_explain_formats(): formats → %s", formats)
         if not self.connection.mysql_is_mariadb:
             formats.add("TREE")
+        logger.debug("<<< Exiting supported_explain_formats()")
         return formats
 
     @cached_property
@@ -187,31 +218,43 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         """
         All storage engines except MyISAM support transactions.
         """
+        logger.debug(">>> Entering supports_transactions()")
+        logger.debug("<<< Exiting supports_transactions()")
         return self._mysql_storage_engine != "MyISAM"
 
     @cached_property
     def ignores_table_name_case(self):
+        logger.debug(">>> Entering ignores_table_name_case()")
+        logger.debug("<<< Exiting ignores_table_name_case()")
         return self.connection.mysql_server_data["lower_case_table_names"]
 
     @cached_property
     def supports_default_in_lead_lag(self):
+        logger.debug(">>> Entering supports_default_in_lead_lag()")
         # To be added in https://jira.mariadb.org/browse/MDEV-12981.
+        logger.debug("<<< Exiting supports_default_in_lead_lag()")
         return not self.connection.mysql_is_mariadb
 
     @cached_property
     def can_introspect_json_field(self):
+        logger.debug(">>> Entering can_introspect_json_field()")
         if self.connection.mysql_is_mariadb:
             return self.can_introspect_check_constraints
+        logger.debug("<<< Exiting can_introspect_json_field()")
         return True
 
     @cached_property
     def supports_index_column_ordering(self):
+        logger.debug(">>> Entering supports_index_column_ordering()")
         if self._mysql_storage_engine != "InnoDB":
             return False
+        logger.debug("<<< Exiting supports_index_column_ordering()")
         return True
 
     @cached_property
     def supports_expression_indexes(self):
+        logger.debug(">>> Entering supports_expression_indexes()")
+        logger.debug("<<< Exiting supports_expression_indexes()")
         return (
             not self.connection.mysql_is_mariadb
             and self._mysql_storage_engine != "MyISAM"
@@ -219,22 +262,30 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def has_native_uuid_field(self):
+        logger.debug(">>> Entering has_native_uuid_field()")
+        logger.debug("<<< Exiting has_native_uuid_field()")
         return self.connection.mysql_is_mariadb
 
     @cached_property
     def allows_group_by_selected_pks(self):
+        logger.debug(">>> Entering allows_group_by_selected_pks()")
         if self.connection.mysql_is_mariadb:
             return "ONLY_FULL_GROUP_BY" not in self.connection.sql_mode
+        logger.debug("<<< Exiting allows_group_by_selected_pks()")
         return True
 
     @cached_property
     def supports_any_value(self):
+        logger.debug(">>> Entering supports_any_value()")
+        logger.debug("<<< Exiting supports_any_value()")
         return not self.connection.mysql_is_mariadb
 
     @cached_property
     def supports_uuid4_function(self):
+        logger.debug(">>> Entering supports_uuid4_function()")
         if self.connection.mysql_is_mariadb:
             return self.connection.mysql_version >= (11, 7)
+        logger.debug("<<< Exiting supports_uuid4_function()")
         return False
 
     supports_uuid4_function_in_default = property(
@@ -243,6 +294,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def supports_uuid7_function(self):
+        logger.debug(">>> Entering supports_uuid7_function()")
         if self.connection.mysql_is_mariadb:
             return self.connection.mysql_version >= (11, 7)
         return False

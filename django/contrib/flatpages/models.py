@@ -3,6 +3,8 @@ from django.db import models
 from django.urls import NoReverseMatch, get_script_prefix, reverse
 from django.utils.encoding import iri_to_uri
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FlatPage(models.Model):
@@ -35,15 +37,20 @@ class FlatPage(models.Model):
         ordering = ["url"]
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return "%s -- %s" % (self.url, self.title)
 
     def get_absolute_url(self):
+        logger.debug(">>> Entering get_absolute_url()")
         from .views import flatpage
 
         for url in (self.url.lstrip("/"), self.url):
             try:
                 return reverse(flatpage, kwargs={"url": url})
             except NoReverseMatch:
+                logger.error("Exception in get_absolute_url()", exc_info=True)
                 pass
         # Handle script prefix manually because we bypass reverse()
+        logger.debug("<<< Exiting get_absolute_url()")
         return iri_to_uri(get_script_prefix().rstrip("/") + self.url)

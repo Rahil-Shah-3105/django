@@ -7,6 +7,8 @@ from decimal import Decimal
 
 from django.contrib.gis.measure import Area, Distance
 from django.db import models
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AreaField(models.FloatField):
@@ -14,20 +16,29 @@ class AreaField(models.FloatField):
 
     def __init__(self, geo_field):
         super().__init__()
+        logger.debug(">>> Entering __init__(geo_field=%s)", geo_field)
         self.geo_field = geo_field
+        logger.debug("__init__(self=%s,geo_field=%s): self.geo_field → %s", self, geo_field, self.geo_field)
+        logger.debug("<<< Exiting __init__(geo_field=%s)", geo_field)
 
     def get_prep_value(self, value):
+        logger.debug(">>> Entering get_prep_value(value=%s)", value)
         if not isinstance(value, Area):
             raise ValueError("AreaField only accepts Area measurement objects.")
+        logger.debug("<<< Exiting get_prep_value(value=%s)", value)
         return value
 
     def get_db_prep_value(self, value, connection, prepared=False):
         if value is None:
             return
         area_att = connection.ops.get_area_att_for_field(self.geo_field)
+        logger.debug(">>> Entering get_db_prep_value(value=%s,connection=%s,prepared=%s)", value, connection, prepared)
+        logger.debug("get_db_prep_value(self=%s,value=%s,connection=%s,prepared=%s): distance_att → %s", self, value, connection, prepared, distance_att)
+        logger.debug("<<< Exiting get_db_prep_value(value=%s,connection=%s,prepared=%s)", value, connection, prepared)
         return getattr(value, area_att) if area_att else value
 
     def from_db_value(self, value, expression, connection):
+        logger.debug(">>> Entering from_db_value(value=%s,expression=%s,connection=%s)", value, expression, connection)
         if value is None:
             return
         # If the database returns a Decimal, convert it to a float as expected
@@ -36,9 +47,13 @@ class AreaField(models.FloatField):
             value = float(value)
         # If the units are known, convert value into area measure.
         area_att = connection.ops.get_area_att_for_field(self.geo_field)
+        logger.debug("from_db_value(self=%s,value=%s,expression=%s,connection=%s): area_att → %s", self, value, expression, connection, area_att)
+        logger.debug("<<< Exiting from_db_value(value=%s,expression=%s,connection=%s)", value, expression, connection)
         return Area(**{area_att: value}) if area_att else value
 
     def get_internal_type(self):
+        logger.debug(">>> Entering get_internal_type()")
+        logger.debug("<<< Exiting get_internal_type()")
         return "AreaField"
 
 

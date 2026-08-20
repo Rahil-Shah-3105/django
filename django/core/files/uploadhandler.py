@@ -8,6 +8,8 @@ from io import BytesIO, UnsupportedOperation
 from django.conf import settings
 from django.core.files.uploadedfile import InMemoryUploadedFile, TemporaryUploadedFile
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "UploadFileException",
@@ -40,12 +42,24 @@ class StopUpload(UploadFileException):
         without consuming the rest of the upload. This will cause the browser
         to show a "connection reset" error.
         """
+        logger.debug(">>> Entering __init__(connection_reset=%s)", connection_reset)
         self.connection_reset = connection_reset
+        logger.debug("__init__(self=%s,connection_reset=%s): self.connection_reset → %s", self, connection_reset, self.connection_reset)
+        logger.debug("<<< Exiting __init__(connection_reset=%s)", connection_reset)
+        logger.debug(">>> Entering __init__(request=%s)", request)
+        logger.debug("__init__(self=%s,request=%s): self.file_name → %s", self, request, self.file_name)
+        logger.debug("__init__(self=%s,request=%s): self.content_type → %s", self, request, self.content_type)
+        logger.debug("__init__(self=%s,request=%s): self.content_length → %s", self, request, self.content_length)
+        logger.debug("__init__(self=%s,request=%s): self.charset → %s", self, request, self.charset)
+        logger.debug("__init__(self=%s,request=%s): self.content_type_extra → %s", self, request, self.content_type_extra)
+        logger.debug("<<< Exiting __init__(request=%s)", request)
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
         if self.connection_reset:
             return "StopUpload: Halt current upload."
         else:
+            logger.debug("<<< Exiting __str__()")
             return "StopUpload: Consume request data, then halt."
 
 
@@ -81,6 +95,7 @@ class FileUploadHandler:
         self.charset = None
         self.content_type_extra = None
         self.request = request
+        logger.debug("__init__(self=%s,request=%s): self.request → %s", self, request, self.request)
 
     def handle_raw_input(
         self, input_data, META, content_length, boundary, encoding=None

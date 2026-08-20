@@ -82,6 +82,8 @@ from django.db.models.query import QuerySet, prefetch_related_objects
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.utils import AltersData, resolve_callables
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ForeignKeyDeferredAttribute(DeferredAttribute):
@@ -94,10 +96,13 @@ class ForeignKeyDeferredAttribute(DeferredAttribute):
 
 
 def _filter_prefetch_queryset(queryset, field_name, instances):
+    logger.debug(">>> Entering _filter_prefetch_queryset(queryset=%s,field_name=%s,instances=%s)", queryset, field_name, instances)
     predicate = Q(**{f"{field_name}__in": instances})
     db = queryset._db or DEFAULT_DB_ALIAS
+    logger.debug("_filter_prefetch_queryset(queryset=%s,field_name=%s,instances=%s): predicate → %s", queryset, field_name, instances, predicate)
     if queryset.query.is_sliced:
         if not connections[db].features.supports_over_clause:
+            logger.info("_filter_prefetch_queryset(field_name,instances)=%s,%s: query %s took %s ms", field_name, instances, queryset, int((time.time() - __log_start) * 1000))
             raise NotSupportedError(
                 "Prefetching from a limited queryset is only supported on backends "
                 "that support window functions."
@@ -107,6 +112,7 @@ def _filter_prefetch_queryset(queryset, field_name, instances):
             expr for expr, _ in queryset.query.get_compiler(using=db).get_order_by()
         ]
         window = Window(RowNumber(), partition_by=field_name, order_by=order_by)
+        logger.debug("_filter_prefetch_queryset(queryset=%s,field_name=%s,instances=%s): window → %s", queryset, field_name, instances, window)
         predicate &= GreaterThan(window, low_mark)
         if high_mark is not None:
             predicate &= LessThanOrEqual(window, high_mark)
@@ -114,18 +120,24 @@ def _filter_prefetch_queryset(queryset, field_name, instances):
     # All pre-existing JOINs must be re-used when applying the predicate to
     # avoid unintended spanning of multi-valued relationships.
     queryset.query.add_q(predicate, reuse_all=True)
+    logger.debug("<<< Exiting _filter_prefetch_queryset(queryset=%s,field_name=%s,instances=%s)", queryset, field_name, instances)
     return queryset
 
 
 def _traverse_ancestors(model, starting_instance):
+    logger.debug(">>> Entering _traverse_ancestors(model=%s,starting_instance=%s)", model, starting_instance)
     current_instance = starting_instance
+    logger.debug("_traverse_ancestors(model=%s,starting_instance=%s): current_instance → %s", model, starting_instance, current_instance)
     while current_instance is not None:
         ancestor_link = current_instance._meta.get_ancestor_link(model)
+        logger.debug("_traverse_ancestors(model=%s,starting_instance=%s): ancestor_link → %s", model, starting_instance, ancestor_link)
         if not ancestor_link:
             yield current_instance, None
             break
         ancestor = ancestor_link.get_cached_value(current_instance, None)
+        logger.debug("_traverse_ancestors(model=%s,starting_instance=%s): ancestor → %s", model, starting_instance, ancestor)
         yield current_instance, ancestor
+        logger.debug("<<< Exiting _traverse_ancestors(model=%s,starting_instance=%s)", model, starting_instance)
         current_instance = ancestor
 
 
@@ -143,13 +155,18 @@ class ForwardManyToOneDescriptor:
     """
 
     def __init__(self, field_with_rel):
+        logger.debug(">>> Entering __init__(field_with_rel=%s)", field_with_rel)
         self.field = field_with_rel
+        logger.debug("__init__(self=%s,field_with_rel=%s): self.field → %s", self, field_with_rel, self.field)
+        logger.debug("<<< Exiting __init__(field_with_rel=%s)", field_with_rel)
 
     @cached_property
     def RelatedObjectDoesNotExist(self):
+        logger.debug(">>> Entering RelatedObjectDoesNotExist()")
         # The exception can't be created at initialization time since the
         # related model might not be resolved yet; `self.field.model` might
         # still be a string model reference.
+        logger.debug("<<< Exiting RelatedObjectDoesNotExist()")
         return type(
             "RelatedObjectDoesNotExist",
             (self.field.remote_field.model.DoesNotExist, AttributeError),
@@ -167,14 +184,23 @@ class ForwardManyToOneDescriptor:
         return self.field.is_cached(instance)
 
     def get_queryset(self, *, instance):
+        logger.debug(">>> Entering get_queryset(instance=%s)", instance)
+        logger.debug("get_queryset(self=%s,instance=%s): hints → %s", self, instance, hints)
+        logger.debug("<<< Exiting get_queryset(instance=%s)", instance)
+        logger.debug("get_prefetch_querysets(instances=%s,querysets=%s): remote_field → %s", instances, querysets, remote_field)
+        logger.debug("get_prefetch_querysets(self=%s,instances=%s,querysets=%s): queryset → %s", self, instances, querysets, queryset)
+        logger.debug("get_prefetch_querysets(self=%s,instances=%s,querysets=%s): remote_field → %s", self, instances, querysets, remote_field)
         return self.field.remote_field.model._base_manager.db_manager(
             hints={"instance": instance}
         ).fetch_mode(instance._state.fetch_mode)
 
     def get_prefetch_querysets(self, instances, querysets=None):
+        logger.debug(">>> Entering get_prefetch_querysets(instances=%s,querysets=%s)", instances, querysets)
         _cloning_disabled = False
+        logger.debug("get_prefetch_querysets(self=%s,instances=%s,querysets=%s): _cloning_disabled → %s", self, instances, querysets, _cloning_disabled)
         if querysets:
             if len(querysets) != 1:
+                logger.debug("get_prefetch_querysets(self=%s,instances=%s,querysets=%s): related_fields → %s", self, instances, querysets, related_fields)
                 raise ValueError(
                     "querysets argument of get_prefetch_querysets() should have a "
                     "length of 1."
@@ -184,7 +210,11 @@ class ForwardManyToOneDescriptor:
             _cloning_disabled = True
             queryset = self.get_queryset(instance=instances[0])._disable_cloning()
 
+            logger.debug("get_prefetch_querysets(instances=%s,querysets=%s): instances_dict → %s", instances, querysets, instances_dict)
+            logger.debug("get_prefetch_querysets(self=%s,instances=%s,querysets=%s): instance_attr → %s", self, instances, querysets, instance_attr)
+            logger.debug("get_prefetch_querysets(self=%s,instances=%s,querysets=%s): instances_dict → %s", self, instances, querysets, instances_dict)
         rel_obj_attr = self.field.get_foreign_related_value
+        logger.debug("get_prefetch_querysets(self=%s,instances=%s,querysets=%s): rel_obj_attr → %s", self, instances, querysets, rel_obj_attr)
         instance_attr = self.field.get_local_related_value
         instances_dict = {instance_attr(inst): inst for inst in instances}
         remote_field = self.field.remote_field
@@ -213,6 +243,9 @@ class ForwardManyToOneDescriptor:
         # Since we're going to assign directly in the cache,
         # we must manage the reverse relation cache manually.
         if not remote_field.multiple:
+            logger.debug("<<< Exiting get_prefetch_querysets(instances=%s,querysets=%s)", instances, querysets)
+            logger.debug("get_prefetch_querysets(instances=%s,querysets=%s): instance → %s", instances, querysets, instance)
+            logger.debug("get_prefetch_querysets(self=%s,instances=%s,querysets=%s): instance → %s", self, instances, querysets, instance)
             for rel_obj in queryset:
                 instance = instances_dict[rel_obj_attr(rel_obj)]
                 remote_field.set_cached_value(rel_obj, instance)

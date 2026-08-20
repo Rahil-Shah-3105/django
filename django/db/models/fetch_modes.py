@@ -1,4 +1,6 @@
 from django.core.exceptions import FieldFetchBlocked
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FetchMode:
@@ -14,9 +16,14 @@ class FetchOne(FetchMode):
     __slots__ = ()
 
     def fetch(self, fetcher, instance):
+        logger.debug(">>> Entering fetch(fetcher=%s,instance=%s)", fetcher, instance)
+        logger.debug("fetch(self=%s,fetcher=%s,instance=%s): instances → %s", self, fetcher, instance, instances)
+        logger.debug("<<< Exiting fetch(fetcher=%s,instance=%s)", fetcher, instance)
         fetcher.fetch_one(instance)
 
     def __reduce__(self):
+        logger.debug(">>> Entering __reduce__()")
+        logger.debug("<<< Exiting __reduce__()")
         return "FETCH_ONE"
 
 

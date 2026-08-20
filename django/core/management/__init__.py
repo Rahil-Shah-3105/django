@@ -24,6 +24,8 @@ from django.core.management.base import (
 )
 from django.core.management.color import color_style
 from django.utils import autoreload
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def find_commands(management_dir):
@@ -31,7 +33,10 @@ def find_commands(management_dir):
     Given a path to a management directory, return a list of all the command
     names that are available.
     """
+    logger.debug(">>> Entering find_commands(management_dir=%s)", management_dir)
     command_dir = os.path.join(management_dir, "commands")
+    logger.debug("find_commands(management_dir=%s): command_dir → %s", management_dir, command_dir)
+    logger.debug("<<< Exiting find_commands(management_dir=%s)", management_dir)
     return [
         name
         for _, name, is_pkg in pkgutil.iter_modules([command_dir])
@@ -45,7 +50,10 @@ def load_command_class(app_name, name):
     class instance. Allow all errors raised by the import process
     (ImportError, AttributeError) to propagate.
     """
+    logger.debug(">>> Entering load_command_class(app_name=%s,name=%s)", app_name, name)
     module = import_module("%s.management.commands.%s" % (app_name, name))
+    logger.debug("load_command_class(app_name=%s,name=%s): module → %s", app_name, name, module)
+    logger.debug("<<< Exiting load_command_class(app_name=%s,name=%s)", app_name, name)
     return module.Command()
 
 
@@ -68,15 +76,19 @@ def get_commands():
     The dictionary is cached on the first call and reused on subsequent
     calls.
     """
+    logger.debug(">>> Entering get_commands()")
     commands = {name: "django.core" for name in find_commands(__path__[0])}
+    logger.debug("get_commands(): commands → %s", commands)
 
     if not settings.configured:
         return commands
 
     for app_config in reversed(apps.get_app_configs()):
         path = os.path.join(app_config.path, "management")
+        logger.debug("get_commands(): path → %s", path)
         commands.update({name: app_config.name for name in find_commands(path)})
 
+    logger.debug("<<< Exiting get_commands()")
     return commands
 
 
@@ -100,15 +112,21 @@ def call_command(command_name, *args, **options):
         call_command(cmd, verbosity=0, interactive=False)
         # Do something with cmd ...
     """
+    logger.debug(">>> Entering call_command(command_name=%s)", command_name)
+    logger.debug("call_command(command_name=%s): cmd → %s", command_name, cmd)
     if isinstance(command_name, BaseCommand):
         # Command object passed in.
         command = command_name
+        logger.debug("call_command(command_name=%s): command → %s", command_name, command)
         command_name = command.__class__.__module__.split(".")[-1]
+        logger.debug("call_command(command_name=%s): command_name → %s", command_name, command_name)
     else:
         # Load the command object by name.
         try:
             app_name = get_commands()[command_name]
+            logger.debug("call_command(command_name=%s): app_name → %s", command_name, app_name)
         except KeyError:
+            logger.error("Exception in call_command(command_name=%s)", command_name, exc_info=True)
             raise CommandError("Unknown command: %r" % command_name)
 
         if isinstance(app_name, BaseCommand):
@@ -120,6 +138,8 @@ def call_command(command_name, *args, **options):
     # Simulate argument parsing to get the option defaults (see #10080 for
     # details).
     parser = command.create_parser("", command_name)
+    logger.debug("call_command(command_name=%s): parser → %s", command_name, parser)
+    logger.debug("call_command(command_name=%s): opt_mapping → %s", command_name, opt_mapping)
     # Use the `dest` option name from the parser option
     opt_mapping = {
         min(s_opt.option_strings).lstrip("-").replace("-", "_"): s_opt.dest
@@ -127,14 +147,18 @@ def call_command(command_name, *args, **options):
         if s_opt.option_strings
     }
     arg_options = {opt_mapping.get(key, key): value for key, value in options.items()}
+    logger.debug("call_command(command_name=%s): arg_options → %s", command_name, arg_options)
     parse_args = []
+    logger.debug("call_command(command_name=%s): parse_args → %s", command_name, parse_args)
     for arg in args:
         if isinstance(arg, (list, tuple)):
             parse_args += map(str, arg)
         else:
             parse_args.append(str(arg))
+            logger.debug("<<< Exiting call_command(command_name=%s)", command_name)
 
     def get_actions(parser):
+        logger.debug(">>> Entering get_actions(parser=%s)", parser)
         # Parser actions and actions from sub-parser choices.
         for opt in parser._actions:
             if isinstance(opt, _SubParsersAction):
@@ -142,6 +166,7 @@ def call_command(command_name, *args, **options):
                     yield from get_actions(sub_opt)
             else:
                 yield opt
+                logger.debug("<<< Exiting get_actions(parser=%s)", parser)
 
     parser_actions = list(get_actions(parser))
     mutually_exclusive_required_options = {
@@ -201,17 +226,26 @@ class ManagementUtility:
     """
 
     def __init__(self, argv=None):
+        logger.debug(">>> Entering __init__(argv=%s)", argv)
         self.argv = argv or sys.argv[:]
+        logger.debug("__init__(self=%s,argv=%s): self.argv → %s", self, argv, self.argv)
         self.prog_name = os.path.basename(self.argv[0])
+        logger.debug("__init__(argv=%s): self.prog_name → %s", argv, self.prog_name)
         if self.prog_name == "__main__.py":
             self.prog_name = "python -m django"
+            logger.debug("__init__(self=%s,argv=%s): self.prog_name → %s", self, argv, self.prog_name)
+            logger.debug("__init__(argv=%s): self.style → %s", argv, self.style)
         self.settings_exception = None
+        logger.debug("__init__(self=%s,argv=%s): self.settings_exception → %s", self, argv, self.settings_exception)
         self.style = color_style()
+        logger.debug("<<< Exiting __init__(argv=%s)", argv)
 
     def main_help_text(self, commands_only=False):
         """Return the script's main help text, as a string."""
+        logger.debug(">>> Entering main_help_text(commands_only=%s)", commands_only)
         if commands_only:
             usage = sorted(get_commands())
+            logger.debug("main_help_text(self=%s,commands_only=%s): usage → %s", self, commands_only, usage)
         else:
             usage = [
                 "",
@@ -221,9 +255,12 @@ class ManagementUtility:
                 "Available subcommands:",
             ]
             commands_dict = defaultdict(lambda: [])
+            logger.debug("main_help_text(self=%s,commands_only=%s): commands_dict → %s", self, commands_only, commands_dict)
+            logger.debug("main_help_text(commands_only=%s): commands_dict → %s", commands_only, commands_dict)
             for name, app in get_commands().items():
                 if app == "django.core":
                     app = "django"
+                    logger.debug("main_help_text(commands_only=%s): app → %s", commands_only, app)
                 else:
                     app = app.rpartition(".")[-1]
                 commands_dict[app].append(name)
@@ -242,6 +279,7 @@ class ManagementUtility:
                     )
                 )
 
+        logger.debug("<<< Exiting main_help_text(commands_only=%s)", commands_only)
         return "\n".join(usage)
 
     def fetch_command(self, subcommand):
@@ -250,16 +288,23 @@ class ManagementUtility:
         appropriate command called from the command line (usually
         "django-admin" or "manage.py") if it can't be found.
         """
+        logger.debug(">>> Entering fetch_command(subcommand=%s)", subcommand)
+        logger.debug("fetch_command(subcommand=%s): commands → %s", subcommand, commands)
+        logger.debug("fetch_command(self=%s,subcommand=%s): commands → %s", self, subcommand, commands)
         # Get commands outside of try block to prevent swallowing exceptions
         commands = get_commands()
         try:
             app_name = commands[subcommand]
+            logger.debug("fetch_command(self=%s,subcommand=%s): app_name → %s", self, subcommand, app_name)
         except KeyError:
+            logger.error("Exception in fetch_command(subcommand=%s)", subcommand, exc_info=True)
             if os.environ.get("DJANGO_SETTINGS_MODULE") and self.settings_exception:
                 sys.stderr.write(self.style.NOTICE(str(self.settings_exception) + "\n"))
             elif not settings.configured:
                 sys.stderr.write(self.style.NOTICE("No Django settings specified.\n"))
             possible_matches = get_close_matches(subcommand, commands)
+            logger.debug("fetch_command(self=%s,subcommand=%s): possible_matches → %s", self, subcommand, possible_matches)
+            logger.debug("fetch_command(subcommand=%s): possible_matches → %s", subcommand, possible_matches)
             sys.stderr.write("Unknown command: %r" % subcommand)
             if possible_matches:
                 sys.stderr.write(". Did you mean %s?" % possible_matches[0])
@@ -268,11 +313,14 @@ class ManagementUtility:
         if isinstance(app_name, BaseCommand):
             # If the command is already loaded, use it directly.
             klass = app_name
+            logger.debug("fetch_command(self=%s,subcommand=%s): klass → %s", self, subcommand, klass)
+            logger.debug("fetch_command(subcommand=%s): klass → %s", subcommand, klass)
         else:
             klass = load_command_class(app_name, subcommand)
         if self.settings_exception and klass.requires_settings:
             sys.stderr.write(self.style.NOTICE(str(self.settings_exception) + "\n"))
             sys.exit(1)
+        logger.debug("<<< Exiting fetch_command(subcommand=%s)", subcommand)
         return klass
 
     def autocomplete(self):
@@ -296,20 +344,26 @@ class ManagementUtility:
         output in a separate file. Otherwise the debug output will be treated
         and formatted as potential completion suggestions.
         """
+        logger.debug(">>> Entering autocomplete()")
         # Don't complete if user hasn't sourced bash_completion file.
         if "DJANGO_AUTO_COMPLETE" not in os.environ:
+            logger.debug("<<< Exiting autocomplete()")
             return
 
         cwords = os.environ["COMP_WORDS"].split()[1:]
+        logger.debug("autocomplete(self=%s): cwords → %s", self, cwords)
         cword = int(os.environ["COMP_CWORD"])
 
         try:
             curr = cwords[cword - 1]
+            logger.debug("autocomplete(self=%s): curr → %s", self, curr)
         except IndexError:
             curr = ""
 
         subcommands = [*get_commands(), "help"]
+        logger.debug("autocomplete(self=%s): subcommands → %s", self, subcommands)
         options = [("--help", False)]
+        logger.debug("autocomplete(self=%s): options → %s", self, options)
 
         # subcommand
         if cword == 1:
@@ -318,17 +372,21 @@ class ManagementUtility:
         # special case: the 'help' subcommand has no options
         elif cwords[0] in subcommands and cwords[0] != "help":
             subcommand_cls = self.fetch_command(cwords[0])
+            logger.debug("autocomplete(self=%s): subcommand_cls → %s", self, subcommand_cls)
             # special case: add the names of installed apps to options
             if cwords[0] in ("dumpdata", "sqlmigrate", "sqlsequencereset", "test"):
                 try:
                     app_configs = apps.get_app_configs()
+                    logger.debug("autocomplete(self=%s): app_configs → %s", self, app_configs)
                     # Get the last part of the dotted path as the app name.
                     options.extend((app_config.label, 0) for app_config in app_configs)
                 except ImportError:
+                    logger.error("Exception in autocomplete()", exc_info=True)
                     # Fail silently if DJANGO_SETTINGS_MODULE isn't set. The
                     # user will find out once they execute the command.
                     pass
             parser = subcommand_cls.create_parser("", cwords[0])
+            logger.debug("autocomplete(self=%s): parser → %s", self, parser)
             options.extend(
                 (min(s_opt.option_strings), s_opt.nargs != 0)
                 for s_opt in parser._actions
@@ -336,6 +394,7 @@ class ManagementUtility:
             )
             # filter out previously specified options from available options
             prev_opts = {x.split("=")[0] for x in cwords[1 : cword - 1]}
+            logger.debug("autocomplete(self=%s): prev_opts → %s", self, prev_opts)
             options = (opt for opt in options if opt[0] not in prev_opts)
 
             # filter options by current input
@@ -355,10 +414,19 @@ class ManagementUtility:
         Given the command-line arguments, figure out which subcommand is being
         run, create a parser appropriate to that command, and run it.
         """
+        logger.debug(">>> Entering execute()")
+        logger.debug("execute(self=%s): allow_abbrev → %s", self, allow_abbrev)
+        logger.debug("execute(self=%s): add_help → %s", self, add_help)
+        logger.debug("execute(): usage → %s", usage)
+        logger.debug("execute(self=%s): usage → %s", self, usage)
+        logger.debug("execute(self=%s): prog → %s", self, prog)
+        logger.debug("execute(self=%s): parser → %s", self, parser)
         try:
             subcommand = self.argv[1]
         except IndexError:
             subcommand = "help"  # Display help if no arguments were given.
+            logger.debug("execute(): subcommand → %s", subcommand)
+            logger.error("Exception in execute(): %s", str(exc), exc_info=True)
 
         # Preprocess options to extract --settings and --pythonpath.
         # These options could affect the commands that are available, so they
@@ -382,6 +450,7 @@ class ManagementUtility:
             settings.INSTALLED_APPS
         except ImproperlyConfigured as exc:
             self.settings_exception = exc
+            logger.debug("execute(self=%s): self.settings_exception → %s", self, self.settings_exception)
 
         if settings.configured:
             # Start the auto-reloading dev server even if the code is broken.
@@ -396,11 +465,15 @@ class ManagementUtility:
                     # loading an empty list of applications.
                     apps.all_models = defaultdict(dict)
                     apps.app_configs = {}
+                    logger.debug("execute(self=%s): apps.app_configs → %s", self, apps.app_configs)
                     apps.apps_ready = apps.models_ready = apps.ready = True
+                    logger.debug("execute(self=%s): apps.apps_ready → %s", self, apps.apps_ready)
 
                     # Remove options not compatible with the built-in runserver
                     # (e.g. options for the contrib.staticfiles' runserver).
                     # Changes here require manually testing as described in
+                    logger.debug("execute(): _parser → %s", _parser)
+                    logger.debug("execute(self=%s): _parser → %s", self, _parser)
                     # #27522.
                     _parser = self.fetch_command("runserver").create_parser(
                         "django", "runserver"
@@ -432,9 +505,13 @@ class ManagementUtility:
             sys.stdout.write(self.main_help_text() + "\n")
         else:
             self.fetch_command(subcommand).run_from_argv(self.argv)
+            logger.debug("<<< Exiting execute()")
 
 
 def execute_from_command_line(argv=None):
     """Run a ManagementUtility."""
+    logger.debug(">>> Entering execute_from_command_line(argv=%s)", argv)
     utility = ManagementUtility(argv)
+    logger.debug("execute_from_command_line(argv=%s): utility → %s", argv, utility)
+    logger.debug("<<< Exiting execute_from_command_line(argv=%s)", argv)
     utility.execute()

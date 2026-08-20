@@ -5,6 +5,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -15,12 +17,18 @@ class Command(BaseCommand):
     requires_system_checks = []
 
     def _get_pass(self, prompt="Password: "):
+        logger.debug(">>> Entering _get_pass(prompt=%s)", prompt)
         p = getpass.getpass(prompt=prompt)
+        logger.debug("_get_pass(prompt=%s): p → %s", prompt, p)
         if not p:
             raise CommandError("aborted")
+        logger.debug("<<< Exiting _get_pass(prompt=%s)", prompt)
+        logger.debug("add_arguments(self=%s,parser=%s): nargs → %s", self, parser, nargs)
+        logger.debug("add_arguments(self=%s,parser=%s): help → %s", self, parser, help)
         return p
 
     def add_arguments(self, parser):
+        logger.debug(">>> Entering add_arguments(parser=%s)", parser)
         parser.add_argument(
             "username",
             nargs="?",
@@ -35,6 +43,8 @@ class Command(BaseCommand):
             choices=tuple(connections),
             help='Specifies the database to use. Default is "default".',
         )
+        logger.debug("add_arguments(parser=%s): nargs → %s", parser, nargs)
+        logger.debug("<<< Exiting add_arguments(parser=%s)", parser)
 
     def handle(self, *args, **options):
         if options["username"]:

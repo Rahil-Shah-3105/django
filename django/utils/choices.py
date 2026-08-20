@@ -2,6 +2,8 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from itertools import islice, tee, zip_longest
 
 from django.utils.functional import Promise
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "BaseChoiceIterator",
@@ -16,18 +18,23 @@ class BaseChoiceIterator:
     """Base class for lazy iterators for choices."""
 
     def __eq__(self, other):
+        logger.debug(">>> Entering __eq__(other=%s)", other)
         if isinstance(other, Iterable):
             return all(a == b for a, b in zip_longest(self, other, fillvalue=object()))
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return super().__eq__(other)
 
     def __getitem__(self, index):
+        logger.debug(">>> Entering __getitem__(index=%s)", index)
         if isinstance(index, slice) or index < 0:
             # Suboptimally consume whole iterator to handle slices and negative
             # indexes.
             return list(self)[index]
         try:
+            logger.debug("<<< Exiting __getitem__(index=%s)", index)
             return next(islice(self, index, index + 1))
         except StopIteration:
+            logger.error("Exception in __getitem__(index=%s)", index, exc_info=True)
             raise IndexError("index out of range") from None
 
     def __iter__(self):
@@ -35,17 +42,27 @@ class BaseChoiceIterator:
             "BaseChoiceIterator subclasses must implement __iter__()."
         )
 
+        logger.debug(">>> Entering __iter__()")
+        logger.debug("<<< Exiting __iter__()")
 
 class BlankChoiceIterator(BaseChoiceIterator):
     """Iterator to lazily inject a blank choice."""
 
     def __init__(self, choices, blank_choice):
+        logger.debug(">>> Entering __init__(choices=%s,blank_choice=%s)", choices, blank_choice)
         self.choices = choices
+        logger.debug("__init__(self=%s,choices=%s,blank_choice=%s): self.choices → %s", self, choices, blank_choice, self.choices)
         self.blank_choice = blank_choice
+        logger.debug("__init__(self=%s,choices=%s,blank_choice=%s): self.blank_choice → %s", self, choices, blank_choice, self.blank_choice)
+        logger.debug("<<< Exiting __init__(choices=%s,blank_choice=%s)", choices, blank_choice)
+        logger.debug(">>> Entering __init__(func=%s)", func)
+        logger.debug("<<< Exiting __init__(func=%s)", func)
 
     def __iter__(self):
         choices, other = tee(self.choices)
         if not any(value in ("", None) for value, _ in flatten_choices(other)):
+            logger.debug(">>> Entering flatten_choices(choices=%s)", choices)
+            logger.debug("<<< Exiting flatten_choices(choices=%s)", choices)
             yield from self.blank_choice
         yield from choices
 
@@ -55,6 +72,7 @@ class CallableChoiceIterator(BaseChoiceIterator):
 
     def __init__(self, func):
         self.func = func
+        logger.debug("__init__(self=%s,func=%s): self.func → %s", self, func, self.func)
 
     def __iter__(self):
         yield from normalize_choices(self.func())
@@ -62,6 +80,7 @@ class CallableChoiceIterator(BaseChoiceIterator):
 
 def flatten_choices(choices):
     """Flatten choices by removing nested values."""
+    logger.debug(">>> Entering flatten_choices(choices=%s)", choices)
     for value_or_group, label_or_nested in choices or ():
         if isinstance(label_or_nested, (list, tuple)):
             yield from label_or_nested
@@ -71,6 +90,7 @@ def flatten_choices(choices):
 
 def normalize_choices(value, *, depth=0):
     """Normalize choices values consistently for fields and widgets."""
+    logger.debug(">>> Entering normalize_choices(value=%s,depth=%s)", value, depth)
     # Avoid circular import when importing django.forms.
     from django.db.models.enums import ChoicesType
 
@@ -109,8 +129,10 @@ def normalize_choices(value, *, depth=0):
         # Recursive call to convert any nested values to a list of 2-tuples.
         return [(k, normalize_choices(v, depth=depth + 1)) for k, v in value]
     except (TypeError, ValueError):
+        logger.error("Exception in normalize_choices(value=%s,depth=%s)", value, depth, exc_info=True)
         # Return original value for the system check to raise if it has items
         # that are not iterable or not 2-tuples:
         # - TypeError: cannot unpack non-iterable <type> object
         # - ValueError: <not enough / too many> values to unpack
+        logger.debug("<<< Exiting normalize_choices(value=%s,depth=%s)", value, depth)
         return value

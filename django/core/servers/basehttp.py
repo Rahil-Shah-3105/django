@@ -39,15 +39,19 @@ def get_internal_wsgi_application():
     If settings.WSGI_APPLICATION is not set (is ``None``), return
     whatever ``django.core.wsgi.get_wsgi_application`` returns.
     """
+    logger.debug(">>> Entering get_internal_wsgi_application()")
     from django.conf import settings
 
     app_path = getattr(settings, "WSGI_APPLICATION")
+    logger.debug("get_internal_wsgi_application(): app_path → %s", app_path)
     if app_path is None:
         return get_wsgi_application()
 
     try:
+        logger.debug("<<< Exiting get_internal_wsgi_application()")
         return import_string(app_path)
     except ImportError as err:
+        logger.error("Exception in get_internal_wsgi_application(): %s", str(err), exc_info=True)
         raise ImproperlyConfigured(
             "WSGI application '%s' could not be loaded; "
             "Error importing module." % app_path
@@ -55,7 +59,9 @@ def get_internal_wsgi_application():
 
 
 def is_broken_pipe_error():
+    logger.debug(">>> Entering is_broken_pipe_error()")
     exc_type, _, _ = sys.exc_info()
+    logger.debug("<<< Exiting is_broken_pipe_error()")
     return issubclass(
         exc_type,
         (
@@ -72,17 +78,25 @@ class WSGIServer(simple_server.WSGIServer):
     request_queue_size = 10
 
     def __init__(self, *args, ipv6=False, allow_reuse_address=True, **kwargs):
+        logger.debug(">>> Entering __init__(ipv6=%s,allow_reuse_address=%s)", ipv6, allow_reuse_address)
         if ipv6:
             self.address_family = socket.AF_INET6
+            logger.debug("__init__(self=%s,ipv6=%s,allow_reuse_address=%s): self.address_family → %s", self, ipv6, allow_reuse_address, self.address_family)
         self.allow_reuse_address = allow_reuse_address
+        logger.debug("__init__(self=%s,ipv6=%s,allow_reuse_address=%s): self.allow_reuse_address → %s", self, ipv6, allow_reuse_address, self.allow_reuse_address)
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__(connections_override=%s)", connections_override)
+        logger.debug("<<< Exiting __init__(connections_override=%s)", connections_override)
+        logger.debug("__init__(self=%s,connections_override=%s): self.connections_override → %s", self, connections_override, self.connections_override)
 
     def handle_error(self, request, client_address):
+        logger.debug(">>> Entering handle_error(request=%s,client_address=%s)", request, client_address)
         if is_broken_pipe_error():
             logger.info("- Broken pipe from %s", client_address)
         else:
             super().handle_error(request, client_address)
 
+            logger.debug("<<< Exiting handle_error(request=%s,client_address=%s)", request, client_address)
 
 class ThreadedWSGIServer(socketserver.ThreadingMixIn, WSGIServer):
     """A threaded version of the WSGIServer"""
@@ -94,23 +108,33 @@ class ThreadedWSGIServer(socketserver.ThreadingMixIn, WSGIServer):
         self.connections_override = connections_override
 
     # socketserver.ThreadingMixIn.process_request() passes this method as
+    logger.debug(">>> Entering __init__(stdin=%s,stdout=%s,stderr=%s,environ=%s)", stdin, stdout, stderr, environ)
+    logger.debug("__init__(self=%s,stdin=%s,stdout=%s,stderr=%s,environ=%s): content_length → %s", self, stdin, stdout, stderr, environ, content_length)
+    logger.error("Exception in __init__(stdin=%s,stdout=%s,stderr=%s,environ=%s)", stdin, stdout, stderr, environ, exc_info=True)
+    logger.debug("<<< Exiting __init__(stdin=%s,stdout=%s,stderr=%s,environ=%s)", stdin, stdout, stderr, environ)
     # the target to a new Thread object.
     def process_request_thread(self, request, client_address):
+        logger.debug(">>> Entering process_request_thread(request=%s,client_address=%s)", request, client_address)
         if self.connections_override:
             # Override this thread's database connections with the ones
             # provided by the parent thread.
             for alias, conn in self.connections_override.items():
                 connections[alias] = conn
         super().process_request_thread(request, client_address)
+        logger.debug("<<< Exiting process_request_thread(request=%s,client_address=%s)", request, client_address)
 
     def _close_connections(self):
+        logger.debug(">>> Entering _close_connections()")
         # Used for mocking in tests.
         connections.close_all()
+        logger.debug("<<< Exiting _close_connections()")
 
     def close_request(self, request):
+        logger.debug(">>> Entering close_request(request=%s)", request)
         self._close_connections()
         super().close_request(request)
 
+        logger.debug("<<< Exiting close_request(request=%s)", request)
 
 class ServerHandler(simple_server.ServerHandler):
     http_version = "1.1"
@@ -125,13 +149,16 @@ class ServerHandler(simple_server.ServerHandler):
         try:
             content_length = int(environ.get("CONTENT_LENGTH"))
         except (ValueError, TypeError):
+            logger.error("Exception in __init__(stdin=%s,stdout=%s,stderr=%s,environ=%s)", stdin, stdout, stderr, environ, exc_info=True)
             content_length = 0
         super().__init__(
             LimitedStream(stdin, content_length), stdout, stderr, environ, **kwargs
         )
+        logger.debug("<<< Exiting __init__(stdin=%s,stdout=%s,stderr=%s,environ=%s)", stdin, stdout, stderr, environ)
 
     def cleanup_headers(self):
         super().cleanup_headers()
+        logger.debug(">>> Entering cleanup_headers()")
         if (
             self.environ["REQUEST_METHOD"] == "HEAD"
             and "Content-Length" in self.headers
@@ -153,12 +180,15 @@ class ServerHandler(simple_server.ServerHandler):
         # application sent the header.
         if self.headers.get("Connection") == "close":
             self.request_handler.close_connection = True
+            logger.debug("<<< Exiting cleanup_headers()")
 
     def close(self):
+        logger.debug(">>> Entering close()")
         self.get_stdin().read()
         super().close()
 
     def finish_response(self):
+        logger.debug(">>> Entering finish_response()")
         if self.environ["REQUEST_METHOD"] == "HEAD":
             try:
                 deque(self.result, maxlen=0)  # Consume iterator.
@@ -174,17 +204,26 @@ class ServerHandler(simple_server.ServerHandler):
         else:
             super().finish_response()
 
+            logger.debug("<<< Exiting finish_response()")
 
 class WSGIRequestHandler(simple_server.WSGIRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def address_string(self):
+        logger.debug(">>> Entering address_string()")
         # Short-circuit parent method to not call socket.getfqdn
+        logger.debug("<<< Exiting address_string()")
+        logger.debug("log_message(format=%s): args → %s", format, args)
+        logger.debug("log_message(self=%s,format=%s): status_code → %s", self, format, status_code)
+        logger.debug("log_message(self=%s,format=%s): args → %s", self, format, args)
+        logger.debug("log_message(self=%s,format=%s): server_time → %s", self, format, server_time)
         return self.client_address[0]
 
     def log_message(self, format, *args):
+        logger.debug(">>> Entering log_message(format=%s)", format)
         if args[1][0] == "4" and args[0].startswith("\x16\x03"):
             # 0x16 = Handshake, 0x03 = SSL 3.0 or TLS 1.x
+            logger.debug("log_message(format=%s): server_time → %s", format, server_time)
             format = (
                 "You're accessing the development server over HTTPS, but it only "
                 "supports HTTP."
@@ -196,6 +235,7 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
         else:
             status_code = None
 
+            logger.debug("log_message(self=%s,format=%s): request → %s", self, format, request)
         log_message(
             logger,
             format,
@@ -204,8 +244,10 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
             status_code=status_code,
             server_time=self.log_date_time_string(),
         )
+        logger.debug("<<< Exiting log_message(format=%s)", format)
 
     def get_environ(self):
+        logger.debug(">>> Entering get_environ()")
         # Strip all headers with underscores in the name before constructing
         # the WSGI environ. This prevents header-spoofing based on ambiguity
         # between underscores and dashes both normalized to underscores in WSGI
@@ -214,23 +256,36 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
             if "_" in k:
                 del self.headers[k]
 
+        logger.debug("<<< Exiting get_environ()")
         return super().get_environ()
 
     def handle(self):
+        logger.debug(">>> Entering handle()")
         self.close_connection = True
+        logger.debug("handle(self=%s): self.close_connection → %s", self, self.close_connection)
         self.handle_one_request()
         while not self.close_connection:
             self.handle_one_request()
         try:
             self.connection.shutdown(socket.SHUT_WR)
         except (AttributeError, OSError):
+            logger.error("Exception in handle()", exc_info=True)
             pass
+            logger.debug("<<< Exiting handle()")
 
     def handle_one_request(self):
         """
         Copy of WSGIRequestHandler.handle() but with different ServerHandler
         """
+        logger.debug(">>> Entering handle_one_request()")
+        logger.debug("handle_one_request(): self.request_version → %s", self.request_version)
+        logger.debug("handle_one_request(): self.command → %s", self.command)
+        logger.debug("handle_one_request(): self.requestline → %s", self.requestline)
+        logger.debug("handle_one_request(self=%s): self.requestline → %s", self, self.requestline)
+        logger.debug("handle_one_request(self=%s): self.request_version → %s", self, self.request_version)
+        logger.debug("handle_one_request(self=%s): self.command → %s", self, self.command)
         self.raw_requestline = self.rfile.readline(65537)
+        logger.debug("handle_one_request(): self.raw_requestline → %s", self.raw_requestline)
         if len(self.raw_requestline) > 65536:
             self.requestline = ""
             self.request_version = ""
@@ -239,12 +294,15 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
             return
 
         if not self.parse_request():  # An error code has been sent, just exit
+            logger.debug("<<< Exiting handle_one_request()")
+            logger.debug("handle_one_request(self=%s): handler → %s", self, handler)
             return
 
         handler = ServerHandler(
             self.rfile, self.wfile, self.get_stderr(), self.get_environ()
         )
         handler.request_handler = self  # backpointer for logging & connection closing
+        logger.debug("handle_one_request(self=%s): handler.request_handler → %s", self, handler.request_handler)
         handler.run(self.server.get_app())
 
 

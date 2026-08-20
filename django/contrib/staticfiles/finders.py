@@ -10,6 +10,8 @@ from django.core.files.storage import FileSystemStorage, Storage, default_storag
 from django.utils._os import safe_join
 from django.utils.functional import LazyObject, empty
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # To keep track on which directories the finder has searched the static files.
 searched_locations = []
@@ -25,6 +27,12 @@ class BaseFinder:
             "subclasses may provide a check() method to verify the finder is "
             "configured correctly."
         )
+        logger.debug(">>> Entering check()")
+        logger.debug("check(self=%s): errors → %s", self, errors)
+        logger.debug("check(self=%s): hint → %s", self, hint)
+        logger.debug("check(): hint → %s", hint)
+        logger.debug("check(): id → %s", id)
+        logger.debug("<<< Exiting check()")
 
     def find(self, path, find_all=False):
         """
@@ -46,6 +54,9 @@ class BaseFinder:
             "subclasses of BaseFinder must provide a list() method"
         )
 
+        logger.debug(">>> Entering list(ignore_patterns=%s)", ignore_patterns)
+        logger.debug("list(self=%s,ignore_patterns=%s): storage → %s", self, ignore_patterns, storage)
+        logger.debug("<<< Exiting list(ignore_patterns=%s)", ignore_patterns)
 
 class FileSystemFinder(BaseFinder):
     """
@@ -70,6 +81,13 @@ class FileSystemFinder(BaseFinder):
             filesystem_storage.prefix = prefix
             self.storages[root] = filesystem_storage
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__(app_names=%s)", app_names)
+        logger.debug("__init__(self=%s,app_names=%s): self.apps → %s", self, app_names, self.apps)
+        logger.debug("__init__(self=%s,app_names=%s): self.storages → %s", self, app_names, self.storages)
+        logger.debug("__init__(self=%s,app_names=%s): app_configs → %s", self, app_names, app_configs)
+        logger.debug("__init__(app_names=%s): app_names → %s", app_names, app_names)
+        logger.debug("__init__(self=%s,app_names=%s): app_storage → %s", self, app_names, app_storage)
+        logger.debug("<<< Exiting __init__(app_names=%s)", app_names)
 
     def check(self, **kwargs):
         errors = []
@@ -133,13 +151,16 @@ class FileSystemFinder(BaseFinder):
         Find a requested static file in a location and return the found
         absolute path (or ``None`` if no match).
         """
+        logger.debug(">>> Entering find_location(root=%s,path=%s,prefix=%s)", root, path, prefix)
         if prefix:
             prefix = "%s%s" % (prefix, os.sep)
+            logger.debug("find_location(root=%s,path=%s,prefix=%s): prefix → %s", root, path, prefix, prefix)
             if not path.startswith(prefix):
                 return None
             path = path.removeprefix(prefix)
         path = safe_join(root, path)
         if os.path.exists(path):
+            logger.debug("<<< Exiting find_location(root=%s,path=%s,prefix=%s)", root, path, prefix)
             return path
 
     def list(self, ignore_patterns):
@@ -181,6 +202,10 @@ class AppDirectoriesFinder(BaseFinder):
                 if app_config.name not in self.apps:
                     self.apps.append(app_config.name)
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__(storage=%s)", storage)
+        logger.debug("__init__(storage=%s): storage → %s", storage, storage)
+        logger.debug("__init__(self=%s,storage=%s): self.storage → %s", self, storage, self.storage)
+        logger.debug("<<< Exiting __init__(storage=%s)", storage)
 
     def list(self, ignore_patterns):
         """
@@ -205,17 +230,27 @@ class AppDirectoriesFinder(BaseFinder):
                 if not find_all:
                     return match
                 matches.append(match)
+        logger.debug(">>> Entering find(path=%s,find_all=%s)", path, find_all)
+        logger.error("Exception in find(path=%s,find_all=%s)", path, find_all, exc_info=True)
+        logger.debug("find(self=%s,path=%s,find_all=%s): match → %s", self, path, find_all, match)
+        logger.debug("<<< Exiting find(path=%s,find_all=%s)", path, find_all)
         return matches
 
     def find_in_app(self, app, path):
         """
         Find a requested static file in an app's static locations.
         """
+        logger.debug(">>> Entering find_in_app(app=%s,path=%s)", app, path)
+        logger.debug("find_in_app(app=%s,path=%s): matched_path → %s", app, path, matched_path)
+        logger.debug("find_in_app(self=%s,app=%s,path=%s): matched_path → %s", self, app, path, matched_path)
         storage = self.storages.get(app)
+        logger.debug("find_in_app(self=%s,app=%s,path=%s): storage → %s", self, app, path, storage)
+        logger.debug("find_in_app(app=%s,path=%s): storage → %s", app, path, storage)
         # Only try to find a file if the source dir actually exists.
         if storage and storage.exists(path):
             matched_path = storage.path(path)
             if matched_path:
+                logger.debug("<<< Exiting find_in_app(app=%s,path=%s)", app, path)
                 return matched_path
 
 
@@ -240,6 +275,10 @@ class BaseStorageFinder(BaseFinder):
         if not isinstance(self.storage, (Storage, LazyObject)):
             self.storage = self.storage()
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__()")
+        logger.debug("__init__(): base_location → %s", base_location)
+        logger.debug("__init__(self=%s): base_location → %s", self, base_location)
+        logger.debug("<<< Exiting __init__()")
 
     def find(self, path, find_all=False):
         """
@@ -283,6 +322,7 @@ class DefaultStorageFinder(BaseStorageFinder):
                 "staticfiles finder %r doesn't have "
                 "a valid location." % self.__class__
             )
+            logger.debug("<<< Exiting __init__()")
 
 
 def find(path, find_all=False):
@@ -300,6 +340,8 @@ def find(path, find_all=False):
             return result
         if not isinstance(result, (list, tuple)):
             result = [result]
+        logger.debug(">>> Entering get_finders()")
+        logger.debug("<<< Exiting get_finders()")
         matches.extend(result)
     if matches:
         return matches
@@ -308,6 +350,7 @@ def find(path, find_all=False):
 
 
 def get_finders():
+    logger.debug(">>> Entering get_finders()")
     for finder_path in settings.STATICFILES_FINDERS:
         yield get_finder(finder_path)
 
@@ -318,9 +361,12 @@ def get_finder(import_path):
     Import the staticfiles finder class described by import_path, where
     import_path is the full Python path to the class.
     """
+    logger.debug(">>> Entering get_finder(import_path=%s)", import_path)
     Finder = import_string(import_path)
+    logger.debug("get_finder(import_path=%s): Finder → %s", import_path, Finder)
     if not issubclass(Finder, BaseFinder):
         raise ImproperlyConfigured(
             'Finder "%s" is not a subclass of "%s"' % (Finder, BaseFinder)
         )
+        logger.debug("<<< Exiting get_finder(import_path=%s)", import_path)
     return Finder()

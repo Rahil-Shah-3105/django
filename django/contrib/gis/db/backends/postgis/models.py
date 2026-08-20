@@ -4,6 +4,8 @@ The GeometryColumns and SpatialRefSys models for the PostGIS backend.
 
 from django.contrib.gis.db.backends.base.models import SpatialRefSysMixin
 from django.db import models
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PostGISGeometryColumns(models.Model):
@@ -26,6 +28,8 @@ class PostGISGeometryColumns(models.Model):
         managed = False
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return "%s.%s - %dD %s field (SRID: %d)" % (
             self.f_table_name,
             self.f_geometry_column,
@@ -40,6 +44,8 @@ class PostGISGeometryColumns(models.Model):
         Return the name of the metadata column used to store the feature table
         name.
         """
+        logger.debug(">>> Entering table_name_col()")
+        logger.debug("<<< Exiting table_name_col()")
         return "f_table_name"
 
     @classmethod
@@ -48,6 +54,8 @@ class PostGISGeometryColumns(models.Model):
         Return the name of the metadata column used to store the feature
         geometry column.
         """
+        logger.debug(">>> Entering geom_col_name()")
+        logger.debug("<<< Exiting geom_col_name()")
         return "f_geometry_column"
 
 
@@ -70,4 +78,6 @@ class PostGISSpatialRefSys(models.Model, SpatialRefSysMixin):
 
     @property
     def wkt(self):
+        logger.debug(">>> Entering wkt()")
+        logger.debug("<<< Exiting wkt()")
         return self.srtext

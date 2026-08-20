@@ -1,6 +1,8 @@
 from django.db import router
 
 from .base import Operation, OperationCategory
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SeparateDatabaseAndState(Operation):
@@ -15,8 +17,13 @@ class SeparateDatabaseAndState(Operation):
     serialization_expand_args = ["database_operations", "state_operations"]
 
     def __init__(self, database_operations=None, state_operations=None):
+        logger.debug(">>> Entering __init__(database_operations=%s,state_operations=%s)", database_operations, state_operations)
+        logger.debug("__init__(database_operations=%s,state_operations=%s): database_operations → %s", database_operations, state_operations, database_operations)
         self.database_operations = database_operations or []
+        logger.debug("__init__(self=%s,database_operations=%s,state_operations=%s): self.database_operations → %s", self, database_operations, state_operations, self.database_operations)
         self.state_operations = state_operations or []
+        logger.debug("__init__(self=%s,database_operations=%s,state_operations=%s): self.state_operations → %s", self, database_operations, state_operations, self.state_operations)
+        logger.debug("<<< Exiting __init__(database_operations=%s,state_operations=%s)", database_operations, state_operations)
 
     def deconstruct(self):
         kwargs = {}
@@ -24,11 +31,15 @@ class SeparateDatabaseAndState(Operation):
             kwargs["database_operations"] = self.database_operations
         if self.state_operations:
             kwargs["state_operations"] = self.state_operations
+        logger.debug(">>> Entering deconstruct()")
+        logger.debug("deconstruct(self=%s): kwargs → %s", self, kwargs)
+        logger.debug("<<< Exiting deconstruct()")
         return (self.__class__.__qualname__, [], kwargs)
 
     def state_forwards(self, app_label, state):
         for state_operation in self.state_operations:
             state_operation.state_forwards(app_label, state)
+            logger.debug("<<< Exiting state_forwards(app_label=%s,state=%s)", app_label, state)
 
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
         # We calculate state separately in here since our state functions
@@ -40,11 +51,14 @@ class SeparateDatabaseAndState(Operation):
                 app_label, schema_editor, from_state, to_state
             )
             from_state = to_state
+            logger.debug("<<< Exiting database_forwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
+        logger.debug(">>> Entering database_backwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
         # We calculate state separately in here since our state functions
         # aren't useful
         to_states = {}
+        logger.debug("database_backwards(self=%s,app_label=%s,schema_editor=%s,from_state=%s,to_state=%s): to_states → %s", self, app_label, schema_editor, from_state, to_state, to_states)
         for dbop in self.database_operations:
             to_states[dbop] = to_state
             to_state = to_state.clone()
@@ -58,8 +72,11 @@ class SeparateDatabaseAndState(Operation):
             database_operation.database_backwards(
                 app_label, schema_editor, from_state, to_state
             )
+            logger.debug("<<< Exiting database_backwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
 
     def describe(self):
+        logger.debug(">>> Entering describe()")
+        logger.debug("<<< Exiting describe()")
         return "Custom state/database change combination"
 
 
@@ -99,17 +116,21 @@ class RunSQL(Operation):
 
     @property
     def reversible(self):
+        logger.debug(">>> Entering reversible()")
+        logger.debug("<<< Exiting reversible()")
         return self.reverse_sql is not None
 
     def state_forwards(self, app_label, state):
         for state_operation in self.state_operations:
             state_operation.state_forwards(app_label, state)
+            logger.debug(">>> Entering state_forwards(app_label=%s,state=%s)", app_label, state)
 
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
         if router.allow_migrate(
             schema_editor.connection.alias, app_label, **self.hints
         ):
             self._run_sql(schema_editor, self.sql)
+            logger.debug(">>> Entering database_forwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
         if self.reverse_sql is None:
@@ -123,11 +144,14 @@ class RunSQL(Operation):
         return "Raw SQL operation"
 
     def _run_sql(self, schema_editor, sqls):
+        logger.debug(">>> Entering _run_sql(schema_editor=%s,sqls=%s)", schema_editor, sqls)
         if isinstance(sqls, (list, tuple)):
             for sql in sqls:
                 params = None
+                logger.debug("_run_sql(self=%s,schema_editor=%s,sqls=%s): params → %s", self, schema_editor, sqls, params)
                 if isinstance(sql, (list, tuple)):
                     elements = len(sql)
+                    logger.debug("_run_sql(schema_editor=%s,sqls=%s): elements → %s", schema_editor, sqls, elements)
                     if elements == 2:
                         sql, params = sql
                     else:
@@ -135,8 +159,11 @@ class RunSQL(Operation):
                 schema_editor.execute(sql, params=params)
         elif sqls != RunSQL.noop:
             statements = schema_editor.connection.ops.prepare_sql_script(sqls)
+            logger.debug("_run_sql(self=%s,schema_editor=%s,sqls=%s): statements → %s", self, schema_editor, sqls, statements)
+            logger.debug("_run_sql(schema_editor=%s,sqls=%s): statements → %s", schema_editor, sqls, statements)
             for statement in statements:
                 schema_editor.execute(statement, params=None)
+                logger.debug("<<< Exiting _run_sql(schema_editor=%s,sqls=%s)", schema_editor, sqls)
 
 
 class RunPython(Operation):
@@ -184,11 +211,14 @@ class RunPython(Operation):
         return self.reverse_code is not None
 
     def state_forwards(self, app_label, state):
+        logger.debug(">>> Entering state_forwards(app_label=%s,state=%s)", app_label, state)
         # RunPython objects have no state effect. To add some, combine this
         # with SeparateDatabaseAndState.
         pass
+        logger.debug("<<< Exiting state_forwards(app_label=%s,state=%s)", app_label, state)
 
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
+        logger.debug(">>> Entering database_forwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
         # RunPython has access to all models. Ensure that all models are
         # reloaded in case any are delayed.
         from_state.clear_delayed_apps_cache()
@@ -215,4 +245,6 @@ class RunPython(Operation):
 
     @staticmethod
     def noop(apps, schema_editor):
+        logger.debug(">>> Entering noop(apps=%s,schema_editor=%s)", apps, schema_editor)
+        logger.debug("<<< Exiting noop(apps=%s,schema_editor=%s)", apps, schema_editor)
         return None

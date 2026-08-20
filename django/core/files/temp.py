@@ -20,6 +20,8 @@ import os
 import tempfile
 
 from django.core.files.utils import FileProxyMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "NamedTemporaryFile",
@@ -40,10 +42,16 @@ if os.name == "nt":
         """
 
         def __init__(self, mode="w+b", bufsize=-1, suffix="", prefix="", dir=None):
+            logger.debug(">>> Entering __init__(mode=%s,bufsize=%s,suffix=%s,prefix=%s,dir=%s)", mode, bufsize, suffix, prefix, dir)
+            logger.debug("__init__(mode=%s,bufsize=%s,suffix=%s,prefix=%s,dir=%s): name → %s", mode, bufsize, suffix, prefix, dir, name)
+            logger.debug("__init__(self=%s,mode=%s,bufsize=%s,suffix=%s,prefix=%s,dir=%s): self.name → %s", self, mode, bufsize, suffix, prefix, dir, self.name)
+            logger.debug("__init__(mode=%s,bufsize=%s,suffix=%s,prefix=%s,dir=%s): self.file → %s", mode, bufsize, suffix, prefix, dir, self.file)
+            logger.debug("__init__(self=%s,mode=%s,bufsize=%s,suffix=%s,prefix=%s,dir=%s): self.close_called → %s", self, mode, bufsize, suffix, prefix, dir, self.close_called)
             fd, name = tempfile.mkstemp(suffix=suffix, prefix=prefix, dir=dir)
             self.name = name
             self.file = os.fdopen(fd, mode, bufsize)
             self.close_called = False
+            logger.debug("<<< Exiting __init__(mode=%s,bufsize=%s,suffix=%s,prefix=%s,dir=%s)", mode, bufsize, suffix, prefix, dir)
 
         # Because close can be called during shutdown
         # we need to cache os.unlink and access it
@@ -51,26 +59,36 @@ if os.name == "nt":
         unlink = os.unlink
 
         def close(self):
+            logger.debug(">>> Entering close()")
             if not self.close_called:
                 self.close_called = True
+                logger.debug("close(self=%s): self.close_called → %s", self, self.close_called)
                 try:
                     self.file.close()
                 except OSError:
+                    logger.error("Exception in close()", exc_info=True)
                     pass
                 try:
                     self.unlink(self.name)
                 except OSError:
                     pass
+                    logger.debug("<<< Exiting close()")
 
         def __del__(self):
+            logger.debug(">>> Entering __del__()")
             self.close()
+            logger.debug("<<< Exiting __del__()")
 
         def __enter__(self):
+            logger.debug(">>> Entering __enter__()")
             self.file.__enter__()
+            logger.debug("<<< Exiting __enter__()")
             return self
 
         def __exit__(self, exc, value, tb):
+            logger.debug(">>> Entering __exit__(exc=%s,value=%s,tb=%s)", exc, value, tb)
             self.file.__exit__(exc, value, tb)
+            logger.debug("<<< Exiting __exit__(exc=%s,value=%s,tb=%s)", exc, value, tb)
 
     NamedTemporaryFile = TemporaryFile
 else:

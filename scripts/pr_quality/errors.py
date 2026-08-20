@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """Error and notification messages for PR quality checks.
 
 Message constants are plain 2-tuples of (title, body). Body strings use
@@ -13,13 +15,22 @@ class Message:
     """A PR quality check message bound to its runtime formatting kwargs."""
 
     def __init__(self, title, body, **kwargs):
+        logger.debug(">>> Entering __init__(title=%s,body=%s)", title, body)
         self.title = title
+        logger.debug("__init__(self=%s,title=%s,body=%s): self.title → %s", self, title, body, self.title)
         self.body = body
+        logger.debug("__init__(self=%s,title=%s,body=%s): self.body → %s", self, title, body, self.body)
         self.kwargs = kwargs
+        logger.debug("__init__(self=%s,title=%s,body=%s): self.kwargs → %s", self, title, body, self.kwargs)
+        logger.debug("<<< Exiting __init__(title=%s,body=%s)", title, body)
 
     def as_details(self, level=LEVEL_ERROR):
+        logger.debug(">>> Entering as_details(level=%s)", level)
         body = self.body.format(**self.kwargs) if self.kwargs else self.body
+        logger.debug("as_details(level=%s): body → %s", level, body)
+        logger.debug("as_details(self=%s,level=%s): body → %s", self, level, body)
         symbol, label = level
+        logger.debug("<<< Exiting as_details(level=%s)", level)
         return (
             f"<details>\n<summary><strong>{symbol} {label}: {self.title}"
             f"</strong></summary>\n\n{body}\n\n</details>"

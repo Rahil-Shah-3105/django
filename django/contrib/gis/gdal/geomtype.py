@@ -1,4 +1,6 @@
 from django.contrib.gis.gdal.error import GDALException
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OGRGeomType:
@@ -80,10 +82,13 @@ class OGRGeomType:
 
     def __init__(self, type_input):
         "Figure out the correct OGR Type based upon the input."
+        logger.debug(">>> Entering __init__(type_input=%s)", type_input)
         if isinstance(type_input, OGRGeomType):
             num = type_input.num
+            logger.debug("__init__(self=%s,type_input=%s): num → %s", self, type_input, num)
         elif isinstance(type_input, str):
             type_input = type_input.lower()
+            logger.debug("__init__(type_input=%s): type_input → %s", type_input, type_input)
             if type_input == "geometry":
                 type_input = "unknown"
             num = self._str_types.get(type_input)
@@ -97,13 +102,19 @@ class OGRGeomType:
             raise TypeError("Invalid OGR input type given.")
 
         # Setting the OGR geometry type number.
+        logger.debug("<<< Exiting __init__(type_input=%s)", type_input)
         self.num = num
+        logger.debug("__init__(self=%s,type_input=%s): self.num → %s", self, type_input, self.num)
 
     def __str__(self):
         "Return the value of the name property."
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return self.name
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return f"<{self.__class__.__qualname__}: {self.name}>"
 
     def __eq__(self, other):
@@ -111,6 +122,7 @@ class OGRGeomType:
         Do an equivalence test on the OGR type with the given
         other OGRGeomType, the short-hand string, or the integer.
         """
+        logger.debug(">>> Entering __eq__(other=%s)", other)
         if isinstance(other, OGRGeomType):
             return self.num == other.num
         elif isinstance(other, str):
@@ -118,23 +130,29 @@ class OGRGeomType:
         elif isinstance(other, int):
             return self.num == other
         else:
+            logger.debug("<<< Exiting __eq__(other=%s)", other)
             return False
 
     @property
     def name(self):
         "Return a short-hand string form of the OGR Geometry type."
+        logger.debug(">>> Entering name()")
+        logger.debug("<<< Exiting name()")
         return self._types[self.num]
 
     @property
     def django(self):
         "Return the Django GeometryField for this OGR Type."
+        logger.debug(">>> Entering django()")
         s = self.name.replace("25D", "")
+        logger.debug("django(): s → %s", s)
         if s in ("LinearRing", "None"):
             return None
         elif s == "Unknown":
             s = "Geometry"
         elif s == "PointZ":
             s = "Point"
+        logger.debug("<<< Exiting django()")
         return s + "Field"
 
     def to_multi(self):
@@ -142,5 +160,7 @@ class OGRGeomType:
         Transform Point, LineString, Polygon, and their 25D equivalents
         to their Multi... counterpart.
         """
+        logger.debug(">>> Entering to_multi()")
         if self.name.startswith(("Point", "LineString", "Polygon")):
+            logger.debug("<<< Exiting to_multi()")
             self.num += 3

@@ -7,6 +7,8 @@ malicious site loading resources from your site in a hidden frame.
 
 from django.conf import settings
 from django.middleware import MiddlewareMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class XFrameOptionsMiddleware(MiddlewareMixin):
@@ -23,6 +25,7 @@ class XFrameOptionsMiddleware(MiddlewareMixin):
     """
 
     def process_response(self, request, response):
+        logger.debug(">>> Entering process_response(request=%s,response=%s)", request, response)
         # Don't set it if it's already in the response
         if response.get("X-Frame-Options") is not None:
             return response
@@ -35,6 +38,7 @@ class XFrameOptionsMiddleware(MiddlewareMixin):
             request,
             response,
         )
+        logger.debug("<<< Exiting process_response(request=%s,response=%s)", request, response)
         return response
 
     def get_xframe_options_value(self, request, response):
@@ -45,4 +49,6 @@ class XFrameOptionsMiddleware(MiddlewareMixin):
         This method can be overridden if needed, allowing it to vary based on
         the request or response.
         """
+        logger.debug(">>> Entering get_xframe_options_value(request=%s,response=%s)", request, response)
+        logger.debug("<<< Exiting get_xframe_options_value(request=%s,response=%s)", request, response)
         return getattr(settings, "X_FRAME_OPTIONS", "DENY").upper()

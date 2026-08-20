@@ -8,6 +8,8 @@ from django.http import HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
 from django.urls import is_valid_path
 from django.utils.http import escape_leading_slashes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CommonMiddleware(MiddlewareMixin):
@@ -36,9 +38,12 @@ class CommonMiddleware(MiddlewareMixin):
         Check for denied User-Agents and rewrite the URL based on
         settings.APPEND_SLASH and settings.PREPEND_WWW
         """
+        logger.debug(">>> Entering process_request(request=%s)", request)
 
         # Check for denied User-Agents
         user_agent = request.META.get("HTTP_USER_AGENT")
+        logger.debug("process_request(self=%s,request=%s): user_agent → %s", self, request, user_agent)
+        logger.debug("process_request(request=%s): user_agent → %s", request, user_agent)
         if user_agent is not None:
             for user_agent_regex in settings.DISALLOWED_USER_AGENTS:
                 if user_agent_regex.search(user_agent):
@@ -46,6 +51,8 @@ class CommonMiddleware(MiddlewareMixin):
 
         # Check for a redirect based on settings.PREPEND_WWW
         host = request.get_host()
+        logger.info("process_request(self=%s,request=%s): host → %s", self, request, host)
+        logger.debug("process_request(request=%s): host → %s", request, host)
 
         if settings.PREPEND_WWW and host and not host.startswith("www."):
             # Check if we also need to append a slash so we can do it all
@@ -54,9 +61,12 @@ class CommonMiddleware(MiddlewareMixin):
             # or in process_response if we get a 404.)
             if self.should_redirect_with_slash(request):
                 path = self.get_full_path_with_slash(request)
+                logger.debug("process_request(self=%s,request=%s): path → %s", self, request, path)
+                logger.debug("process_request(request=%s): path → %s", request, path)
             else:
                 path = request.get_full_path()
 
+            logger.debug("<<< Exiting process_request(request=%s)", request)
             return self.response_redirect_class(f"{request.scheme}://www.{host}{path}")
 
     def should_redirect_with_slash(self, request):
@@ -64,13 +74,20 @@ class CommonMiddleware(MiddlewareMixin):
         Return True if settings.APPEND_SLASH is True and appending a slash to
         the request path turns an invalid path into a valid one.
         """
+        logger.debug(">>> Entering should_redirect_with_slash(request=%s)", request)
+        logger.debug("should_redirect_with_slash(request=%s): urlconf → %s", request, urlconf)
+        logger.debug("should_redirect_with_slash(self=%s,request=%s): urlconf → %s", self, request, urlconf)
+        logger.debug("should_redirect_with_slash(request=%s): match → %s", request, match)
+        logger.debug("should_redirect_with_slash(self=%s,request=%s): match → %s", self, request, match)
         if settings.APPEND_SLASH and not request.path_info.endswith("/"):
             urlconf = getattr(request, "urlconf", None)
             if not is_valid_path(request.path_info, urlconf):
                 match = is_valid_path("%s/" % request.path_info, urlconf)
                 if match:
                     view = match.func
+                    logger.debug("should_redirect_with_slash(self=%s,request=%s): view → %s", self, request, view)
                     return getattr(view, "should_append_slash", True)
+        logger.debug("<<< Exiting should_redirect_with_slash(request=%s)", request)
         return False
 
     def get_full_path_with_slash(self, request):
@@ -80,7 +97,10 @@ class CommonMiddleware(MiddlewareMixin):
         Raise a RuntimeError if settings.DEBUG is True and request.method is
         DELETE, POST, PUT, or PATCH.
         """
+        logger.debug(">>> Entering get_full_path_with_slash(request=%s)", request)
         new_path = request.get_full_path(force_append_slash=True)
+        logger.debug("get_full_path_with_slash(self=%s,request=%s): new_path → %s", self, request, new_path)
+        logger.debug("get_full_path_with_slash(request=%s): new_path → %s", request, new_path)
         # Prevent construction of scheme relative urls.
         new_path = escape_leading_slashes(new_path)
         if settings.DEBUG and request.method in ("DELETE", "POST", "PUT", "PATCH"):
@@ -95,6 +115,7 @@ class CommonMiddleware(MiddlewareMixin):
                     "url": request.get_host() + new_path,
                 }
             )
+        logger.debug("<<< Exiting get_full_path_with_slash(request=%s)", request)
         return new_path
 
     def process_response(self, request, response):
@@ -114,6 +135,16 @@ class CommonMiddleware(MiddlewareMixin):
         if not response.streaming and not response.has_header("Content-Length"):
             response.headers["Content-Length"] = str(len(response.content))
 
+        logger.debug(">>> Entering process_response(request=%s,response=%s)", request, response)
+        logger.debug("process_response(request=%s,response=%s): path → %s", request, response, path)
+        logger.debug("process_response(request=%s,response=%s): domain → %s", request, response, domain)
+        logger.debug("process_response(self=%s,request=%s,response=%s): domain → %s", self, request, response, domain)
+        logger.debug("process_response(self=%s,request=%s,response=%s): path → %s", self, request, response, path)
+        logger.debug("process_response(self=%s,request=%s,response=%s): referer → %s", self, request, response, referer)
+        logger.debug("process_response(request=%s,response=%s): referer → %s", request, response, referer)
+        logger.debug("process_response(request=%s,response=%s): ua → %s", request, response, ua)
+        logger.debug("process_response(request=%s,response=%s): ip → %s", request, response, ip)
+        logger.debug("<<< Exiting process_response(request=%s,response=%s)", request, response)
         return response
 
 
@@ -147,14 +178,17 @@ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
         return response
 
     def send_mail(self, subject, message, *args, **kwargs):
+        logger.debug(">>> Entering send_mail(subject=%s,message=%s)", subject, message)
         # RemovedInDjango70Warning.
         if not mailers._is_configured:
             mail_managers(subject, message, *args, fail_silently=True, **kwargs)
+            logger.debug("<<< Exiting send_mail(subject=%s,message=%s)", subject, message)
             return
 
         try:
             mail_managers(subject, message, *args, using=self.using, **kwargs)
         except MailerDoesNotExist:
+            logger.error("Exception in send_mail(subject=%s,message=%s)", subject, message, exc_info=True)
             pass
 
     def is_internal_request(self, domain, referer):
@@ -162,7 +196,9 @@ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
         Return True if the referring URL is the same domain as the current
         request.
         """
+        logger.debug(">>> Entering is_internal_request(domain=%s,referer=%s)", domain, referer)
         # Different subdomains are treated as different domains.
+        logger.debug("<<< Exiting is_internal_request(domain=%s,referer=%s)", domain, referer)
         return bool(re.match("^https?://%s/" % re.escape(domain), referer))
 
     def is_ignorable_request(self, request, uri, domain, referer):
@@ -171,6 +207,7 @@ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
         according to project settings or in situations outlined by the inline
         comments.
         """
+        logger.debug(">>> Entering is_ignorable_request(request=%s,uri=%s,domain=%s,referer=%s)", request, uri, domain, referer)
         # The referer is empty.
         if not referer:
             return True
@@ -187,6 +224,7 @@ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
         # The referer is equal to the current URL, ignoring the scheme (assumed
         # to be a poorly implemented bot).
         parsed_referer = urlsplit(referer)
+        logger.debug("is_ignorable_request(self=%s,request=%s,uri=%s,domain=%s,referer=%s): parsed_referer → %s", self, request, uri, domain, referer, parsed_referer)
         if parsed_referer.netloc in ["", domain] and parsed_referer.path == uri:
             return True
 

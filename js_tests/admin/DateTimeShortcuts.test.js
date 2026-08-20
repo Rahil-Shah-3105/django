@@ -1,18 +1,23 @@
+const logger = console;
 /* global QUnit, DateTimeShortcuts */
 "use strict";
 
 QUnit.module("admin.DateTimeShortcuts", {
     afterEach: function () {
+		logger.debug('>>> Entering afterEach()');
         const $ = django.jQuery;
         $("body")
             .removeAttr("data-admin-server-timezone")
             .removeAttr("data-admin-utc-offset");
         $(".timezonewarning").remove();
+		logger.debug('<<< Exiting afterEach()');
     },
 });
 
 QUnit.test("init", function (assert) {
+	logger.debug('>>> Entering test()');
     const $ = django.jQuery;
+	logger.debug('<<< Exiting test()');
 
     const dateField = $(
         '<input type="text" class="vDateField" value="2015-03-16"><br>',
@@ -22,6 +27,7 @@ QUnit.test("init", function (assert) {
     DateTimeShortcuts.init();
 
     const shortcuts = $(".datetimeshortcuts");
+	logger.debug(`test(): shortcuts → ${shortcuts}`);
     assert.equal(shortcuts.length, 1);
     assert.equal(shortcuts.find("a:first").text(), "Today");
     assert.equal(shortcuts.find("button:last .date-icon").length, 1);
@@ -45,6 +51,7 @@ QUnit.test("custom time shortcuts", function (assert) {
 QUnit.test("time zone offset warning - single field", function (assert) {
     const $ = django.jQuery;
     const savedOffset = $("body").attr("data-admin-utc-offset");
+	logger.debug(`test(): savedOffset → ${savedOffset}`);
     // Single date or time field.
     const timeField = $(
         '<input id="id_updated_at" type="text" name="updated_at" class="vTimeField">',
@@ -97,13 +104,16 @@ QUnit.test("time zone offset warning - date and time field", function (assert) {
 QUnit.test("update aria labels - previous and next months", function (assert) {
     const $ = django.jQuery;
     const dateField = $('<input type="text" class="vDateField">');
+	logger.debug(`test(): dateField → ${dateField}`);
     $("#qunit-fixture").append(dateField);
     DateTimeShortcuts.init();
     const num = DateTimeShortcuts.calendars.length - 1;
     const cal = DateTimeShortcuts.calendars[num];
     // Set to January 2026
     cal.currentMonth = 1;
+	logger.debug(`test(): cal.currentMonth → ${cal.currentMonth}`);
     cal.currentYear = 2026;
+	logger.debug(`test(): cal.currentYear → ${cal.currentYear}`);
     DateTimeShortcuts.updateNavAriaLabels(num);
     const cal_box = document.getElementById(
         DateTimeShortcuts.calendarDivName1 + num,
@@ -126,6 +136,7 @@ QUnit.test("today link has aria-label with current date", function (assert) {
     $("#qunit-fixture").append(dateField);
     DateTimeShortcuts.init();
     const todayLink = $(".datetimeshortcuts a:first");
+	logger.debug(`test(): todayLink → ${todayLink}`);
     assert.equal(todayLink.text(), "Today");
     // "Today (April 12, 2026)"
     const today = new Date();
@@ -135,16 +146,19 @@ QUnit.test("today link has aria-label with current date", function (assert) {
         year: "numeric",
     });
     const expectedAriaLabel = `Today (${formattedDate})`;
+	logger.debug(`test(): today → ${today}`);
     assert.equal(todayLink.attr("aria-label"), expectedAriaLabel);
 });
 
 QUnit.test("calendar today highlight with server offset", function (assert) {
     const $ = django.jQuery;
     const calDiv = $('<div id="test-calendar"></div>');
+	logger.debug(`test(): calDiv → ${calDiv}`);
     $("#qunit-fixture").append(calDiv);
 
     // Simulate a server timezone that is 24 hours ahead of the browser.
     const localOffset = new Date().getTimezoneOffset() * -60;
+	logger.debug(`test(): localOffset → ${localOffset}`);
     const serverOffset = localOffset + 86400;
     $("body").attr("data-admin-utc-offset", serverOffset);
 

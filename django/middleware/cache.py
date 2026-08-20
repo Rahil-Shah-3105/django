@@ -59,6 +59,8 @@ from django.utils.cache import (
     patch_vary_headers,
 )
 from django.utils.http import parse_http_date_safe, split_directive_names
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UpdateCacheMiddleware(MiddlewareMixin):
@@ -73,20 +75,31 @@ class UpdateCacheMiddleware(MiddlewareMixin):
 
     def __init__(self, get_response):
         super().__init__(get_response)
+        logger.debug(">>> Entering __init__(get_response=%s)", get_response)
         self.cache_timeout = settings.CACHE_MIDDLEWARE_SECONDS
+        logger.debug("__init__(self=%s,get_response=%s): self.cache_timeout → %s", self, get_response, self.cache_timeout)
         self.page_timeout = None
+        logger.debug("__init__(self=%s,get_response=%s): self.page_timeout → %s", self, get_response, self.page_timeout)
         self.key_prefix = settings.CACHE_MIDDLEWARE_KEY_PREFIX
+        logger.debug("__init__(self=%s,get_response=%s): self.key_prefix → %s", self, get_response, self.key_prefix)
         self.cache_alias = settings.CACHE_MIDDLEWARE_ALIAS
+        logger.debug("__init__(self=%s,get_response=%s): self.cache_alias → %s", self, get_response, self.cache_alias)
 
+    logger.debug("<<< Exiting __init__(get_response=%s)", get_response)
     @property
     def cache(self):
+        logger.debug(">>> Entering cache()")
+        logger.debug("<<< Exiting cache()")
         return caches[self.cache_alias]
 
     def _should_update_cache(self, request, response):
+        logger.debug(">>> Entering _should_update_cache(request=%s,response=%s)", request, response)
+        logger.debug("<<< Exiting _should_update_cache(request=%s,response=%s)", request, response)
         return hasattr(request, "_cache_update_cache") and request._cache_update_cache
 
     def process_response(self, request, response):
         """Set the cache, if needed."""
+        logger.debug(">>> Entering process_response(request=%s,response=%s)", request, response)
         if not self._should_update_cache(request, response):
             # We don't need to update the cache, just return.
             return response
@@ -141,6 +154,7 @@ class UpdateCacheMiddleware(MiddlewareMixin):
                 )
             else:
                 self.cache.set(cache_key, response, timeout)
+        logger.debug("<<< Exiting process_response(request=%s,response=%s)", request, response)
         return response
 
 
@@ -158,6 +172,14 @@ class FetchFromCacheMiddleware(MiddlewareMixin):
         self.key_prefix = settings.CACHE_MIDDLEWARE_KEY_PREFIX
         self.cache_alias = settings.CACHE_MIDDLEWARE_ALIAS
 
+    logger.debug(">>> Entering __init__(get_response=%s,cache_timeout=%s,page_timeout=%s)", get_response, cache_timeout, page_timeout)
+    logger.debug("__init__(self=%s,get_response=%s,cache_timeout=%s,page_timeout=%s): key_prefix → %s", self, get_response, cache_timeout, page_timeout, key_prefix)
+    logger.debug("__init__(self=%s,get_response=%s,cache_timeout=%s,page_timeout=%s): self.key_prefix → %s", self, get_response, cache_timeout, page_timeout, self.key_prefix)
+    logger.error("Exception in __init__(get_response=%s,cache_timeout=%s,page_timeout=%s)", get_response, cache_timeout, page_timeout, exc_info=True)
+    logger.debug("__init__(self=%s,get_response=%s,cache_timeout=%s,page_timeout=%s): cache_alias → %s", self, get_response, cache_timeout, page_timeout, cache_alias)
+    logger.debug("__init__(self=%s,get_response=%s,cache_timeout=%s,page_timeout=%s): self.cache_alias → %s", self, get_response, cache_timeout, page_timeout, self.cache_alias)
+    logger.debug("<<< Exiting __init__(get_response=%s,cache_timeout=%s,page_timeout=%s)", get_response, cache_timeout, page_timeout)
+    logger.debug("__init__(self=%s,get_response=%s,cache_timeout=%s,page_timeout=%s): self.cache_timeout → %s", self, get_response, cache_timeout, page_timeout, self.cache_timeout)
     @property
     def cache(self):
         return caches[self.cache_alias]
@@ -167,16 +189,20 @@ class FetchFromCacheMiddleware(MiddlewareMixin):
         Check whether the page is already cached and return the cached
         version if available.
         """
+        logger.debug(">>> Entering process_request(request=%s)", request)
         if request.method not in ("GET", "HEAD"):
             request._cache_update_cache = False
+            logger.debug("process_request(self=%s,request=%s): request._cache_update_cache → %s", self, request, request._cache_update_cache)
             return None  # Don't bother checking the cache.
 
         # try and get the cached GET response
         cache_key = get_cache_key(request, self.key_prefix, "GET", cache=self.cache)
+        logger.debug("process_request(self=%s,request=%s): cache_key → %s", self, request, cache_key)
         if cache_key is None:
             request._cache_update_cache = True
             return None  # No cache information available, need to rebuild.
         response = self.cache.get(cache_key)
+        logger.debug("process_request(self=%s,request=%s): response → %s", self, request, response)
         # if it wasn't found and we are looking for a HEAD, try looking just
         # for that
         if response is None and request.method == "HEAD":
@@ -194,12 +220,15 @@ class FetchFromCacheMiddleware(MiddlewareMixin):
             expires_timestamp := parse_http_date_safe(response["Expires"])
         ) is not None:
             now_timestamp = int(time.time())
+            logger.debug("process_request(self=%s,request=%s): now_timestamp → %s", self, request, now_timestamp)
             remaining_seconds = expires_timestamp - now_timestamp
+            logger.debug("process_request(self=%s,request=%s): remaining_seconds → %s", self, request, remaining_seconds)
             # Use Age: 0 if local clock got turned back.
             response["Age"] = max(0, max_age_seconds - remaining_seconds)
 
         # hit, return cached response
         request._cache_update_cache = False
+        logger.debug("<<< Exiting process_request(request=%s)", request)
         return response
 
 
@@ -213,6 +242,7 @@ class CacheMiddleware(UpdateCacheMiddleware, FetchFromCacheMiddleware):
 
     def __init__(self, get_response, cache_timeout=None, page_timeout=None, **kwargs):
         super().__init__(get_response)
+        logger.debug(">>> Entering __init__(get_response=%s,cache_timeout=%s,page_timeout=%s)", get_response, cache_timeout, page_timeout)
         # We need to differentiate between "provided, but using default value",
         # and "not provided". If the value is provided using a default, then
         # we fall back to system defaults. If it is not provided at all,
@@ -224,6 +254,7 @@ class CacheMiddleware(UpdateCacheMiddleware, FetchFromCacheMiddleware):
                 key_prefix = ""
             self.key_prefix = key_prefix
         except KeyError:
+            logger.error("Exception in __init__(get_response=%s,cache_timeout=%s,page_timeout=%s)", get_response, cache_timeout, page_timeout, exc_info=True)
             pass
         try:
             cache_alias = kwargs["cache_alias"]
@@ -234,5 +265,7 @@ class CacheMiddleware(UpdateCacheMiddleware, FetchFromCacheMiddleware):
             pass
 
         if cache_timeout is not None:
+            logger.debug("<<< Exiting __init__(get_response=%s,cache_timeout=%s,page_timeout=%s)", get_response, cache_timeout, page_timeout)
             self.cache_timeout = cache_timeout
         self.page_timeout = page_timeout
+        logger.debug("__init__(self=%s,get_response=%s,cache_timeout=%s,page_timeout=%s): self.page_timeout → %s", self, get_response, cache_timeout, page_timeout, self.page_timeout)

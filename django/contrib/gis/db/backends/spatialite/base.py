@@ -9,6 +9,8 @@ from .features import DatabaseFeatures
 from .introspection import SpatiaLiteIntrospection
 from .operations import SpatiaLiteOperations
 from .schema import SpatialiteSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseWrapper(SQLiteDatabaseWrapper):
@@ -20,6 +22,7 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
     ops_class = SpatiaLiteOperations
 
     def __init__(self, *args, **kwargs):
+        logger.debug(">>> Entering __init__()")
         # Trying to find the location of the SpatiaLite library.
         # Here we are figuring out the path to the SpatiaLite library
         # (`libspatialite`). If it's not in the system library path (e.g., it
@@ -36,13 +39,18 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
             if name is not None
         ]
         super().__init__(*args, **kwargs)
+        logger.debug("<<< Exiting __init__()")
 
     def get_new_connection(self, conn_params):
         conn = super().get_new_connection(conn_params)
+        logger.debug(">>> Entering get_new_connection(conn_params=%s)", conn_params)
+        logger.debug("get_new_connection(self=%s,conn_params=%s): conn → %s", self, conn_params, conn)
+        logger.debug("get_new_connection(conn_params=%s): conn → %s", conn_params, conn)
         # Enabling extension loading on the SQLite connection.
         try:
             conn.enable_load_extension(True)
         except AttributeError:
+            logger.error("Exception in get_new_connection(conn_params=%s)", conn_params, exc_info=True)
             raise ImproperlyConfigured(
                 "SpatiaLite requires SQLite to be configured to allow "
                 "extension loading."
@@ -65,15 +73,21 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
                 "Unable to load the SpatiaLite library extension. "
                 "Library names tried: %s" % ", ".join(self.lib_spatialite_paths)
             )
+        logger.debug("<<< Exiting get_new_connection(conn_params=%s)", conn_params)
         return conn
 
     def prepare_database(self):
         super().prepare_database()
+        logger.debug(">>> Entering prepare_database()")
         # Check if spatial metadata have been initialized in the database
+        import time; __log_start = time.time()
         with self.cursor() as cursor:
+            logger.error("Exception in prepare_database()", exc_info=True)
+            logger.info("prepare_database()=: query operation took %s ms", int((time.time() - __log_start) * 1000))
             cursor.execute("PRAGMA table_info(geometry_columns);")
             if cursor.fetchall() == []:
                 if self.ops.spatial_version < (5,):
                     cursor.execute("SELECT InitSpatialMetaData(1)")
                 else:
+                    logger.debug("<<< Exiting prepare_database()")
                     cursor.execute("SELECT InitSpatialMetaDataFull(1)")

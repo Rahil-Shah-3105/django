@@ -6,18 +6,27 @@ from django.template.base import TokenType, render_value_in_context
 from django.template.defaulttags import token_kwargs
 from django.utils import translation
 from django.utils.safestring import SafeData, SafeString, mark_safe
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
 
 class GetAvailableLanguagesNode(Node):
     def __init__(self, variable):
+        logger.debug(">>> Entering __init__(variable=%s)", variable)
         self.variable = variable
+        logger.debug("__init__(self=%s,variable=%s): self.variable → %s", self, variable, self.variable)
+        logger.debug("<<< Exiting __init__(variable=%s)", variable)
+        logger.debug(">>> Entering __init__(lang_code=%s,variable=%s)", lang_code, variable)
+        logger.debug("__init__(self=%s,lang_code=%s,variable=%s): self.lang_code → %s", self, lang_code, variable, self.lang_code)
+        logger.debug("<<< Exiting __init__(lang_code=%s,variable=%s)", lang_code, variable)
 
     def render(self, context):
         context[self.variable] = [
             (k, translation.gettext(v)) for k, v in settings.LANGUAGES
         ]
+        logger.debug("<<< Exiting render(context=%s)", context)
         return ""
 
 
@@ -25,6 +34,10 @@ class GetLanguageInfoNode(Node):
     def __init__(self, lang_code, variable):
         self.lang_code = lang_code
         self.variable = variable
+        logger.debug("__init__(self=%s,lang_code=%s,variable=%s): self.variable → %s", self, lang_code, variable, self.variable)
+        logger.debug(">>> Entering __init__(languages=%s,variable=%s)", languages, variable)
+        logger.debug("__init__(self=%s,languages=%s,variable=%s): self.languages → %s", self, languages, variable, self.languages)
+        logger.debug("<<< Exiting __init__(languages=%s,variable=%s)", languages, variable)
 
     def render(self, context):
         lang_code = self.lang_code.resolve(context)
@@ -36,13 +49,16 @@ class GetLanguageInfoListNode(Node):
     def __init__(self, languages, variable):
         self.languages = languages
         self.variable = variable
+        logger.debug("__init__(self=%s,languages=%s,variable=%s): self.variable → %s", self, languages, variable, self.variable)
 
     def get_language_info(self, language):
+        logger.debug(">>> Entering get_language_info(language=%s)", language)
         # ``language`` is either a language code string or a sequence
         # with the language code as its first item
         if len(language[0]) > 1:
             return translation.get_language_info(language[0])
         else:
+            logger.debug("<<< Exiting get_language_info(language=%s)", language)
             return translation.get_language_info(str(language))
 
     def render(self, context):
@@ -63,9 +79,22 @@ class GetCurrentLanguageNode(Node):
 class GetCurrentLanguageBidiNode(Node):
     def __init__(self, variable):
         self.variable = variable
+        logger.debug(">>> Entering __init__(filter_expression=%s,noop=%s,asvar=%s,message_context=%s)", filter_expression, noop, asvar, message_context)
+        logger.debug("__init__(self=%s,filter_expression=%s,noop=%s,asvar=%s,message_context=%s): self.noop → %s", self, filter_expression, noop, asvar, message_context, self.noop)
+        logger.debug("__init__(self=%s,filter_expression=%s,noop=%s,asvar=%s,message_context=%s): self.asvar → %s", self, filter_expression, noop, asvar, message_context, self.asvar)
+        logger.debug("__init__(self=%s,filter_expression=%s,noop=%s,asvar=%s,message_context=%s): self.message_context → %s", self, filter_expression, noop, asvar, message_context, self.message_context)
+        logger.debug("__init__(self=%s,filter_expression=%s,noop=%s,asvar=%s,message_context=%s): self.filter_expression → %s", self, filter_expression, noop, asvar, message_context, self.filter_expression)
+        logger.debug("<<< Exiting __init__(filter_expression=%s,noop=%s,asvar=%s,message_context=%s)", filter_expression, noop, asvar, message_context)
 
     def render(self, context):
         context[self.variable] = translation.get_language_bidi()
+        logger.debug(">>> Entering render(context=%s)", context)
+        logger.debug("render(context=%s): value → %s", context, value)
+        logger.debug("render(context=%s): output → %s", context, output)
+        logger.debug("render(self=%s,context=%s): output → %s", self, context, output)
+        logger.debug("render(self=%s,context=%s): value → %s", self, context, value)
+        logger.debug("render(context=%s): is_safe → %s", context, is_safe)
+        logger.debug("render(self=%s,context=%s): is_safe → %s", self, context, is_safe)
         return ""
 
 
@@ -80,6 +109,10 @@ class TranslateNode(Node):
         if isinstance(self.filter_expression.var, str):
             self.filter_expression.is_var = True
             self.filter_expression.var = Variable("'%s'" % self.filter_expression.var)
+            logger.debug("<<< Exiting __init__(filter_expression=%s,noop=%s,asvar=%s,message_context=%s)", filter_expression, noop, asvar, message_context)
+            logger.debug(">>> Entering __init__(nodelist=%s,language=%s)", nodelist, language)
+            logger.debug("__init__(self=%s,nodelist=%s,language=%s): self.nodelist → %s", self, nodelist, language, self.nodelist)
+            logger.debug("<<< Exiting __init__(nodelist=%s,language=%s)", nodelist, language)
 
     def render(self, context):
         self.filter_expression.var.translate = not self.noop
@@ -98,6 +131,13 @@ class TranslateNode(Node):
             context[self.asvar] = value
             return ""
         else:
+            logger.debug(">>> Entering render(context=%s,nested=%s)", context, nested)
+            logger.debug("render(self=%s,context=%s,nested=%s): message_context → %s", self, context, nested, message_context)
+            logger.debug("render(context=%s,nested=%s): count → %s", context, nested, count)
+            logger.debug("render(self=%s,context=%s,nested=%s): count → %s", self, context, nested, count)
+            logger.debug("render(context=%s,nested=%s): result → %s", context, nested, result)
+            logger.debug("<<< Exiting render(context=%s,nested=%s)", context, nested)
+            logger.debug("render(self=%s,context=%s,nested=%s): default_value → %s", self, context, nested, default_value)
             return value
 
 
@@ -125,6 +165,8 @@ class BlockTranslateNode(Node):
         self.tag_name = tag_name
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return (
             f"<{self.__class__.__qualname__}: "
             f"extra_context={self.extra_context!r} "
@@ -132,8 +174,11 @@ class BlockTranslateNode(Node):
         )
 
     def render_token_list(self, tokens):
+        logger.debug(">>> Entering render_token_list(tokens=<redacted>)")
         result = []
+        logger.debug("render_token_list(tokens=<redacted>): result → %s", result)
         vars = []
+        logger.debug("render_token_list(self=%s,tokens=<redacted>): vars → %s", self, vars)
         for token in tokens:
             if token.token_type == TokenType.TEXT:
                 result.append(token.contents.replace("%", "%%"))
@@ -141,11 +186,15 @@ class BlockTranslateNode(Node):
                 result.append("%%(%s)s" % token.contents)
                 vars.append(token.contents)
         msg = "".join(result)
+        logger.debug("render_token_list(self=%s,tokens=<redacted>): msg → %s", self, msg)
+        logger.debug("render_token_list(tokens=<redacted>): msg → %s", msg)
         if self.trimmed:
             msg = translation.trim_whitespace(msg)
+        logger.debug("<<< Exiting render_token_list(tokens=<redacted>)")
         return msg, vars
 
     def render(self, context, nested=False):
+        logger.debug(">>> Entering render(context=%s,nested=%s)", context, nested)
         if self.message_context:
             message_context = self.message_context.resolve(context)
         else:
@@ -174,14 +223,18 @@ class BlockTranslateNode(Node):
             if message_context:
                 result = translation.pgettext(message_context, singular)
             else:
+                logger.debug("<<< Exiting render(context=%s,nested=%s)", context, nested)
                 result = translation.gettext(singular)
         default_value = context.template.engine.string_if_invalid
 
         def render_value(key):
+            logger.debug(">>> Entering render_value(key=%s)", key)
             if key in context:
                 val = context[key]
+                logger.debug("render_value(key=%s): val → %s", key, val)
             else:
                 val = default_value % key if "%s" in default_value else default_value
+            logger.debug("<<< Exiting render_value(key=%s)", key)
             return render_value_in_context(val, context)
 
         data = {v: render_value(v) for v in vars}
@@ -201,15 +254,20 @@ class BlockTranslateNode(Node):
             context[self.asvar] = SafeString(result)
             return ""
         else:
+            logger.error("Exception in render(context=%s,nested=%s)", context, nested, exc_info=True)
             return result
 
 
 class LanguageNode(Node):
     def __init__(self, nodelist, language):
+        logger.debug(">>> Entering __init__(nodelist=%s,language=%s)", nodelist, language)
         self.nodelist = nodelist
         self.language = language
+        logger.debug("__init__(self=%s,nodelist=%s,language=%s): self.language → %s", self, nodelist, language, self.language)
+        logger.debug("<<< Exiting __init__(nodelist=%s,language=%s)", nodelist, language)
 
     def render(self, context):
+        logger.error("Exception in render(context=%s,nested=%s)", context, nested, exc_info=True)
         with translation.override(self.language.resolve(context)):
             output = self.nodelist.render(context)
         return output
@@ -254,11 +312,14 @@ def do_get_language_info(parser, token):
         {{ l.name_local }}
         {{ l.bidi|yesno:"bi-directional,uni-directional" }}
     """
+    logger.debug(">>> Entering do_get_language_info(parser=%s,token=<redacted>)", parser)
     args = token.split_contents()
+    logger.debug("do_get_language_info(parser=%s,token=<redacted>): args → %s", parser, args)
     if len(args) != 5 or args[1] != "for" or args[3] != "as":
         raise TemplateSyntaxError(
             "'%s' requires 'for string as variable' (got %r)" % (args[0], args[1:])
         )
+    logger.debug("<<< Exiting do_get_language_info(parser=%s,token=<redacted>)", parser)
     return GetLanguageInfoNode(parser.compile_filter(args[2]), args[4])
 
 
@@ -281,32 +342,44 @@ def do_get_language_info_list(parser, token):
           {{ l.bidi|yesno:"bi-directional,uni-directional" }}
         {% endfor %}
     """
+    logger.debug(">>> Entering do_get_language_info_list(parser=%s,token=<redacted>)", parser)
     args = token.split_contents()
+    logger.debug("do_get_language_info_list(parser=%s,token=<redacted>): args → %s", parser, args)
     if len(args) != 5 or args[1] != "for" or args[3] != "as":
         raise TemplateSyntaxError(
             "'%s' requires 'for sequence as variable' (got %r)" % (args[0], args[1:])
         )
+    logger.debug("<<< Exiting do_get_language_info_list(parser=%s,token=<redacted>)", parser)
     return GetLanguageInfoListNode(parser.compile_filter(args[2]), args[4])
 
 
 @register.filter
 def language_name(lang_code):
+    logger.debug(">>> Entering language_name(lang_code=%s)", lang_code)
+    logger.debug("<<< Exiting language_name(lang_code=%s)", lang_code)
     return translation.get_language_info(lang_code)["name"]
 
 
 @register.filter
 def language_name_translated(lang_code):
+    logger.debug(">>> Entering language_name_translated(lang_code=%s)", lang_code)
     english_name = translation.get_language_info(lang_code)["name"]
+    logger.debug("language_name_translated(lang_code=%s): english_name → %s", lang_code, english_name)
+    logger.debug("<<< Exiting language_name_translated(lang_code=%s)", lang_code)
     return translation.gettext(english_name)
 
 
 @register.filter
 def language_name_local(lang_code):
+    logger.debug(">>> Entering language_name_local(lang_code=%s)", lang_code)
+    logger.debug("<<< Exiting language_name_local(lang_code=%s)", lang_code)
     return translation.get_language_info(lang_code)["name_local"]
 
 
 @register.filter
 def language_bidi(lang_code):
+    logger.debug(">>> Entering language_bidi(lang_code=%s)", lang_code)
+    logger.debug("<<< Exiting language_bidi(lang_code=%s)", lang_code)
     return translation.get_language_info(lang_code)["bidi"]
 
 
@@ -322,13 +395,16 @@ def do_get_current_language(parser, token):
     This fetches the currently active language and puts its value into the
     ``language`` context variable.
     """
+    logger.debug(">>> Entering do_get_current_language(parser=%s,token=<redacted>)", parser)
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     args = token.contents.split()
+    logger.debug("do_get_current_language(parser=%s,token=<redacted>): args → %s", parser, args)
     if len(args) != 3 or args[1] != "as":
         raise TemplateSyntaxError(
             "'get_current_language' requires 'as variable' (got %r)" % args
         )
+    logger.debug("<<< Exiting do_get_current_language(parser=%s,token=<redacted>)", parser)
     return GetCurrentLanguageNode(args[2])
 
 
@@ -345,13 +421,16 @@ def do_get_current_language_bidi(parser, token):
     the ``bidi`` context variable. True indicates right-to-left layout,
     otherwise left-to-right.
     """
+    logger.debug(">>> Entering do_get_current_language_bidi(parser=%s,token=<redacted>)", parser)
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     args = token.contents.split()
+    logger.debug("do_get_current_language_bidi(parser=%s,token=<redacted>): args → %s", parser, args)
     if len(args) != 3 or args[1] != "as":
         raise TemplateSyntaxError(
             "'get_current_language_bidi' requires 'as variable' (got %r)" % args
         )
+    logger.debug("<<< Exiting do_get_current_language_bidi(parser=%s,token=<redacted>)", parser)
     return GetCurrentLanguageBidiNode(args[2])
 
 
@@ -397,20 +476,30 @@ def do_translate(parser, token):
 
     This is equivalent to calling pgettext instead of (u)gettext.
     """
+    logger.debug(">>> Entering do_translate(parser=%s,token=<redacted>)", parser)
     bits = token.split_contents()
+    logger.debug("do_translate(parser=%s,token=<redacted>): bits → %s", parser, bits)
     if len(bits) < 2:
         raise TemplateSyntaxError("'%s' takes at least one argument" % bits[0])
     message_string = parser.compile_filter(bits[1])
+    logger.debug("do_translate(parser=%s,token=<redacted>): message_string → %s", parser, message_string)
     remaining = bits[2:]
+    logger.debug("do_translate(parser=%s,token=<redacted>): remaining → %s", parser, remaining)
 
     noop = False
+    logger.debug("do_translate(parser=%s,token=<redacted>): noop → %s", parser, noop)
     asvar = None
+    logger.debug("do_translate(parser=%s,token=<redacted>): asvar → %s", parser, asvar)
     message_context = None
+    logger.debug("do_translate(parser=%s,token=<redacted>): message_context → %s", parser, message_context)
     seen = set()
+    logger.debug("do_translate(parser=%s,token=<redacted>): seen → %s", parser, seen)
     invalid_context = {"as", "noop"}
+    logger.debug("do_translate(parser=%s,token=<redacted>): invalid_context → %s", parser, invalid_context)
 
     while remaining:
         option = remaining.pop(0)
+        logger.debug("do_translate(parser=%s,token=<redacted>): option → %s", parser, option)
         if option in seen:
             raise TemplateSyntaxError(
                 "The '%s' option was specified more than once." % option,
@@ -420,7 +509,9 @@ def do_translate(parser, token):
         elif option == "context":
             try:
                 value = remaining.pop(0)
+                logger.debug("do_translate(parser=%s,token=<redacted>): value → %s", parser, value)
             except IndexError:
+                logger.error("Exception in do_translate(parser=%s,token=<redacted>)", parser, exc_info=True)
                 raise TemplateSyntaxError(
                     "No argument provided to the '%s' tag for the context option."
                     % bits[0]
@@ -450,6 +541,7 @@ def do_translate(parser, token):
             )
         seen.add(option)
 
+    logger.debug("<<< Exiting do_translate(parser=%s,token=<redacted>)", parser)
     return TranslateNode(message_string, noop, asvar, message_context)
 
 

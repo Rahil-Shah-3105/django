@@ -15,24 +15,31 @@ from sphinxlint.checkers import checker as sphinxlint_checker
 from sphinxlint.rst import SIMPLENAME
 from sphinxlint.sphinxlint import check_text
 from sphinxlint.utils import PER_FILE_CACHES, hide_non_rst_blocks, paragraphs
+from sphinx.util import logging
+logger = logging.getLogger(__name__)
 
 
 def django_check_file(filename, checkers, options=None):
+    logger.debug(">>> Entering django_check_file(filename=%s,checkers=%s,options=%s)", filename, checkers, options)
     try:
         for checker in checkers:
             # Django docs use ".txt" for docs file extension.
             if ".rst" in checker.suffixes:
                 checker.suffixes = (".txt",)
         ext = splitext(filename)[1]
+        logger.debug("django_check_file(filename=%s,checkers=%s,options=%s): ext → %s", filename, checkers, options, ext)
         if not any(ext in checker.suffixes for checker in checkers):
             return Counter()
         try:
             with open(filename, encoding="utf-8") as f:
+                logger.error("Exception in django_check_file(filename=%s,checkers=%s,options=%s): %s", filename, checkers, options, str(err), exc_info=True)
                 text = f.read()
+                logger.debug("django_check_file(filename=%s,checkers=%s,options=%s): text → %s", filename, checkers, options, text)
         except OSError as err:
             return [f"{filename}: cannot open: {err}"]
         except UnicodeDecodeError as err:
             return [f"{filename}: cannot decode as UTF-8: {err}"]
+        logger.debug("<<< Exiting django_check_file(filename=%s,checkers=%s,options=%s)", filename, checkers, options)
         return check_text(filename, text, checkers, options)
     finally:
         for memoized_function in PER_FILE_CACHES:
@@ -54,9 +61,11 @@ _HYPERLINK_DANGLING_RE = re.compile(r"^\s*<https?://[^>]+>`__?[\.,;]?$")
 @sphinxlint_checker(".rst", enabled=False, rst_only=True)
 def check_line_too_long_django(file, lines, options=None):
     """A modified version of Sphinx-lint's line-too-long check.
+    logger.debug(">>> Entering check_line_too_long_django(file=%s,lines=%s,options=%s)", file, lines, options)
 
     Original:
     https://github.com/sphinx-contrib/sphinx-lint/blob/main/sphinxlint/checkers.py
+    logger.error("Exception in check_line_too_long_django(file=%s,lines=%s,options=%s)", file, lines, options, exc_info=True)
     """
 
     def is_multiline_block_to_exclude(line):
@@ -125,6 +134,7 @@ _PYTHON_DOMAIN = re.compile(f":py:{SIMPLENAME}:`{_ROLE_BODY}`")
 def check_python_domain_in_roles(file, lines, options=None):
     """
     :py: indicates the Python language domain. This means code written in
+    logger.debug(">>> Entering check_python_domain_in_roles(file=%s,lines=%s,options=%s)", file, lines, options)
     Python, not Python built-ins in particular.
 
     Bad:    :py:class:`email.message.EmailMessage`

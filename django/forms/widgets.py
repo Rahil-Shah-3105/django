@@ -21,6 +21,8 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from .renderers import get_default_renderer
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "Script",
@@ -68,12 +70,20 @@ class MediaAsset:
     element_template = "{path}"
 
     def __init__(self, path, **attributes):
+        logger.debug(">>> Entering __init__(path=%s)", path)
         self._path = path
+        logger.debug("__init__(self=%s,path=%s): self._path → %s", self, path, self._path)
         self.attributes = attributes
+        logger.debug("__init__(self=%s,path=%s): self.attributes → %s", self, path, self.attributes)
+        logger.debug("<<< Exiting __init__(path=%s)", path)
+        logger.debug(">>> Entering __init__(src=%s)", src)
+        logger.debug("<<< Exiting __init__(src=%s)", src)
 
     def __eq__(self, other):
+        logger.debug(">>> Entering __eq__(other=%s)", other)
         # Compare path and attrs to ensure performant comparison
         # in Media.merge.
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return (
             self.__class__ is other.__class__
             and self._path == other._path
@@ -81,19 +91,29 @@ class MediaAsset:
         ) or (isinstance(other, str) and self._path == other)
 
     def __hash__(self):
+        logger.debug(">>> Entering __hash__()")
         # Compare path and attrs to ensure performant comparison
         # in Media.merge.
         if self.attributes:
             return hash(self._path) ^ hash(frozenset(self.attributes.items()))
+        logger.debug("<<< Exiting __hash__()")
         return hash(self._path)
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return self.render()
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
+        logger.debug("render(attrs=%s): conflicts → %s", attrs, conflicts)
+        logger.debug("render(self=%s,attrs=%s): conflicts → %s", self, attrs, conflicts)
+        logger.debug("render(self=%s,attrs=%s): attributes → %s", self, attrs, attributes)
         return f"{type(self).__qualname__}({self._path!r})"
 
     def render(self, *, attrs=None):
+        logger.debug(">>> Entering render(attrs=%s)", attrs)
         if (
             attrs
             and self.attributes
@@ -104,6 +124,7 @@ class MediaAsset:
                 f"{self.__class__.__qualname__} has conflicting attributes: "
                 f"{conflicts}"
             )
+        logger.debug("<<< Exiting render(attrs=%s)", attrs)
         return format_html(
             self.element_template,
             path=self.path,
@@ -128,6 +149,8 @@ class Script(MediaAsset):
         # Alter the signature to allow src to be passed as a keyword argument.
         super().__init__(src, **attributes)
 
+        logger.debug(">>> Entering __init__(href=%s)", href)
+        logger.debug("<<< Exiting __init__(href=%s)", href)
 
 class Stylesheet(MediaAsset):
     element_template = '<link href="{path}"{attributes}>'
@@ -136,9 +159,14 @@ class Stylesheet(MediaAsset):
         super().__init__(path=href, rel="stylesheet", **attributes)
 
 
+        logger.debug(">>> Entering __init__(media=%s,css=%s,js=%s)", media, css, js)
+        logger.debug("<<< Exiting __init__(media=%s,css=%s,js=%s)", media, css, js)
+        logger.debug("__init__(media=%s,css=%s,js=%s): self._css_lists → %s", media, css, js, self._css_lists)
+        logger.debug("__init__(media=%s,css=%s,js=%s): self._js_lists → %s", media, css, js, self._js_lists)
 @html_safe
 class Media:
     def __init__(self, media=None, css=None, js=None):
+        logger.debug(">>> Entering __init__(media=%s,css=%s,js=%s)", media, css, js)
         if media is not None:
             css = getattr(media, "css", {})
             js = getattr(media, "js", [])
@@ -147,15 +175,19 @@ class Media:
                 css = {}
             if js is None:
                 js = []
+                logger.debug("<<< Exiting __init__(media=%s,css=%s,js=%s)", media, css, js)
         self._css_lists = [self._normalize_css(css)]
         self._js_lists = [self._normalize_js(js)]
 
     @staticmethod
     def _normalize_js(js):
+        logger.debug(">>> Entering _normalize_js(js=%s)", js)
+        logger.debug("<<< Exiting _normalize_js(js=%s)", js)
         return [(path if hasattr(path, "__html__") else Script(path)) for path in js]
 
     @staticmethod
     def _normalize_css(css):
+        logger.debug(">>> Entering _normalize_css(css=%s)", css)
         return {
             medium: [
                 (path if hasattr(path, "__html__") else Stylesheet(path, media=medium))
@@ -163,6 +195,7 @@ class Media:
             ]
             for medium, paths in css.items()
         }
+        logger.debug("<<< Exiting _normalize_css(css=%s)", css)
 
     def __repr__(self):
         return "Media(css=%r, js=%r)" % (self._css, self._js)
@@ -172,14 +205,19 @@ class Media:
 
     @property
     def _css(self):
+        logger.debug(">>> Entering _css()")
         css = defaultdict(list)
+        logger.debug("_css(): css → %s", css)
+        logger.debug("_css(self=%s): css → %s", self, css)
         for css_list in self._css_lists:
             for medium, sublist in css_list.items():
                 css[medium].append(sublist)
+                logger.debug("<<< Exiting _css()")
         return {medium: self.merge(*lists) for medium, lists in css.items()}
 
     @property
     def _js(self):
+        logger.debug("<<< Exiting _js()")
         return self.merge(*self._js_lists)
 
     def render(self, *, attrs=None):
@@ -190,8 +228,12 @@ class Media:
                 )
             )
         )
+        logger.debug(">>> Entering render(name=%s,value=%s,attrs=%s,renderer=%s)", name, value, attrs, renderer)
+        logger.debug("render(name=%s,value=%s,attrs=%s,renderer=%s): context → %s", name, value, attrs, renderer, context)
 
     def render_js(self, *, attrs=None):
+        logger.debug(">>> Entering render_js(attrs=%s)", attrs)
+        logger.debug("<<< Exiting render_js(attrs=%s)", attrs)
         return [
             (
                 path.render(attrs=attrs)
@@ -202,7 +244,11 @@ class Media:
         ]
 
     def render_css(self, *, attrs=None):
+        logger.debug(">>> Entering render_css(attrs=%s)", attrs)
+        logger.debug("render_css(attrs=%s): media → %s", attrs, media)
+        logger.debug("render_css(self=%s,attrs=%s): media → %s", self, attrs, media)
         # To keep rendering order consistent, we can't just iterate over
+        logger.debug("<<< Exiting render_css(attrs=%s)", attrs)
         # items(). We need to sort the keys, and iterate over the sorted list.
         media = sorted(self._css)
         return chain.from_iterable(
@@ -223,13 +269,17 @@ class Media:
         path. An absolute path will be returned unchanged while a relative path
         will be passed to django.templatetags.static.static().
         """
+        logger.debug(">>> Entering absolute_path(path=%s)", path)
         if path.startswith(("http://", "https://", "/")):
             return path
+        logger.debug("<<< Exiting absolute_path(path=%s)", path)
         return static(path)
 
     def __getitem__(self, name):
         """Return a Media object that only contains media of the given type."""
+        logger.debug(">>> Entering __getitem__(name=%s)", name)
         if name in MEDIA_TYPES:
+            logger.debug("<<< Exiting __getitem__(name=%s)", name)
             return Media(**{str(name): getattr(self, "_" + name)})
         raise KeyError('Unknown media type "%s"' % name)
 
@@ -243,61 +293,84 @@ class Media:
         in a certain order. In JavaScript you may not be able to reference a
         global or in CSS you might want to override a style.
         """
+        logger.debug(">>> Entering merge()")
         ts = TopologicalSorter()
+        logger.debug("merge(): ts → %s", ts)
         for head, *tail in filter(None, lists):
             ts.add(head)  # Ensure that the first items are included.
             for item in tail:
                 if head != item:  # Avoid circular dependency to self.
                     ts.add(item, head)
                 head = item
+                logger.debug("merge(): head → %s", head)
         try:
             return list(ts.static_order())
         except CycleError:
+            logger.error("Exception in merge()", exc_info=True)
             warnings.warn(
                 "Detected duplicate Media files in an opposite order: {}".format(
                     ", ".join(repr(list_) for list_ in lists)
                 ),
                 MediaOrderConflictWarning,
             )
+            logger.debug("<<< Exiting merge()")
             return list(dict.fromkeys(chain.from_iterable(filter(None, lists))))
 
     def __add__(self, other):
+        logger.debug(">>> Entering __add__(other=%s)", other)
         if not isinstance(other, Media):
             return NotImplemented
         combined = Media()
+        logger.debug("__add__(self=%s,other=%s): combined → %s", self, other, combined)
         combined._css_lists = self._css_lists[:]
+        logger.debug("__add__(self=%s,other=%s): combined._css_lists → %s", self, other, combined._css_lists)
         combined._js_lists = self._js_lists[:]
+        logger.debug("__add__(self=%s,other=%s): combined._js_lists → %s", self, other, combined._js_lists)
         for item in other._css_lists:
             if item and item not in self._css_lists:
                 combined._css_lists.append(item)
         for item in other._js_lists:
             if item and item not in self._js_lists:
                 combined._js_lists.append(item)
+        logger.debug("<<< Exiting __add__(other=%s)", other)
         return combined
 
 
 def media_property(cls):
+    logger.debug(">>> Entering media_property()")
     def _media(self):
+        logger.debug(">>> Entering _media()")
+        logger.debug("_media(): sup_cls → %s", sup_cls)
+        logger.debug("_media(self=%s): sup_cls → %s", self, sup_cls)
+        logger.debug("_media(): base → %s", base)
+        logger.debug("_media(self=%s): base → %s", self, base)
         # Get the media property of the superclass, if it exists
         sup_cls = super(cls, self)
         try:
             base = sup_cls.media
         except AttributeError:
+            logger.error("Exception in _media()", exc_info=True)
             base = Media()
 
         # Get the media definition for this class
+        logger.debug("_media(): extend → %s", extend)
+        logger.debug("_media(self=%s): extend → %s", self, extend)
         definition = getattr(cls, "Media", None)
+        logger.debug("_media(self=%s): definition → %s", self, definition)
+        logger.debug("_media(): definition → %s", definition)
         if definition:
             extend = getattr(definition, "extend", True)
             if extend:
                 if extend is True:
                     m = base
+                    logger.debug("_media(): m → %s", m)
                 else:
                     m = Media()
                     for medium in extend:
                         m += base[medium]
                 return m + Media(definition)
             return Media(definition)
+        logger.debug("<<< Exiting _media()")
         return base
 
     return property(_media)
@@ -310,10 +383,13 @@ class MediaDefiningClass(type):
 
     def __new__(mcs, name, bases, attrs):
         new_class = super().__new__(mcs, name, bases, attrs)
+        logger.debug(">>> Entering __new__(mcs=%s,name=%s,bases=%s,attrs=%s)", mcs, name, bases, attrs)
+        logger.debug("__new__(mcs=%s,name=%s,bases=%s,attrs=%s): new_class → %s", mcs, name, bases, attrs, new_class)
 
         if "media" not in attrs:
             new_class.media = media_property(new_class)
 
+        logger.debug("<<< Exiting __new__(mcs=%s,name=%s,bases=%s,attrs=%s)", mcs, name, bases, attrs)
         return new_class
 
 
@@ -333,13 +409,22 @@ class Widget(metaclass=MediaDefiningClass):
         memo[id(self)] = obj
         return obj
 
+    logger.debug(">>> Entering __deepcopy__(memo=%s)", memo)
+    logger.debug("__deepcopy__(self=%s,memo=%s): obj → %s", self, memo, obj)
+    logger.debug("__deepcopy__(memo=%s): obj → %s", memo, obj)
+    logger.debug("<<< Exiting __deepcopy__(memo=%s)", memo)
     @property
     def is_hidden(self):
+        logger.debug(">>> Entering is_hidden()")
+        logger.debug("<<< Exiting is_hidden()")
         return self.input_type == "hidden" if hasattr(self, "input_type") else False
 
     def subwidgets(self, name, value, attrs=None):
         context = self.get_context(name, value, attrs)
         yield context["widget"]
+        logger.debug(">>> Entering subwidgets(name=%s,value=%s,attrs=%s)", name, value, attrs)
+        logger.debug("subwidgets(name=%s,value=%s,attrs=%s): value → %s", name, value, attrs, value)
+        logger.debug("<<< Exiting subwidgets(name=%s,value=%s,attrs=%s)", name, value, attrs)
 
     def format_value(self, value):
         """
@@ -356,6 +441,7 @@ class Widget(metaclass=MediaDefiningClass):
             return None
         if self.is_localized:
             return formats.localize_input(value)
+        logger.debug("<<< Exiting format_value(value=%s)", value)
         return str(value)
 
     def get_context(self, name, value, attrs):
@@ -373,15 +459,22 @@ class Widget(metaclass=MediaDefiningClass):
     def render(self, name, value, attrs=None, renderer=None):
         """Render the widget as an HTML string."""
         context = self.get_context(name, value, attrs)
+        logger.debug("render(self=%s,name=%s,value=%s,attrs=%s,renderer=%s): context → %s", self, name, value, attrs, renderer, context)
+        logger.debug("<<< Exiting render(name=%s,value=%s,attrs=%s,renderer=%s)", name, value, attrs, renderer)
         return self._render(self.template_name, context, renderer)
 
     def _render(self, template_name, context, renderer=None):
+        logger.debug(">>> Entering _render(template_name=%s,context=%s,renderer=%s)", template_name, context, renderer)
         if renderer is None:
             renderer = get_default_renderer()
+            logger.debug("_render(template_name=%s,context=%s,renderer=%s): renderer → %s", template_name, context, renderer, renderer)
+        logger.debug("<<< Exiting _render(template_name=%s,context=%s,renderer=%s)", template_name, context, renderer)
         return mark_safe(renderer.render(template_name, context))
 
     def build_attrs(self, base_attrs, extra_attrs=None):
         """Build an attribute dictionary."""
+        logger.debug(">>> Entering build_attrs(base_attrs=%s,extra_attrs=%s)", base_attrs, extra_attrs)
+        logger.debug("<<< Exiting build_attrs(base_attrs=%s,extra_attrs=%s)", base_attrs, extra_attrs)
         return {**base_attrs, **(extra_attrs or {})}
 
     def value_from_datadict(self, data, files, name):
@@ -404,6 +497,8 @@ class Widget(metaclass=MediaDefiningClass):
         return an ID value that corresponds to the first ID in the widget's
         tags.
         """
+        logger.debug(">>> Entering id_for_label(id_=%s)", id_)
+        logger.debug("<<< Exiting id_for_label(id_=%s)", id_)
         return id_
 
     def use_required_attribute(self, initial):
@@ -423,6 +518,9 @@ class Input(Widget):
             attrs = attrs.copy()
             self.input_type = attrs.pop("type", self.input_type)
         super().__init__(attrs)
+        logger.debug(">>> Entering __init__(attrs=%s,render_value=%s)", attrs, render_value)
+        logger.debug("<<< Exiting __init__(attrs=%s,render_value=%s)", attrs, render_value)
+        logger.debug("__init__(self=%s,attrs=%s,render_value=%s): self.render_value → %s", self, attrs, render_value, self.render_value)
 
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
@@ -544,6 +642,10 @@ class FileInput(Input):
             else:
                 attrs.setdefault("multiple", True)
         super().__init__(attrs)
+        logger.debug(">>> Entering __init__(attrs=%s)", attrs)
+        logger.debug("__init__(self=%s,attrs=%s): default_attrs → %s", self, attrs, default_attrs)
+        logger.debug("__init__(attrs=%s): default_attrs → %s", attrs, default_attrs)
+        logger.debug("<<< Exiting __init__(attrs=%s)", attrs)
 
     def format_value(self, value):
         """File input never renders a value."""
@@ -563,6 +665,11 @@ class FileInput(Input):
         return name not in files
 
     def use_required_attribute(self, initial):
+        logger.debug(">>> Entering use_required_attribute(initial=%s)", initial)
+        logger.debug("use_required_attribute(initial=%s): use_required_attribute → %s", initial, use_required_attribute)
+        logger.debug("use_required_attribute(self=%s,initial=%s): use_required_attribute → %s", self, initial, use_required_attribute)
+        logger.debug("use_required_attribute(self=%s,initial=%s): first_choice → %s", self, initial, first_choice)
+        logger.debug("<<< Exiting use_required_attribute(initial=%s)", initial)
         return super().use_required_attribute(initial) and not initial
 
 
@@ -582,18 +689,24 @@ class ClearableFileInput(FileInput):
         Given the name of the file input, return the name of the clear checkbox
         input.
         """
+        logger.debug(">>> Entering clear_checkbox_name(name=%s)", name)
+        logger.debug("<<< Exiting clear_checkbox_name(name=%s)", name)
         return name + "-clear"
 
     def clear_checkbox_id(self, name):
         """
         Given the name of the clear checkbox input, return the HTML id for it.
         """
+        logger.debug(">>> Entering clear_checkbox_id(name=%s)", name)
+        logger.debug("<<< Exiting clear_checkbox_id(name=%s)", name)
         return name + "_id"
 
     def is_initial(self, value):
         """
         Return whether value is considered to be initial value.
         """
+        logger.debug(">>> Entering is_initial(value=%s)", value)
+        logger.debug("<<< Exiting is_initial(value=%s)", value)
         return bool(value and getattr(value, "url", False))
 
     def format_value(self, value):
@@ -654,6 +767,9 @@ class Textarea(Widget):
             default_attrs.update(attrs)
         super().__init__(default_attrs)
 
+        logger.debug(">>> Entering __init__(attrs=%s,format=%s)", attrs, format)
+        logger.debug("<<< Exiting __init__(attrs=%s,format=%s)", attrs, format)
+        logger.debug("__init__(self=%s,attrs=%s,format=%s): self.format → %s", self, attrs, format, self.format)
 
 class DateTimeBaseInput(TextInput):
     format_key = ""
@@ -662,6 +778,9 @@ class DateTimeBaseInput(TextInput):
     def __init__(self, attrs=None, format=None):
         super().__init__(attrs)
         self.format = format or None
+        logger.debug(">>> Entering __init__(attrs=%s,check_test=%s)", attrs, check_test)
+        logger.debug("<<< Exiting __init__(attrs=%s,check_test=%s)", attrs, check_test)
+        logger.debug("__init__(self=%s,attrs=%s,check_test=%s): self.check_test → %s", self, attrs, check_test, self.check_test)
 
     def format_value(self, value):
         return formats.localize_input(
@@ -686,6 +805,8 @@ class TimeInput(DateTimeBaseInput):
 
 # Defined at module level so that CheckboxInput is picklable (#17976)
 def boolean_check(v):
+    logger.debug(">>> Entering boolean_check(v=%s)", v)
+    logger.debug("<<< Exiting boolean_check(v=%s)", v)
     return not (v is False or v is None or v == "")
 
 
@@ -698,6 +819,9 @@ class CheckboxInput(Input):
         # check_test is a callable that takes a value and returns True
         # if the checkbox should be checked for that value.
         self.check_test = boolean_check if check_test is None else check_test
+        logger.debug(">>> Entering __init__(attrs=%s,choices=%s)", attrs, choices)
+        logger.debug("<<< Exiting __init__(attrs=%s,choices=%s)", attrs, choices)
+        logger.debug("__init__(self=%s,attrs=%s,choices=%s): self.choices → %s", self, attrs, choices, self.choices)
 
     def format_value(self, value):
         """Only return the 'value' attribute if value isn't empty."""
@@ -742,6 +866,7 @@ class ChoiceWidget(Widget):
         self.choices = choices
 
     def __deepcopy__(self, memo):
+        logger.debug(">>> Entering __deepcopy__(memo=%s)", memo)
         obj = copy.copy(self)
         obj.attrs = self.attrs.copy()
         obj.choices = copy.copy(self.choices)
@@ -758,19 +883,31 @@ class ChoiceWidget(Widget):
 
     def options(self, name, value, attrs=None):
         """Yield a flat list of options for this widget."""
+        logger.debug(">>> Entering options(name=%s,value=%s,attrs=%s)", name, value, attrs)
         for group in self.optgroups(name, value, attrs):
             yield from group[1]
+            logger.debug("<<< Exiting options(name=%s,value=%s,attrs=%s)", name, value, attrs)
 
     def optgroups(self, name, value, attrs=None):
         """Return a list of optgroups for this widget."""
+        logger.debug(">>> Entering optgroups(name=%s,value=%s,attrs=%s)", name, value, attrs)
         groups = []
+        logger.debug("optgroups(self=%s,name=%s,value=%s,attrs=%s): groups → %s", self, name, value, attrs, groups)
         has_selected = False
+        logger.debug("optgroups(self=%s,name=%s,value=%s,attrs=%s): has_selected → %s", self, name, value, attrs, has_selected)
 
         for index, (option_value, option_label) in enumerate(self.choices):
             if option_value is None:
                 option_value = ""
+                logger.debug("optgroups(self=%s,name=%s,value=%s,attrs=%s): option_value → %s", self, name, value, attrs, option_value)
+                logger.debug("optgroups(name=%s,value=%s,attrs=%s): option_value → %s", name, value, attrs, option_value)
 
             subgroup = []
+            logger.debug("optgroups(self=%s,name=%s,value=%s,attrs=%s): subgroup → %s", self, name, value, attrs, subgroup)
+            logger.debug("optgroups(name=%s,value=%s,attrs=%s): choices → %s", name, value, attrs, choices)
+            logger.debug("optgroups(self=%s,name=%s,value=%s,attrs=%s): group_name → %s", self, name, value, attrs, group_name)
+            logger.debug("optgroups(self=%s,name=%s,value=%s,attrs=%s): subindex → %s", self, name, value, attrs, subindex)
+            logger.debug("optgroups(self=%s,name=%s,value=%s,attrs=%s): choices → %s", self, name, value, attrs, choices)
             if isinstance(option_label, (list, tuple)):
                 group_name = option_value
                 subindex = 0
@@ -781,6 +918,8 @@ class ChoiceWidget(Widget):
                 choices = [(option_value, option_label)]
             groups.append((group_name, subgroup, index))
 
+            logger.debug("optgroups(name=%s,value=%s,attrs=%s): selected → %s", name, value, attrs, selected)
+            logger.debug("optgroups(self=%s,name=%s,value=%s,attrs=%s): selected → %s", self, name, value, attrs, selected)
             for subvalue, sublabel in choices:
                 selected = (not has_selected or self.allow_multiple_selected) and str(
                     subvalue
@@ -799,6 +938,7 @@ class ChoiceWidget(Widget):
                 )
                 if subindex is not None:
                     subindex += 1
+        logger.debug("<<< Exiting optgroups(name=%s,value=%s,attrs=%s)", name, value, attrs)
         return groups
 
     def create_option(
@@ -838,6 +978,8 @@ class ChoiceWidget(Widget):
         """
         if id_ and self.add_id_index:
             id_ = "%s_%s" % (id_, index)
+        logger.debug(">>> Entering id_for_label(id_=%s,index=%s)", id_, index)
+        logger.debug("<<< Exiting id_for_label(id_=%s,index=%s)", id_, index)
         return id_
 
     def value_from_datadict(self, data, files, name):
@@ -859,8 +1001,13 @@ class ChoiceWidget(Widget):
 
     @property
     def choices(self):
+        logger.debug(">>> Entering choices()")
+        logger.debug("<<< Exiting choices()")
         return self._choices
 
+    logger.debug(">>> Entering choices(value=%s)", value)
+    logger.debug("<<< Exiting choices(value=%s)", value)
+    logger.debug("choices(value=%s): self._choices → %s", value, self._choices)
     @choices.setter
     def choices(self, value):
         self._choices = normalize_choices(value)
@@ -883,7 +1030,9 @@ class Select(ChoiceWidget):
     @staticmethod
     def _choice_has_empty_value(choice):
         """Return True if the choice's value is empty string or None."""
+        logger.debug(">>> Entering _choice_has_empty_value(choice=%s)", choice)
         value, _ = choice
+        logger.debug("<<< Exiting _choice_has_empty_value(choice=%s)", choice)
         return value is None or value == ""
 
     def use_required_attribute(self, initial):
@@ -916,6 +1065,10 @@ class NullBooleanSelect(Select):
             ("false", _("No")),
         )
         super().__init__(attrs, choices)
+        logger.debug(">>> Entering __init__(widgets=%s,attrs=%s)", widgets, attrs)
+        logger.debug("__init__(widgets=%s,attrs=%s): self.widgets_names → %s", widgets, attrs, self.widgets_names)
+        logger.debug("__init__(widgets=%s,attrs=%s): widgets → %s", widgets, attrs, widgets)
+        logger.debug("<<< Exiting __init__(widgets=%s,attrs=%s)", widgets, attrs)
 
     def format_value(self, value):
         try:
@@ -929,6 +1082,13 @@ class NullBooleanSelect(Select):
                 "3": "false",
             }[value]
         except KeyError:
+            logger.debug(">>> Entering format_value(value=%s)", value)
+            logger.debug("format_value(value=%s): match → %s", value, match)
+            logger.debug("format_value(self=%s,value=%s): match → %s", self, value, match)
+            logger.debug("format_value(value=%s): input_format → %s", value, input_format)
+            logger.debug("format_value(self=%s,value=%s): input_format → %s", self, value, input_format)
+            logger.debug("format_value(value=%s): d → %s", value, d)
+            logger.error("Exception in format_value(value=%s)", value, exc_info=True)
             return "unknown"
 
     def value_from_datadict(self, data, files, name):
@@ -993,6 +1153,8 @@ class CheckboxSelectMultiple(RadioSelect):
     def value_omitted_from_data(self, data, files, name):
         # HTML checkboxes don't appear in POST data if not checked, so it's
         # never known if the value is actually omitted.
+        logger.debug(">>> Entering value_omitted_from_data(data=%s,files=%s,name=%s)", data, files, name)
+        logger.debug("<<< Exiting value_omitted_from_data(data=%s,files=%s,name=%s)", data, files, name)
         return False
 
 
@@ -1056,6 +1218,25 @@ class MultiWidget(Widget):
                 widget.get_context(widget_name, widget_value, widget_attrs)["widget"]
             )
         context["widget"]["subwidgets"] = subwidgets
+        logger.debug(">>> Entering get_context(name=%s,value=%s,attrs=%s)", name, value, attrs)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): context → %s", self, name, value, attrs, context)
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): context → %s", name, value, attrs, context)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): date_context → %s", self, name, value, attrs, date_context)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): year_choices → %s", self, name, value, attrs, year_choices)
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): year_choices → %s", name, value, attrs, year_choices)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): year_name → %s", self, name, value, attrs, year_name)
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): name → %s", name, value, attrs, name)
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): value → %s", name, value, attrs, value)
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): attrs → %s", name, value, attrs, attrs)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): month_choices → %s", self, name, value, attrs, month_choices)
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): month_choices → %s", name, value, attrs, month_choices)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): month_name → %s", self, name, value, attrs, month_name)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): day_choices → %s", self, name, value, attrs, day_choices)
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): day_choices → %s", name, value, attrs, day_choices)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): day_name → %s", self, name, value, attrs, day_name)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): choices → %s", self, name, value, attrs, choices)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): subwidgets → %s", self, name, value, attrs, subwidgets)
+        logger.debug("<<< Exiting get_context(name=%s,value=%s,attrs=%s)", name, value, attrs)
         return context
 
     def id_for_label(self, id_):
@@ -1066,6 +1247,13 @@ class MultiWidget(Widget):
             widget.value_from_datadict(data, files, name + widget_name)
             for widget_name, widget in zip(self.widgets_names, self.widgets)
         ]
+        logger.debug(">>> Entering value_from_datadict(data=%s,files=%s,name=%s)", data, files, name)
+        logger.debug("value_from_datadict(data=%s,files=%s,name=%s): m → %s", data, files, name, m)
+        logger.debug("value_from_datadict(data=%s,files=%s,name=%s): d → %s", data, files, name, d)
+        logger.debug("value_from_datadict(self=%s,data=%s,files=%s,name=%s): input_format → %s", self, data, files, name, input_format)
+        logger.debug("value_from_datadict(self=%s,data=%s,files=%s,name=%s): date_value → %s", self, data, files, name, date_value)
+        logger.debug("<<< Exiting value_from_datadict(data=%s,files=%s,name=%s)", data, files, name)
+        logger.error("Exception in value_from_datadict(data=%s,files=%s,name=%s)", data, files, name, exc_info=True)
 
     def value_omitted_from_data(self, data, files, name):
         return all(
@@ -1079,6 +1267,8 @@ class MultiWidget(Widget):
         The given value can be assumed to be valid, but not necessarily
         non-empty.
         """
+        logger.debug(">>> Entering decompress(value=%s)", value)
+        logger.debug("<<< Exiting decompress(value=%s)", value)
         raise NotImplementedError("Subclasses must implement this method.")
 
     def _get_media(self):
@@ -1086,9 +1276,13 @@ class MultiWidget(Widget):
         Media for a multiwidget is the combination of all media of the
         subwidgets.
         """
+        logger.debug(">>> Entering _get_media()")
         media = Media()
+        logger.debug("_get_media(self=%s): media → %s", self, media)
+        logger.debug("_get_media(): media → %s", media)
         for w in self.widgets:
             media += w.media
+        logger.debug("<<< Exiting _get_media()")
         return media
 
     media = property(_get_media)
@@ -1100,6 +1294,8 @@ class MultiWidget(Widget):
 
     @property
     def needs_multipart_form(self):
+        logger.debug(">>> Entering needs_multipart_form()")
+        logger.debug("<<< Exiting needs_multipart_form()")
         return any(w.needs_multipart_form for w in self.widgets)
 
 
@@ -1157,6 +1353,18 @@ class SplitHiddenDateTimeWidget(SplitDateTimeWidget):
         for widget in self.widgets:
             widget.input_type = "hidden"
 
+            logger.debug(">>> Entering __init__(attrs=%s,years=%s,months=%s,empty_label=%s)", attrs, years, months, empty_label)
+            logger.debug("__init__(self=%s,attrs=%s,years=%s,months=%s,empty_label=%s): self.attrs → %s", self, attrs, years, months, empty_label, self.attrs)
+            logger.debug("__init__(attrs=%s,years=%s,months=%s,empty_label=%s): years → %s", attrs, years, months, empty_label, years)
+            logger.debug("__init__(self=%s,attrs=%s,years=%s,months=%s,empty_label=%s): self.years → %s", self, attrs, years, months, empty_label, self.years)
+            logger.debug("__init__(attrs=%s,years=%s,months=%s,empty_label=%s): this_year → %s", attrs, years, months, empty_label, this_year)
+            logger.debug("__init__(self=%s,attrs=%s,years=%s,months=%s,empty_label=%s): this_year → %s", self, attrs, years, months, empty_label, this_year)
+            logger.debug("__init__(self=%s,attrs=%s,years=%s,months=%s,empty_label=%s): self.months → %s", self, attrs, years, months, empty_label, self.months)
+            logger.debug("__init__(attrs=%s,years=%s,months=%s,empty_label=%s): self.none_value → %s", attrs, years, months, empty_label, self.none_value)
+            logger.debug("<<< Exiting __init__(attrs=%s,years=%s,months=%s,empty_label=%s)", attrs, years, months, empty_label)
+            logger.debug("__init__(self=%s,attrs=%s,years=%s,months=%s,empty_label=%s): self.year_none_value → %s", self, attrs, years, months, empty_label, self.year_none_value)
+            logger.debug("__init__(self=%s,attrs=%s,years=%s,months=%s,empty_label=%s): self.month_none_value → %s", self, attrs, years, months, empty_label, self.month_none_value)
+            logger.debug("__init__(self=%s,attrs=%s,years=%s,months=%s,empty_label=%s): self.day_none_value → %s", self, attrs, years, months, empty_label, self.day_none_value)
 
 class SelectDateWidget(Widget):
     """
@@ -1177,6 +1385,7 @@ class SelectDateWidget(Widget):
     use_fieldset = True
 
     def __init__(self, attrs=None, years=None, months=None, empty_label=None):
+        logger.debug(">>> Entering __init__(attrs=%s,years=%s,months=%s,empty_label=%s)", attrs, years, months, empty_label)
         self.attrs = attrs or {}
 
         # Optional list or tuple of years to use in the "year" select box.
@@ -1204,6 +1413,7 @@ class SelectDateWidget(Widget):
             if empty_label is not None:
                 self.none_value = ("", empty_label)
 
+                logger.debug("<<< Exiting __init__(attrs=%s,years=%s,months=%s,empty_label=%s)", attrs, years, months, empty_label)
             self.year_none_value = self.none_value
             self.month_none_value = self.none_value
             self.day_none_value = self.none_value
@@ -1257,6 +1467,7 @@ class SelectDateWidget(Widget):
         Use dict instead of a datetime to allow invalid dates such as February
         31 to display correctly.
         """
+        logger.debug(">>> Entering format_value(value=%s)", value)
         year, month, day = None, None, None
         if isinstance(value, (datetime.date, datetime.datetime)):
             year, month, day = value.year, value.month, value.day
@@ -1271,6 +1482,7 @@ class SelectDateWidget(Widget):
                 try:
                     d = datetime.datetime.strptime(value, input_format)
                 except ValueError:
+                    logger.error("Exception in format_value(value=%s)", value, exc_info=True)
                     pass
                 else:
                     year, month, day = d.year, d.month, d.day
@@ -1278,9 +1490,12 @@ class SelectDateWidget(Widget):
 
     @staticmethod
     def _parse_date_fmt():
+        logger.debug(">>> Entering _parse_date_fmt()")
         fmt = get_format("DATE_FORMAT")
+        logger.debug("_parse_date_fmt(): fmt → %s", fmt)
         escaped = False
         for char in fmt:
+            logger.debug("_parse_date_fmt(): escaped → %s", escaped)
             if escaped:
                 escaped = False
             elif char == "\\":
@@ -1291,6 +1506,7 @@ class SelectDateWidget(Widget):
                 yield "month"
             elif char in "dj":
                 yield "day"
+                logger.debug("<<< Exiting _parse_date_fmt()")
 
     def id_for_label(self, id_):
         for first_select in self._parse_date_fmt():
@@ -1299,6 +1515,7 @@ class SelectDateWidget(Widget):
 
     def value_from_datadict(self, data, files, name):
         y = data.get(self.year_field % name)
+        logger.debug("value_from_datadict(data=%s,files=%s,name=%s): y → %s", data, files, name, y)
         m = data.get(self.month_field % name)
         d = data.get(self.day_field % name)
         if y == m == d == "":

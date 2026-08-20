@@ -3,6 +3,8 @@ import datetime
 from django.utils.html import avoid_wrapping
 from django.utils.timezone import is_aware
 from django.utils.translation import gettext, ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 TIME_STRINGS = {
     "year": ngettext_lazy("%(num)d year", "%(num)d years", "num"),
@@ -53,6 +55,7 @@ def timesince(d, now=None, reversed=False, time_strings=None, depth=2):
     https://web.archive.org/web/20060617175230/http://blog.natbat.co.uk/archive/2003/Jun/14/time_since
     Modified to improve results for years and months.
     """
+    logger.debug(">>> Entering timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s)", d, now, reversed, time_strings, depth)
     if time_strings is None:
         time_strings = TIME_STRINGS
     if depth <= 0:
@@ -60,8 +63,10 @@ def timesince(d, now=None, reversed=False, time_strings=None, depth=2):
     # Convert datetime.date to datetime.datetime for comparison.
     if not isinstance(d, datetime.datetime):
         d = datetime.datetime(d.year, d.month, d.day)
+        logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): d → %s", d, now, reversed, time_strings, depth, d)
     if now and not isinstance(now, datetime.datetime):
         now = datetime.datetime(now.year, now.month, now.day)
+        logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): now → %s", d, now, reversed, time_strings, depth, now)
 
     # Compared datetimes must be in the same time zone.
     if not now:
@@ -72,15 +77,18 @@ def timesince(d, now=None, reversed=False, time_strings=None, depth=2):
     if reversed:
         d, now = now, d
     delta = now - d
+    logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): delta → %s", d, now, reversed, time_strings, depth, delta)
 
     # Ignore microseconds.
     since = delta.days * 24 * 60 * 60 + delta.seconds
+    logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): since → %s", d, now, reversed, time_strings, depth, since)
     if since <= 0:
         # d is in the future compared to now, stop processing.
         return avoid_wrapping(time_strings["minute"] % {"num": 0})
 
     # Get years and months.
     total_months = (now.year - d.year) * 12 + (now.month - d.month)
+    logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): total_months → %s", d, now, reversed, time_strings, depth, total_months)
     if d.day > now.day or (d.day == now.day and d.time() > now.time()):
         total_months -= 1
     years, months = divmod(total_months, 12)
@@ -90,9 +98,13 @@ def timesince(d, now=None, reversed=False, time_strings=None, depth=2):
     # that to determine the other parts.
     if years or months:
         pivot_year = d.year + years
+        logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): pivot_year → %s", d, now, reversed, time_strings, depth, pivot_year)
         pivot_month = d.month + months
+        logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): pivot_month → %s", d, now, reversed, time_strings, depth, pivot_month)
         if pivot_month > 12:
             pivot_month -= 12
+            logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): tzinfo → %s", d, now, reversed, time_strings, depth, tzinfo)
+            logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): pivot → %s", d, now, reversed, time_strings, depth, pivot)
             pivot_year += 1
         pivot = datetime.datetime(
             pivot_year,
@@ -106,7 +118,10 @@ def timesince(d, now=None, reversed=False, time_strings=None, depth=2):
     else:
         pivot = d
     remaining_time = (now - pivot).total_seconds()
+    logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): remaining_time → %s", d, now, reversed, time_strings, depth, remaining_time)
+    logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): count → %s", d, now, reversed, time_strings, depth, count)
     partials = [years, months]
+    logger.debug("timesince(d=%s,now=%s,reversed=%s,time_strings=%s,depth=%s): partials → %s", d, now, reversed, time_strings, depth, partials)
     for chunk in TIME_CHUNKS:
         count = int(remaining_time // chunk)
         partials.append(count)

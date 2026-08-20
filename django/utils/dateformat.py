@@ -31,6 +31,8 @@ from django.utils.timezone import (
     make_aware,
 )
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 re_formatchars = _lazy_re_compile(r"(?<!\\)([aAbcdDeEfFgGhHiIjlLmMnNoOPrsStTUuwWyYzZ])")
 re_escaped = _lazy_re_compile(r"\\(.)")
@@ -38,7 +40,9 @@ re_escaped = _lazy_re_compile(r"\\(.)")
 
 class Formatter:
     def format(self, formatstr):
+        logger.debug(">>> Entering format(formatstr=%s)", formatstr)
         pieces = []
+        logger.debug("format(self=%s,formatstr=%s): pieces → %s", self, formatstr, pieces)
         for i, piece in enumerate(re_formatchars.split(str(formatstr))):
             if i % 2:
                 if type(self.data) is date and hasattr(TimeFormat, piece):
@@ -49,13 +53,18 @@ class Formatter:
                 pieces.append(str(getattr(self, piece)()))
             elif piece:
                 pieces.append(re_escaped.sub(r"\1", piece))
+        logger.debug("<<< Exiting format(formatstr=%s)", formatstr)
         return "".join(pieces)
 
 
 class TimeFormat(Formatter):
     def __init__(self, obj):
+        logger.debug(">>> Entering __init__(obj=%s)", obj)
         self.data = obj
+        logger.debug("__init__(obj=%s): self.data → %s", obj, self.data)
+        logger.debug("__init__(self=%s,obj=%s): self.data → %s", self, obj, self.data)
         self.timezone = None
+        logger.debug("__init__(self=%s,obj=%s): self.timezone → %s", self, obj, self.timezone)
 
         if isinstance(obj, datetime):
             # Timezone is only supported when formatting datetime objects, not
@@ -63,15 +72,21 @@ class TimeFormat(Formatter):
             # objects (against established django policy).
             if is_naive(obj):
                 timezone = get_default_timezone()
+                logger.debug("__init__(self=%s,obj=%s): timezone → %s", self, obj, timezone)
             else:
                 timezone = obj.tzinfo
             if not _datetime_ambiguous_or_imaginary(obj, timezone):
+                logger.debug("<<< Exiting __init__(obj=%s)", obj)
                 self.timezone = timezone
 
     def a(self):
         "'a.m.' or 'p.m.'"
+        logger.debug(">>> Entering a()")
         if self.data.hour > 11:
             return _("p.m.")
+        logger.debug("<<< Exiting a()")
+        logger.debug(">>> Entering A()")
+        logger.debug("<<< Exiting A()")
         return _("a.m.")
 
     def A(self):
@@ -86,6 +101,7 @@ class TimeFormat(Formatter):
 
         If timezone information is not available, return an empty string.
         """
+        logger.debug(">>> Entering e()")
         if not self.timezone:
             return ""
 
@@ -93,7 +109,9 @@ class TimeFormat(Formatter):
             if getattr(self.data, "tzinfo", None):
                 return self.data.tzname() or ""
         except NotImplementedError:
+            logger.error("Exception in e()", exc_info=True)
             pass
+        logger.debug("<<< Exiting e()")
         return ""
 
     def f(self):
@@ -103,12 +121,20 @@ class TimeFormat(Formatter):
         Examples: '1', '1:30', '2:05', '2'
         Proprietary extension.
         """
+        logger.debug(">>> Entering f()")
         hour = self.data.hour % 12 or 12
+        logger.debug("f(self=%s): hour → %s", self, hour)
         minute = self.data.minute
+        logger.debug("f(self=%s): minute → %s", self, minute)
+        logger.debug("<<< Exiting f()")
         return "%d:%02d" % (hour, minute) if minute else hour
 
     def g(self):
         "Hour, 12-hour format without leading zeros; i.e. '1' to '12'"
+        logger.debug(">>> Entering g()")
+        logger.debug("<<< Exiting g()")
+        logger.debug(">>> Entering G()")
+        logger.debug("<<< Exiting G()")
         return self.data.hour % 12 or 12
 
     def G(self):
@@ -117,6 +143,10 @@ class TimeFormat(Formatter):
 
     def h(self):
         "Hour, 12-hour format; i.e. '01' to '12'"
+        logger.debug(">>> Entering h()")
+        logger.debug("<<< Exiting h()")
+        logger.debug(">>> Entering H()")
+        logger.debug("<<< Exiting H()")
         return "%02d" % (self.data.hour % 12 or 12)
 
     def H(self):
@@ -125,6 +155,8 @@ class TimeFormat(Formatter):
 
     def i(self):
         "Minutes; i.e. '00' to '59'"
+        logger.debug(">>> Entering i()")
+        logger.debug("<<< Exiting i()")
         return "%02d" % self.data.minute
 
     def O(self):  # NOQA: E743, E741
@@ -133,13 +165,17 @@ class TimeFormat(Formatter):
 
         If timezone information is not available, return an empty string.
         """
+        logger.debug(">>> Entering O()")
         if self.timezone is None:
             return ""
 
         offset = self.timezone.utcoffset(self.data)
+        logger.debug("O(self=%s): offset → %s", self, offset)
         seconds = offset.days * 86400 + offset.seconds
         sign = "-" if seconds < 0 else "+"
+        logger.debug("O(self=%s): sign → %s", self, sign)
         seconds = abs(seconds)
+        logger.debug("O(self=%s): seconds → %s", self, seconds)
         return "%s%02d%02d" % (sign, seconds // 3600, (seconds // 60) % 60)
 
     def P(self):

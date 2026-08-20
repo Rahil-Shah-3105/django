@@ -10,21 +10,27 @@ from django.contrib.gis.geos.prototypes.errcheck import (
     check_predicate,
     last_arg_byref,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ## Error-checking routines specific to coordinate sequences. ##
 def check_cs_op(result, func, cargs):
     "Check the status code of a coordinate sequence operation."
+    logger.debug(">>> Entering check_cs_op(result=%s,func=%s,cargs=%s)", result, func, cargs)
     if result == 0:
         raise GEOSException("Could not set value on coordinate sequence")
     else:
+        logger.debug("<<< Exiting check_cs_op(result=%s,func=%s,cargs=%s)", result, func, cargs)
         return result
 
 
 def check_cs_get(result, func, cargs):
     "Check the coordinate sequence retrieval."
+    logger.debug(">>> Entering check_cs_get(result=%s,func=%s,cargs=%s)", result, func, cargs)
     check_cs_op(result, func, cargs)
     # Object in by reference, return its value.
+    logger.debug("<<< Exiting check_cs_get(result=%s,func=%s,cargs=%s)", result, func, cargs)
     return last_arg_byref(cargs)
 
 
@@ -43,10 +49,13 @@ class CsOperation(GEOSFuncFactory):
     restype = c_int
 
     def __init__(self, *args, ordinate=False, get=False, **kwargs):
+        logger.debug(">>> Entering __init__(ordinate=%s,get=%s)", ordinate, get)
         if get:
             # Get routines have double parameter passed-in by reference.
             errcheck = check_cs_get
+            logger.debug("__init__(self=%s,ordinate=%s,get=%s): errcheck → %s", self, ordinate, get, errcheck)
             dbl_param = POINTER(c_double)
+            logger.debug("__init__(self=%s,ordinate=%s,get=%s): dbl_param → %s", self, ordinate, get, dbl_param)
         else:
             errcheck = check_cs_op
             dbl_param = c_double
@@ -54,12 +63,14 @@ class CsOperation(GEOSFuncFactory):
         if ordinate:
             # Get/Set ordinate routines have an extra uint parameter.
             argtypes = [CS_PTR, c_uint, c_uint, dbl_param]
+            logger.debug("__init__(self=%s,ordinate=%s,get=%s): argtypes → %s", self, ordinate, get, argtypes)
         else:
             argtypes = [CS_PTR, c_uint, dbl_param]
 
         super().__init__(
             *args, **{**kwargs, "errcheck": errcheck, "argtypes": argtypes}
         )
+        logger.debug("<<< Exiting __init__(ordinate=%s,get=%s)", ordinate, get)
 
 
 class CsOutput(GEOSFuncFactory):
@@ -67,11 +78,13 @@ class CsOutput(GEOSFuncFactory):
 
     @staticmethod
     def errcheck(result, func, cargs):
+        logger.debug(">>> Entering errcheck(result=%s,func=%s,cargs=%s)", result, func, cargs)
         if not result:
             raise GEOSException(
                 "Error encountered checking Coordinate Sequence returned from GEOS "
                 'C function "%s".' % func.__name__
             )
+        logger.debug("<<< Exiting errcheck(result=%s,func=%s,cargs=%s)", result, func, cargs)
         return result
 
 

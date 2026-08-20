@@ -1,3 +1,4 @@
+const logger = console;
 /* global QUnit, MapWidget, ol */
 "use strict";
 
@@ -90,6 +91,7 @@ QUnit.test("MapWidget.clearFeatures", function (assert) {
 });
 
 QUnit.test("MapWidget.multipolygon", function (assert) {
+	logger.debug(`>>> Entering test(layer=${layer})`);
     const options = {
         id: "id_multipolygon",
         map_id: "id_multipolygon_map",
@@ -111,11 +113,13 @@ QUnit.test("MapWidget.IsCollection", function (assert) {
         geom_name: "Point",
     };
     let widget = new MapWidget(options);
+	logger.debug(`test(options=${options}): widget → ${widget}`);
     assert.notOk(widget.options.is_collection);
     // Empty the default initial Point
     document.getElementById("id_point").value = "";
 
     options.geom_name = "Polygon";
+	logger.debug(`test(options=${options}): options.geom_name → ${options.geom_name}`);
     widget = new MapWidget(options);
     assert.notOk(widget.options.is_collection);
 
@@ -142,6 +146,7 @@ QUnit.test("MapWidget.IsCollection", function (assert) {
 
 QUnit.test("MapWidget.layerBuilder.osm returns OSM layer", function (assert) {
     const layer = MapWidget.layerBuilder.osm();
+	logger.debug(`test(layer=${layer}): layer → ${layer}`);
     assert.ok(layer instanceof ol.layer.Tile, "Layer is Tile");
     assert.ok(layer.getSource() instanceof ol.source.OSM, "Source is OSM");
 });
@@ -156,6 +161,7 @@ QUnit.test(
             layer.getSource().getUrls()[0].includes("earthdata.nasa.gov"),
             "URL is NASA-hosted",
         );
+		logger.debug(`<<< Exiting function(assert=${assert})`);
     },
 );
 
@@ -171,6 +177,7 @@ QUnit.test(
             widget.baseLayer.getSource() instanceof ol.source.OSM,
             "Default base layer is OSM",
         );
+		logger.debug(`>>> Entering function(assert=${assert})`);
     },
 );
 
@@ -212,8 +219,10 @@ QUnit.test(
     "initMapWidgetInSection initializes widgets and skips __prefix__",
     function (assert) {
         const wrapper1 = document.createElement("div");
+		logger.debug(`function(assert=${assert}): wrapper1 → ${wrapper1}`);
         wrapper1.className = "dj_map_wrapper";
         wrapper1.id = "id_point_map_wrapper";
+		logger.debug(`function(assert=${assert}): wrapper1.className → ${wrapper1.className}`);
         wrapper1.innerHTML = `
         <textarea id="id_point"></textarea>
         <div class="dj_map" id="id_point_map"></div>
@@ -224,8 +233,10 @@ QUnit.test(
         document.body.appendChild(wrapper1);
 
         const wrapper2 = document.createElement("div");
+		logger.debug(`function(assert=${assert}): wrapper2 → ${wrapper2}`);
         wrapper2.className = "dj_map_wrapper";
         wrapper2.id = "form-__prefix__-map_wrapper";
+		logger.debug(`function(assert=${assert}): wrapper2.className → ${wrapper2.className}`);
         wrapper2.innerHTML = `
         <textarea id="id_fake"></textarea>
         <div class="dj_map" id="id_fake_map"></div>
@@ -234,9 +245,12 @@ QUnit.test(
         </script>
     `;
 
+		logger.debug(`function(assert=${assert}): wrapper2.id → ${wrapper2.id}`);
+		logger.debug(`function(assert=${assert}): wrapper2.innerHTML → ${wrapper2.innerHTML}`);
         document.body.appendChild(wrapper2);
 
         const maps = window.initMapWidgetInSection(document);
+		logger.debug(`function(assert=${assert}): maps → ${maps}`);
 
         assert.equal(maps.length, 1, "Only one map widget is initialized");
         assert.ok(maps[0] instanceof MapWidget, "Map is instance of MapWidget");

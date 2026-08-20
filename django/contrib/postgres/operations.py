@@ -7,6 +7,8 @@ from django.db import NotSupportedError, router
 from django.db.migrations import AddConstraint, AddIndex, RemoveIndex
 from django.db.migrations.operations.base import Operation, OperationCategory
 from django.db.models.constraints import CheckConstraint
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CreateExtension(Operation):
@@ -14,11 +16,18 @@ class CreateExtension(Operation):
     category = OperationCategory.ADDITION
 
     def __init__(self, name, hints=None):
+        logger.debug(">>> Entering __init__(name=%s,hints=%s)", name, hints)
         self.name = name
+        logger.debug("__init__(name=%s,hints=%s): self.name → %s", name, hints, self.name)
+        logger.debug("__init__(self=%s,name=%s,hints=%s): self.name → %s", self, name, hints, self.name)
         self.hints = hints or {}
+        logger.debug("__init__(self=%s,name=%s,hints=%s): self.hints → %s", self, name, hints, self.hints)
+        logger.debug("<<< Exiting __init__(name=%s,hints=%s)", name, hints)
 
     def state_forwards(self, app_label, state):
         pass
+        logger.debug(">>> Entering state_forwards(app_label=%s,state=%s)", app_label, state)
+        logger.debug("<<< Exiting state_forwards(app_label=%s,state=%s)", app_label, state)
 
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
         if schema_editor.connection.vendor != "postgresql" or not router.allow_migrate(
@@ -41,11 +50,14 @@ class CreateExtension(Operation):
             schema_editor.connection.register_geometry_adapters(
                 schema_editor.connection.connection, True
             )
+            logger.debug("<<< Exiting database_forwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
+        logger.debug(">>> Entering database_backwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
         if schema_editor.connection.vendor != "postgresql" or not router.allow_migrate(
             schema_editor.connection.alias, app_label, **self.hints
         ):
+            logger.debug("<<< Exiting database_backwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
             return
         if self.extension_exists(schema_editor, self.name):
             schema_editor.execute(
@@ -57,15 +69,19 @@ class CreateExtension(Operation):
 
     def extension_exists(self, schema_editor, extension):
         with schema_editor.connection.cursor() as cursor:
+            logger.error("Exception in extension_exists(schema_editor=%s,extension=%s)", schema_editor, extension, exc_info=True)
             cursor.execute(
                 "SELECT 1 FROM pg_extension WHERE extname = %s",
                 [extension],
             )
+            logger.debug("<<< Exiting extension_exists(schema_editor=%s,extension=%s)", schema_editor, extension)
             return bool(cursor.fetchone())
 
     def describe(self):
         return "Creates extension %s" % self.name
 
+    logger.debug(">>> Entering describe()")
+    logger.debug("<<< Exiting describe()")
     @property
     def migration_name_fragment(self):
         return "create_extension_%s" % self.name
@@ -80,6 +96,8 @@ class BtreeGinExtension(CreateExtension):
     def __init__(self, hints=None):
         super().__init__("btree_gin", hints=hints)
 
+        logger.debug(">>> Entering __init__(hints=%s)", hints)
+        logger.debug("<<< Exiting __init__(hints=%s)", hints)
 
 class BtreeGistExtension(CreateExtension):
     def __init__(self, hints=None):
@@ -110,14 +128,21 @@ class UnaccentExtension(CreateExtension):
     def __init__(self, hints=None):
         super().__init__("unaccent", hints=hints)
 
+        logger.debug(">>> Entering __init__(name=%s,locale=%s,provider=%s,deterministic=%s)", name, locale, provider, deterministic)
+        logger.debug("__init__(self=%s,name=%s,locale=%s,provider=%s,deterministic=%s): self.name → %s", self, name, locale, provider, deterministic, self.name)
+        logger.debug("__init__(name=%s,locale=%s,provider=%s,deterministic=%s): self.name → %s", name, locale, provider, deterministic, self.name)
+        logger.debug("__init__(self=%s,name=%s,locale=%s,provider=%s,deterministic=%s): self.locale → %s", self, name, locale, provider, deterministic, self.locale)
+        logger.debug("__init__(self=%s,name=%s,locale=%s,provider=%s,deterministic=%s): self.deterministic → %s", self, name, locale, provider, deterministic, self.deterministic)
 
 class NotInTransactionMixin:
     def _ensure_not_in_transaction(self, schema_editor):
+        logger.debug(">>> Entering _ensure_not_in_transaction(schema_editor=%s)", schema_editor)
         if schema_editor.connection.in_atomic_block:
             raise NotSupportedError(
                 "The %s operation cannot be executed inside a transaction "
                 "(set atomic = False on the migration)." % self.__class__.__name__
             )
+            logger.debug("<<< Exiting _ensure_not_in_transaction(schema_editor=%s)", schema_editor)
 
 
 class AddIndexConcurrently(NotInTransactionMixin, AddIndex):
@@ -127,6 +152,8 @@ class AddIndexConcurrently(NotInTransactionMixin, AddIndex):
     category = OperationCategory.ADDITION
 
     def describe(self):
+        logger.debug(">>> Entering describe()")
+        logger.debug("<<< Exiting describe()")
         return "Concurrently create index %s on field(s) %s of model %s" % (
             self.index.name,
             ", ".join(self.index.fields),
@@ -177,17 +204,25 @@ class CollationOperation(Operation):
         self.name = name
         self.locale = locale
         self.provider = provider
+        logger.debug("__init__(self=%s,name=%s,locale=%s,provider=%s,deterministic=%s): self.provider → %s", self, name, locale, provider, deterministic, self.provider)
         self.deterministic = deterministic
+        logger.debug("<<< Exiting __init__(name=%s,locale=%s,provider=%s,deterministic=%s)", name, locale, provider, deterministic)
+        logger.debug(">>> Entering __init__(model_name=%s,constraint=%s)", model_name, constraint)
+        logger.debug("<<< Exiting __init__(model_name=%s,constraint=%s)", model_name, constraint)
 
     def state_forwards(self, app_label, state):
         pass
 
     def deconstruct(self):
+        logger.debug(">>> Entering deconstruct()")
         kwargs = {"name": self.name, "locale": self.locale}
+        logger.debug("deconstruct(): kwargs → %s", kwargs)
+        logger.debug("deconstruct(self=%s): kwargs → %s", self, kwargs)
         if self.provider and self.provider != "libc":
             kwargs["provider"] = self.provider
         if self.deterministic is False:
             kwargs["deterministic"] = self.deterministic
+            logger.debug("<<< Exiting deconstruct()")
         return (
             self.__class__.__qualname__,
             [],
@@ -211,9 +246,11 @@ class CollationOperation(Operation):
         )
 
     def remove_collation(self, schema_editor):
+        logger.debug(">>> Entering remove_collation(schema_editor=%s)", schema_editor)
         schema_editor.execute(
             "DROP COLLATION %s" % schema_editor.quote_name(self.name),
         )
+        logger.debug("<<< Exiting remove_collation(schema_editor=%s)", schema_editor)
 
 
 class CreateCollation(CollationOperation):
@@ -241,8 +278,10 @@ class CreateCollation(CollationOperation):
         return "create_collation_%s" % self.name.lower()
 
     def reduce(self, operation, app_label):
+        logger.debug(">>> Entering reduce(operation=%s,app_label=%s)", operation, app_label)
         if isinstance(operation, RemoveCollation) and self.name == operation.name:
             return []
+        logger.debug("<<< Exiting reduce(operation=%s,app_label=%s)", operation, app_label)
         return super().reduce(operation, app_label)
 
 
@@ -285,6 +324,9 @@ class AddConstraintNotValid(AddConstraint):
                 "AddConstraintNotValid.constraint must be a check constraint."
             )
         super().__init__(model_name, constraint)
+        logger.debug(">>> Entering __init__(model_name=%s,name=%s)", model_name, name)
+        logger.debug("__init__(model_name=%s,name=%s): self.name → %s", model_name, name, self.name)
+        logger.debug("__init__(self=%s,model_name=%s,name=%s): self.model_name → %s", self, model_name, name, self.model_name)
 
     def describe(self):
         return "Create not valid constraint %s on model %s" % (
@@ -302,8 +344,14 @@ class AddConstraintNotValid(AddConstraint):
                 # execution.
                 schema_editor.execute(str(constraint_sql) + " NOT VALID", params=None)
 
+    logger.debug(">>> Entering database_forwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
+    logger.debug("database_forwards(self=%s,app_label=%s,schema_editor=%s,from_state=%s,to_state=%s): model → %s", self, app_label, schema_editor, from_state, to_state, model)
+    logger.debug("database_forwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s): model → %s", app_label, schema_editor, from_state, to_state, model)
+    logger.debug("<<< Exiting database_forwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
     @property
     def migration_name_fragment(self):
+        logger.debug(">>> Entering migration_name_fragment()")
+        logger.debug("<<< Exiting migration_name_fragment()")
         return super().migration_name_fragment + "_not_valid"
 
 
@@ -315,11 +363,14 @@ class ValidateConstraint(Operation):
     def __init__(self, model_name, name):
         self.model_name = model_name
         self.name = name
+        logger.debug("__init__(self=%s,model_name=%s,name=%s): self.name → %s", self, model_name, name, self.name)
+        logger.debug("<<< Exiting __init__(model_name=%s,name=%s)", model_name, name)
 
     def describe(self):
         return "Validate constraint %s on model %s" % (self.name, self.model_name)
 
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
+        logger.debug(">>> Entering database_forwards(app_label=%s,schema_editor=%s,from_state=%s,to_state=%s)", app_label, schema_editor, from_state, to_state)
         model = from_state.apps.get_model(app_label, self.model_name)
         if self.allow_migrate_model(schema_editor.connection.alias, model):
             schema_editor.execute(

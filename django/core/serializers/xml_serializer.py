@@ -13,43 +13,53 @@ from django.core.exceptions import ObjectDoesNotExist, SuspiciousOperation
 from django.core.serializers import base
 from django.db import DEFAULT_DB_ALIAS, models
 from django.utils.xmlutils import SimplerXMLGenerator, UnserializableContentError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(base.Serializer):
     """Serialize a QuerySet to XML."""
 
     def indent(self, level):
+        logger.debug(">>> Entering indent(level=%s)", level)
         if self.options.get("indent") is not None:
             self.xml.ignorableWhitespace(
                 "\n" + " " * self.options.get("indent") * level
             )
+            logger.debug("<<< Exiting indent(level=%s)", level)
 
     def start_serialization(self):
         """
         Start serialization -- open the XML document and the root element.
         """
+        logger.debug(">>> Entering start_serialization()")
         # Increment the indent_level before each startElement() and decrement
         # it following each endElement(). If the closing tag should appear on
         # its own line, use self.indent(self.indent_level) before endElement().
         self.indent_level = 0
+        logger.debug("start_serialization(self=%s): self.indent_level → %s", self, self.indent_level)
         self.xml = SimplerXMLGenerator(
             self.stream, self.options.get("encoding", settings.DEFAULT_CHARSET)
         )
         self.xml.startDocument()
         self.xml.startElement("django-objects", {"version": "1.0"})
+        logger.debug("<<< Exiting start_serialization()")
 
     def end_serialization(self):
         """
         End serialization -- end the document.
         """
+        logger.debug(">>> Entering end_serialization()")
         self.indent(self.indent_level)
         self.xml.endElement("django-objects")
         self.xml.endDocument()
+        logger.debug("<<< Exiting end_serialization()")
 
     def start_object(self, obj):
         """
         Called as each object is handled.
         """
+        logger.debug(">>> Entering start_object(obj=%s)", obj)
         if not hasattr(obj, "_meta"):
             raise base.SerializationError(
                 "Non-model object (%s) encountered during serialization" % type(obj)
@@ -58,32 +68,40 @@ class Serializer(base.Serializer):
         self.indent_level += 1
         self.indent(self.indent_level)
         attrs = {"model": str(obj._meta)}
+        logger.debug("start_object(self=%s,obj=%s): attrs → %s", self, obj, attrs)
+        logger.debug("start_object(obj=%s): attrs → %s", obj, attrs)
         if not self.use_natural_primary_keys or not self._resolve_natural_key(obj):
             obj_pk = obj.pk
+            logger.debug("start_object(self=%s,obj=%s): obj_pk → %s", self, obj, obj_pk)
             if obj_pk is not None:
                 attrs["pk"] = obj._meta.pk.value_to_string(obj)
 
         try:
             self.xml.startElement("object", attrs)
         except UnserializableContentError:
+            logger.error("Exception in start_object(obj=%s)", obj, exc_info=True)
             raise ValueError(
                 "%s (pk:%s) contains unserializable characters"
                 % (obj.__class__.__name__, obj.pk)
             )
+            logger.debug("<<< Exiting start_object(obj=%s)", obj)
 
     def end_object(self, obj):
         """
         Called after handling all fields for an object.
         """
+        logger.debug(">>> Entering end_object(obj=%s)", obj)
         self.indent(self.indent_level)
         self.xml.endElement("object")
         self.indent_level -= 1
+        logger.debug("<<< Exiting end_object(obj=%s)", obj)
 
     def handle_field(self, obj, field):
         """
         Handle each field on an object (except for ForeignKeys and
         ManyToManyFields).
         """
+        logger.debug(">>> Entering handle_field(obj=%s,field=%s)", obj, field)
         self.indent_level += 1
         self.indent(self.indent_level)
         self.xml.startElement(
@@ -97,6 +115,7 @@ class Serializer(base.Serializer):
         # Get a "string version" of the object's data.
         if getattr(obj, field.name) is not None:
             value = field.value_to_string(obj)
+            logger.debug("handle_field(self=%s,obj=%s,field=%s): value → %s", self, obj, field, value)
             if field.get_internal_type() == "JSONField":
                 # Dump value since JSONField.value_to_string() doesn't output
                 # strings.
@@ -104,6 +123,7 @@ class Serializer(base.Serializer):
             try:
                 self.xml.characters(value)
             except UnserializableContentError:
+                logger.error("Exception in handle_field(obj=%s,field=%s)", obj, field, exc_info=True)
                 raise ValueError(
                     "%s.%s (pk:%s) contains unserializable characters"
                     % (obj.__class__.__name__, field.name, obj.pk)
@@ -113,12 +133,16 @@ class Serializer(base.Serializer):
 
         self.xml.endElement("field")
         self.indent_level -= 1
+        logger.debug("<<< Exiting handle_field(obj=%s,field=%s)", obj, field)
 
     def handle_fk_field(self, obj, field):
         """
         Handle a ForeignKey (they need to be treated slightly
         differently from regular fields).
         """
+        logger.debug(">>> Entering handle_fk_field(obj=%s,field=%s)", obj, field)
+        logger.debug("handle_fk_field(obj=%s,field=%s): related_att → %s", obj, field, related_att)
+        logger.debug("handle_fk_field(self=%s,obj=%s,field=%s): related_att → %s", self, obj, field, related_att)
         self._start_relational_field(field)
         related_att = getattr(obj, field.attname)
         if related_att is not None:
@@ -139,6 +163,7 @@ class Serializer(base.Serializer):
             self.xml.addQuickElement("None")
         self.xml.endElement("field")
         self.indent_level -= 1
+        logger.debug("<<< Exiting handle_fk_field(obj=%s,field=%s)", obj, field)
 
     def handle_m2m_field(self, obj, field):
         """
@@ -146,13 +171,16 @@ class Serializer(base.Serializer):
         references to the object's PK (i.e. the related *data* is not dumped,
         just the relation).
         """
+        logger.debug(">>> Entering handle_m2m_field(obj=%s,field=%s)", obj, field)
         if field.remote_field.through._meta.auto_created:
             self._start_relational_field(field)
             if self.use_natural_foreign_keys and self._model_supports_natural_key(
                 field.remote_field.model
             ):
+                logger.debug("<<< Exiting handle_m2m_field(obj=%s,field=%s)", obj, field)
                 # If the objects in the m2m have a natural key, use it
                 def handle_m2m(value):
+                    logger.debug(">>> Entering handle_m2m(value=%s)", value)
                     if natural := self._resolve_natural_key(value):
                         # Iterable natural keys are rolled out as subelements
                         self.xml.startElement("object", {})
@@ -166,13 +194,18 @@ class Serializer(base.Serializer):
                         self.xml.endElement("object")
                     else:
                         self.xml.addQuickElement("object", attrs={"pk": str(value.pk)})
+                        logger.debug("<<< Exiting handle_m2m(value=%s)", value)
 
                 def queryset_iterator(obj, field):
+                    logger.debug(">>> Entering queryset_iterator(obj=%s,field=%s)", obj, field)
                     attr = getattr(obj, field.name)
+                    logger.debug("queryset_iterator(obj=%s,field=%s): attr → %s", obj, field, attr)
                     chunk_size = (
                         2000 if getattr(attr, "prefetch_cache_name", None) else None
                     )
                     query_set = attr.all()
+                    logger.debug("queryset_iterator(obj=%s,field=%s): chunk_size → %s", obj, field, chunk_size)
+                    logger.debug("queryset_iterator(obj=%s,field=%s): query_set → %s", obj, field, query_set)
                     if not query_set.totally_ordered:
                         current_ordering = (
                             query_set.query.order_by
@@ -180,6 +213,8 @@ class Serializer(base.Serializer):
                             or []
                         )
                         query_set = query_set.order_by(*current_ordering, "pk")
+                        logger.debug("queryset_iterator(obj=%s,field=%s): current_ordering → %s", obj, field, current_ordering)
+                    logger.debug("<<< Exiting queryset_iterator(obj=%s,field=%s)", obj, field)
                     return query_set.iterator(chunk_size)
 
             else:
@@ -217,6 +252,7 @@ class Serializer(base.Serializer):
 
     def _start_relational_field(self, field):
         """Output the <field> element for relational fields."""
+        logger.debug(">>> Entering _start_relational_field(field=%s)", field)
         self.indent_level += 1
         self.indent(self.indent_level)
         self.xml.startElement(
@@ -227,6 +263,7 @@ class Serializer(base.Serializer):
                 "to": str(field.remote_field.model._meta),
             },
         )
+        logger.debug("<<< Exiting _start_relational_field(field=%s)", field)
 
 
 class Deserializer(base.Deserializer):
@@ -248,23 +285,31 @@ class Deserializer(base.Deserializer):
 
     def _make_parser(self):
         """Create a hardened XML parser (no custom/external entities)."""
+        logger.debug(">>> Entering _make_parser()")
+        logger.debug("<<< Exiting _make_parser()")
         return DefusedExpatParser()
 
     def __next__(self):
+        logger.debug(">>> Entering __next__()")
         for event, node in self.event_stream:
             if event == "START_ELEMENT" and node.nodeName == "object":
                 self.event_stream.expandNode(node)
+                logger.debug("<<< Exiting __next__()")
                 return self._handle_object(node)
         raise StopIteration
 
     def _handle_object(self, node):
         """Convert an <object> node to a DeserializedObject."""
+        logger.debug(">>> Entering _handle_object(node=%s)", node)
         # Look up the model using the model loading mechanism. If this fails,
         # bail.
         Model = self._get_model_from_node(node, "model")
+        logger.debug("_handle_object(self=%s,node=%s): Model → %s", self, node, Model)
+        logger.debug("_handle_object(node=%s): Model → %s", node, Model)
 
         # Start building a data dictionary from the object.
         data = {}
+        logger.debug("_handle_object(node=%s): data → %s", node, data)
         if node.hasAttribute("pk"):
             data[Model._meta.pk.attname] = Model._meta.pk.to_python(
                 node.getAttribute("pk")
@@ -273,14 +318,21 @@ class Deserializer(base.Deserializer):
         # Also start building a dict of m2m data (this is saved as
         # {m2m_accessor_attribute : [list_of_related_objects]})
         m2m_data = {}
+        logger.debug("_handle_object(self=%s,node=%s): m2m_data → %s", self, node, m2m_data)
+        logger.debug("_handle_object(node=%s): m2m_data → %s", node, m2m_data)
         deferred_fields = {}
+        logger.debug("_handle_object(self=%s,node=%s): deferred_fields → %s", self, node, deferred_fields)
 
         field_names = {f.name for f in Model._meta.get_fields()}
+        logger.debug("_handle_object(self=%s,node=%s): field_names → %s", self, node, field_names)
+        logger.debug("_handle_object(node=%s): field_names → %s", node, field_names)
         # Deserialize each field.
         for field_node in getChildrenByTagName(node, "field"):
             # If the field is missing the name attribute, bail (are you
             # sensing a pattern here?)
             field_name = field_node.getAttribute("name")
+            logger.debug("_handle_object(self=%s,node=%s): field_name → %s", self, node, field_name)
+            logger.debug("_handle_object(node=%s): field_name → %s", node, field_name)
             if not field_name:
                 raise base.DeserializationError(
                     "<field> node is missing the 'name' attribute"
@@ -292,6 +344,8 @@ class Deserializer(base.Deserializer):
             if self.ignore and field_name not in field_names:
                 continue
             field = Model._meta.get_field(field_name)
+            logger.debug("_handle_object(self=%s,node=%s): field → %s", self, node, field)
+            logger.debug("_handle_object(node=%s): field → %s", node, field)
 
             # As is usually the case, relation fields get the special
             # treatment.
@@ -299,6 +353,7 @@ class Deserializer(base.Deserializer):
                 field.remote_field, models.ManyToManyRel
             ):
                 value = self._handle_m2m_field_node(field_node, field)
+                logger.debug("_handle_object(node=%s): value → %s", node, value)
                 if value == base.DEFER_FIELD:
                     deferred_fields[field] = [
                         [
@@ -339,25 +394,33 @@ class Deserializer(base.Deserializer):
                 data[field.name] = value
 
         obj = base.build_instance(Model, data, self.db)
+        logger.debug("_handle_object(self=%s,node=%s): obj → %s", self, node, obj)
+        logger.debug("_handle_object(node=%s): obj → %s", node, obj)
 
         # Return a DeserializedObject so that the m2m data has a place to live.
+        logger.debug("<<< Exiting _handle_object(node=%s)", node)
         return base.DeserializedObject(obj, m2m_data, deferred_fields)
 
     def _handle_fk_field_node(self, node, field):
         """
         Handle a <field> node for a ForeignKey
         """
+        logger.debug(">>> Entering _handle_fk_field_node(node=%s,field=%s)", node, field)
+        logger.debug("_handle_fk_field_node(node=%s,field=%s): natural_keys → %s", node, field, natural_keys)
+        logger.debug("_handle_fk_field_node(self=%s,node=%s,field=%s): natural_keys → %s", self, node, field, natural_keys)
         # Check if there is a child node named 'None', returning None if so.
         natural_keys = getChildrenByTagName(node, "natural")
         if getChildrenByTagName(node, "None") and not natural_keys:
             return None
         else:
             model = field.remote_field.model
+            logger.debug("_handle_fk_field_node(self=%s,node=%s,field=%s): model → %s", self, node, field, model)
             if hasattr(model._default_manager, "get_by_natural_key"):
                 if natural_keys:
                     # If there are 'natural' subelements, it must be a natural
                     # key
                     field_value = []
+                    logger.debug("_handle_fk_field_node(self=%s,node=%s,field=%s): field_value → %s", self, node, field, field_value)
                     for k in natural_keys:
                         if getChildrenByTagName(k, "None"):
                             field_value.append(None)
@@ -368,11 +431,13 @@ class Deserializer(base.Deserializer):
                             self.db
                         ).get_by_natural_key(*field_value)
                     except ObjectDoesNotExist:
+                        logger.error("Exception in _handle_fk_field_node(node=%s,field=%s)", node, field, exc_info=True)
                         if self.handle_forward_references:
                             return base.DEFER_FIELD
                         else:
                             raise
                     obj_pk = getattr(obj, field.remote_field.field_name)
+                    logger.debug("_handle_fk_field_node(self=%s,node=%s,field=%s): obj_pk → %s", self, node, field, obj_pk)
                     # If this is a natural foreign key to an object that
                     # has a FK/O2O as the foreign key, use the FK value
                     if field.remote_field.model._meta.pk.remote_field:
@@ -385,6 +450,7 @@ class Deserializer(base.Deserializer):
                     ).to_python(field_value)
                 return obj_pk
             else:
+                logger.debug("<<< Exiting _handle_fk_field_node(node=%s,field=%s)", node, field)
                 field_value = getInnerText(node).strip()
                 return model._meta.get_field(field.remote_field.field_name).to_python(
                     field_value
@@ -394,16 +460,24 @@ class Deserializer(base.Deserializer):
         """
         Handle a <field> node for a ManyToManyField.
         """
+        logger.debug(">>> Entering _handle_m2m_field_node(node=%s,field=%s)", node, field)
         model = field.remote_field.model
+        logger.error("Exception in _handle_m2m_field_node(node=%s,field=%s)", node, field, exc_info=True)
+        logger.debug("_handle_m2m_field_node(self=%s,node=%s,field=%s): model → %s", self, node, field, model)
         default_manager = model._default_manager
+        logger.debug("_handle_m2m_field_node(self=%s,node=%s,field=%s): default_manager → %s", self, node, field, default_manager)
         if hasattr(default_manager, "get_by_natural_key"):
 
+            logger.debug("<<< Exiting _handle_m2m_field_node(node=%s,field=%s)", node, field)
             def m2m_convert(n):
+                logger.debug(">>> Entering m2m_convert(n=%s)", n)
                 keys = getChildrenByTagName(n, "natural")
+                logger.debug("m2m_convert(n=%s): keys → %s", n, keys)
                 if keys:
                     # If there are 'natural' subelements, it must be a natural
                     # key
                     field_value = []
+                    logger.debug("m2m_convert(n=%s): field_value → %s", n, field_value)
                     for k in keys:
                         if getChildrenByTagName(k, "None"):
                             field_value.append(None)
@@ -417,6 +491,7 @@ class Deserializer(base.Deserializer):
                 else:
                     # Otherwise, treat like a normal PK value.
                     obj_pk = model._meta.pk.to_python(n.getAttribute("pk"))
+                logger.debug("<<< Exiting m2m_convert(n=%s)", n)
                 return obj_pk
 
         else:
@@ -443,15 +518,20 @@ class Deserializer(base.Deserializer):
         Look up a model from a <object model=...> or a <field rel=... to=...>
         node.
         """
+        logger.debug(">>> Entering _get_model_from_node(node=%s,attr=%s)", node, attr)
         model_identifier = node.getAttribute(attr)
+        logger.debug("_get_model_from_node(self=%s,node=%s,attr=%s): model_identifier → %s", self, node, attr, model_identifier)
+        logger.debug("_get_model_from_node(node=%s,attr=%s): model_identifier → %s", node, attr, model_identifier)
         if not model_identifier:
             raise base.DeserializationError(
                 "<%s> node is missing the required '%s' attribute"
                 % (node.nodeName, attr)
             )
         try:
+            logger.debug("<<< Exiting _get_model_from_node(node=%s,attr=%s)", node, attr)
             return apps.get_model(model_identifier)
         except (LookupError, TypeError):
+            logger.error("Exception in _get_model_from_node(node=%s,attr=%s)", node, attr, exc_info=True)
             raise base.DeserializationError(
                 "<%s> node has invalid model identifier: '%s'"
                 % (node.nodeName, model_identifier)
@@ -459,8 +539,10 @@ class Deserializer(base.Deserializer):
 
 
 def check_element_type(element):
+    logger.debug(">>> Entering check_element_type(element=%s)", element)
     if element.childNodes:
         raise SuspiciousOperation(f"Unexpected element: {element.tagName!r}")
+    logger.debug("<<< Exiting check_element_type(element=%s)", element)
     return element.nodeType in (element.TEXT_NODE, element.CDATA_SECTION_NODE)
 
 

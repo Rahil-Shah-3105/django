@@ -2,19 +2,31 @@ import warnings
 
 from django.apps import apps as global_apps
 from django.db import DEFAULT_DB_ALIAS, IntegrityError, migrations, router, transaction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RenameContentType(migrations.RunPython):
     def __init__(self, app_label, old_model, new_model):
+        logger.debug(">>> Entering __init__(app_label=%s,old_model=%s,new_model=%s)", app_label, old_model, new_model)
         self.app_label = app_label
+        logger.debug("__init__(self=%s,app_label=%s,old_model=%s,new_model=%s): self.app_label → %s", self, app_label, old_model, new_model, self.app_label)
         self.old_model = old_model
+        logger.debug("__init__(self=%s,app_label=%s,old_model=%s,new_model=%s): self.old_model → %s", self, app_label, old_model, new_model, self.old_model)
         self.new_model = new_model
+        logger.debug("__init__(self=%s,app_label=%s,old_model=%s,new_model=%s): self.new_model → %s", self, app_label, old_model, new_model, self.new_model)
         super().__init__(self.rename_forward, self.rename_backward)
+        logger.debug("<<< Exiting __init__(app_label=%s,old_model=%s,new_model=%s)", app_label, old_model, new_model)
 
     def _rename(self, apps, schema_editor, old_model, new_model):
+        logger.debug(">>> Entering _rename(apps=%s,schema_editor=%s,old_model=%s,new_model=%s)", apps, schema_editor, old_model, new_model)
+        import time; __log_start = time.time()
         ContentType = apps.get_model("contenttypes", "ContentType")
+        logger.debug("_rename(apps=%s,schema_editor=%s,old_model=%s,new_model=%s): ContentType → %s", apps, schema_editor, old_model, new_model, ContentType)
+        logger.debug("_rename(self=%s,apps=%s,schema_editor=%s,old_model=%s,new_model=%s): ContentType → %s", self, apps, schema_editor, old_model, new_model, ContentType)
         db = schema_editor.connection.alias
         if not router.allow_migrate_model(db, ContentType):
+            logger.debug("<<< Exiting _rename(apps=%s,schema_editor=%s,old_model=%s,new_model=%s)", apps, schema_editor, old_model, new_model)
             return
 
         try:
@@ -22,12 +34,15 @@ class RenameContentType(migrations.RunPython):
                 self.app_label, old_model
             )
         except ContentType.DoesNotExist:
+            logger.error("Exception in _rename(apps=%s,schema_editor=%s,old_model=%s,new_model=%s)", apps, schema_editor, old_model, new_model, exc_info=True)
             pass
         else:
             content_type.model = new_model
+            logger.debug("_rename(self=%s,apps=%s,schema_editor=%s,old_model=%s,new_model=%s): content_type.model → %s", self, apps, schema_editor, old_model, new_model, content_type.model)
             try:
                 with transaction.atomic(using=db):
                     content_type.save(using=db, update_fields={"model"})
+                    logger.info("_rename(apps,schema_editor,old_model,new_model)=%s,%s,%s,%s: save operation took %s ms", apps, schema_editor, old_model, new_model, int((time.time() - __log_start) * 1000))
             except IntegrityError:
                 # Gracefully fallback if a stale content type causes a
                 # conflict. Warn the user so they can run the
@@ -45,10 +60,14 @@ class RenameContentType(migrations.RunPython):
                 ContentType.objects.clear_cache()
 
     def rename_forward(self, apps, schema_editor):
+        logger.debug(">>> Entering rename_forward(apps=%s,schema_editor=%s)", apps, schema_editor)
         self._rename(apps, schema_editor, self.old_model, self.new_model)
+        logger.debug("<<< Exiting rename_forward(apps=%s,schema_editor=%s)", apps, schema_editor)
 
     def rename_backward(self, apps, schema_editor):
+        logger.debug(">>> Entering rename_backward(apps=%s,schema_editor=%s)", apps, schema_editor)
         self._rename(apps, schema_editor, self.new_model, self.old_model)
+        logger.debug("<<< Exiting rename_backward(apps=%s,schema_editor=%s)", apps, schema_editor)
 
 
 def inject_rename_contenttypes_operations(

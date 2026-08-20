@@ -14,6 +14,8 @@ from django.forms.models import BaseModelForm, BaseModelFormSet, _get_foreign_ke
 from django.template import engines
 from django.template.backends.django import DjangoTemplates
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _issubclass(cls, classinfo):
@@ -21,9 +23,12 @@ def _issubclass(cls, classinfo):
     issubclass() variant that doesn't raise an exception if cls isn't a
     class.
     """
+    logger.debug(">>> Entering _issubclass(classinfo=%s)", classinfo)
     try:
         return issubclass(cls, classinfo)
     except TypeError:
+        logger.error("Exception in _issubclass(classinfo=%s)", classinfo, exc_info=True)
+        logger.debug("<<< Exiting _issubclass(classinfo=%s)", classinfo)
         return False
 
 
@@ -32,24 +37,32 @@ def _contains_subclass(class_path, candidate_paths):
     Return whether or not a dotted class path (or a subclass of that class) is
     found in a list of candidate paths.
     """
+    logger.debug(">>> Entering _contains_subclass(class_path=%s,candidate_paths=%s)", class_path, candidate_paths)
     cls = import_string(class_path)
+    logger.debug("_contains_subclass(class_path=%s,candidate_paths=%s): cls → %s", class_path, candidate_paths, cls)
     for path in candidate_paths:
         try:
             candidate_cls = import_string(path)
+            logger.debug("_contains_subclass(class_path=%s,candidate_paths=%s): candidate_cls → %s", class_path, candidate_paths, candidate_cls)
         except ImportError:
+            logger.error("Exception in _contains_subclass(class_path=%s,candidate_paths=%s)", class_path, candidate_paths, exc_info=True)
             # ImportErrors are raised elsewhere.
             continue
         if _issubclass(candidate_cls, cls):
             return True
+    logger.debug("<<< Exiting _contains_subclass(class_path=%s,candidate_paths=%s)", class_path, candidate_paths)
     return False
 
 
 def check_admin_app(app_configs, **kwargs):
+    logger.debug(">>> Entering check_admin_app(app_configs=%s)", app_configs)
     from django.contrib.admin.sites import all_sites
 
     errors = []
+    logger.debug("check_admin_app(app_configs=%s): errors → %s", app_configs, errors)
     for site in all_sites:
         errors.extend(site.check(app_configs))
+    logger.debug("<<< Exiting check_admin_app(app_configs=%s)", app_configs)
     return errors
 
 
@@ -57,9 +70,12 @@ def check_dependencies(**kwargs):
     """
     Check that the admin's dependencies are correctly installed.
     """
+    logger.debug(">>> Entering check_dependencies()")
     from django.contrib.admin.sites import all_sites
 
     if not apps.is_installed("django.contrib.admin"):
+        logger.debug("check_dependencies(): app_dependencies → %s", app_dependencies)
+        logger.debug("check_dependencies(): errors → %s", errors)
         return []
     errors = []
     app_dependencies = (
@@ -79,6 +95,7 @@ def check_dependencies(**kwargs):
     for engine in engines.all():
         if isinstance(engine, DjangoTemplates):
             django_templates_instance = engine.engine
+            logger.debug("check_dependencies(): django_templates_instance → %s", django_templates_instance)
             break
     else:
         django_templates_instance = None
@@ -121,6 +138,7 @@ def check_dependencies(**kwargs):
                 )
             )
         sidebar_enabled = any(site.enable_nav_sidebar for site in all_sites)
+        logger.debug("check_dependencies(): sidebar_enabled → %s", sidebar_enabled)
         if (
             sidebar_enabled
             and "django.template.context_processors.request"
@@ -158,6 +176,7 @@ def check_dependencies(**kwargs):
     if not _contains_subclass(
         "django.contrib.sessions.middleware.SessionMiddleware", settings.MIDDLEWARE
     ):
+        logger.debug("check_dependencies(): hint → %s", hint)
         errors.append(
             checks.Error(
                 "'django.contrib.sessions.middleware.SessionMiddleware' must "
@@ -171,11 +190,14 @@ def check_dependencies(**kwargs):
                 id="admin.E410",
             )
         )
+    logger.debug("<<< Exiting check_dependencies()")
     return errors
 
 
 class BaseModelAdminChecks:
     def check(self, admin_obj, **kwargs):
+        logger.debug(">>> Entering check(admin_obj=%s)", admin_obj)
+        logger.debug("<<< Exiting check(admin_obj=%s)", admin_obj)
         return [
             *self._check_autocomplete_fields(admin_obj),
             *self._check_raw_id_fields(admin_obj),
@@ -197,6 +219,8 @@ class BaseModelAdminChecks:
         """
         Check that `autocomplete_fields` is a list or tuple of model fields.
         """
+        logger.debug(">>> Entering _check_autocomplete_fields(obj=%s)", obj)
+        logger.debug("_check_autocomplete_fields(self=%s,obj=%s): option → %s", self, obj, option)
         if not isinstance(obj.autocomplete_fields, (list, tuple)):
             return must_be(
                 "a list or tuple",
@@ -205,6 +229,7 @@ class BaseModelAdminChecks:
                 id="admin.E036",
             )
         else:
+            logger.debug("<<< Exiting _check_autocomplete_fields(obj=%s)", obj)
             return list(
                 chain.from_iterable(
                     [
@@ -222,14 +247,19 @@ class BaseModelAdminChecks:
         ManyToManyField and that the item has a related ModelAdmin with
         search_fields defined.
         """
+        logger.debug(">>> Entering _check_autocomplete_fields_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
+        logger.debug("_check_autocomplete_fields_item(self=%s,obj=%s,field_name=%s,label=%s): field → %s", self, obj, field_name, label, field)
+        logger.debug("_check_autocomplete_fields_item(obj=%s,field_name=%s,label=%s): field → %s", obj, field_name, label, field)
         try:
             field = obj.model._meta.get_field(field_name)
         except FieldDoesNotExist:
+            logger.error("Exception in _check_autocomplete_fields_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label, exc_info=True)
             return refer_to_missing_field(
                 field=field_name, option=label, obj=obj, id="admin.E037"
             )
         else:
             if not field.many_to_many and not isinstance(field, models.ForeignKey):
+                logger.debug("_check_autocomplete_fields_item(self=%s,obj=%s,field_name=%s,label=%s): option → %s", self, obj, field_name, label, option)
                 return must_be(
                     "a foreign key or a many-to-many field",
                     option=label,
@@ -240,6 +270,7 @@ class BaseModelAdminChecks:
                 if isinstance(field.remote_field.model, str):
                     raise NotRegistered
                 related_admin = obj.admin_site.get_model_admin(field.remote_field.model)
+                logger.debug("_check_autocomplete_fields_item(self=%s,obj=%s,field_name=%s,label=%s): related_admin → %s", self, obj, field_name, label, related_admin)
             except NotRegistered:
                 # field.remote_field.model could be a string or a class.
                 remote_model = getattr(
@@ -271,17 +302,20 @@ class BaseModelAdminChecks:
                             id="admin.E040",
                         )
                     ]
+            logger.debug("<<< Exiting _check_autocomplete_fields_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
             return []
 
     def _check_raw_id_fields(self, obj):
         """Check that `raw_id_fields` only contains field names that are listed
         on the model."""
+        logger.debug(">>> Entering _check_raw_id_fields(obj=%s)", obj)
 
         if not isinstance(obj.raw_id_fields, (list, tuple)):
             return must_be(
                 "a list or tuple", option="raw_id_fields", obj=obj, id="admin.E001"
             )
         else:
+            logger.debug("<<< Exiting _check_raw_id_fields(obj=%s)", obj)
             return list(
                 chain.from_iterable(
                     self._check_raw_id_fields_item(
@@ -295,15 +329,19 @@ class BaseModelAdminChecks:
         """Check an item of `raw_id_fields`, i.e. check that field named
         `field_name` exists in model `model` and is a ForeignKey or a
         ManyToManyField."""
+        logger.debug(">>> Entering _check_raw_id_fields_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
 
         try:
             field = obj.model._meta.get_field(field_name)
+            logger.debug("_check_raw_id_fields_item(self=%s,obj=%s,field_name=%s,label=%s): field → %s", self, obj, field_name, label, field)
         except FieldDoesNotExist:
+            logger.error("Exception in _check_raw_id_fields_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label, exc_info=True)
             return refer_to_missing_field(
                 field=field_name, option=label, obj=obj, id="admin.E002"
             )
         else:
             # Using attname is not supported.
+            logger.debug("_check_raw_id_fields_item(self=%s,obj=%s,field_name=%s,label=%s): option → %s", self, obj, field_name, label, option)
             if field.name != field_name:
                 return refer_to_missing_field(
                     field=field_name,
@@ -319,6 +357,7 @@ class BaseModelAdminChecks:
                     id="admin.E003",
                 )
             else:
+                logger.debug("<<< Exiting _check_raw_id_fields_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
                 return []
 
     def _check_fields(self, obj):
@@ -326,12 +365,14 @@ class BaseModelAdminChecks:
         duplicates. Check if at most one of `fields` and `fieldsets` is
         defined.
         """
+        logger.debug(">>> Entering _check_fields(obj=%s)", obj)
 
         if obj.fields is None:
             return []
         elif not isinstance(obj.fields, (list, tuple)):
             return must_be("a list or tuple", option="fields", obj=obj, id="admin.E004")
         elif obj.fieldsets:
+            logger.debug("_check_fields(self=%s,obj=%s): hint → %s", self, obj, hint)
             return [
                 checks.Error(
                     "Both 'fieldsets' and 'fields' are specified.",
@@ -340,9 +381,11 @@ class BaseModelAdminChecks:
                 )
             ]
         field_counts = collections.Counter(flatten(obj.fields))
+        logger.debug("_check_fields(self=%s,obj=%s): field_counts → %s", self, obj, field_counts)
         if duplicate_fields := [
             field for field, count in field_counts.items() if count > 1
         ]:
+            logger.debug("<<< Exiting _check_fields(obj=%s)", obj)
             return [
                 checks.Error(
                     "The value of 'fields' contains duplicate field(s).",
@@ -363,6 +406,7 @@ class BaseModelAdminChecks:
     def _check_fieldsets(self, obj):
         """Check that fieldsets is properly formatted and doesn't contain
         duplicates."""
+        logger.debug(">>> Entering _check_fieldsets(obj=%s)", obj)
 
         if obj.fieldsets is None:
             return []
@@ -371,7 +415,9 @@ class BaseModelAdminChecks:
                 "a list or tuple", option="fieldsets", obj=obj, id="admin.E007"
             )
         else:
+            logger.debug("<<< Exiting _check_fieldsets(obj=%s)", obj)
             seen_fields = []
+            logger.debug("_check_fieldsets(self=%s,obj=%s): seen_fields → %s", self, obj, seen_fields)
             return list(
                 chain.from_iterable(
                     self._check_fieldsets_item(
@@ -384,6 +430,7 @@ class BaseModelAdminChecks:
     def _check_fieldsets_item(self, obj, fieldset, label, seen_fields):
         """Check an item of `fieldsets`, i.e. check that this is a pair of a
         set name and a dictionary containing "fields" key."""
+        logger.debug(">>> Entering _check_fieldsets_item(obj=%s,fieldset=%s,label=%s,seen_fields=%s)", obj, fieldset, label, seen_fields)
 
         if not isinstance(fieldset, (list, tuple)):
             return must_be("a list or tuple", option=label, obj=obj, id="admin.E008")
@@ -402,6 +449,7 @@ class BaseModelAdminChecks:
                 )
             ]
         elif not isinstance(fieldset[1]["fields"], (list, tuple)):
+            logger.debug("_check_fieldsets_item(self=%s,obj=%s,fieldset=%s,label=%s,seen_fields=%s): option → %s", self, obj, fieldset, label, seen_fields, option)
             return must_be(
                 "a list or tuple",
                 option="%s[1]['fields']" % label,
@@ -410,14 +458,19 @@ class BaseModelAdminChecks:
             )
 
         fieldset_fields = flatten(fieldset[1]["fields"])
+        logger.debug("_check_fieldsets_item(self=%s,obj=%s,fieldset=%s,label=%s,seen_fields=%s): fieldset_fields → %s", self, obj, fieldset, label, seen_fields, fieldset_fields)
         seen_fields.extend(fieldset_fields)
         field_counts = collections.Counter(seen_fields)
+        logger.debug("_check_fieldsets_item(self=%s,obj=%s,fieldset=%s,label=%s,seen_fields=%s): field_counts → %s", self, obj, fieldset, label, seen_fields, field_counts)
         fieldset_fields_set = set(fieldset_fields)
+        logger.debug("_check_fieldsets_item(self=%s,obj=%s,fieldset=%s,label=%s,seen_fields=%s): fieldset_fields_set → %s", self, obj, fieldset, label, seen_fields, fieldset_fields_set)
         if duplicate_fields := [
             field
             for field, count in field_counts.items()
             if count > 1 and field in fieldset_fields_set
         ]:
+            logger.debug("_check_fieldsets_item(self=%s,obj=%s,fieldset=%s,label=%s,seen_fields=%s): hint → %s", self, obj, fieldset, label, seen_fields, hint)
+            logger.debug("<<< Exiting _check_fieldsets_item(obj=%s,fieldset=%s,label=%s,seen_fields=%s)", obj, fieldset, label, seen_fields)
             return [
                 checks.Error(
                     "There are duplicate field(s) in '%s[1]'." % label,
@@ -438,6 +491,7 @@ class BaseModelAdminChecks:
         """`fields` should be an item of `fields` or an item of
         fieldset[1]['fields'] for any `fieldset` in `fieldsets`. It should be a
         field name or a tuple of field names."""
+        logger.debug(">>> Entering _check_field_spec(obj=%s,fields=%s,label=%s)", obj, fields, label)
 
         if isinstance(fields, tuple):
             return list(
@@ -449,9 +503,11 @@ class BaseModelAdminChecks:
                 )
             )
         else:
+            logger.debug("<<< Exiting _check_field_spec(obj=%s,fields=%s,label=%s)", obj, fields, label)
             return self._check_field_spec_item(obj, fields, label)
 
     def _check_field_spec_item(self, obj, field_name, label):
+        logger.debug(">>> Entering _check_field_spec_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
         if field_name in obj.readonly_fields:
             # Stuff can be put in fields that isn't actually a model field if
             # it's in readonly_fields, readonly_fields will handle the
@@ -460,7 +516,9 @@ class BaseModelAdminChecks:
         else:
             try:
                 field = obj.model._meta.get_field(field_name)
+                logger.debug("_check_field_spec_item(self=%s,obj=%s,field_name=%s,label=%s): field → %s", self, obj, field_name, label, field)
             except FieldDoesNotExist:
+                logger.error("Exception in _check_field_spec_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label, exc_info=True)
                 # If we can't find a field on the model that matches, it could
                 # be an extra field on the form.
                 return []
@@ -479,18 +537,22 @@ class BaseModelAdminChecks:
                         )
                     ]
                 else:
+                    logger.debug("<<< Exiting _check_field_spec_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
                     return []
 
     def _check_exclude(self, obj):
         """Check that exclude is a sequence without duplicates."""
+        logger.debug(">>> Entering _check_exclude(obj=%s)", obj)
 
         if obj.exclude is None:  # default value is None
             return []
         elif not isinstance(obj.exclude, (list, tuple)):
+            logger.debug("_check_exclude(self=%s,obj=%s): hint → %s", self, obj, hint)
             return must_be(
                 "a list or tuple", option="exclude", obj=obj, id="admin.E014"
             )
         field_counts = collections.Counter(obj.exclude)
+        logger.debug("_check_exclude(self=%s,obj=%s): field_counts → %s", self, obj, field_counts)
         if duplicate_fields := [
             field for field, count in field_counts.items() if count > 1
         ]:
@@ -504,24 +566,30 @@ class BaseModelAdminChecks:
                 )
             ]
         else:
+            logger.debug("<<< Exiting _check_exclude(obj=%s)", obj)
             return []
 
     def _check_form(self, obj):
         """Check that form subclasses BaseModelForm."""
+        logger.debug(">>> Entering _check_form(obj=%s)", obj)
+        logger.debug("_check_form(self=%s,obj=%s): parent → %s", self, obj, parent)
         if not _issubclass(obj.form, BaseModelForm):
             return must_inherit_from(
                 parent="BaseModelForm", option="form", obj=obj, id="admin.E016"
             )
         else:
+            logger.debug("<<< Exiting _check_form(obj=%s)", obj)
             return []
 
     def _check_filter_vertical(self, obj):
         """Check that filter_vertical is a sequence of field names."""
+        logger.debug(">>> Entering _check_filter_vertical(obj=%s)", obj)
         if not isinstance(obj.filter_vertical, (list, tuple)):
             return must_be(
                 "a list or tuple", option="filter_vertical", obj=obj, id="admin.E017"
             )
         else:
+            logger.debug("<<< Exiting _check_filter_vertical(obj=%s)", obj)
             return list(
                 chain.from_iterable(
                     self._check_filter_item(
@@ -533,11 +601,13 @@ class BaseModelAdminChecks:
 
     def _check_filter_horizontal(self, obj):
         """Check that filter_horizontal is a sequence of field names."""
+        logger.debug(">>> Entering _check_filter_horizontal(obj=%s)", obj)
         if not isinstance(obj.filter_horizontal, (list, tuple)):
             return must_be(
                 "a list or tuple", option="filter_horizontal", obj=obj, id="admin.E018"
             )
         else:
+            logger.debug("<<< Exiting _check_filter_horizontal(obj=%s)", obj)
             return list(
                 chain.from_iterable(
                     self._check_filter_item(
@@ -550,10 +620,14 @@ class BaseModelAdminChecks:
     def _check_filter_item(self, obj, field_name, label):
         """Check one item of `filter_vertical` or `filter_horizontal`, i.e.
         check that given field exists and is a ManyToManyField."""
+        logger.debug(">>> Entering _check_filter_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
+        logger.debug("_check_filter_item(self=%s,obj=%s,field_name=%s,label=%s): field → %s", self, obj, field_name, label, field)
+        logger.debug("_check_filter_item(obj=%s,field_name=%s,label=%s): field → %s", obj, field_name, label, field)
 
         try:
             field = obj.model._meta.get_field(field_name)
         except FieldDoesNotExist:
+            logger.error("Exception in _check_filter_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label, exc_info=True)
             return refer_to_missing_field(
                 field=field_name, option=label, obj=obj, id="admin.E019"
             )
@@ -573,15 +647,18 @@ class BaseModelAdminChecks:
                     )
                 ]
             else:
+                logger.debug("<<< Exiting _check_filter_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
                 return []
 
     def _check_radio_fields(self, obj):
         """Check that `radio_fields` is a dictionary."""
+        logger.debug(">>> Entering _check_radio_fields(obj=%s)", obj)
         if not isinstance(obj.radio_fields, dict):
             return must_be(
                 "a dictionary", option="radio_fields", obj=obj, id="admin.E021"
             )
         else:
+            logger.debug("<<< Exiting _check_radio_fields(obj=%s)", obj)
             return list(
                 chain.from_iterable(
                     self._check_radio_fields_key(obj, field_name, "radio_fields")
@@ -595,10 +672,14 @@ class BaseModelAdminChecks:
     def _check_radio_fields_key(self, obj, field_name, label):
         """Check that a key of `radio_fields` dictionary is name of existing
         field and that the field is a ForeignKey or has `choices` defined."""
+        logger.debug(">>> Entering _check_radio_fields_key(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
+        logger.debug("_check_radio_fields_key(self=%s,obj=%s,field_name=%s,label=%s): field → %s", self, obj, field_name, label, field)
+        logger.debug("_check_radio_fields_key(obj=%s,field_name=%s,label=%s): field → %s", obj, field_name, label, field)
 
         try:
             field = obj.model._meta.get_field(field_name)
         except FieldDoesNotExist:
+            logger.error("Exception in _check_radio_fields_key(obj=%s,field_name=%s,label=%s)", obj, field_name, label, exc_info=True)
             return refer_to_missing_field(
                 field=field_name, option=label, obj=obj, id="admin.E022"
             )
@@ -614,10 +695,12 @@ class BaseModelAdminChecks:
                     )
                 ]
             else:
+                logger.debug("<<< Exiting _check_radio_fields_key(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
                 return []
 
     def _check_radio_fields_value(self, obj, val, label):
         """Check type of a value of `radio_fields` dictionary."""
+        logger.debug(">>> Entering _check_radio_fields_value(obj=%s,val=%s,label=%s)", obj, val, label)
 
         from django.contrib.admin.options import HORIZONTAL, VERTICAL
 
@@ -631,9 +714,11 @@ class BaseModelAdminChecks:
                 )
             ]
         else:
+            logger.debug("<<< Exiting _check_radio_fields_value(obj=%s,val=%s,label=%s)", obj, val, label)
             return []
 
     def _check_view_on_site_url(self, obj):
+        logger.debug(">>> Entering _check_view_on_site_url(obj=%s)", obj)
         if not callable(obj.view_on_site) and not isinstance(obj.view_on_site, bool):
             return [
                 checks.Error(
@@ -644,16 +729,19 @@ class BaseModelAdminChecks:
                 )
             ]
         else:
+            logger.debug("<<< Exiting _check_view_on_site_url(obj=%s)", obj)
             return []
 
     def _check_prepopulated_fields(self, obj):
         """Check that `prepopulated_fields` is a dictionary containing allowed
         field types."""
+        logger.debug(">>> Entering _check_prepopulated_fields(obj=%s)", obj)
         if not isinstance(obj.prepopulated_fields, dict):
             return must_be(
                 "a dictionary", option="prepopulated_fields", obj=obj, id="admin.E026"
             )
         else:
+            logger.debug("<<< Exiting _check_prepopulated_fields(obj=%s)", obj)
             return list(
                 chain.from_iterable(
                     self._check_prepopulated_fields_key(
@@ -670,10 +758,14 @@ class BaseModelAdminChecks:
         """Check a key of `prepopulated_fields` dictionary, i.e. check that it
         is a name of existing field and the field is one of the allowed types.
         """
+        logger.debug(">>> Entering _check_prepopulated_fields_key(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
+        logger.debug("_check_prepopulated_fields_key(self=%s,obj=%s,field_name=%s,label=%s): field → %s", self, obj, field_name, label, field)
+        logger.debug("_check_prepopulated_fields_key(obj=%s,field_name=%s,label=%s): field → %s", obj, field_name, label, field)
 
         try:
             field = obj.model._meta.get_field(field_name)
         except FieldDoesNotExist:
+            logger.error("Exception in _check_prepopulated_fields_key(obj=%s,field_name=%s,label=%s)", obj, field_name, label, exc_info=True)
             return refer_to_missing_field(
                 field=field_name, option=label, obj=obj, id="admin.E027"
             )
@@ -691,15 +783,18 @@ class BaseModelAdminChecks:
                     )
                 ]
             else:
+                logger.debug("<<< Exiting _check_prepopulated_fields_key(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
                 return []
 
     def _check_prepopulated_fields_value(self, obj, val, label):
         """Check a value of `prepopulated_fields` dictionary, i.e. it's an
         iterable of existing fields."""
+        logger.debug(">>> Entering _check_prepopulated_fields_value(obj=%s,val=%s,label=%s)", obj, val, label)
 
         if not isinstance(val, (list, tuple)):
             return must_be("a list or tuple", option=label, obj=obj, id="admin.E029")
         else:
+            logger.debug("<<< Exiting _check_prepopulated_fields_value(obj=%s,val=%s,label=%s)", obj, val, label)
             return list(
                 chain.from_iterable(
                     self._check_prepopulated_fields_value_item(
@@ -712,18 +807,23 @@ class BaseModelAdminChecks:
     def _check_prepopulated_fields_value_item(self, obj, field_name, label):
         """For `prepopulated_fields` equal to {"slug": ("title",)},
         `field_name` is "title"."""
+        logger.debug(">>> Entering _check_prepopulated_fields_value_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
 
         try:
             obj.model._meta.get_field(field_name)
+            logger.debug("_check_prepopulated_fields_value_item(self=%s,obj=%s,field_name=%s,label=%s): field → %s", self, obj, field_name, label, field)
         except FieldDoesNotExist:
+            logger.error("Exception in _check_prepopulated_fields_value_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label, exc_info=True)
             return refer_to_missing_field(
                 field=field_name, option=label, obj=obj, id="admin.E030"
             )
         else:
+            logger.debug("<<< Exiting _check_prepopulated_fields_value_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
             return []
 
     def _check_ordering(self, obj):
         """Check that ordering refers to existing fields or is random."""
+        logger.debug(">>> Entering _check_ordering(obj=%s)", obj)
 
         # ordering = None
         if obj.ordering is None:  # The default value is None
@@ -733,6 +833,7 @@ class BaseModelAdminChecks:
                 "a list or tuple", option="ordering", obj=obj, id="admin.E031"
             )
         else:
+            logger.debug("<<< Exiting _check_ordering(obj=%s)", obj)
             return list(
                 chain.from_iterable(
                     self._check_ordering_item(obj, field_name, "ordering[%d]" % index)
@@ -742,14 +843,17 @@ class BaseModelAdminChecks:
 
     def _check_ordering_item(self, obj, field_name, label):
         """Check that `ordering` refers to existing fields."""
+        logger.debug(">>> Entering _check_ordering_item(obj=%s,field_name=%s,label=%s)", obj, field_name, label)
         if isinstance(field_name, (Combinable, models.OrderBy)):
             if not isinstance(field_name, models.OrderBy):
                 field_name = field_name.asc()
+                logger.debug("_check_ordering_item(obj=%s,field_name=%s,label=%s): field_name → %s", obj, field_name, label, field_name)
             if isinstance(field_name.expression, models.F):
                 field_name = field_name.expression.name
             else:
                 return []
         if field_name == "?" and len(obj.ordering) != 1:
+            logger.debug("_check_ordering_item(self=%s,obj=%s,field_name=%s,label=%s): hint → %s", self, obj, field_name, label, hint)
             return [
                 checks.Error(
                     "The value of 'ordering' has the random ordering marker '?', "

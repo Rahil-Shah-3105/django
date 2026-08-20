@@ -8,6 +8,8 @@ from django.http import (
 )
 from django.template import Context, Engine, TemplateDoesNotExist, loader
 from django.views.decorators.csrf import requires_csrf_token
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ERROR_404_TEMPLATE_NAME = "404.html"
 ERROR_403_TEMPLATE_NAME = "403.html"
@@ -45,12 +47,16 @@ def page_not_found(request, exception, template_name=ERROR_404_TEMPLATE_NAME):
             The message from the exception which triggered the 404 (if one was
             supplied), or the exception class name
     """
+    logger.debug(">>> Entering page_not_found(request=%s,exception=%s,template_name=%s)", request, exception, template_name)
     exception_repr = exception.__class__.__name__
+    logger.debug("page_not_found(request=%s,exception=%s,template_name=%s): exception_repr → %s", request, exception, template_name, exception_repr)
     # Try to get an "interesting" exception message, if any (and not the ugly
     # Resolver404 dictionary)
     try:
         message = exception.args[0]
+        logger.debug("page_not_found(request=%s,exception=%s,template_name=%s): message → %s", request, exception, template_name, message)
     except (AttributeError, IndexError):
+        logger.error("Exception in page_not_found(request=%s,exception=%s,template_name=%s)", request, exception, template_name, exc_info=True)
         pass
     else:
         if isinstance(message, str):
@@ -61,7 +67,9 @@ def page_not_found(request, exception, template_name=ERROR_404_TEMPLATE_NAME):
     }
     try:
         template = loader.get_template(template_name)
+        logger.debug("page_not_found(request=%s,exception=%s,template_name=%s): template → %s", request, exception, template_name, template)
         body = template.render(context, request)
+        logger.debug("page_not_found(request=%s,exception=%s,template_name=%s): body → %s", request, exception, template_name, body)
     except TemplateDoesNotExist:
         if template_name != ERROR_404_TEMPLATE_NAME:
             # Reraise if it's a missing custom template.
@@ -76,6 +84,7 @@ def page_not_found(request, exception, template_name=ERROR_404_TEMPLATE_NAME):
             },
         )
         body = template.render(Context(context))
+    logger.debug("<<< Exiting page_not_found(request=%s,exception=%s,template_name=%s)", request, exception, template_name)
     return HttpResponseNotFound(body)
 
 
@@ -87,15 +96,19 @@ def server_error(request, template_name=ERROR_500_TEMPLATE_NAME):
     Templates: :template:`500.html`
     Context: None
     """
+    logger.debug(">>> Entering server_error(request=%s,template_name=%s)", request, template_name)
     try:
         template = loader.get_template(template_name)
+        logger.debug("server_error(request=%s,template_name=%s): template → %s", request, template_name, template)
     except TemplateDoesNotExist:
+        logger.error("Exception in server_error(request=%s,template_name=%s)", request, template_name, exc_info=True)
         if template_name != ERROR_500_TEMPLATE_NAME:
             # Reraise if it's a missing custom template.
             raise
         return HttpResponseServerError(
             ERROR_PAGE_TEMPLATE % {"title": "Server Error (500)", "details": ""},
         )
+    logger.debug("<<< Exiting server_error(request=%s,template_name=%s)", request, template_name)
     return HttpResponseServerError(template.render())
 
 
@@ -107,10 +120,14 @@ def bad_request(request, exception, template_name=ERROR_400_TEMPLATE_NAME):
     Templates: :template:`400.html`
     Context: None
     """
+    logger.debug(">>> Entering bad_request(request=%s,exception=%s,template_name=%s)", request, exception, template_name)
     try:
         template = loader.get_template(template_name)
+        logger.debug("bad_request(request=%s,exception=%s,template_name=%s): template → %s", request, exception, template_name, template)
         body = template.render(request=request)
+        logger.debug("bad_request(request=%s,exception=%s,template_name=%s): body → %s", request, exception, template_name, body)
     except TemplateDoesNotExist:
+        logger.error("Exception in bad_request(request=%s,exception=%s,template_name=%s)", request, exception, template_name, exc_info=True)
         if template_name != ERROR_400_TEMPLATE_NAME:
             # Reraise if it's a missing custom template.
             raise
@@ -119,6 +136,7 @@ def bad_request(request, exception, template_name=ERROR_400_TEMPLATE_NAME):
         )
     # No exception content is passed to the template, to not disclose any
     # sensitive information.
+    logger.debug("<<< Exiting bad_request(request=%s,exception=%s,template_name=%s)", request, exception, template_name)
     return HttpResponseBadRequest(body)
 
 
@@ -136,12 +154,16 @@ def permission_denied(request, exception, template_name=ERROR_403_TEMPLATE_NAME)
     If the template does not exist, an Http403 response containing the text
     "403 Forbidden" (as per RFC 9110 Section 15.5.4) will be returned.
     """
+    logger.debug(">>> Entering permission_denied(request=%s,exception=%s,template_name=%s)", request, exception, template_name)
     try:
         template = loader.get_template(template_name)
+        logger.debug("permission_denied(request=%s,exception=%s,template_name=%s): template → %s", request, exception, template_name, template)
     except TemplateDoesNotExist:
+        logger.error("Exception in permission_denied(request=%s,exception=%s,template_name=%s)", request, exception, template_name, exc_info=True)
         if template_name != ERROR_403_TEMPLATE_NAME:
             # Reraise if it's a missing custom template.
             raise
+        logger.debug("<<< Exiting permission_denied(request=%s,exception=%s,template_name=%s)", request, exception, template_name)
         return HttpResponseForbidden(
             ERROR_PAGE_TEMPLATE % {"title": "403 Forbidden", "details": ""},
         )

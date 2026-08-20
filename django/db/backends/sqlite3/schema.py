@@ -10,6 +10,8 @@ from django.db.backends.base.schema import (
 from django.db.backends.ddl_references import Statement
 from django.db.backends.utils import strip_quotes
 from django.db.models import CompositePrimaryKey, UniqueConstraint
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -26,6 +28,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
     sql_alter_column_comment = None
 
     def __enter__(self):
+        logger.debug(">>> Entering __enter__()")
         # Some SQLite schema alterations need foreign key constraints to be
         # disabled. Enforce it here for the duration of the schema edition.
         if not self.connection.disable_constraint_checking():
@@ -36,14 +39,18 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
                 "SQLite does not support disabling them in the middle of "
                 "a multi-statement transaction."
             )
+        logger.debug("<<< Exiting __enter__()")
         return super().__enter__()
 
     def __exit__(self, exc_type, exc_value, traceback):
+        logger.debug(">>> Entering __exit__(exc_type=%s,exc_value=%s,traceback=%s)", exc_type, exc_value, traceback)
         self.connection.check_constraints()
         super().__exit__(exc_type, exc_value, traceback)
         self.connection.enable_constraint_checking()
+        logger.debug("<<< Exiting __exit__(exc_type=%s,exc_value=%s,traceback=%s)", exc_type, exc_value, traceback)
 
     def quote_value(self, value):
+        logger.debug(">>> Entering quote_value(value=%s)", value)
         # The backend "mostly works" without this function and there are use
         # cases for compiling Python without the sqlite3 libraries (e.g.
         # security hardening).
@@ -51,7 +58,9 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             import sqlite3
 
             value = sqlite3.adapt(value)
+            logger.debug("quote_value(value=%s): value → %s", value, value)
         except ImportError:
+            logger.error("Exception in quote_value(value=%s)", value, exc_info=True)
             pass
         except sqlite3.ProgrammingError:
             pass
@@ -68,6 +77,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             # Bytes are only allowed for BLOB fields, encoded as string
             # literals containing hexadecimal data and preceded by a single "X"
             # character.
+            logger.debug("<<< Exiting quote_value(value=%s)", value)
             return "X'%s'" % value.hex()
         else:
             raise ValueError(
@@ -75,6 +85,8 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             )
 
     def prepare_default(self, value):
+        logger.debug(">>> Entering prepare_default(value=%s)", value)
+        logger.debug("<<< Exiting prepare_default(value=%s)", value)
         return self.quote_value(value)
 
     def _remake_table(
@@ -100,6 +112,8 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         # the old model to ensure their remote_field.field_name doesn't refer
         # to an altered field.
         def is_self_referential(f):
+            logger.debug(">>> Entering is_self_referential(f=%s)", f)
+            logger.debug("<<< Exiting is_self_referential(f=%s)", f)
             return f.is_relation and f.remote_field.model is model
 
         # Work out the new fields dict / mapping
@@ -301,6 +315,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
 
     def add_field(self, model, field):
         """Create a field on a model."""
+        logger.debug(">>> Entering add_field(model=%s,field=%s)", model, field)
         from django.db.models.expressions import Value
 
         # Special-case implicit M2M tables.
@@ -311,6 +326,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             # key field had to be altered too, resulting in an AddField,
             # AlterField migration. The table cannot be re-created on AddField,
             # it would result in a duplicate primary key error.
+            logger.debug("<<< Exiting add_field(model=%s,field=%s)", model, field)
             return
         elif (
             # Primary keys and unique fields are not supported in ALTER TABLE
@@ -335,6 +351,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         Remove a field from a model. Usually involves deleting a column,
         but for M2Ms may involve deleting a table.
         """
+        logger.debug(">>> Entering remove_field(model=%s,field=%s)", model, field)
         # M2M fields are a special case
         if field.many_to_many:
             # For implicit M2M tables, delete the auto-created table
@@ -354,6 +371,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         else:
             # It might not actually have a column behind it
             if field.db_parameters(connection=self.connection)["type"] is None:
+                logger.debug("<<< Exiting remove_field(model=%s,field=%s)", model, field)
                 return
             self._remake_table(model, delete_field=field)
 
@@ -414,12 +432,14 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
 
     def _alter_many_to_many(self, model, old_field, new_field, strict):
         """Alter M2Ms to repoint their to= endpoints."""
+        logger.debug(">>> Entering _alter_many_to_many(model=%s,old_field=%s,new_field=%s,strict=%s)", model, old_field, new_field, strict)
         if (
             old_field.remote_field.through._meta.db_table
             == new_field.remote_field.through._meta.db_table
         ):
             # The field name didn't change, but some options did, so we have to
             # propagate this altering.
+            logger.debug("_alter_many_to_many(self=%s,model=%s,old_field=%s,new_field=%s,strict=%s): alter_fields → %s", self, model, old_field, new_field, strict, alter_fields)
             self._remake_table(
                 old_field.remote_field.through,
                 alter_fields=[
@@ -447,6 +467,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
                     ),
                 ],
             )
+            logger.debug("<<< Exiting _alter_many_to_many(model=%s,old_field=%s,new_field=%s,strict=%s)", model, old_field, new_field, strict)
             return
 
         # Make a new through table
@@ -477,6 +498,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         self.delete_model(old_field.remote_field.through)
 
     def add_constraint(self, model, constraint):
+        logger.debug(">>> Entering add_constraint(model=%s,constraint=%s)", model, constraint)
         if isinstance(constraint, UniqueConstraint) and (
             constraint.condition
             or constraint.contains_expressions
@@ -486,8 +508,10 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             super().add_constraint(model, constraint)
         else:
             self._remake_table(model)
+            logger.debug("<<< Exiting add_constraint(model=%s,constraint=%s)", model, constraint)
 
     def remove_constraint(self, model, constraint):
+        logger.debug(">>> Entering remove_constraint(model=%s,constraint=%s)", model, constraint)
         if isinstance(constraint, UniqueConstraint) and (
             constraint.condition
             or constraint.contains_expressions
@@ -497,6 +521,9 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             super().remove_constraint(model, constraint)
         else:
             self._remake_table(model)
+            logger.debug("<<< Exiting remove_constraint(model=%s,constraint=%s)", model, constraint)
 
     def _collate_sql(self, collation):
+        logger.debug(">>> Entering _collate_sql(collation=%s)", collation)
+        logger.debug("<<< Exiting _collate_sql(collation=%s)", collation)
         return "COLLATE " + collation

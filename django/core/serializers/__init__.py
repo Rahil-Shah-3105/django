@@ -21,6 +21,8 @@ import importlib
 from django.apps import apps
 from django.conf import settings
 from django.core.serializers.base import SerializerDoesNotExist
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Built-in serializers
 BUILTIN_SERIALIZERS = {
@@ -46,9 +48,14 @@ class BadSerializer:
     internal_use_only = False
 
     def __init__(self, exception):
+        logger.debug(">>> Entering __init__(exception=%s)", exception)
         self.exception = exception
+        logger.debug("__init__(self=%s,exception=%s): self.exception → %s", self, exception, self.exception)
+        logger.debug("<<< Exiting __init__(exception=%s)", exception)
 
     def __call__(self, *args, **kwargs):
+        logger.debug(">>> Entering __call__()")
+        logger.debug("<<< Exiting __call__()")
         raise self.exception
 
 
@@ -65,12 +72,16 @@ def register_serializer(format, serializer_module, serializers=None):
     directly into the global register of serializers. Adding serializers
     directly is not a thread-safe operation.
     """
+    logger.debug(">>> Entering register_serializer(format=%s,serializer_module=%s,serializers=%s)", format, serializer_module, serializers)
     if serializers is None and not _serializers:
         _load_serializers()
 
     try:
         module = importlib.import_module(serializer_module)
+        logger.debug("register_serializer(format=%s,serializer_module=%s,serializers=%s): module → %s", format, serializer_module, serializers, module)
+        logger.debug("register_serializer(format=%s,serializer_module=%s,serializers=%s): bad_serializer → %s", format, serializer_module, serializers, bad_serializer)
     except ImportError as exc:
+        logger.error("Exception in register_serializer(format=%s,serializer_module=%s,serializers=%s): %s", format, serializer_module, serializers, str(exc), exc_info=True)
         bad_serializer = BadSerializer(exc)
 
         module = type(
@@ -86,42 +97,53 @@ def register_serializer(format, serializer_module, serializers=None):
         _serializers[format] = module
     else:
         serializers[format] = module
+        logger.debug("<<< Exiting register_serializer(format=%s,serializer_module=%s,serializers=%s)", format, serializer_module, serializers)
 
 
 def unregister_serializer(format):
     "Unregister a given serializer. This is not a thread-safe operation."
+    logger.debug(">>> Entering unregister_serializer(format=%s)", format)
     if not _serializers:
         _load_serializers()
     if format not in _serializers:
         raise SerializerDoesNotExist(format)
     del _serializers[format]
+    logger.debug("<<< Exiting unregister_serializer(format=%s)", format)
 
 
 def get_serializer(format):
+    logger.debug(">>> Entering get_serializer(format=%s)", format)
     if not _serializers:
         _load_serializers()
     if format not in _serializers:
         raise SerializerDoesNotExist(format)
+    logger.debug("<<< Exiting get_serializer(format=%s)", format)
     return _serializers[format].Serializer
 
 
 def get_serializer_formats():
+    logger.debug(">>> Entering get_serializer_formats()")
     if not _serializers:
         _load_serializers()
+    logger.debug("<<< Exiting get_serializer_formats()")
     return list(_serializers)
 
 
 def get_public_serializer_formats():
+    logger.debug(">>> Entering get_public_serializer_formats()")
     if not _serializers:
         _load_serializers()
+    logger.debug("<<< Exiting get_public_serializer_formats()")
     return [k for k, v in _serializers.items() if not v.Serializer.internal_use_only]
 
 
 def get_deserializer(format):
+    logger.debug(">>> Entering get_deserializer(format=%s)", format)
     if not _serializers:
         _load_serializers()
     if format not in _serializers:
         raise SerializerDoesNotExist(format)
+    logger.debug("<<< Exiting get_deserializer(format=%s)", format)
     return _serializers[format].Deserializer
 
 
@@ -130,8 +152,11 @@ def serialize(format, queryset, **options):
     Serialize a queryset (or any iterator that returns database objects) using
     a certain serializer.
     """
+    logger.debug(">>> Entering serialize(format=%s,queryset=%s)", format, queryset)
     s = get_serializer(format)()
+    logger.debug("serialize(format=%s,queryset=%s): s → %s", format, queryset, s)
     s.serialize(queryset, **options)
+    logger.debug("<<< Exiting serialize(format=%s,queryset=%s)", format, queryset)
     return s.getvalue()
 
 
@@ -152,8 +177,10 @@ def _load_serializers():
     that user code has a chance to (e.g.) set up custom settings without
     needing to be careful of import order.
     """
+    logger.debug(">>> Entering _load_serializers()")
     global _serializers
     serializers = {}
+    logger.debug("_load_serializers(): serializers → %s", serializers)
     for format in BUILTIN_SERIALIZERS:
         register_serializer(format, BUILTIN_SERIALIZERS[format], serializers)
     if hasattr(settings, "SERIALIZATION_MODULES"):
@@ -162,7 +189,9 @@ def _load_serializers():
                 format, settings.SERIALIZATION_MODULES[format], serializers
             )
     _serializers = serializers
+    logger.debug("_load_serializers(): _serializers → %s", _serializers)
 
+    logger.debug("<<< Exiting _load_serializers()")
 
 def sort_dependencies(app_list, allow_cycles=False):
     """Sort a list of (app_config, models) pairs into a single list of models.
@@ -174,18 +203,23 @@ def sort_dependencies(app_list, allow_cycles=False):
     If allow_cycles is True, return the best-effort ordering that will respect
     most of dependencies but ignore some of them to break the cycles.
     """
+    logger.debug(">>> Entering sort_dependencies(app_list=%s,allow_cycles=%s)", app_list, allow_cycles)
     # Process the list of models, and get the list of dependencies
     model_dependencies = []
+    logger.debug("sort_dependencies(app_list=%s,allow_cycles=%s): model_dependencies → %s", app_list, allow_cycles, model_dependencies)
     models = set()
+    logger.debug("sort_dependencies(app_list=%s,allow_cycles=%s): models → %s", app_list, allow_cycles, models)
     for app_config, model_list in app_list:
         if model_list is None:
             model_list = app_config.get_models()
+            logger.debug("sort_dependencies(app_list=%s,allow_cycles=%s): model_list → %s", app_list, allow_cycles, model_list)
 
         for model in model_list:
             models.add(model)
             # Add any explicitly defined dependencies
             if hasattr(model, "natural_key"):
                 deps = getattr(model.natural_key, "dependencies", [])
+                logger.debug("sort_dependencies(app_list=%s,allow_cycles=%s): deps → %s", app_list, allow_cycles, deps)
                 if deps:
                     deps = [apps.get_model(dep) for dep in deps]
             else:
@@ -196,6 +230,7 @@ def sort_dependencies(app_list, allow_cycles=False):
             for field in model._meta.fields:
                 if field.remote_field:
                     rel_model = field.remote_field.model
+                    logger.debug("sort_dependencies(app_list=%s,allow_cycles=%s): rel_model → %s", app_list, allow_cycles, rel_model)
                     if hasattr(rel_model, "natural_key") and rel_model != model:
                         deps.append(rel_model)
             # Also add a dependency for any simple M2M relation with a model
@@ -220,7 +255,9 @@ def sort_dependencies(app_list, allow_cycles=False):
     model_list = []
     while model_dependencies:
         skipped = []
+        logger.debug("sort_dependencies(app_list=%s,allow_cycles=%s): skipped → %s", app_list, allow_cycles, skipped)
         changed = False
+        logger.debug("sort_dependencies(app_list=%s,allow_cycles=%s): changed → %s", app_list, allow_cycles, changed)
         while model_dependencies:
             model, deps = model_dependencies.pop()
 
@@ -252,4 +289,5 @@ def sort_dependencies(app_list, allow_cycles=False):
                 )
         model_dependencies = skipped
 
+    logger.debug("<<< Exiting sort_dependencies(app_list=%s,allow_cycles=%s)", app_list, allow_cycles)
     return model_list

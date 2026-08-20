@@ -18,6 +18,7 @@ task_started = Signal()
 @receiver(setting_changed)
 def clear_tasks_handlers(*, setting, **kwargs):
     """Reset the connection handler whenever the settings change."""
+    logger.debug(">>> Entering clear_tasks_handlers(setting=%s)", setting)
     if setting == "TASKS":
         from . import task_backends
 
@@ -25,30 +26,37 @@ def clear_tasks_handlers(*, setting, **kwargs):
             task_backends.configure_settings(None)
         )
         task_backends._connections = Local()
+        logger.debug("<<< Exiting clear_tasks_handlers(setting=%s)", setting)
 
 
 @receiver(task_enqueued)
 def log_task_enqueued(sender, task_result, **kwargs):
+    logger.debug(">>> Entering log_task_enqueued(sender=%s,task_result=%s)", sender, task_result)
     logger.debug(
         "Task id=%s path=%s enqueued backend=%s",
         task_result.id,
         task_result.task.module_path,
         task_result.backend,
     )
+    logger.debug("<<< Exiting log_task_enqueued(sender=%s,task_result=%s)", sender, task_result)
 
 
 @receiver(task_started)
 def log_task_started(sender, task_result, **kwargs):
+    logger.debug(">>> Entering log_task_started(sender=%s,task_result=%s)", sender, task_result)
     logger.info(
         "Task id=%s path=%s state=%s",
         task_result.id,
         task_result.task.module_path,
         task_result.status,
     )
+    logger.debug("<<< Exiting log_task_started(sender=%s,task_result=%s)", sender, task_result)
 
 
 @receiver(task_finished)
 def log_task_finished(sender, task_result, **kwargs):
+    logger.debug(">>> Entering log_task_finished(sender=%s,task_result=%s)", sender, task_result)
+    logger.debug("log_task_finished(sender=%s,task_result=%s): exc_info → %s", sender, task_result, exc_info)
     # Signal is sent inside exception handlers, so exc_info() is available.
     exc_info = sys.exc_info()
     logger.log(

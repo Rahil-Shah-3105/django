@@ -17,6 +17,8 @@ from django.db.migrations.utils import (
     resolve_relation,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationDependency(
@@ -32,10 +34,14 @@ class OperationDependency(
 
     @cached_property
     def model_name_lower(self):
+        logger.debug(">>> Entering model_name_lower()")
+        logger.debug("<<< Exiting model_name_lower()")
         return self.model_name.lower()
 
     @cached_property
     def field_name_lower(self):
+        logger.debug(">>> Entering field_name_lower()")
+        logger.debug("<<< Exiting field_name_lower()")
         return self.field_name.lower()
 
 
@@ -53,10 +59,16 @@ class MigrationAutodetector:
     """
 
     def __init__(self, from_state, to_state, questioner=None):
+        logger.debug(">>> Entering __init__(from_state=%s,to_state=%s,questioner=%s)", from_state, to_state, questioner)
+        logger.debug("__init__(from_state=%s,to_state=%s,questioner=%s): questioner → %s", from_state, to_state, questioner, questioner)
         self.from_state = from_state
+        logger.debug("__init__(self=%s,from_state=%s,to_state=%s,questioner=%s): self.from_state → %s", self, from_state, to_state, questioner, self.from_state)
         self.to_state = to_state
+        logger.debug("__init__(self=%s,from_state=%s,to_state=%s,questioner=%s): self.to_state → %s", self, from_state, to_state, questioner, self.to_state)
         self.questioner = questioner or MigrationQuestioner()
         self.existing_apps = {app for app, model in from_state.models}
+        logger.debug("__init__(self=%s,from_state=%s,to_state=%s,questioner=%s): self.existing_apps → %s", self, from_state, to_state, questioner, self.existing_apps)
+        logger.debug("<<< Exiting __init__(from_state=%s,to_state=%s,questioner=%s)", from_state, to_state, questioner)
 
     def changes(self, graph, trim_to_apps=None, convert_apps=None, migration_name=None):
         """
@@ -64,10 +76,14 @@ class MigrationAutodetector:
         Take a graph to base names on and an optional set of apps
         to try and restrict to (restriction is not guaranteed)
         """
+        logger.debug(">>> Entering changes(graph=%s,trim_to_apps=%s,convert_apps=%s,migration_name=%s)", graph, trim_to_apps, convert_apps, migration_name)
         changes = self._detect_changes(convert_apps, graph)
         changes = self.arrange_for_graph(changes, graph, migration_name)
+        logger.debug("changes(graph=%s,trim_to_apps=%s,convert_apps=%s,migration_name=%s): changes → %s", graph, trim_to_apps, convert_apps, migration_name, changes)
+        logger.debug("changes(self=%s,graph=%s,trim_to_apps=%s,convert_apps=%s,migration_name=%s): changes → %s", self, graph, trim_to_apps, convert_apps, migration_name, changes)
         if trim_to_apps:
             changes = self._trim_to_apps(changes, trim_to_apps)
+        logger.debug("<<< Exiting changes(graph=%s,trim_to_apps=%s,convert_apps=%s,migration_name=%s)", graph, trim_to_apps, convert_apps, migration_name)
         return changes
 
     def deep_deconstruct(self, obj):
@@ -76,6 +92,7 @@ class MigrationAutodetector:
         Used for full comparison for rename/alter; sometimes a single-level
         deconstruction will not compare correctly.
         """
+        logger.debug(">>> Entering deep_deconstruct(obj=%s)", obj)
         if isinstance(obj, list):
             return [self.deep_deconstruct(value) for value in obj]
         elif isinstance(obj, tuple):
@@ -97,6 +114,7 @@ class MigrationAutodetector:
             return obj
         elif hasattr(obj, "deconstruct"):
             deconstructed = obj.deconstruct()
+            logger.debug("deep_deconstruct(self=%s,obj=%s): deconstructed → %s", self, obj, deconstructed)
             if isinstance(obj, models.Field):
                 # we have a field which also returns a name
                 deconstructed = deconstructed[1:]
@@ -107,6 +125,7 @@ class MigrationAutodetector:
                 {key: self.deep_deconstruct(value) for key, value in kwargs.items()},
             )
         else:
+            logger.debug("<<< Exiting deep_deconstruct(obj=%s)", obj)
             return obj
 
     def only_relation_agnostic_fields(self, fields):
@@ -115,12 +134,17 @@ class MigrationAutodetector:
         what related fields actually relate to. Used for detecting renames (as
         the related fields change during renames).
         """
+        logger.debug(">>> Entering only_relation_agnostic_fields(fields=%s)", fields)
+        logger.debug("only_relation_agnostic_fields(fields=%s): deconstruction → %s", fields, deconstruction)
+        logger.debug("only_relation_agnostic_fields(self=%s,fields=%s): deconstruction → %s", self, fields, deconstruction)
         fields_def = []
+        logger.debug("only_relation_agnostic_fields(self=%s,fields=%s): fields_def → %s", self, fields, fields_def)
         for name, field in sorted(fields.items()):
             deconstruction = self.deep_deconstruct(field)
             if field.remote_field and field.remote_field.model:
                 deconstruction[2].pop("to", None)
             fields_def.append(deconstruction)
+        logger.debug("<<< Exiting only_relation_agnostic_fields(fields=%s)", fields)
         return fields_def
 
     def _detect_changes(self, convert_apps=None, graph=None):
@@ -138,21 +162,30 @@ class MigrationAutodetector:
         graph is an optional argument that, if provided, can help improve
         dependency generation and avoid potential circular dependencies.
         """
+        logger.debug(">>> Entering _detect_changes(convert_apps=%s,graph=%s)", convert_apps, graph)
         # The first phase is generating all the operations for each app
         # and gathering them into a big per-app list.
         # Then go through that list, order it, and split into migrations to
         # resolve dependencies caused by M2Ms and FKs.
         self.generated_operations = {}
+        logger.debug("_detect_changes(self=%s,convert_apps=%s,graph=%s): self.generated_operations → %s", self, convert_apps, graph, self.generated_operations)
         self.altered_indexes = {}
+        logger.debug("_detect_changes(self=%s,convert_apps=%s,graph=%s): self.altered_indexes → %s", self, convert_apps, graph, self.altered_indexes)
         self.altered_constraints = {}
+        logger.debug("_detect_changes(self=%s,convert_apps=%s,graph=%s): self.altered_constraints → %s", self, convert_apps, graph, self.altered_constraints)
         self.renamed_fields = {}
+        logger.debug("_detect_changes(self=%s,convert_apps=%s,graph=%s): self.renamed_fields → %s", self, convert_apps, graph, self.renamed_fields)
 
         # Prepare some old/new state and model lists, separating
         # proxy models and ignoring unmigrated apps.
         self.old_model_keys = set()
+        logger.debug("_detect_changes(convert_apps=%s,graph=%s): self.old_model_keys → %s", convert_apps, graph, self.old_model_keys)
         self.old_proxy_keys = set()
+        logger.debug("_detect_changes(convert_apps=%s,graph=%s): self.old_proxy_keys → %s", convert_apps, graph, self.old_proxy_keys)
         self.new_model_keys = set()
+        logger.debug("_detect_changes(convert_apps=%s,graph=%s): self.new_model_keys → %s", convert_apps, graph, self.new_model_keys)
         self.new_proxy_keys = set()
+        logger.debug("_detect_changes(convert_apps=%s,graph=%s): self.new_proxy_keys → %s", convert_apps, graph, self.new_proxy_keys)
         for (app_label, model_name), model_state in self.from_state.models.items():
             if app_label not in self.from_state.real_apps:
                 if model_state.options.get("proxy"):
@@ -221,6 +254,7 @@ class MigrationAutodetector:
         self._build_migration_list(graph)
         self._optimize_migrations()
 
+        logger.debug("<<< Exiting _detect_changes(convert_apps=%s,graph=%s)", convert_apps, graph)
         return self.migrations
 
     def _prepare_field_lists(self):
@@ -229,10 +263,15 @@ class MigrationAutodetector:
         in the old state so dependencies can be made from the through model
         deletion to the field that uses it.
         """
+        logger.debug(">>> Entering _prepare_field_lists()")
         self.kept_model_keys = self.old_model_keys & self.new_model_keys
+        logger.debug("_prepare_field_lists(self=%s): self.kept_model_keys → %s", self, self.kept_model_keys)
         self.kept_proxy_keys = self.old_proxy_keys & self.new_proxy_keys
+        logger.debug("_prepare_field_lists(self=%s): self.kept_proxy_keys → %s", self, self.kept_proxy_keys)
         self.through_users = {}
+        logger.debug("_prepare_field_lists(self=%s): self.through_users → %s", self, self.through_users)
         self.old_field_keys = {
+        logger.debug("_prepare_field_lists(self=%s): self.old_field_keys → %s", self, self.old_field_keys)
             (app_label, model_name, field_name)
             for app_label, model_name in self.kept_model_keys
             for field_name in self.from_state.models[
@@ -240,18 +279,23 @@ class MigrationAutodetector:
             ].fields
         }
         self.new_field_keys = {
+        logger.debug("_prepare_field_lists(self=%s): self.new_field_keys → %s", self, self.new_field_keys)
             (app_label, model_name, field_name)
             for app_label, model_name in self.kept_model_keys
             for field_name in self.to_state.models[app_label, model_name].fields
         }
+        logger.debug("<<< Exiting _prepare_field_lists()")
 
     def _generate_through_model_map(self):
         """Through model map generation."""
+        logger.debug(">>> Entering _generate_through_model_map()")
+        logger.debug("_generate_through_model_map(self=%s): old_model_name → %s", self, old_model_name)
         for app_label, model_name in sorted(self.old_model_keys):
             old_model_name = self.renamed_models.get(
                 (app_label, model_name), model_name
             )
             old_model_state = self.from_state.models[app_label, old_model_name]
+            logger.debug("_generate_through_model_map(self=%s): old_model_state → %s", self, old_model_state)
             for field_name, field in old_model_state.fields.items():
                 if hasattr(field, "remote_field") and getattr(
                     field.remote_field, "through", None
@@ -264,6 +308,7 @@ class MigrationAutodetector:
                         old_model_name,
                         field_name,
                     )
+                    logger.debug("<<< Exiting _generate_through_model_map()")
 
     @staticmethod
     def _resolve_dependency(dependency):
@@ -271,6 +316,7 @@ class MigrationAutodetector:
         Return the resolved dependency and a boolean denoting whether or not
         it was swappable.
         """
+        logger.debug(">>> Entering _resolve_dependency(dependency=%s)", dependency)
         if dependency.app_label != "__setting__":
             return dependency, False
         resolved_app_label, resolved_object_name = getattr(

@@ -87,9 +87,11 @@ def std_call(func):
     Return the correct STDCALL function for certain OSR routines on Win32
     platforms.
     """
+    logger.debug(">>> Entering std_call(func=%s)", func)
     if os.name == "nt":
         return lwingdal[func]
     else:
+        logger.debug("<<< Exiting std_call(func=%s)", func)
         return lgdal[func]
 
 
@@ -103,20 +105,28 @@ _version_info.restype = c_char_p
 
 def gdal_version():
     "Return only the GDAL version number information."
+    logger.debug(">>> Entering gdal_version()")
+    logger.debug("<<< Exiting gdal_version()")
     return _version_info(b"RELEASE_NAME")
 
 
 def gdal_full_version():
     "Return the full GDAL version information."
+    logger.debug(">>> Entering gdal_full_version()")
+    logger.debug("<<< Exiting gdal_full_version()")
     return _version_info(b"")
 
 
 def gdal_version_info():
+    logger.debug(">>> Entering gdal_version_info()")
     ver = gdal_version()
+    logger.debug("gdal_version_info(): ver → %s", ver)
     m = re.match(rb"^(?P<major>\d+)\.(?P<minor>\d+)(?:\.(?P<subminor>\d+))?", ver)
     if not m:
+        logger.debug("gdal_version_info(): m → %s", m)
         raise GDALException('Could not parse GDAL version string "%s"' % ver)
     major, minor, subminor = m.groups()
+    logger.debug("<<< Exiting gdal_version_info()")
     return (int(major), int(minor), subminor and int(subminor))
 
 
@@ -127,16 +137,23 @@ CPLErrorHandler = CFUNCTYPE(None, c_int, c_int, c_char_p)
 
 
 def err_handler(error_class, error_number, message):
+    logger.debug(">>> Entering err_handler(error_class=%s,error_number=%s,message=%s)", error_class, error_number, message)
     logger.error("GDAL_ERROR %d: %s", error_number, message)
+    logger.debug("<<< Exiting err_handler(error_class=%s,error_number=%s,message=%s)", error_class, error_number, message)
 
 
 err_handler = CPLErrorHandler(err_handler)
 
 
 def function(name, args, restype):
+    logger.debug(">>> Entering function(name=%s,args=%s,restype=%s)", name, args, restype)
     func = std_call(name)
+    logger.debug("function(name=%s,args=%s,restype=%s): func → %s", name, args, restype, func)
     func.argtypes = args
     func.restype = restype
+    logger.debug("function(name=%s,args=%s,restype=%s): func.argtypes → %s", name, args, restype, func.argtypes)
+    logger.debug("function(name=%s,args=%s,restype=%s): func.restype → %s", name, args, restype, func.restype)
+    logger.debug("<<< Exiting function(name=%s,args=%s,restype=%s)", name, args, restype)
     return func
 
 

@@ -1,4 +1,6 @@
 from http import cookies
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # For backwards compatibility in Django 2.1.
 SimpleCookie = cookies.SimpleCookie
@@ -8,7 +10,9 @@ def parse_cookie(cookie):
     """
     Return a dictionary parsed from a `Cookie:` header string.
     """
+    logger.debug(">>> Entering parse_cookie(cookie=<redacted>)")
     cookiedict = {}
+    logger.debug("parse_cookie(cookie=<redacted>): cookiedict → %s", cookiedict)
     for chunk in cookie.split(";"):
         if "=" in chunk:
             key, val = chunk.split("=", 1)
@@ -20,4 +24,5 @@ def parse_cookie(cookie):
         if key or val:
             # unquote using Python's algorithm.
             cookiedict[key] = cookies._unquote(val)
+    logger.debug("<<< Exiting parse_cookie(cookie=<redacted>)")
     return cookiedict

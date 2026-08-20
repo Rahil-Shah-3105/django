@@ -1,11 +1,15 @@
+const logger = console;
 /* global ol */
 "use strict";
 class GeometryTypeControl extends ol.control.Control {
     // Map control to switch type when geometry type is unknown
     constructor(opt_options) {
+		logger.debug(`>>> Entering constructor(opt_options=${opt_options})`);
         const options = opt_options || {};
+		logger.debug(`>>> Entering constructor(options=${options})`);
 
         const element = document.createElement("div");
+		logger.debug(`constructor(opt_options=${opt_options}): element → ${element}`);
         element.className =
             "switch-type type-" + options.type + " ol-control ol-unselectable";
         if (options.active) {
@@ -18,6 +22,7 @@ class GeometryTypeControl extends ol.control.Control {
         });
         const self = this;
         const switchType = function (e) {
+			logger.debug(`>>> Entering switchType(e=${e})`);
             e.preventDefault();
             if (options.widget.currentGeometryType !== self) {
                 options.widget.map.removeInteraction(
@@ -35,11 +40,13 @@ class GeometryTypeControl extends ol.control.Control {
                 );
                 options.widget.currentGeometryType = self;
                 element.classList.add("type-active");
+				logger.debug(`<<< Exiting switchType(e=${e})`);
             }
         };
 
         element.addEventListener("click", switchType, false);
         element.addEventListener("touchstart", switchType, false);
+		logger.debug(`<<< Exiting constructor(opt_options=${opt_options})`);
     }
 }
 
@@ -50,6 +57,7 @@ class MapWidget {
         this.interactions = { draw: null, modify: null };
         this.typeChoices = false;
         this.ready = false;
+		logger.debug(`constructor(options=${options}): this.map → ${this.map}`);
 
         // Default options
         this.options = {
@@ -61,8 +69,12 @@ class MapWidget {
                 options.geom_name.includes("Collection"),
         };
 
+		logger.debug(`constructor(options=${options}): this.interactions → ${this.interactions}`);
         // Altering using user-provided options
         for (const property in options) {
+			logger.debug(`constructor(options=${options}): this.typeChoices → ${this.typeChoices}`);
+			logger.debug(`constructor(options=${options}): this.ready → ${this.ready}`);
+			logger.debug(`constructor(options=${options}): this.options → ${this.options}`);
             if (Object.hasOwn(options, property)) {
                 this.options[property] = options[property];
             }
@@ -80,6 +92,7 @@ class MapWidget {
             this.baseLayer = base_layer;
         } else {
             this.baseLayer = MapWidget.layerBuilder.osm();
+			logger.debug(`constructor(options=${options}): this.baseLayer → ${this.baseLayer}`);
         }
 
         this.map = this.createMap();
@@ -97,6 +110,7 @@ class MapWidget {
         // Populate and set handlers for the feature container
         const self = this;
         this.featureCollection.on("add", function (event) {
+			logger.debug('>>> Entering on()');
             const feature = event.element;
             feature.on("change", function () {
                 self.serializeFeatures();
@@ -105,20 +119,26 @@ class MapWidget {
                 self.serializeFeatures();
                 if (!self.options.is_collection) {
                     self.disableDrawing(); // Only allow one feature at a time
+					logger.debug('<<< Exiting on()');
                 }
             }
         });
 
         const initial_value = document.getElementById(this.options.id).value;
+		logger.debug(`constructor(options=${options}): initial_value → ${initial_value}`);
         if (initial_value) {
             const jsonFormat = new ol.format.GeoJSON();
             const features = jsonFormat.readFeatures(
                 '{"type": "Feature", "geometry": ' + initial_value + "}",
             );
             const extent = ol.extent.createEmpty();
+			logger.debug(`constructor(options=${options}): jsonFormat → ${jsonFormat}`);
             features.forEach(function (feature) {
+				logger.debug(`>>> Entering forEach(this=${this})`);
                 this.featureOverlay.getSource().addFeature(feature);
+				logger.debug(`constructor(options=${options}): extent → ${extent}`);
                 ol.extent.extend(extent, feature.getGeometry().getExtent());
+				logger.debug(`<<< Exiting forEach(this=${this})`);
             }, this);
             // Center/zoom the map
             this.map.getView().fit(extent, { minResolution: 1 });
@@ -139,9 +159,12 @@ class MapWidget {
             });
         }
         this.ready = true;
+		logger.debug(`<<< Exiting constructor(options=${options})`);
     }
 
     createMap() {
+		logger.debug('>>> Entering createMap()');
+		logger.debug('<<< Exiting createMap()');
         return new ol.Map({
             target: this.options.map_id,
             layers: [this.baseLayer],
@@ -152,10 +175,15 @@ class MapWidget {
     }
 
     createInteractions() {
+		logger.debug('>>> Entering createInteractions()');
         // Initialize the modify interaction
         this.interactions.modify = new ol.interaction.Modify({
             features: this.featureCollection,
             deleteCondition: function (event) {
+				logger.debug(`>>> Entering deleteCondition(event=${event})`);
+				logger.debug(`createInteractions(): this.typeChoices → ${this.typeChoices}`);
+				logger.debug('<<< Exiting createInteractions()');
+				logger.debug(`<<< Exiting deleteCondition(event=${event})`);
                 return (
                     ol.events.condition.shiftKeyOnly(event) &&
                     ol.events.condition.singleClick(event)
@@ -200,8 +228,10 @@ class MapWidget {
     }
 
     defaultCenter() {
+		logger.debug('>>> Entering defaultCenter()');
         const center = [this.options.default_lon, this.options.default_lat];
         if (this.options.map_srid) {
+		logger.debug('<<< Exiting defaultCenter()');
             return ol.proj.transform(
                 center,
                 "EPSG:4326",
@@ -212,40 +242,51 @@ class MapWidget {
     }
 
     enableDrawing() {
+		logger.debug('>>> Entering enableDrawing()');
         this.interactions.draw.setActive(true);
         if (this.typeChoices) {
             // Show geometry type icons
             const divs = document.getElementsByClassName("switch-type");
+			logger.debug(`enableDrawing(): divs → ${divs}`);
             for (let i = 0; i !== divs.length; i++) {
                 divs[i].style.visibility = "visible";
+				logger.debug('<<< Exiting enableDrawing()');
             }
         }
     }
 
     disableDrawing() {
+		logger.debug('>>> Entering disableDrawing()');
         if (this.interactions.draw) {
             this.interactions.draw.setActive(false);
             if (this.typeChoices) {
                 // Hide geometry type icons
                 const divs = document.getElementsByClassName("switch-type");
+				logger.debug(`disableDrawing(): divs → ${divs}`);
                 for (let i = 0; i !== divs.length; i++) {
                     divs[i].style.visibility = "hidden";
+					logger.debug('<<< Exiting disableDrawing()');
                 }
             }
         }
     }
 
     clearFeatures() {
+		logger.debug('>>> Entering clearFeatures()');
         this.featureCollection.clear();
         // Empty textarea widget
         document.getElementById(this.options.id).value = "";
         this.enableDrawing();
+		logger.debug('<<< Exiting clearFeatures()');
     }
 
     serializeFeatures() {
+		logger.debug('>>> Entering serializeFeatures()');
         // Three use cases: GeometryCollection, multigeometries, and single geometry
         let geometry = null;
+		logger.debug(`serializeFeatures(): geometry → ${geometry}`);
         const features = this.featureOverlay.getSource().getFeatures();
+		logger.debug(`serializeFeatures(): features → ${features}`);
         if (this.options.is_collection) {
             if (this.options.geom_name === "GeometryCollection") {
                 const geometries = [];
@@ -280,8 +321,10 @@ class MapWidget {
             }
         }
         const jsonFormat = new ol.format.GeoJSON();
+		logger.debug(`serializeFeatures(): jsonFormat → ${jsonFormat}`);
         document.getElementById(this.options.id).value =
             jsonFormat.writeGeometry(geometry);
+			logger.debug('<<< Exiting serializeFeatures()');
     }
 }
 
@@ -305,6 +348,7 @@ MapWidget.layerBuilder = {
 };
 
 function initMapWidgetInSection(section) {
+	logger.debug(`>>> Entering initMapWidgetInSection(section=${section})`);
     const maps = [];
 
     section.querySelectorAll(".dj_map_wrapper").forEach((wrapper) => {
@@ -318,10 +362,12 @@ function initMapWidgetInSection(section) {
         );
         const options = JSON.parse(options_script.textContent);
         options.id = textarea_id;
+		logger.debug(`initMapWidgetInSection(section=${section}): options.id → ${options.id}`);
         options.map_id = wrapper.querySelector(".dj_map").id;
         maps.push(new MapWidget(options));
     });
 
+	logger.debug(`<<< Exiting initMapWidgetInSection(section=${section})`);
     return maps;
 }
 
