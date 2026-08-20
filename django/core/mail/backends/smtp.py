@@ -13,6 +13,8 @@ from django.core.mail.utils import DNS_NAME
 from django.utils.deprecation import RemovedInDjango70Warning, warn_about_external_use
 from django.utils.encoding import force_str, punycode
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(BaseEmailBackend):
@@ -100,15 +102,21 @@ class EmailBackend(BaseEmailBackend):
 
     @property
     def connection_class(self):
+        logger.debug(">>> Entering connection_class()")
+        logger.debug("<<< Exiting connection_class()")
         return smtplib.SMTP_SSL if self.use_ssl else smtplib.SMTP
 
     @cached_property
     def ssl_context(self):
+        logger.debug(">>> Entering ssl_context()")
+        logger.debug("ssl_context(): ssl_context → %s", ssl_context)
+        logger.debug("ssl_context(self=%s): ssl_context → %s", self, ssl_context)
         if self.ssl_certfile or self.ssl_keyfile:
             ssl_context = ssl.SSLContext(protocol=ssl.PROTOCOL_TLS_CLIENT)
             ssl_context.load_cert_chain(self.ssl_certfile, self.ssl_keyfile)
             return ssl_context
         else:
+            logger.debug("<<< Exiting ssl_context()")
             return ssl.create_default_context()
 
     def open(self):
@@ -117,6 +125,7 @@ class EmailBackend(BaseEmailBackend):
         new connection was required (True or False) or None if an exception
         passed silently.
         """
+        logger.debug(">>> Entering open()")
         if self.connection:
             # Nothing to do if the connection is already open.
             return False
@@ -125,10 +134,12 @@ class EmailBackend(BaseEmailBackend):
         if self._partial_connection is not None:
             self._close_connection(self._partial_connection)
             self._partial_connection = None
+            logger.debug("open(self=%s): self._partial_connection → %s", self, self._partial_connection)
 
         # If local_hostname is not specified, socket.getfqdn() gets used.
         # For performance, we use the cached FQDN for local_hostname.
         connection_params = {"local_hostname": DNS_NAME.get_fqdn()}
+        logger.debug("open(self=%s): connection_params → %s", self, connection_params)
         if self.timeout is not None:
             connection_params["timeout"] = self.timeout
         if self.use_ssl:
@@ -147,76 +158,98 @@ class EmailBackend(BaseEmailBackend):
 
             # Don't set connection until it's fully configured.
             self.connection = self._partial_connection
+            logger.debug("open(self=%s): self.connection → %s", self, self.connection)
             self._partial_connection = None
 
+            logger.debug("<<< Exiting open()")
             return True
         except OSError:
+            logger.error("Exception in open()", exc_info=True)
             if not self.fail_silently:
                 raise
 
     def _close_connection(self, connection):
+        logger.debug(">>> Entering _close_connection(connection=%s)", connection)
         try:
             connection.quit()
         except (ssl.SSLError, smtplib.SMTPServerDisconnected):
+            logger.error("Exception in _close_connection(connection=%s)", connection, exc_info=True)
             # This happens when calling quit() on a TLS connection
             # sometimes, or when the connection was already disconnected
             # by the server.
             connection.close()
         except smtplib.SMTPException:
             if self.fail_silently:
+                logger.debug("<<< Exiting _close_connection(connection=%s)", connection)
                 return
             raise
 
     def close(self):
         """Close the connection to the email server."""
+        logger.debug(">>> Entering close()")
         if self._partial_connection is not None:
             try:
                 self._close_connection(self._partial_connection)
             finally:
                 self._partial_connection = None
+                logger.debug("close(self=%s): self._partial_connection → %s", self, self._partial_connection)
         if self.connection is not None:
             try:
                 self._close_connection(self.connection)
             finally:
+                logger.debug("<<< Exiting close()")
                 self.connection = None
+                logger.debug("close(self=%s): self.connection → %s", self, self.connection)
 
     def send_messages(self, email_messages):
         """
         Send one or more EmailMessage objects and return the number of email
         messages sent.
         """
+        logger.debug(">>> Entering send_messages(email_messages=%s)", email_messages)
         if not email_messages:
             return 0
         with self._lock:
+            logger.error("Exception in send_messages(email_messages=%s)", email_messages, exc_info=True)
             new_conn_created = self.open()
+            logger.debug("send_messages(self=%s,email_messages=%s): new_conn_created → %s", self, email_messages, new_conn_created)
             if not self.connection or new_conn_created is None:
                 # We failed silently on open().
                 # Trying to send would be pointless.
                 return 0
             num_sent = 0
+            logger.debug("send_messages(self=%s,email_messages=%s): num_sent → %s", self, email_messages, num_sent)
             try:
                 for message in email_messages:
                     sent = self._send(message)
+                    logger.debug("send_messages(self=%s,email_messages=%s): sent → %s", self, email_messages, sent)
                     if sent:
                         num_sent += 1
             finally:
                 if new_conn_created:
                     self.close()
+        logger.debug("<<< Exiting send_messages(email_messages=%s)", email_messages)
         return num_sent
 
     def _send(self, email_message):
         """A helper method that does the actual sending."""
+        logger.debug(">>> Entering _send(email_message=%s)", email_message)
         if not email_message.recipients():
             return False
         from_email = self.prep_address(email_message.from_email)
+        logger.debug("_send(self=%s,email_message=%s): from_email → %s", self, email_message, from_email)
         recipients = [self.prep_address(addr) for addr in email_message.recipients()]
+        logger.debug("_send(self=%s,email_message=%s): recipients → %s", self, email_message, recipients)
         message = email_message.message(policy=email.policy.SMTP)
+        logger.debug("_send(self=%s,email_message=%s): message → %s", self, email_message, message)
         try:
             self.connection.sendmail(from_email, recipients, message.as_bytes())
         except smtplib.SMTPException:
+            logger.error("Exception in _send(email_message=%s)", email_message, exc_info=True)
             if not self.fail_silently:
                 raise
             return False
+        logger.debug("<<< Exiting _send(email_message=%s)", email_message)
         return True
 
     def prep_address(self, address, force_ascii=True):

@@ -8,6 +8,8 @@ from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
 from django.db.backends.base.introspection import TableInfo as BaseTableInfo
 from django.db.models import Index
 from django.utils.datastructures import OrderedSet
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldInfo = namedtuple(
     "FieldInfo",
@@ -55,6 +57,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
 
     def get_field_type(self, data_type, description):
         field_type = super().get_field_type(data_type, description)
+        logger.debug(">>> Entering get_field_type(data_type=%s,description=%s)", data_type, description)
         if "auto_increment" in description.extra:
             if field_type == "IntegerField":
                 return "AutoField"
@@ -75,6 +78,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
         # constraints clauses to introspect JSONField.
         if description.has_json_constraint:
             return "JSONField"
+        logger.debug("<<< Exiting get_field_type(data_type=%s,description=%s)", data_type, description)
         return field_type
 
     def get_table_list(self, cursor):

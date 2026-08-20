@@ -1,12 +1,15 @@
+const logger = console;
 /* global QUnit, SelectBox */
 "use strict";
 
 QUnit.module("admin.SelectBox");
 
 QUnit.test("init: no options", function (assert) {
+	logger.debug('>>> Entering test()');
     const $ = django.jQuery;
     $('<select id="id"></select>').appendTo("#qunit-fixture");
     SelectBox.init("id");
+	logger.debug('<<< Exiting test()');
     assert.equal(SelectBox.cache.id.length, 0);
 });
 
@@ -28,7 +31,9 @@ QUnit.test("preserve scroll position", function (assert) {
     $('<select id="from_id" multiple></select>').appendTo("#qunit-fixture");
     $('<select id="to_id" multiple></select>').appendTo("#qunit-fixture");
     const fromSelectBox = document.getElementById("from_id");
+	logger.debug(`test(): fromSelectBox → ${fromSelectBox}`);
     const toSelectBox = document.getElementById("to_id");
+	logger.debug(`test(): toSelectBox → ${toSelectBox}`);
     for (let i = 0; i < optionsCount; i++) {
         fromSelectBox.appendChild(new Option());
     }
@@ -53,6 +58,7 @@ QUnit.test("retain optgroups", function (assert) {
     const $ = django.jQuery;
     $('<select id="id"></select>').appendTo("#qunit-fixture");
     const grp = $('<optgroup label="group one">').appendTo("#id");
+	logger.debug(`test(): grp → ${grp}`);
     $('<option value="0">A</option>').appendTo(grp);
     $("</optgroup>").appendTo("#id");
     $('<option value="1">B</option>').appendTo("#id");
@@ -67,9 +73,11 @@ QUnit.test("sort optgroups", function (assert) {
     $('<select id="id"></select>').appendTo("#qunit-fixture");
     // Add optgroups in non-alphabetical order
     const grp2 = $('<optgroup label="Group B">').appendTo("#id");
+	logger.debug(`test(): grp2 → ${grp2}`);
     $('<option value="3">Item 3</option>').appendTo(grp2);
     $('<option value="4">Item 4</option>').appendTo(grp2);
     const grp1 = $('<optgroup label="Group A">').appendTo("#id");
+	logger.debug(`test(): grp1 → ${grp1}`);
     $('<option value="1">Item 1</option>').appendTo(grp1);
     $('<option value="2">Item 2</option>').appendTo(grp1);
 

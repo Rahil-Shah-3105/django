@@ -8,6 +8,8 @@ from functools import partial
 from django.core.exceptions import AppRegistryNotReady, ImproperlyConfigured
 
 from .config import AppConfig
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Apps:
@@ -18,6 +20,7 @@ class Apps:
     """
 
     def __init__(self, installed_apps=()):
+        logger.debug(">>> Entering __init__(installed_apps=%s)", installed_apps)
         # installed_apps is set to None when creating the main registry
         # because it cannot be populated at that point. Other registries must
         # provide a list of installed apps and are populated immediately.
@@ -32,31 +35,40 @@ class Apps:
         # to reimport a module safely (it could reexecute initialization code)
         # all_models is never overridden or reset.
         self.all_models = defaultdict(dict)
+        logger.debug("__init__(installed_apps=%s): self.all_models → %s", installed_apps, self.all_models)
 
         # Mapping of labels to AppConfig instances for installed apps.
         self.app_configs = {}
+        logger.debug("__init__(self=%s,installed_apps=%s): self.app_configs → %s", self, installed_apps, self.app_configs)
 
         # Stack of app_configs. Used to store the current state in
         # set_available_apps and set_installed_apps.
         self.stored_app_configs = []
+        logger.debug("__init__(self=%s,installed_apps=%s): self.stored_app_configs → %s", self, installed_apps, self.stored_app_configs)
 
         # Whether the registry is populated.
         self.apps_ready = self.models_ready = self.ready = False
+        logger.debug("__init__(self=%s,installed_apps=%s): self.apps_ready → %s", self, installed_apps, self.apps_ready)
         # For the autoreloader.
         self.ready_event = threading.Event()
+        logger.debug("__init__(installed_apps=%s): self.ready_event → %s", installed_apps, self.ready_event)
 
         # Lock for thread-safe population.
         self._lock = threading.RLock()
+        logger.debug("__init__(installed_apps=%s): self._lock → %s", installed_apps, self._lock)
         self.loading = False
+        logger.debug("__init__(self=%s,installed_apps=%s): self.loading → %s", self, installed_apps, self.loading)
 
         # Maps ("app_label", "modelname") tuples to lists of functions to be
         # called when the corresponding model is ready. Used by this class's
         # `lazy_model_operation()` and `do_pending_operations()` methods.
         self._pending_operations = defaultdict(list)
+        logger.debug("__init__(installed_apps=%s): self._pending_operations → %s", installed_apps, self._pending_operations)
 
         # Populate apps and models, unless it's the main registry.
         if installed_apps is not None:
             self.populate(installed_apps)
+            logger.debug("<<< Exiting __init__(installed_apps=%s)", installed_apps)
 
     def populate(self, installed_apps=None):
         """
@@ -66,13 +78,16 @@ class Apps:
 
         It is thread-safe and idempotent, but not reentrant.
         """
+        logger.debug(">>> Entering populate(installed_apps=%s)", installed_apps)
         if self.ready:
             return
 
         # populate() might be called by two threads in parallel on servers
         # that create threads before initializing the WSGI callable.
         with self._lock:
+            logger.error("Exception in populate(installed_apps=%s)", installed_apps, exc_info=True)
             if self.ready:
+                logger.debug("<<< Exiting populate(installed_apps=%s)", installed_apps)
                 return
 
             # An RLock prevents other threads from entering this section. The
@@ -82,11 +97,13 @@ class Apps:
                 # methods twice.
                 raise RuntimeError("populate() isn't reentrant")
             self.loading = True
+            logger.debug("populate(self=%s,installed_apps=%s): self.loading → %s", self, installed_apps, self.loading)
 
             # Phase 1: initialize app configs and import app modules.
             for entry in installed_apps:
                 if isinstance(entry, AppConfig):
                     app_config = entry
+                    logger.debug("populate(self=%s,installed_apps=%s): app_config → %s", self, installed_apps, app_config)
                 else:
                     app_config = AppConfig.create(entry)
                 if app_config.label in self.app_configs:
@@ -97,12 +114,14 @@ class Apps:
 
                 self.app_configs[app_config.label] = app_config
                 app_config.apps = self
+                logger.debug("populate(self=%s,installed_apps=%s): app_config.apps → %s", self, installed_apps, app_config.apps)
 
             # Check for duplicate app names.
             counts = Counter(
                 app_config.name for app_config in self.app_configs.values()
             )
             duplicates = [name for name, count in counts.most_common() if count > 1]
+            logger.debug("populate(self=%s,installed_apps=%s): duplicates → %s", self, installed_apps, duplicates)
             if duplicates:
                 raise ImproperlyConfigured(
                     "Application names aren't unique, "
@@ -110,6 +129,7 @@ class Apps:
                 )
 
             self.apps_ready = True
+            logger.debug("populate(self=%s,installed_apps=%s): self.apps_ready → %s", self, installed_apps, self.apps_ready)
 
             # Phase 2: import models modules.
             for app_config in self.app_configs.values():
@@ -118,16 +138,19 @@ class Apps:
             self.clear_cache()
 
             self.models_ready = True
+            logger.debug("populate(self=%s,installed_apps=%s): self.models_ready → %s", self, installed_apps, self.models_ready)
 
             # Phase 3: run ready() methods of app configs.
             for app_config in self.get_app_configs():
                 app_config.ready()
 
             self.ready = True
+            logger.debug("populate(self=%s,installed_apps=%s): self.ready → %s", self, installed_apps, self.ready)
             self.ready_event.set()
 
     def check_apps_ready(self):
         """Raise an exception if all apps haven't been imported yet."""
+        logger.debug(">>> Entering check_apps_ready()")
         if not self.apps_ready:
             from django.conf import settings
 
@@ -135,16 +158,21 @@ class Apps:
             # INSTALLED_APPS raises a more helpful ImproperlyConfigured
             # exception.
             settings.INSTALLED_APPS
+            logger.debug("<<< Exiting check_apps_ready()")
             raise AppRegistryNotReady("Apps aren't loaded yet.")
 
     def check_models_ready(self):
         """Raise an exception if all models haven't been imported yet."""
+        logger.debug(">>> Entering check_models_ready()")
         if not self.models_ready:
             raise AppRegistryNotReady("Models aren't loaded yet.")
+            logger.debug("<<< Exiting check_models_ready()")
 
     def get_app_configs(self):
         """Import applications and return an iterable of app configs."""
+        logger.debug(">>> Entering get_app_configs()")
         self.check_apps_ready()
+        logger.debug("<<< Exiting get_app_configs()")
         return self.app_configs.values()
 
     def get_app_config(self, app_label):
@@ -153,10 +181,14 @@ class Apps:
 
         Raise LookupError if no application exists with this label.
         """
+        logger.debug(">>> Entering get_app_config(app_label=%s)", app_label)
         self.check_apps_ready()
         try:
+            logger.debug("<<< Exiting get_app_config(app_label=%s)", app_label)
+            logger.debug("get_app_config(self=%s,app_label=%s): message → %s", self, app_label, message)
             return self.app_configs[app_label]
         except KeyError:
+            logger.error("Exception in get_app_config(app_label=%s)", app_label, exc_info=True)
             message = "No installed app with label '%s'." % app_label
             for app_config in self.get_app_configs():
                 if app_config.name == app_label:
@@ -178,11 +210,14 @@ class Apps:
 
         Set the corresponding keyword argument to True to include such models.
         """
+        logger.debug(">>> Entering get_models(include_auto_created=%s,include_swapped=%s)", include_auto_created, include_swapped)
         self.check_models_ready()
 
         result = []
+        logger.debug("get_models(include_auto_created=%s,include_swapped=%s): result → %s", include_auto_created, include_swapped, result)
         for app_config in self.app_configs.values():
             result.extend(app_config.get_models(include_auto_created, include_swapped))
+        logger.debug("<<< Exiting get_models(include_auto_created=%s,include_swapped=%s)", include_auto_created, include_swapped)
         return result
 
     def get_model(self, app_label, model_name=None, require_ready=True):
@@ -197,6 +232,7 @@ class Apps:
         model exists with this name in the application. Raise ValueError if
         called with a single argument that doesn't contain exactly one dot.
         """
+        logger.debug(">>> Entering get_model(app_label=%s,model_name=%s,require_ready=%s)", app_label, model_name, require_ready)
         if require_ready:
             self.check_models_ready()
         else:
@@ -206,18 +242,24 @@ class Apps:
             app_label, model_name = app_label.split(".")
 
         app_config = self.get_app_config(app_label)
+        logger.debug("get_model(self=%s,app_label=%s,model_name=%s,require_ready=%s): app_config → %s", self, app_label, model_name, require_ready, app_config)
+        logger.debug("get_model(app_label=%s,model_name=%s,require_ready=%s): app_config → %s", app_label, model_name, require_ready, app_config)
 
         if not require_ready and app_config.models is None:
             app_config.import_models()
 
+        logger.debug("<<< Exiting get_model(app_label=%s,model_name=%s,require_ready=%s)", app_label, model_name, require_ready)
         return app_config.get_model(model_name, require_ready=require_ready)
 
     def register_model(self, app_label, model):
+        logger.debug(">>> Entering register_model(app_label=%s,model=%s)", app_label, model)
         # Since this method is called when models are imported, it cannot
         # perform imports because of the risk of import loops. It mustn't
         # call get_app_config().
         model_name = model._meta.model_name
+        logger.debug("register_model(self=%s,app_label=%s,model=%s): model_name → %s", self, app_label, model, model_name)
         app_models = self.all_models[app_label]
+        logger.debug("register_model(self=%s,app_label=%s,model=%s): app_models → %s", self, app_label, model, app_models)
         if model_name in app_models:
             if (
                 model.__name__ == app_models[model_name].__name__
@@ -238,6 +280,7 @@ class Apps:
         app_models[model_name] = model
         self.do_pending_operations(model)
         self.clear_cache()
+        logger.debug("<<< Exiting register_model(app_label=%s,model=%s)", app_label, model)
 
     def is_installed(self, app_name):
         """
@@ -245,7 +288,9 @@ class Apps:
 
         app_name is the full name of the app e.g. 'django.contrib.admin'.
         """
+        logger.debug(">>> Entering is_installed(app_name=%s)", app_name)
         self.check_apps_ready()
+        logger.debug("<<< Exiting is_installed(app_name=%s)", app_name)
         return any(ac.name == app_name for ac in self.app_configs.values())
 
     def get_containing_app_config(self, object_name):
@@ -257,14 +302,18 @@ class Apps:
         Return the app config for the inner application in case of nesting.
         Return None if the object isn't in any registered app config.
         """
+        logger.debug(">>> Entering get_containing_app_config(object_name=%s)", object_name)
         self.check_apps_ready()
         candidates = []
+        logger.debug("get_containing_app_config(self=%s,object_name=%s): candidates → %s", self, object_name, candidates)
         for app_config in self.app_configs.values():
             if object_name.startswith(app_config.name):
                 subpath = object_name.removeprefix(app_config.name)
+                logger.debug("get_containing_app_config(object_name=%s): subpath → %s", object_name, subpath)
                 if subpath == "" or subpath[0] == ".":
                     candidates.append(app_config)
         if candidates:
+            logger.debug("<<< Exiting get_containing_app_config(object_name=%s)", object_name)
             return sorted(candidates, key=lambda ac: -len(ac.name))[0]
 
     def get_registered_model(self, app_label, model_name):
@@ -275,9 +324,13 @@ class Apps:
         It's safe to call this method at import time, even while the registry
         is being populated.
         """
+        logger.debug(">>> Entering get_registered_model(app_label=%s,model_name=%s)", app_label, model_name)
         model = self.all_models[app_label].get(model_name.lower())
+        logger.debug("get_registered_model(self=%s,app_label=%s,model_name=%s): model → %s", self, app_label, model_name, model)
+        logger.debug("get_registered_model(app_label=%s,model_name=%s): model → %s", app_label, model_name, model)
         if model is None:
             raise LookupError("Model '%s.%s' not registered." % (app_label, model_name))
+        logger.debug("<<< Exiting get_registered_model(app_label=%s,model_name=%s)", app_label, model_name)
         return model
 
     @functools.cache
@@ -292,15 +345,19 @@ class Apps:
         don't change after Django has loaded the settings, there is no reason
         to get the respective settings attribute over and over again.
         """
+        logger.debug(">>> Entering get_swappable_settings_name(to_string=%s)", to_string)
         to_string = to_string.lower()
+        logger.debug("get_swappable_settings_name(to_string=%s): to_string → %s", to_string, to_string)
         for model in self.get_models(include_swapped=True):
             swapped = model._meta.swapped
+            logger.debug("get_swappable_settings_name(self=%s,to_string=%s): swapped → %s", self, to_string, swapped)
             # Is this model swapped out for the model given by to_string?
             if swapped and swapped.lower() == to_string:
                 return model._meta.swappable
             # Is this model swappable and the one given by to_string?
             if model._meta.swappable and model._meta.label_lower == to_string:
                 return model._meta.swappable
+        logger.debug("<<< Exiting get_swappable_settings_name(to_string=%s)", to_string)
         return None
 
     def set_available_apps(self, available):
@@ -315,8 +372,12 @@ class Apps:
 
         This method is safe in the sense that it doesn't trigger any imports.
         """
+        logger.debug(">>> Entering set_available_apps(available=%s)", available)
         available = set(available)
+        logger.debug("set_available_apps(available=%s): available → %s", available, available)
         installed = {app_config.name for app_config in self.get_app_configs()}
+        logger.debug("set_available_apps(self=%s,available=%s): installed → %s", self, available, installed)
+        logger.debug("set_available_apps(available=%s): installed → %s", available, installed)
         if not available.issubset(installed):
             raise ValueError(
                 "Available apps isn't a subset of installed apps, extra apps: %s"
@@ -330,11 +391,15 @@ class Apps:
             if app_config.name in available
         }
         self.clear_cache()
+        logger.debug("<<< Exiting set_available_apps(available=%s)", available)
 
     def unset_available_apps(self):
         """Cancel a previous call to set_available_apps()."""
+        logger.debug(">>> Entering unset_available_apps()")
         self.app_configs = self.stored_app_configs.pop()
+        logger.debug("unset_available_apps(): self.app_configs → %s", self.app_configs)
         self.clear_cache()
+        logger.debug("<<< Exiting unset_available_apps()")
 
     def set_installed_apps(self, installed):
         """
@@ -353,19 +418,27 @@ class Apps:
         imports safely (e.g. that could lead to registering listeners twice),
         models are registered when they're imported and never removed.
         """
+        logger.debug(">>> Entering set_installed_apps(installed=%s)", installed)
         if not self.ready:
             raise AppRegistryNotReady("App registry isn't ready yet.")
         self.stored_app_configs.append(self.app_configs)
         self.app_configs = {}
+        logger.debug("set_installed_apps(self=%s,installed=%s): self.app_configs → %s", self, installed, self.app_configs)
         self.apps_ready = self.models_ready = self.loading = self.ready = False
+        logger.debug("set_installed_apps(self=%s,installed=%s): self.apps_ready → %s", self, installed, self.apps_ready)
         self.clear_cache()
         self.populate(installed)
+        logger.debug("<<< Exiting set_installed_apps(installed=%s)", installed)
 
     def unset_installed_apps(self):
         """Cancel a previous call to set_installed_apps()."""
+        logger.debug(">>> Entering unset_installed_apps()")
         self.app_configs = self.stored_app_configs.pop()
+        logger.debug("unset_installed_apps(): self.app_configs → %s", self.app_configs)
         self.apps_ready = self.models_ready = self.ready = True
+        logger.debug("unset_installed_apps(self=%s): self.apps_ready → %s", self, self.apps_ready)
         self.clear_cache()
+        logger.debug("<<< Exiting unset_installed_apps()")
 
     def clear_cache(self):
         """
@@ -373,6 +446,7 @@ class Apps:
 
         This is mostly used in tests.
         """
+        logger.debug(">>> Entering clear_cache()")
         self.get_swappable_settings_name.cache_clear()
         # Call expire cache on each model. This will purge
         # the relation tree and the fields cache.
@@ -384,6 +458,7 @@ class Apps:
             for app_config in self.app_configs.values():
                 for model in app_config.get_models(include_auto_created=True):
                     model._meta._expire_cache()
+                    logger.debug("<<< Exiting clear_cache()")
 
     def lazy_model_operation(self, function, *model_keys):
         """
@@ -394,6 +469,7 @@ class Apps:
         The function passed to this method must accept exactly n models as
         arguments, where n=len(model_keys).
         """
+        logger.debug(">>> Entering lazy_model_operation(function=%s)", function)
         # Base case: no arguments, just execute the function.
         if not model_keys:
             function()
@@ -404,13 +480,18 @@ class Apps:
         # repeat until all models are loaded and all arguments are applied.
         else:
             next_model, *more_models = model_keys
+            logger.debug("<<< Exiting lazy_model_operation(function=%s)", function)
 
             # This will be executed after the class corresponding to next_model
             # has been imported and registered. The `func` attribute provides
             # duck-type compatibility with partials.
+            logger.error("Exception in lazy_model_operation(function=%s)", function, exc_info=True)
             def apply_next_model(model):
+                logger.debug(">>> Entering apply_next_model(model=%s)", model)
                 next_function = partial(apply_next_model.func, model)
+                logger.debug("apply_next_model(model=%s): next_function → %s", model, next_function)
                 self.lazy_model_operation(next_function, *more_models)
+                logger.debug("<<< Exiting apply_next_model(model=%s)", model)
 
             apply_next_model.func = function
 
@@ -430,9 +511,13 @@ class Apps:
         Take a newly-prepared model and pass it to each function waiting for
         it. This is called at the very end of Apps.register_model().
         """
+        logger.debug(">>> Entering do_pending_operations(model=%s)", model)
+        logger.warning("do_pending_operations(self=%s,model=%s): key → %s", self, model, key)
         key = model._meta.app_label, model._meta.model_name
+        logger.debug("do_pending_operations(model=%s): key → %s", model, key)
         for function in self._pending_operations.pop(key, []):
             function(model)
+            logger.debug("<<< Exiting do_pending_operations(model=%s)", model)
 
 
 apps = Apps(installed_apps=None)

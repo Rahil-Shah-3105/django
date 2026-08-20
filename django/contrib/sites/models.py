@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models.signals import pre_delete, pre_save
 from django.http.request import split_domain_port
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SITE_CACHE = {}
 
@@ -14,35 +16,48 @@ def _simple_domain_name_validator(value):
     Validate that the given value contains no whitespaces to prevent common
     typos.
     """
+    logger.debug(">>> Entering _simple_domain_name_validator(value=%s)", value)
+    logger.debug("_simple_domain_name_validator(value=%s): code → %s", value, code)
     checks = ((s in value) for s in string.whitespace)
+    logger.debug("_simple_domain_name_validator(value=%s): checks → %s", value, checks)
     if any(checks):
         raise ValidationError(
             _("The domain name cannot contain any spaces or tabs."),
             code="invalid",
         )
+        logger.debug("<<< Exiting _simple_domain_name_validator(value=%s)", value)
 
 
 class SiteManager(models.Manager):
     use_in_migrations = True
 
     def _get_site_by_id(self, site_id):
+        logger.debug(">>> Entering _get_site_by_id(site_id=%s)", site_id)
+        logger.debug("_get_site_by_id(site_id=%s): site → %s", site_id, site)
+        logger.debug("_get_site_by_id(self=%s,site_id=%s): site → %s", self, site_id, site)
         if site_id not in SITE_CACHE:
             site = self.get(pk=site_id)
             SITE_CACHE[site_id] = site
+        logger.debug("<<< Exiting _get_site_by_id(site_id=%s)", site_id)
         return SITE_CACHE[site_id]
 
     def _get_site_by_request(self, request):
+        logger.debug(">>> Entering _get_site_by_request(request=%s)", request)
         host = request.get_host()
+        logger.debug("_get_site_by_request(request=%s): host → %s", request, host)
+        logger.info("_get_site_by_request(self=%s,request=%s): host → %s", self, request, host)
         try:
             # First attempt to look up the site by host with or without port.
             if host not in SITE_CACHE:
                 SITE_CACHE[host] = self.get(domain__iexact=host)
             return SITE_CACHE[host]
         except Site.DoesNotExist:
+            logger.error("Exception in _get_site_by_request(request=%s)", request, exc_info=True)
             # Fallback to looking up site after stripping port from the host.
             domain, port = split_domain_port(host)
             if domain not in SITE_CACHE:
                 SITE_CACHE[domain] = self.get(domain__iexact=domain)
+            logger.debug("<<< Exiting _get_site_by_request(request=%s)", request)
             return SITE_CACHE[domain]
 
     def get_current(self, request=None):
@@ -52,12 +67,16 @@ class SiteManager(models.Manager):
         request.get_host(). The ``Site`` object is cached the first time it's
         retrieved from the database.
         """
+        logger.debug(">>> Entering get_current(request=%s)", request)
         from django.conf import settings
 
         if getattr(settings, "SITE_ID", ""):
             site_id = settings.SITE_ID
+            logger.debug("get_current(self=%s,request=%s): site_id → %s", self, request, site_id)
             return self._get_site_by_id(site_id)
         elif request:
+            logger.info("get_current(request)=%s: find operation took %s ms", request, int((time.time() - __log_start) * 1000))
+            logger.debug("<<< Exiting get_current(request=%s)", request)
             return self._get_site_by_request(request)
 
         raise ImproperlyConfigured(
@@ -69,10 +88,14 @@ class SiteManager(models.Manager):
 
     def clear_cache(self):
         """Clear the ``Site`` object cache."""
+        logger.debug(">>> Entering clear_cache()")
         global SITE_CACHE
+        logger.debug("<<< Exiting clear_cache()")
         SITE_CACHE = {}
 
     def get_by_natural_key(self, domain):
+        logger.debug(">>> Entering get_by_natural_key(domain=%s)", domain)
+        logger.debug("<<< Exiting get_by_natural_key(domain=%s)", domain)
         return self.get(domain=domain)
 
 
@@ -94,9 +117,13 @@ class Site(models.Model):
         ordering = ["domain"]
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return self.domain
 
     def natural_key(self):
+        logger.debug(">>> Entering natural_key()")
+        logger.debug("<<< Exiting natural_key()")
         return (self.domain,)
 
 
@@ -104,16 +131,22 @@ def clear_site_cache(sender, **kwargs):
     """
     Clear the cache (if primed) each time a site is saved or deleted.
     """
+    logger.debug(">>> Entering clear_site_cache(sender=%s)", sender)
     instance = kwargs["instance"]
+    logger.debug("clear_site_cache(sender=%s): instance → %s", sender, instance)
     using = kwargs["using"]
+    logger.debug("clear_site_cache(sender=%s): using → %s", sender, using)
     try:
         del SITE_CACHE[instance.pk]
     except KeyError:
+        logger.error("Exception in clear_site_cache(sender=%s)", sender, exc_info=True)
         pass
     try:
         del SITE_CACHE[Site.objects.using(using).get(pk=instance.pk).domain]
+        logger.info("clear_site_cache(sender)=%s: find operation took %s ms", sender, int((time.time() - __log_start) * 1000))
     except (KeyError, Site.DoesNotExist):
         pass
+        logger.debug("<<< Exiting clear_site_cache(sender=%s)", sender)
 
 
 pre_save.connect(clear_site_cache, sender=Site)

@@ -1,9 +1,11 @@
+const logger = console;
 /* global QUnit, SelectFilter */
 "use strict";
 
 QUnit.module("admin.SelectFilter2");
 
 QUnit.test("init", function (assert) {
+	logger.debug('>>> Entering test()');
     const $ = django.jQuery;
     $('<form id="test"></form>').appendTo("#qunit-fixture");
     $('<label for="id_id">Test</label>').appendTo("#test");
@@ -76,6 +78,7 @@ QUnit.test("init", function (assert) {
         $(".selector-filter label .help-tooltip")[1].getAttribute("aria-label"),
         "Type into this box to filter down the list of selected things.",
     );
+	logger.debug('<<< Exiting test()');
     assert.equal($('#test button:not([type="button"])').length, 0);
 });
 
@@ -91,8 +94,11 @@ QUnit.test("filtering available options", function (assert) {
     assert.equal($("#select_from option").length, 3);
     assert.equal($("#select_to option").length, 0);
     const done = assert.async();
+	logger.debug(`test(): done → ${done}`);
     const search_term = "r";
+	logger.debug(`test(): search_term → ${search_term}`);
     const event = new KeyboardEvent("keyup", { key: search_term });
+	logger.debug(`test(): event → ${event}`);
     $("#select_input").val(search_term);
     SelectFilter.filter_key_up(event, "select", "_from");
     setTimeout(() => {
@@ -227,12 +233,14 @@ QUnit.test("deselecting option", function (assert) {
     assert.equal($("#select_to option")[0].value, "1");
     // move back to the left
     const done_left = assert.async();
+	logger.debug(`test(): done_left → ${done_left}`);
     $("#select_to")[0].selectedIndex = 0;
     const event_left = new KeyboardEvent("keydown", {
         keyCode: 37,
         charCode: 37,
     });
     SelectFilter.filter_key_down(event_left, "select", "_to", "_from");
+	logger.debug(`test(): event_left → ${event_left}`);
     setTimeout(() => {
         assert.equal($("#select_from option").length, 3);
         assert.equal($("#select_to option").length, 0);

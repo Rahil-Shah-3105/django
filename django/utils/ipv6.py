@@ -2,15 +2,19 @@ import ipaddress
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 MAX_IPV6_ADDRESS_LENGTH = 39
 
 
 def _ipv6_address_from_str(ip_str, max_length=MAX_IPV6_ADDRESS_LENGTH):
+    logger.debug(">>> Entering _ipv6_address_from_str(ip_str=%s,max_length=%s)", ip_str, max_length)
     if len(ip_str) > max_length:
         raise ValueError(
             f"Unable to convert {ip_str} to an IPv6 address (value too long)."
         )
+    logger.debug("<<< Exiting _ipv6_address_from_str(ip_str=%s,max_length=%s)", ip_str, max_length)
     return ipaddress.IPv6Address(int(ipaddress.IPv6Address(ip_str)))
 
 
@@ -55,10 +59,12 @@ def is_valid_ipv6_address(ip_addr):
     """
     Return whether the `ip_addr` object is a valid IPv6 address.
     """
+    logger.debug(">>> Entering is_valid_ipv6_address(ip_addr=%s)", ip_addr)
     if isinstance(ip_addr, ipaddress.IPv6Address):
         return True
     try:
         _ipv6_address_from_str(ip_addr)
     except (TypeError, ValueError):
+        logger.error("Exception in is_valid_ipv6_address(ip_addr=%s)", ip_addr, exc_info=True)
         return False
     return True

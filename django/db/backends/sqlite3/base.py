@@ -23,26 +23,36 @@ from .features import DatabaseFeatures
 from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def decoder(conv_func):
     """
     Convert bytestrings from Python's sqlite3 interface to a regular string.
     """
+    logger.debug(">>> Entering decoder(conv_func=%s)", conv_func)
+    logger.debug("<<< Exiting decoder(conv_func=%s)", conv_func)
     return lambda s: conv_func(s.decode())
 
 
 def adapt_date(val):
+    logger.debug(">>> Entering adapt_date(val=%s)", val)
+    logger.debug("<<< Exiting adapt_date(val=%s)", val)
     return val.isoformat()
 
 
 def adapt_datetime(val):
+    logger.debug(">>> Entering adapt_datetime(val=%s)", val)
+    logger.debug("<<< Exiting adapt_datetime(val=%s)", val)
     return val.isoformat(" ")
 
 
 def _get_varchar_column(data):
+    logger.debug(">>> Entering _get_varchar_column(data=%s)", data)
     if data["max_length"] is None:
         return "varchar"
+    logger.debug("<<< Exiting _get_varchar_column(data=%s)", data)
     return "varchar(%(max_length)s)" % data
 
 
@@ -152,7 +162,9 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     ops_class = DatabaseOperations
 
     def get_connection_params(self):
+        logger.debug(">>> Entering get_connection_params()")
         settings_dict = self.settings_dict
+        logger.debug("get_connection_params(self=%s): settings_dict → %s", self, settings_dict)
         if not settings_dict["NAME"]:
             raise ImproperlyConfigured(
                 "settings.DATABASES is improperly configured. "
@@ -179,6 +191,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             )
         kwargs.update({"check_same_thread": False, "uri": True})
         transaction_mode = kwargs.pop("transaction_mode", None)
+        logger.debug("get_connection_params(self=%s): transaction_mode → %s", self, transaction_mode)
+        logger.debug("get_connection_params(): transaction_mode → %s", transaction_mode)
         if (
             transaction_mode is not None
             and transaction_mode.upper() not in self.transaction_modes
@@ -194,15 +208,24 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         self.transaction_mode = transaction_mode.upper() if transaction_mode else None
 
         init_command = kwargs.pop("init_command", "")
+        logger.debug("get_connection_params(self=%s): init_command → %s", self, init_command)
+        logger.debug("get_connection_params(): init_command → %s", init_command)
         self.init_commands = init_command.split(";")
+        logger.debug("get_connection_params(): self.init_commands → %s", self.init_commands)
+        logger.debug("<<< Exiting get_connection_params()")
         return kwargs
 
     def get_database_version(self):
+        logger.debug(">>> Entering get_database_version()")
+        logger.debug("<<< Exiting get_database_version()")
         return self.Database.sqlite_version_info
 
     @async_unsafe
     def get_new_connection(self, conn_params):
+        logger.debug(">>> Entering get_new_connection(conn_params=%s)", conn_params)
         conn = Database.connect(**conn_params)
+        logger.debug("get_new_connection(conn_params=%s): conn → %s", conn_params, conn)
+        logger.debug("get_new_connection(self=%s,conn_params=%s): conn → %s", self, conn_params, conn)
         register_functions(conn)
 
         conn.execute("PRAGMA foreign_keys = ON")
@@ -212,29 +235,39 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         for init_command in self.init_commands:
             if init_command := init_command.strip():
                 conn.execute(init_command)
+        logger.debug("<<< Exiting get_new_connection(conn_params=%s)", conn_params)
         return conn
 
     def create_cursor(self, name=None):
+        logger.debug(">>> Entering create_cursor(name=%s)", name)
+        logger.debug("<<< Exiting create_cursor(name=%s)", name)
         return self.connection.cursor(factory=SQLiteCursorWrapper)
 
     @async_unsafe
     def close(self):
+        logger.debug(">>> Entering close()")
         self.validate_thread_sharing()
         # If database is in memory, closing the connection destroys the
         # database. To prevent accidental data loss, ignore close requests on
         # an in-memory db.
         if not self.is_in_memory_db():
             BaseDatabaseWrapper.close(self)
+            logger.debug("<<< Exiting close()")
 
     def _savepoint_allowed(self):
+        logger.debug(">>> Entering _savepoint_allowed()")
         # When 'isolation_level' is not None, sqlite3 commits before each
         # savepoint; it's a bug. When it is None, savepoints don't make sense
         # because autocommit is enabled. The only exception is inside 'atomic'
         # blocks. To work around that bug, on SQLite, 'atomic' starts a
         # transaction explicitly rather than simply disable autocommit.
+        logger.debug("<<< Exiting _savepoint_allowed()")
         return self.in_atomic_block
 
     def _set_autocommit(self, autocommit):
+        logger.debug(">>> Entering _set_autocommit(autocommit=%s)", autocommit)
+        logger.debug("_set_autocommit(autocommit=%s): level → %s", autocommit, level)
+        logger.debug("_set_autocommit(self=%s,autocommit=%s): level → %s", self, autocommit, level)
         if autocommit:
             level = None
         else:
@@ -244,20 +277,28 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # 'isolation_level' is a misleading API.
         # SQLite always runs at the SERIALIZABLE isolation level.
         with self.wrap_database_errors:
+            logger.error("Exception in _set_autocommit(autocommit=%s)", autocommit, exc_info=True)
             self.connection.isolation_level = level
+            logger.debug("<<< Exiting _set_autocommit(autocommit=%s)", autocommit)
 
     def disable_constraint_checking(self):
         with self.cursor() as cursor:
+            logger.error("Exception in disable_constraint_checking()", exc_info=True)
             cursor.execute("PRAGMA foreign_keys = OFF")
             # Foreign key constraints cannot be turned off while in a multi-
             # statement transaction. Fetch the current state of the pragma
             # to determine if constraints are effectively disabled.
             enabled = cursor.execute("PRAGMA foreign_keys").fetchone()[0]
+            logger.info("disable_constraint_checking(self=%s): enabled → %s", self, enabled)
+            logger.debug("disable_constraint_checking(): enabled → %s", enabled)
+        logger.debug("<<< Exiting disable_constraint_checking()")
         return not bool(enabled)
 
     def enable_constraint_checking(self):
         with self.cursor() as cursor:
+            logger.error("Exception in enable_constraint_checking()", exc_info=True)
             cursor.execute("PRAGMA foreign_keys = ON")
+            logger.debug("<<< Exiting enable_constraint_checking()")
 
     def check_constraints(self, table_names=None):
         """
@@ -267,9 +308,12 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         determine if rows with invalid references were entered while constraint
         checks were off.
         """
+        logger.debug(">>> Entering check_constraints(table_names=%s)", table_names)
         with self.cursor() as cursor:
+            logger.error("Exception in check_constraints(table_names=%s)", table_names, exc_info=True)
             if table_names is None:
                 violations = cursor.execute("PRAGMA foreign_key_check").fetchall()
+                logger.debug("check_constraints(self=%s,table_names=%s): violations → %s", self, table_names, violations)
             else:
                 violations = chain.from_iterable(
                     cursor.execute(
@@ -314,8 +358,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                         referenced_column_name,
                     )
                 )
+                logger.debug("<<< Exiting check_constraints(table_names=%s)", table_names)
 
     def is_usable(self):
+        logger.debug(">>> Entering is_usable()")
+        logger.debug("<<< Exiting is_usable()")
         return True
 
     def _start_transaction_under_autocommit(self):
@@ -325,12 +372,16 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         Staying in autocommit mode works around a bug of sqlite3 that breaks
         savepoints when autocommit is disabled.
         """
+        logger.debug(">>> Entering _start_transaction_under_autocommit()")
         if self.transaction_mode is None:
             self.cursor().execute("BEGIN")
         else:
             self.cursor().execute(f"BEGIN {self.transaction_mode}")
+            logger.debug("<<< Exiting _start_transaction_under_autocommit()")
 
     def is_in_memory_db(self):
+        logger.debug(">>> Entering is_in_memory_db()")
+        logger.debug("<<< Exiting is_in_memory_db()")
         return self.creation.is_in_memory_db(self.settings_dict["NAME"])
 
 
@@ -351,28 +402,37 @@ class SQLiteCursorWrapper(Database.Cursor):
     """
 
     def execute(self, query, params=None):
+        logger.debug(">>> Entering execute(query=%s,params=%s)", params)
         if params is None:
             return super().execute(query)
         # Extract names if params is a mapping, i.e. "pyformat" style is used.
         param_names = list(params) if isinstance(params, Mapping) else None
+        logger.debug("execute(self=%s,query=%s,params=%s): param_names → %s", self, params, param_names)
         query = self.convert_query(query, param_names=param_names)
+        logger.debug("<<< Exiting execute(query=%s,params=%s)", query, params)
         return super().execute(query, params)
 
     def executemany(self, query, param_list):
+        logger.debug(">>> Entering executemany(query=%s,param_list=%s)", query, param_list)
         # Extract names if params is a mapping, i.e. "pyformat" style is used.
         # Peek carefully as a generator can be passed instead of a list/tuple.
         peekable, param_list = tee(iter(param_list))
         if (params := next(peekable, None)) and isinstance(params, Mapping):
             param_names = list(params)
+            logger.debug("executemany(self=%s,query=%s,param_list=%s): param_names → %s", self, query, param_list, param_names)
         else:
             param_names = None
         query = self.convert_query(query, param_names=param_names)
+        logger.debug("executemany(query=%s,param_list=%s): query → %s", param_list)
+        logger.debug("<<< Exiting executemany(query=%s,param_list=%s)", query, param_list)
         return super().executemany(query, param_list)
 
     def convert_query(self, query, *, param_names=None):
+        logger.debug(">>> Entering convert_query(query=%s,param_names=%s)", query, param_names)
         if param_names is None:
             # Convert from "format" style to "qmark" style.
             return FORMAT_QMARK_REGEX.sub("?", query).replace("%%", "%")
         else:
             # Convert from "pyformat" style to "named" style.
+            logger.debug("<<< Exiting convert_query(query=%s,param_names=%s)", query, param_names)
             return query % {name: f":{name}" for name in param_names}

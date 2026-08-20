@@ -9,6 +9,8 @@ import datetime
 
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.timezone import get_fixed_timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 date_re = _lazy_re_compile(r"(?P<year>\d{4})-(?P<month>\d{1,2})-(?P<day>\d{1,2})$")
 
@@ -71,11 +73,14 @@ def parse_date(value):
     Raise ValueError if the input is well formatted but not a valid date.
     Return None if the input isn't well formatted.
     """
+    logger.debug(">>> Entering parse_date(value=%s)", value)
     try:
         return datetime.date.fromisoformat(value)
     except ValueError:
+        logger.error("Exception in parse_date(value=%s)", value, exc_info=True)
         if match := date_re.match(value):
             kw = {k: int(v) for k, v in match.groupdict().items()}
+            logger.debug("<<< Exiting parse_date(value=%s)", value)
             return datetime.date(**kw)
 
 
@@ -88,6 +93,7 @@ def parse_time(value):
     Return None if the input isn't well formatted, in particular if it
     contains an offset.
     """
+    logger.debug(">>> Entering parse_time(value=%s)", value)
     try:
         # The fromisoformat() method takes time zone info into account and
         # returns a time with a tzinfo component, if possible. However, there
@@ -95,10 +101,12 @@ def parse_time(value):
         # remove the time zone offset.
         return datetime.time.fromisoformat(value).replace(tzinfo=None)
     except ValueError:
+        logger.error("Exception in parse_time(value=%s)", value, exc_info=True)
         if match := time_re.match(value):
             kw = match.groupdict()
             kw["microsecond"] = kw["microsecond"] and kw["microsecond"].ljust(6, "0")
             kw = {k: int(v) for k, v in kw.items() if v is not None}
+            logger.debug("<<< Exiting parse_time(value=%s)", value)
             return datetime.time(**kw)
 
 
@@ -111,9 +119,11 @@ def parse_datetime(value):
     Raise ValueError if the input is well formatted but not a valid datetime.
     Return None if the input isn't well formatted.
     """
+    logger.debug(">>> Entering parse_datetime(value=%s)", value)
     try:
         return datetime.datetime.fromisoformat(value)
     except ValueError:
+        logger.error("Exception in parse_datetime(value=%s)", value, exc_info=True)
         if match := datetime_re.match(value):
             kw = match.groupdict()
             kw["microsecond"] = kw["microsecond"] and kw["microsecond"].ljust(6, "0")
@@ -122,11 +132,14 @@ def parse_datetime(value):
                 tzinfo = datetime.UTC
             elif tzinfo is not None:
                 offset_mins = int(tzinfo[-2:]) if len(tzinfo) > 3 else 0
+                logger.debug("parse_datetime(value=%s): offset_mins → %s", value, offset_mins)
                 offset = 60 * int(tzinfo[1:3]) + offset_mins
+                logger.debug("parse_datetime(value=%s): offset → %s", value, offset)
                 if tzinfo[0] == "-":
                     offset = -offset
                 tzinfo = get_fixed_timezone(offset)
             kw = {k: int(v) for k, v in kw.items() if v is not None}
+            logger.debug("<<< Exiting parse_datetime(value=%s)", value)
             return datetime.datetime(**kw, tzinfo=tzinfo)
 
 
@@ -138,6 +151,7 @@ def parse_duration(value):
     Also supports ISO 8601 representation (excluding years and months) and
     PostgreSQL's day-time interval format.
     """
+    logger.debug(">>> Entering parse_duration(value=%s)", value)
     match = (
         standard_duration_re.match(value)
         or iso8601_duration_re.match(value)
@@ -145,11 +159,15 @@ def parse_duration(value):
     )
     if match:
         kw = match.groupdict()
+        logger.debug("parse_duration(value=%s): kw → %s", value, kw)
         sign = -1 if kw.pop("sign", "+") == "-" else 1
+        logger.debug("parse_duration(value=%s): sign → %s", value, sign)
         if kw.get("microseconds"):
             kw["microseconds"] = kw["microseconds"].ljust(6, "0")
         kw = {k: float(v.replace(",", ".")) for k, v in kw.items() if v is not None}
         days = datetime.timedelta(kw.pop("days", 0.0) or 0.0)
+        logger.debug("parse_duration(value=%s): days → %s", value, days)
         if match.re == iso8601_duration_re:
             days *= sign
+        logger.debug("<<< Exiting parse_duration(value=%s)", value)
         return days + sign * datetime.timedelta(**kw)

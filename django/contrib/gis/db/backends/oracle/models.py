@@ -10,6 +10,8 @@ model and the `SDO_COORD_REF_SYS` is used for the SpatialRefSys model.
 
 from django.contrib.gis.db import models
 from django.contrib.gis.db.backends.base.models import SpatialRefSysMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OracleGeometryColumns(models.Model):
@@ -26,6 +28,8 @@ class OracleGeometryColumns(models.Model):
         managed = False
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return "%s - %s (SRID: %s)" % (self.table_name, self.column_name, self.srid)
 
     @classmethod
@@ -34,6 +38,8 @@ class OracleGeometryColumns(models.Model):
         Return the name of the metadata column used to store the feature table
         name.
         """
+        logger.debug(">>> Entering table_name_col()")
+        logger.debug("<<< Exiting table_name_col()")
         return "table_name"
 
     @classmethod
@@ -42,6 +48,8 @@ class OracleGeometryColumns(models.Model):
         Return the name of the metadata column used to store the feature
         geometry column.
         """
+        logger.debug(">>> Entering geom_col_name()")
+        logger.debug("<<< Exiting geom_col_name()")
         return "column_name"
 
 
@@ -64,4 +72,6 @@ class OracleSpatialRefSys(models.Model, SpatialRefSysMixin):
 
     @property
     def wkt(self):
+        logger.debug(">>> Entering wkt()")
+        logger.debug("<<< Exiting wkt()")
         return self.wktext

@@ -1,8 +1,10 @@
+const logger = console;
 /* global QUnit, RelatedObjectLookups */
 "use strict";
 
 QUnit.module("admin.RelatedObjectLookups", {
     beforeEach: function () {
+		logger.debug('>>> Entering beforeEach()');
         const $ = django.jQuery;
         $("#qunit-fixture").append(`
             <input type="text" id="test_id" name="test" />
@@ -14,10 +16,13 @@ QUnit.module("admin.RelatedObjectLookups", {
 QUnit.test("dismissRelatedLookupPopup closes popup window", function (assert) {
     const testId = "test_id";
     let windowClosed = false;
+	logger.debug(`test(testId=${testId}): testId → ${testId}`);
     const mockWin = {
         name: testId,
         close: function () {
+			logger.debug('>>> Entering close()');
             windowClosed = true;
+			logger.debug('<<< Exiting close()');
         },
     };
     window.dismissRelatedLookupPopup(mockWin, "123");
@@ -27,6 +32,7 @@ QUnit.test("dismissRelatedLookupPopup closes popup window", function (assert) {
 QUnit.test(
     "dismissRelatedLookupPopup removes window from relatedWindows array",
     function (assert) {
+		logger.debug(`>>> Entering function(assert=${assert})`);
         const testId = "test_id";
         const mockWin = {
             name: testId,
@@ -44,6 +50,7 @@ QUnit.test(
             -1,
             "Window should be removed from relatedWindows array",
         );
+		logger.debug(`<<< Exiting function(assert=${assert})`);
     },
 );
 
@@ -53,6 +60,7 @@ QUnit.test(
         assert.timeout(1000);
         const done = assert.async();
         const $ = django.jQuery;
+		logger.debug(`function(assert=${assert}): done → ${done}`);
         const testId = "test_id";
         const newValue = "123";
         const mockWin = {
@@ -61,8 +69,10 @@ QUnit.test(
         };
         let changeTriggered = false;
         $("#test_id").on("change", function () {
+			logger.debug('>>> Entering on()');
             changeTriggered = true;
             assert.equal(this.value, newValue, "Value should be updated");
+			logger.debug('<<< Exiting on()');
             done();
         });
         window.dismissRelatedLookupPopup(mockWin, newValue);
@@ -76,8 +86,11 @@ QUnit.test(
         assert.timeout(1000);
         const $ = django.jQuery;
         const testId = "many_test_id";
+		logger.debug(`function(assert=${assert}): testId → ${testId}`);
         const existingValue = "1,2";
+		logger.debug(`function(assert=${assert}): existingValue → ${existingValue}`);
         const newValue = "3";
+		logger.debug(`function(assert=${assert}): newValue → ${newValue}`);
         $("#many_test_id").val(existingValue);
         const mockWin = {
             name: testId,

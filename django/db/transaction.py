@@ -11,6 +11,8 @@ from django.db import (
 )
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TransactionManagementError(ProgrammingError):
@@ -24,37 +26,51 @@ def get_connection(using=None):
     Get a database connection by name, or the default database connection
     if no name is provided. This is a private API.
     """
+    logger.debug(">>> Entering get_connection(using=%s)", using)
     if using is None:
         using = DEFAULT_DB_ALIAS
+    logger.debug("<<< Exiting get_connection(using=%s)", using)
     return connections[using]
 
 
 def get_autocommit(using=None):
     """Get the autocommit status of the connection."""
+    logger.debug(">>> Entering get_autocommit(using=%s)", using)
+    logger.debug("<<< Exiting get_autocommit(using=%s)", using)
     return get_connection(using).get_autocommit()
 
 
 def set_autocommit(autocommit, using=None):
     """Set the autocommit status of the connection."""
+    logger.debug(">>> Entering set_autocommit(autocommit=%s,using=%s)", autocommit, using)
+    logger.debug("<<< Exiting set_autocommit(autocommit=%s,using=%s)", autocommit, using)
     return get_connection(using).set_autocommit(autocommit)
 
 
 def commit(using=None):
     """Commit a transaction."""
+    logger.debug(">>> Entering commit(using=%s)", using)
     get_connection(using).commit()
+    logger.debug("<<< Exiting commit(using=%s)", using)
 
 
 def rollback(using=None):
     """Roll back a transaction."""
+    logger.debug(">>> Entering rollback(using=%s)", using)
     get_connection(using).rollback()
+    logger.debug("<<< Exiting rollback(using=%s)", using)
 
 
 def savepoint(using=None):
+    logger.debug(">>> Entering savepoint(using=%s)", using)
     warnings.warn(
         "savepoint() is deprecated. Use savepoint_create() instead.",
         category=RemovedInDjango70Warning,
         skip_file_prefixes=django_file_prefixes(),
     )
+    logger.debug("savepoint(using=%s): category → %s", using, category)
+    logger.debug("savepoint(using=%s): skip_file_prefixes → %s", using, skip_file_prefixes)
+    logger.debug("<<< Exiting savepoint(using=%s)", using)
     return savepoint_create(using=using)
 
 
@@ -64,6 +80,8 @@ def savepoint_create(using=None):
     current transaction. Return an identifier for the savepoint that will be
     used for the subsequent rollback or commit.
     """
+    logger.debug(">>> Entering savepoint_create(using=%s)", using)
+    logger.debug("<<< Exiting savepoint_create(using=%s)", using)
     return get_connection(using).savepoint()
 
 
@@ -72,7 +90,9 @@ def savepoint_rollback(sid, using=None):
     Roll back the most recent savepoint (if one exists). Do nothing if
     savepoints are not supported.
     """
+    logger.debug(">>> Entering savepoint_rollback(sid=%s,using=%s)", sid, using)
     get_connection(using).savepoint_rollback(sid)
+    logger.debug("<<< Exiting savepoint_rollback(sid=%s,using=%s)", sid, using)
 
 
 def savepoint_commit(sid, using=None):
@@ -80,18 +100,24 @@ def savepoint_commit(sid, using=None):
     Commit the most recent savepoint (if one exists). Do nothing if
     savepoints are not supported.
     """
+    logger.debug(">>> Entering savepoint_commit(sid=%s,using=%s)", sid, using)
     get_connection(using).savepoint_commit(sid)
+    logger.debug("<<< Exiting savepoint_commit(sid=%s,using=%s)", sid, using)
 
 
 def clean_savepoints(using=None):
     """
     Reset the counter used to generate unique savepoint ids in this thread.
     """
+    logger.debug(">>> Entering clean_savepoints(using=%s)", using)
     get_connection(using).clean_savepoints()
+    logger.debug("<<< Exiting clean_savepoints(using=%s)", using)
 
 
 def get_rollback(using=None):
     """Get the "needs rollback" flag -- for *advanced use* only."""
+    logger.debug(">>> Entering get_rollback(using=%s)", using)
+    logger.debug("<<< Exiting get_rollback(using=%s)", using)
     return get_connection(using).get_rollback()
 
 

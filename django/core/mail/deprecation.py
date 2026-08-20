@@ -6,6 +6,8 @@ import warnings
 from django.conf import DEPRECATED_EMAIL_SETTINGS, settings
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FAIL_SILENTLY_ARG_WARNING = (
     "The 'fail_silently' argument is deprecated. See 'Migrating email to "
@@ -41,6 +43,7 @@ def report_using_incompatibility(
 
 
 def warn_about_default_mailers_if_needed():
+    logger.debug(">>> Entering warn_about_default_mailers_if_needed()")
     if not hasattr(settings, "MAILERS"):
         # If a warning about migrating to MAILERS was not already
         # issued on startup (for a deprecated email setting), warn defining
@@ -49,6 +52,7 @@ def warn_about_default_mailers_if_needed():
             hasattr(settings, name) and settings.is_overridden(name)
             for name in DEPRECATED_EMAIL_SETTINGS
         ):
+            logger.debug("warn_about_default_mailers_if_needed(): skip_file_prefixes → %s", skip_file_prefixes)
             warnings.warn(
                 NO_DEFAULT_MAILER_WARNING,
                 RemovedInDjango70Warning,

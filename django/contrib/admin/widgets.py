@@ -18,6 +18,8 @@ from django.utils.http import urlencode
 from django.utils.text import Truncator
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FilteredSelectMultiple(forms.SelectMultiple):
@@ -38,9 +40,15 @@ class FilteredSelectMultiple(forms.SelectMultiple):
         ]
 
     def __init__(self, verbose_name, is_stacked, attrs=None, choices=()):
+        logger.debug(">>> Entering __init__(verbose_name=%s,is_stacked=%s,attrs=%s,choices=%s)", verbose_name, is_stacked, attrs, choices)
         self.verbose_name = verbose_name
+        logger.debug("__init__(self=%s,verbose_name=%s,is_stacked=%s,attrs=%s,choices=%s): self.verbose_name → %s", self, verbose_name, is_stacked, attrs, choices, self.verbose_name)
         self.is_stacked = is_stacked
+        logger.debug("__init__(self=%s,verbose_name=%s,is_stacked=%s,attrs=%s,choices=%s): self.is_stacked → %s", self, verbose_name, is_stacked, attrs, choices, self.is_stacked)
         super().__init__(attrs, choices)
+        logger.debug(">>> Entering __init__(attrs=%s,format=%s)", attrs, format)
+        logger.debug("__init__(attrs=%s,format=%s): attrs → %s", attrs, format, attrs)
+        logger.debug("<<< Exiting __init__(attrs=%s,format=%s)", attrs, format)
 
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
@@ -88,6 +96,9 @@ class BaseAdminTimeWidget(DateTimeWidgetContextMixin, forms.TimeInput):
         attrs = {"class": "vTimeField", "size": "8", **(attrs or {})}
         super().__init__(attrs=attrs, format=format)
 
+        logger.debug(">>> Entering __init__(attrs=%s)", attrs)
+        logger.debug("__init__(self=%s,attrs=%s): widgets → %s", self, attrs, widgets)
+        logger.debug("<<< Exiting __init__(attrs=%s)", attrs)
 
 class AdminTimeWidget(BaseAdminTimeWidget):
     template_name = "admin/widgets/time.html"
@@ -105,6 +116,11 @@ class AdminSplitDateTime(forms.SplitDateTimeWidget):
         # Note that we're calling MultiWidget, not SplitDateTimeWidget, because
         # we want to define widgets.
         forms.MultiWidget.__init__(self, widgets, attrs)
+        logger.debug(">>> Entering __init__(rel=%s,admin_site=%s,attrs=%s,using=%s)", rel, admin_site, attrs, using)
+        logger.debug("__init__(self=%s,rel=%s,admin_site=%s,attrs=%s,using=%s): self.rel → %s", self, rel, admin_site, attrs, using, self.rel)
+        logger.debug("__init__(self=%s,rel=%s,admin_site=%s,attrs=%s,using=%s): self.admin_site → %s", self, rel, admin_site, attrs, using, self.admin_site)
+        logger.debug("__init__(self=%s,rel=%s,admin_site=%s,attrs=%s,using=%s): self.db → %s", self, rel, admin_site, attrs, using, self.db)
+        logger.debug("<<< Exiting __init__(rel=%s,admin_site=%s,attrs=%s,using=%s)", rel, admin_site, attrs, using)
 
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
@@ -132,11 +148,14 @@ def url_params_from_lookup_dict(lookups):
     Convert the type of lookups specified in a ForeignKey limit_choices_to
     attribute to a dictionary of query parameters
     """
+    logger.debug(">>> Entering url_params_from_lookup_dict(lookups=%s)", lookups)
     params = {}
+    logger.debug("url_params_from_lookup_dict(lookups=%s): params → %s", lookups, params)
     if lookups and hasattr(lookups, "items"):
         for k, v in lookups.items():
             if callable(v):
                 v = v()
+                logger.debug("url_params_from_lookup_dict(lookups=%s): v → %s", lookups, v)
             if isinstance(v, (tuple, list)):
                 v = ",".join(str(x) for x in v)
             elif isinstance(v, bool):
@@ -144,6 +163,7 @@ def url_params_from_lookup_dict(lookups):
             else:
                 v = str(v)
             params[k] = v
+    logger.debug("<<< Exiting url_params_from_lookup_dict(lookups=%s)", lookups)
     return params
 
 
@@ -196,16 +216,24 @@ class ForeignKeyRawIdWidget(forms.TextInput):
         return context
 
     def base_url_parameters(self):
+        logger.debug(">>> Entering base_url_parameters()")
         limit_choices_to = self.rel.limit_choices_to
+        logger.debug("base_url_parameters(): limit_choices_to → %s", limit_choices_to)
+        logger.debug("base_url_parameters(self=%s): limit_choices_to → %s", self, limit_choices_to)
         if callable(limit_choices_to):
             limit_choices_to = limit_choices_to()
+            logger.debug("<<< Exiting base_url_parameters()")
         return url_params_from_lookup_dict(limit_choices_to)
 
     def url_parameters(self):
+        logger.debug(">>> Entering url_parameters()")
         from django.contrib.admin.views.main import TO_FIELD_VAR
 
         params = self.base_url_parameters()
+        logger.debug("url_parameters(self=%s): params → %s", self, params)
+        logger.debug("url_parameters(): params → %s", params)
         params.update({TO_FIELD_VAR: self.rel.get_related_field().name})
+        logger.debug("<<< Exiting url_parameters()")
         return params
 
     def label_and_url_for_value(self, value):
@@ -244,6 +272,17 @@ class ManyToManyRawIdWidget(ForeignKeyRawIdWidget):
         if self.admin_site.is_registered(self.rel.model):
             # The related object is registered with the same AdminSite
             context["widget"]["attrs"]["class"] = "vManyToManyRawIdAdminField"
+        logger.debug(">>> Entering get_context(name=%s,value=%s,attrs=%s)", name, value, attrs)
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): related_field_name → %s", name, value, attrs, related_field_name)
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): info → %s", name, value, attrs, info)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): rel_opts → %s", self, name, value, attrs, rel_opts)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): info → %s", self, name, value, attrs, info)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): related_field_name → %s", self, name, value, attrs, related_field_name)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): app_label → %s", self, name, value, attrs, app_label)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): model_name → %s", self, name, value, attrs, model_name)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): url_params → %s", self, name, value, attrs, url_params)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): context → %s", self, name, value, attrs, context)
+        logger.debug("<<< Exiting get_context(name=%s,value=%s,attrs=%s)", name, value, attrs)
         return context
 
     def url_parameters(self):
@@ -253,11 +292,17 @@ class ManyToManyRawIdWidget(ForeignKeyRawIdWidget):
         return "", ""
 
     def value_from_datadict(self, data, files, name):
+        logger.debug(">>> Entering value_from_datadict(data=%s,files=%s,name=%s)", data, files, name)
         value = data.get(name)
+        logger.debug("value_from_datadict(data=%s,files=%s,name=%s): value → %s", data, files, name, value)
+        logger.debug("value_from_datadict(self=%s,data=%s,files=%s,name=%s): value → %s", self, data, files, name, value)
         if value:
+            logger.debug("<<< Exiting value_from_datadict(data=%s,files=%s,name=%s)", data, files, name)
             return value.split(",")
 
     def format_value(self, value):
+        logger.debug(">>> Entering format_value(value=%s)", value)
+        logger.debug("<<< Exiting format_value(value=%s)", value)
         return ",".join(str(v) for v in value) if value else ""
 
 
@@ -305,29 +350,49 @@ class RelatedFieldWidgetWrapper(forms.Widget):
         self.use_fieldset = widget.use_fieldset
 
     def __deepcopy__(self, memo):
+        logger.debug(">>> Entering __deepcopy__(memo=%s)", memo)
         obj = copy.copy(self)
+        logger.debug("__deepcopy__(memo=%s): obj → %s", memo, obj)
+        logger.debug("__deepcopy__(self=%s,memo=%s): obj → %s", self, memo, obj)
         obj.widget = copy.deepcopy(self.widget, memo)
         obj.attrs = self.widget.attrs
+        logger.debug("__deepcopy__(self=%s,memo=%s): obj.attrs → %s", self, memo, obj.attrs)
         memo[id(self)] = obj
+        logger.debug("<<< Exiting __deepcopy__(memo=%s)", memo)
         return obj
 
     @property
     def is_hidden(self):
+        logger.debug(">>> Entering is_hidden()")
+        logger.debug("<<< Exiting is_hidden()")
         return self.widget.is_hidden
 
     @property
     def media(self):
         return self.widget.media
 
+    logger.debug(">>> Entering media()")
+    logger.debug("media(self=%s): extra → %s", self, extra)
+    logger.debug("media(): extra → %s", extra)
+    logger.debug("media(self=%s): css → %s", self, css)
+    logger.debug("<<< Exiting media()")
+    logger.debug("media(self=%s): i18n_file → %s", self, i18n_file)
     @property
     def choices(self):
+        logger.debug(">>> Entering choices()")
+        logger.debug("<<< Exiting choices()")
         return self.widget.choices
 
+    logger.debug(">>> Entering choices(value=%s)", value)
+    logger.debug("<<< Exiting choices(value=%s)", value)
     @choices.setter
     def choices(self, value):
         self.widget.choices = value
 
     def get_related_url(self, info, action, *args):
+        logger.debug(">>> Entering get_related_url(info=%s,action=%s)", info, action)
+        logger.debug("get_related_url(self=%s,info=%s,action=%s): current_app → %s", self, info, action, current_app)
+        logger.debug("<<< Exiting get_related_url(info=%s,action=%s)", info, action)
         return reverse(
             "admin:%s_%s_%s" % (*info, action),
             current_app=self.admin_site.name,
@@ -385,6 +450,8 @@ class RelatedFieldWidgetWrapper(forms.Widget):
         return self.widget.value_from_datadict(data, files, name)
 
     def value_omitted_from_data(self, data, files, name):
+        logger.debug(">>> Entering value_omitted_from_data(data=%s,files=%s,name=%s)", data, files, name)
+        logger.debug("<<< Exiting value_omitted_from_data(data=%s,files=%s,name=%s)", data, files, name)
         return self.widget.value_omitted_from_data(data, files, name)
 
     def id_for_label(self, id_):
@@ -447,6 +514,13 @@ class AdminUUIDInputWidget(forms.TextInput):
 
 # Mapping of lowercase language codes [returned by Django's get_language()] to
 # language codes supported by select2.
+logger.debug(">>> Entering __init__(field=%s,admin_site=%s,attrs=%s,choices=%s,using=%s)", field, admin_site, attrs, choices, using)
+logger.debug("__init__(self=%s,field=%s,admin_site=%s,attrs=%s,choices=%s,using=%s): self.field → %s", self, field, admin_site, attrs, choices, using, self.field)
+logger.debug("__init__(self=%s,field=%s,admin_site=%s,attrs=%s,choices=%s,using=%s): self.admin_site → %s", self, field, admin_site, attrs, choices, using, self.admin_site)
+logger.debug("__init__(self=%s,field=%s,admin_site=%s,attrs=%s,choices=%s,using=%s): self.db → %s", self, field, admin_site, attrs, choices, using, self.db)
+logger.debug("__init__(self=%s,field=%s,admin_site=%s,attrs=%s,choices=%s,using=%s): self.choices → %s", self, field, admin_site, attrs, choices, using, self.choices)
+logger.debug("__init__(field=%s,admin_site=%s,attrs=%s,choices=%s,using=%s): attrs → %s", field, admin_site, attrs, choices, using, attrs)
+logger.debug("<<< Exiting __init__(field=%s,admin_site=%s,attrs=%s,choices=%s,using=%s)", field, admin_site, attrs, choices, using)
 # See django/contrib/admin/static/admin/js/vendor/select2/i18n/*
 SELECT2_TRANSLATIONS = {
     x.lower(): x
@@ -502,15 +576,19 @@ SELECT2_TRANSLATIONS.update({"zh-hans": "zh-CN", "zh-hant": "zh-TW"})
 
 
 def get_select2_language():
+    logger.debug(">>> Entering get_select2_language()")
     lang_code = get_language()
+    logger.debug("get_select2_language(): lang_code → %s", lang_code)
     supported_code = SELECT2_TRANSLATIONS.get(lang_code)
     if supported_code is None and lang_code is not None:
+        logger.debug("get_select2_language(): supported_code → %s", supported_code)
         # If 'zh-hant-tw' is not supported, try subsequent language codes i.e.
         # 'zh-hant' and 'zh'.
         i = None
         while (i := lang_code.rfind("-", 0, i)) > -1:
             if supported_code := SELECT2_TRANSLATIONS.get(lang_code[:i]):
                 return supported_code
+    logger.debug("<<< Exiting get_select2_language()")
     return supported_code
 
 
@@ -525,14 +603,19 @@ class AutocompleteMixin:
     url_name = "%s:autocomplete"
 
     def __init__(self, field, admin_site, attrs=None, choices=(), using=None):
+        logger.debug(">>> Entering __init__(field=%s,admin_site=%s,attrs=%s,choices=%s,using=%s)", field, admin_site, attrs, choices, using)
         self.field = field
         self.admin_site = admin_site
         self.db = using
         self.choices = choices
         self.attrs = {} if attrs is None else attrs.copy()
         self.i18n_name = get_select2_language()
+        logger.debug("__init__(field=%s,admin_site=%s,attrs=%s,choices=%s,using=%s): self.i18n_name → %s", field, admin_site, attrs, choices, using, self.i18n_name)
+        logger.debug("<<< Exiting __init__(field=%s,admin_site=%s,attrs=%s,choices=%s,using=%s)", field, admin_site, attrs, choices, using)
 
     def get_url(self):
+        logger.debug(">>> Entering get_url()")
+        logger.debug("<<< Exiting get_url()")
         return reverse(self.url_name % self.admin_site.name)
 
     def build_attrs(self, base_attrs, extra_attrs=None):
@@ -544,6 +627,9 @@ class AutocompleteMixin:
         https://select2.org/configuration/data-attributes#nested-subkey-options
         """
         attrs = super().build_attrs(base_attrs, extra_attrs=extra_attrs)
+        logger.debug(">>> Entering build_attrs(base_attrs=%s,extra_attrs=%s)", base_attrs, extra_attrs)
+        logger.debug("build_attrs(base_attrs=%s,extra_attrs=%s): attrs → %s", base_attrs, extra_attrs, attrs)
+        logger.debug("build_attrs(self=%s,base_attrs=%s,extra_attrs=%s): attrs → %s", self, base_attrs, extra_attrs, attrs)
         attrs.setdefault("class", "")
         attrs.update(
             {
@@ -563,16 +649,26 @@ class AutocompleteMixin:
                 + "admin-autocomplete",
             }
         )
+        logger.debug("<<< Exiting build_attrs(base_attrs=%s,extra_attrs=%s)", base_attrs, extra_attrs)
         return attrs
 
     def optgroups(self, name, value, attr=None):
         """Return selected options based on the ModelChoiceIterator."""
+        logger.debug(">>> Entering optgroups(name=%s,value=%s,attr=%s)", name, value, attr)
         default = (None, [], 0)
+        logger.debug("optgroups(self=%s,name=%s,value=%s,attr=%s): default → %s", self, name, value, attr, default)
+        logger.debug("optgroups(name=%s,value=%s,attr=%s): default → %s", name, value, attr, default)
         groups = [default]
+        logger.debug("optgroups(self=%s,name=%s,value=%s,attr=%s): groups → %s", self, name, value, attr, groups)
         has_selected = False
+        logger.debug("optgroups(self=%s,name=%s,value=%s,attr=%s): has_selected → %s", self, name, value, attr, has_selected)
         selected_choices = {
             str(v) for v in value if str(v) not in self.choices.field.empty_values
         }
+        logger.debug("optgroups(self=%s,name=%s,value=%s,attr=%s): selected_choices → %s", self, name, value, attr, selected_choices)
+        logger.debug("optgroups(name=%s,value=%s,attr=%s): to_field_name → %s", name, value, attr, to_field_name)
+        logger.debug("optgroups(self=%s,name=%s,value=%s,attr=%s): to_field_name → %s", self, name, value, attr, to_field_name)
+        logger.debug("optgroups(self=%s,name=%s,value=%s,attr=%s): remote_model_opts → %s", self, name, value, attr, remote_model_opts)
         if not self.is_required and not self.allow_multiple_selected:
             default[1].append(self.create_option(name, "", "", False, 0))
         remote_model_opts = self.field.remote_field.model._meta
@@ -587,21 +683,28 @@ class AutocompleteMixin:
             )
         )
         for option_value, option_label in choices:
+            logger.debug("optgroups(self=%s,name=%s,value=%s,attr=%s): choices → %s", self, name, value, attr, choices)
             selected = str(option_value) in value and (
                 has_selected is False or self.allow_multiple_selected
             )
             has_selected |= selected
+            logger.debug("optgroups(self=%s,name=%s,value=%s,attr=%s): selected → %s", self, name, value, attr, selected)
+            logger.debug("optgroups(name=%s,value=%s,attr=%s): selected → %s", name, value, attr, selected)
             index = len(default[1])
+            logger.debug("optgroups(self=%s,name=%s,value=%s,attr=%s): index → %s", self, name, value, attr, index)
             subgroup = default[1]
             subgroup.append(
                 self.create_option(
                     name, option_value, option_label, selected_choices, index
                 )
             )
+            logger.debug("optgroups(self=%s,name=%s,value=%s,attr=%s): subgroup → %s", self, name, value, attr, subgroup)
+        logger.debug("<<< Exiting optgroups(name=%s,value=%s,attr=%s)", name, value, attr)
         return groups
 
     @property
     def media(self):
+        logger.debug(">>> Entering media()")
         extra = "" if settings.DEBUG else ".min"
         i18n_file = (
             ("admin/js/vendor/select2/i18n/%s.js" % self.i18n_name,)

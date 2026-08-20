@@ -31,6 +31,8 @@ from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
 from .validation import DatabaseValidation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 version = Database.version_info
 if version < (2, 2, 1):
@@ -70,13 +72,19 @@ class CursorWrapper:
     )
 
     def __init__(self, cursor):
+        logger.debug(">>> Entering __init__(cursor=%s)", cursor)
         self.cursor = cursor
+        logger.debug("__init__(self=%s,cursor=%s): self.cursor → %s", self, cursor, self.cursor)
+        logger.debug("<<< Exiting __init__(cursor=%s)", cursor)
 
     def execute(self, query, args=None):
+        logger.debug(">>> Entering execute(query=%s,args=%s)", args)
         try:
             # args is None means no string interpolation
+            logger.debug("<<< Exiting execute(query=%s,args=%s)", args)
             return self.cursor.execute(query, args)
         except Database.OperationalError as e:
+            logger.error("Exception in execute(query=%s,args=%s): %s", args, str(e), exc_info=True)
             # Map some error codes to IntegrityError, since they seem to be
             # misclassified and Django would prefer the more logical place.
             if e.args[0] in self.codes_for_integrityerror:
@@ -85,8 +93,10 @@ class CursorWrapper:
 
     def executemany(self, query, args):
         try:
+            logger.debug("<<< Exiting executemany(query=%s,args=%s)", args)
             return self.cursor.executemany(query, args)
         except Database.OperationalError as e:
+            logger.error("Exception in executemany(query=%s,args=%s): %s", args, str(e), exc_info=True)
             # Map some error codes to IntegrityError, since they seem to be
             # misclassified and Django would prefer the more logical place.
             if e.args[0] in self.codes_for_integrityerror:
@@ -94,9 +104,13 @@ class CursorWrapper:
             raise
 
     def __getattr__(self, attr):
+        logger.debug(">>> Entering __getattr__(attr=%s)", attr)
+        logger.debug("<<< Exiting __getattr__(attr=%s)", attr)
         return getattr(self.cursor, attr)
 
     def __iter__(self):
+        logger.debug(">>> Entering __iter__()")
+        logger.debug("<<< Exiting __iter__()")
         return iter(self.cursor)
 
 
@@ -139,9 +153,13 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
     @cached_property
     def data_types(self):
+        logger.debug(">>> Entering data_types()")
         _data_types = self._data_types.copy()
+        logger.debug("data_types(): _data_types → %s", _data_types)
+        logger.debug("data_types(self=%s): _data_types → %s", self, _data_types)
         if self.features.has_native_uuid_field:
             _data_types["UUIDField"] = "uuid"
+        logger.debug("<<< Exiting data_types()")
         return _data_types
 
     # For these data types MySQL and MariaDB don't support full width database
@@ -209,14 +227,19 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     validation_class = DatabaseValidation
 
     def get_database_version(self):
+        logger.debug(">>> Entering get_database_version()")
+        logger.debug("<<< Exiting get_database_version()")
         return self.mysql_version
 
     def get_connection_params(self):
+        logger.debug(">>> Entering get_connection_params()")
         kwargs = {
             "conv": django_conversions,
             "charset": "utf8mb4",
         }
+        logger.debug("get_connection_params(self=%s): kwargs → %s", self, kwargs)
         settings_dict = self.settings_dict
+        logger.debug("get_connection_params(self=%s): settings_dict → %s", self, settings_dict)
         if settings_dict["USER"]:
             kwargs["user"] = settings_dict["USER"]
         if settings_dict["NAME"]:
@@ -234,7 +257,10 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         kwargs["client_flag"] = CLIENT.FOUND_ROWS
         # Validate the transaction isolation level, if specified.
         options = settings_dict["OPTIONS"].copy()
+        logger.debug("get_connection_params(self=%s): options → %s", self, options)
+        logger.debug("get_connection_params(): options → %s", options)
         isolation_level = options.pop("isolation_level", "read committed")
+        logger.debug("get_connection_params(self=%s): isolation_level → %s", self, isolation_level)
         if isolation_level:
             isolation_level = isolation_level.lower()
             if isolation_level not in self.isolation_levels:
@@ -247,17 +273,25 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                     )
                 )
         self.isolation_level = isolation_level
+        logger.debug("get_connection_params(self=%s): self.isolation_level → %s", self, self.isolation_level)
         kwargs.update(options)
+        logger.debug("<<< Exiting get_connection_params()")
         return kwargs
 
     @async_unsafe
     def get_new_connection(self, conn_params):
+        logger.debug(">>> Entering get_new_connection(conn_params=%s)", conn_params)
         connection = Database.connect(**conn_params)
+        logger.debug("get_new_connection(conn_params=%s): connection → %s", conn_params, connection)
+        logger.debug("get_new_connection(self=%s,conn_params=%s): connection → %s", self, conn_params, connection)
+        logger.debug("<<< Exiting get_new_connection(conn_params=%s)", conn_params)
         return connection
 
     def init_connection_state(self):
         super().init_connection_state()
+        logger.debug(">>> Entering init_connection_state()")
         assignments = []
+        logger.debug("init_connection_state(self=%s): assignments → %s", self, assignments)
         if self.features.is_sql_auto_is_null_enabled:
             # SQL_AUTO_IS_NULL controls whether an AUTO_INCREMENT column on
             # a recently inserted row will return when the field is tested
@@ -271,24 +305,36 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 % self.isolation_level.upper()
             )
 
+            logger.debug("<<< Exiting init_connection_state()")
         if assignments:
             with self.cursor() as cursor:
+                logger.error("Exception in init_connection_state()", exc_info=True)
                 cursor.execute("; ".join(assignments))
 
     @async_unsafe
     def create_cursor(self, name=None):
+        logger.debug(">>> Entering create_cursor(name=%s)", name)
         cursor = self.connection.cursor()
+        logger.debug("create_cursor(name=%s): cursor → %s", name, cursor)
+        logger.debug("create_cursor(self=%s,name=%s): cursor → %s", self, name, cursor)
+        logger.debug("<<< Exiting create_cursor(name=%s)", name)
         return CursorWrapper(cursor)
 
     def _rollback(self):
+        logger.debug(">>> Entering _rollback()")
         try:
             BaseDatabaseWrapper._rollback(self)
         except Database.NotSupportedError:
+            logger.error("Exception in _rollback()", exc_info=True)
             pass
+            logger.debug("<<< Exiting _rollback()")
 
     def _set_autocommit(self, autocommit):
+        logger.debug(">>> Entering _set_autocommit(autocommit=%s)", autocommit)
         with self.wrap_database_errors:
+            logger.error("Exception in _set_autocommit(autocommit=%s)", autocommit, exc_info=True)
             self.connection.autocommit(autocommit)
+            logger.debug("<<< Exiting _set_autocommit(autocommit=%s)", autocommit)
 
     def disable_constraint_checking(self):
         """
@@ -296,22 +342,29 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         forward references. Always return True to indicate constraint checks
         need to be re-enabled.
         """
+        logger.debug(">>> Entering disable_constraint_checking()")
         with self.cursor() as cursor:
+            logger.error("Exception in disable_constraint_checking()", exc_info=True)
             cursor.execute("SET foreign_key_checks=0")
+        logger.debug("<<< Exiting disable_constraint_checking()")
         return True
 
     def enable_constraint_checking(self):
         """
         Re-enable foreign key checks after they have been disabled.
         """
+        logger.debug(">>> Entering enable_constraint_checking()")
         # Override needs_rollback in case constraint_checks_disabled is
         # nested inside transaction.atomic.
         self.needs_rollback, needs_rollback = False, self.needs_rollback
         try:
             with self.cursor() as cursor:
+                logger.error("Exception in enable_constraint_checking()", exc_info=True)
                 cursor.execute("SET foreign_key_checks=1")
         finally:
+            logger.debug("<<< Exiting enable_constraint_checking()")
             self.needs_rollback = needs_rollback
+            logger.debug("enable_constraint_checking(self=%s): self.needs_rollback → %s", self, self.needs_rollback)
 
     def check_constraints(self, table_names=None):
         """
@@ -321,9 +374,13 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         determine if rows with invalid references were entered while constraint
         checks were off.
         """
+        logger.debug(">>> Entering check_constraints(table_names=%s)", table_names)
         with self.cursor() as cursor:
+            logger.error("Exception in check_constraints(table_names=%s)", table_names, exc_info=True)
             if table_names is None:
                 table_names = self.introspection.table_names(cursor)
+                logger.debug("check_constraints(table_names=%s): table_names → %s", table_names, table_names)
+                logger.debug("check_constraints(self=%s,table_names=%s): primary_key_column_name → %s", self, table_names, primary_key_column_name)
             for table_name in table_names:
                 primary_key_column_name = self.introspection.get_primary_key_column(
                     cursor, table_name
@@ -331,6 +388,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 if not primary_key_column_name:
                     continue
                 relations = self.introspection.get_relations(cursor, table_name)
+                logger.debug("check_constraints(self=%s,table_names=%s): relations → %s", self, table_names, relations)
+                logger.debug("check_constraints(table_names=%s): relations → %s", table_names, relations)
                 for column_name, (
                     referenced_column_name,
                     referenced_table_name,
@@ -369,21 +428,29 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                                 referenced_column_name,
                             )
                         )
+                        logger.debug("<<< Exiting check_constraints(table_names=%s)", table_names)
 
     def is_usable(self):
+        logger.debug(">>> Entering is_usable()")
         try:
             self.connection.ping()
         except Database.Error:
+            logger.error("Exception in is_usable()", exc_info=True)
             return False
         else:
+            logger.debug("<<< Exiting is_usable()")
             return True
 
     @cached_property
     def display_name(self):
+        logger.debug(">>> Entering display_name()")
+        logger.debug("<<< Exiting display_name()")
         return "MariaDB" if self.mysql_is_mariadb else "MySQL"
 
     @cached_property
     def data_type_check_constraints(self):
+        logger.debug(">>> Entering data_type_check_constraints()")
+        logger.debug("data_type_check_constraints(self=%s): check_constraints → %s", self, check_constraints)
         if self.features.supports_column_check_constraints:
             check_constraints = {
                 "PositiveBigIntegerField": "`%(column)s` >= 0",
@@ -391,12 +458,16 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 "PositiveSmallIntegerField": "`%(column)s` >= 0",
             }
             return check_constraints
+        logger.debug("<<< Exiting data_type_check_constraints()")
         return {}
 
     @cached_property
     def mysql_server_data(self):
+        logger.debug(">>> Entering mysql_server_data()")
         with self.temporary_connection() as cursor:
+            logger.error("Exception in mysql_server_data()", exc_info=True)
             # Select some server variables and test if the time zone
+            logger.debug("<<< Exiting mysql_server_data()")
             # definitions are installed. CONVERT_TZ returns NULL if 'UTC'
             # timezone isn't loaded into the mysql.time_zone table.
             cursor.execute("""
@@ -438,4 +509,5 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     @cached_property
     def sql_mode(self):
         sql_mode = self.mysql_server_data["sql_mode"]
+        logger.debug("<<< Exiting sql_mode()")
         return set(sql_mode.split(",") if sql_mode else ())

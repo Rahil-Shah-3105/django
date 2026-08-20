@@ -23,6 +23,8 @@ from django.contrib.admin.options import (
 )
 from django.contrib.admin.sites import AdminSite, site
 from django.utils.module_loading import autodiscover_modules
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "action",
@@ -53,4 +55,6 @@ __all__ = [
 
 
 def autodiscover():
+    logger.debug(">>> Entering autodiscover()")
+    logger.debug("<<< Exiting autodiscover()")
     autodiscover_modules("admin", register_to=site)

@@ -26,25 +26,35 @@ class BaseGeometryWidget(Widget):
     template_name = ""  # set on subclasses
 
     def __init__(self, attrs=None):
+        logger.debug(">>> Entering __init__(attrs=%s)", attrs)
         self.attrs = {
             key: getattr(self, key)
             for key in ("base_layer", "geom_type", "map_srid", "display_raw")
         }
+        logger.debug("__init__(self=%s,attrs=%s): self.attrs → %s", self, attrs, self.attrs)
         if attrs:
+            logger.debug("<<< Exiting __init__(attrs=%s)", attrs)
             self.attrs.update(attrs)
 
     def serialize(self, value):
+        logger.debug(">>> Entering serialize(value=%s)", value)
+        logger.debug("<<< Exiting serialize(value=%s)", value)
         return value.wkt if value else ""
 
     def deserialize(self, value):
+        logger.debug(">>> Entering deserialize(value=%s)", value)
         try:
             return GEOSGeometry(value, max_geom_collections=self.max_geom_collections)
         except (GEOSException, GDALException, ValueError, TypeError) as err:
             logger.error("Error creating geometry from value '%s' (%s)", value, err)
+        logger.debug("<<< Exiting deserialize(value=%s)", value)
         return None
 
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
+        logger.debug(">>> Entering get_context(name=%s,value=%s,attrs=%s)", name, value, attrs)
+        logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): context → %s", self, name, value, attrs, context)
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): context → %s", name, value, attrs, context)
         # If a string reaches here (via a validation error on another
         # field) then just reconstruct the Geometry.
         if value and isinstance(value, str):
@@ -55,6 +65,7 @@ class BaseGeometryWidget(Widget):
             if value.srid and value.srid != self.map_srid:
                 try:
                     ogr = value.ogr
+                    logger.debug("get_context(self=%s,name=%s,value=%s,attrs=%s): ogr → %s", self, name, value, attrs, ogr)
                     ogr.transform(self.map_srid)
                     value = ogr
                 except gdal.GDALException as err:
@@ -66,9 +77,11 @@ class BaseGeometryWidget(Widget):
                     )
         context["serialized"] = self.serialize(value)
         geom_type = gdal.OGRGeomType(self.attrs["geom_type"]).name
+        logger.debug("get_context(name=%s,value=%s,attrs=%s): geom_type → %s", name, value, attrs, geom_type)
         context["widget"]["attrs"]["geom_name"] = (
             "Geometry" if geom_type == "Unknown" else geom_type
         )
+        logger.debug("<<< Exiting get_context(name=%s,value=%s,attrs=%s)", name, value, attrs)
         return context
 
 

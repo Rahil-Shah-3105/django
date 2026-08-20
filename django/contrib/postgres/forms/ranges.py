@@ -7,6 +7,8 @@ from django.db.backends.postgresql.psycopg_any import (
 )
 from django.forms.widgets import HiddenInput, MultiWidget
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "BaseRangeField",
@@ -21,12 +23,19 @@ __all__ = [
 
 class RangeWidget(MultiWidget):
     def __init__(self, base_widget, attrs=None):
+        logger.debug(">>> Entering __init__(base_widget=%s,attrs=%s)", base_widget, attrs)
         widgets = (base_widget, base_widget)
+        logger.debug("__init__(base_widget=%s,attrs=%s): widgets → %s", base_widget, attrs, widgets)
+        logger.debug("__init__(self=%s,base_widget=%s,attrs=%s): widgets → %s", self, base_widget, attrs, widgets)
         super().__init__(widgets, attrs)
+        logger.debug(">>> Entering __init__(attrs=%s)", attrs)
+        logger.debug("<<< Exiting __init__(attrs=%s)", attrs)
 
     def decompress(self, value):
+        logger.debug(">>> Entering decompress(value=%s)", value)
         if value:
             return (value.lower, value.upper)
+        logger.debug("<<< Exiting decompress(value=%s)", value)
         return (None, None)
 
 
@@ -36,6 +45,11 @@ class HiddenRangeWidget(RangeWidget):
     def __init__(self, attrs=None):
         super().__init__(HiddenInput, attrs)
 
+        logger.debug(">>> Entering __init__()")
+        logger.debug("__init__(): self.range_kwargs → %s", self.range_kwargs)
+        logger.debug("__init__(self=%s): kwargs → %s", self, kwargs)
+        logger.debug("__init__(self=%s): self.range_kwargs → %s", self, self.range_kwargs)
+        logger.debug("<<< Exiting __init__()")
 
 class BaseRangeField(forms.MultiValueField):
     default_error_messages = {
@@ -62,6 +76,7 @@ class BaseRangeField(forms.MultiValueField):
         super().__init__(**kwargs)
 
     def prepare_value(self, value):
+        logger.debug(">>> Entering prepare_value(value=%s)", value)
         lower_base, upper_base = self.fields
         if isinstance(value, self.range_type):
             return [
@@ -73,25 +88,31 @@ class BaseRangeField(forms.MultiValueField):
                 lower_base.prepare_value(None),
                 upper_base.prepare_value(None),
             ]
+        logger.debug("<<< Exiting prepare_value(value=%s)", value)
         return value
 
     def compress(self, values):
+        logger.debug(">>> Entering compress(values=%s)", values)
         if not values:
             return None
         lower, upper = values
         if lower is not None and upper is not None and lower > upper:
+            logger.debug("compress(self=%s,values=%s): code → %s", self, values, code)
             raise exceptions.ValidationError(
                 self.error_messages["bound_ordering"],
                 code="bound_ordering",
             )
         try:
             range_value = self.range_type(lower, upper, **self.range_kwargs)
+            logger.debug("compress(self=%s,values=%s): range_value → %s", self, values, range_value)
         except TypeError:
+            logger.error("Exception in compress(values=%s)", values, exc_info=True)
             raise exceptions.ValidationError(
                 self.error_messages["invalid"],
                 code="invalid",
             )
         else:
+            logger.debug("<<< Exiting compress(values=%s)", values)
             return range_value
 
 

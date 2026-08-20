@@ -14,6 +14,8 @@ from django.contrib.gis.gdal.field import (
     OFTString,
     OFTTime,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def mapping(data_source, geom_name="geom", layer_key=0, multi_geom=False):
@@ -30,9 +32,11 @@ def mapping(data_source, geom_name="geom", layer_key=0, multi_geom=False):
 
      `multi_geom` => Boolean (default: False) - specify as multigeometry.
     """
+    logger.debug(">>> Entering mapping(data_source=%s,geom_name=%s,layer_key=%s,multi_geom=%s)", data_source, geom_name, layer_key, multi_geom)
     if isinstance(data_source, str):
         # Instantiating the DataSource from the string.
         data_source = DataSource(data_source)
+        logger.debug("mapping(data_source=%s,geom_name=%s,layer_key=%s,multi_geom=%s): data_source → %s", data_source, geom_name, layer_key, multi_geom, data_source)
     elif isinstance(data_source, DataSource):
         pass
     else:
@@ -42,17 +46,21 @@ def mapping(data_source, geom_name="geom", layer_key=0, multi_geom=False):
 
     # Creating the dictionary.
     _mapping = {}
+    logger.debug("mapping(data_source=%s,geom_name=%s,layer_key=%s,multi_geom=%s): _mapping → %s", data_source, geom_name, layer_key, multi_geom, _mapping)
 
     # Generating the field name for each field in the layer.
     for field in data_source[layer_key].fields:
         mfield = field.lower()
+        logger.debug("mapping(data_source=%s,geom_name=%s,layer_key=%s,multi_geom=%s): mfield → %s", data_source, geom_name, layer_key, multi_geom, mfield)
         if mfield[-1:] == "_":
             mfield += "field"
         _mapping[mfield] = field
     gtype = data_source[layer_key].geom_type
+    logger.debug("mapping(data_source=%s,geom_name=%s,layer_key=%s,multi_geom=%s): gtype → %s", data_source, geom_name, layer_key, multi_geom, gtype)
     if multi_geom:
         gtype.to_multi()
     _mapping[geom_name] = str(gtype).upper()
+    logger.debug("<<< Exiting mapping(data_source=%s,geom_name=%s,layer_key=%s,multi_geom=%s)", data_source, geom_name, layer_key, multi_geom)
     return _mapping
 
 
@@ -124,6 +132,11 @@ def ogrinspect(*args, **kwargs):
 
     Note: Call the _ogrinspect() helper to do the heavy lifting.
     """
+    logger.debug(">>> Entering ogrinspect()")
+    logger.debug("ogrinspect(): geom_name → %s", geom_name)
+    logger.debug("ogrinspect(): shp_file → %s", shp_file)
+    logger.debug("ogrinspect(): model_name → %s", model_name)
+    logger.debug("<<< Exiting ogrinspect()")
     return "\n".join(_ogrinspect(*args, **kwargs))
 
 
@@ -163,11 +176,13 @@ def _ogrinspect(
     # Creating lists from the `null`, `blank`, and `decimal`
     # keyword arguments.
     def process_kwarg(kwarg):
+        logger.debug(">>> Entering process_kwarg(kwarg=%s)", kwarg)
         if isinstance(kwarg, (list, tuple)):
             return [s.lower() for s in kwarg]
         elif kwarg:
             return [s.lower() for s in ogr_fields]
         else:
+            logger.debug("<<< Exiting process_kwarg(kwarg=%s)", kwarg)
             return []
 
     null_fields = process_kwarg(null)
@@ -176,7 +191,9 @@ def _ogrinspect(
 
     # Gets the `null` and `blank` keywords for the given field name.
     def get_kwargs_str(field_name):
+        logger.debug(">>> Entering get_kwargs_str(field_name=%s)", field_name)
         kwlist = []
+        logger.debug("get_kwargs_str(field_name=%s): kwlist → %s", field_name, kwlist)
         if field_name.lower() in null_fields:
             kwlist.append("null=True")
         if field_name.lower() in blank_fields:
@@ -184,6 +201,7 @@ def _ogrinspect(
         if kwlist:
             return ", " + ", ".join(kwlist)
         else:
+            logger.debug("<<< Exiting get_kwargs_str(field_name=%s)", field_name)
             return ""
 
     # For those wishing to disable the imports.

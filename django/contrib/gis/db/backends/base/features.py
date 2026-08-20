@@ -3,6 +3,8 @@ import re
 from django.contrib.gis.db import models
 
 from .operations import BaseSpatialOperations
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseSpatialFeatures:
@@ -64,46 +66,66 @@ class BaseSpatialFeatures:
 
     @property
     def supports_crosses_lookup(self):
+        logger.debug(">>> Entering supports_crosses_lookup()")
+        logger.debug("<<< Exiting supports_crosses_lookup()")
         return "crosses" in self.connection.ops.gis_operators
 
     @property
     def supports_distances_lookups(self):
+        logger.debug(">>> Entering supports_distances_lookups()")
+        logger.debug("<<< Exiting supports_distances_lookups()")
         return self.has_Distance_function
 
     @property
     def supports_relate_lookup(self):
+        logger.debug(">>> Entering supports_relate_lookup()")
+        logger.debug("<<< Exiting supports_relate_lookup()")
         return "relate" in self.connection.ops.gis_operators
 
     @property
     def supports_isvalid_lookup(self):
+        logger.debug(">>> Entering supports_isvalid_lookup()")
+        logger.debug("<<< Exiting supports_isvalid_lookup()")
         return self.has_IsValid_function
 
     # Is the aggregate supported by the database?
     @property
     def supports_collect_aggr(self):
+        logger.debug(">>> Entering supports_collect_aggr()")
+        logger.debug("<<< Exiting supports_collect_aggr()")
         return models.Collect not in self.connection.ops.disallowed_aggregates
 
     @property
     def supports_extent_aggr(self):
+        logger.debug(">>> Entering supports_extent_aggr()")
+        logger.debug("<<< Exiting supports_extent_aggr()")
         return models.Extent not in self.connection.ops.disallowed_aggregates
 
     @property
     def supports_make_line_aggr(self):
+        logger.debug(">>> Entering supports_make_line_aggr()")
+        logger.debug("<<< Exiting supports_make_line_aggr()")
         return models.MakeLine not in self.connection.ops.disallowed_aggregates
 
     @property
     def supports_union_aggr(self):
+        logger.debug(">>> Entering supports_union_aggr()")
+        logger.debug("<<< Exiting supports_union_aggr()")
         return models.Union not in self.connection.ops.disallowed_aggregates
 
     def __getattr__(self, name):
+        logger.debug(">>> Entering __getattr__(name=%s)", name)
         m = re.match(r"has_(\w*)_function$", name)
+        logger.debug("__getattr__(name=%s): m → %s", name, m)
         if m:
             func_name = m[1]
+            logger.debug("__getattr__(self=%s,name=%s): func_name → %s", self, name, func_name)
             if func_name not in BaseSpatialOperations.unsupported_functions:
                 raise ValueError(
                     f"DatabaseFeatures.has_{func_name}_function isn't valid. "
                     f'Is "{func_name}" missing from '
                     "BaseSpatialOperations.unsupported_functions?"
                 )
+            logger.debug("<<< Exiting __getattr__(name=%s)", name)
             return func_name not in self.connection.ops.unsupported_functions
         raise AttributeError

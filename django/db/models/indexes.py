@@ -7,6 +7,8 @@ from django.db.models.functions import Collate
 from django.db.models.query_utils import Q
 from django.db.models.sql import Query
 from django.utils.functional import partition
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Index"]
 
@@ -81,13 +83,19 @@ class Index:
 
     @property
     def contains_expressions(self):
+        logger.debug(">>> Entering contains_expressions()")
+        logger.debug("<<< Exiting contains_expressions()")
         return bool(self.expressions)
 
     def check(self, model, connection):
         """Check fields, names, and conditions of indexes."""
+        logger.debug(">>> Entering check(model=%s,connection=%s)", model, connection)
         errors = []
+        logger.debug("check(self=%s,model=%s,connection=%s): errors → %s", self, model, connection, errors)
         # Index name can't start with an underscore or a number (restricted
         # for cross-database compatibility with Oracle)
+        logger.debug("check(model=%s,connection=%s): id → %s", model, connection, id)
+        logger.debug("check(self=%s,model=%s,connection=%s): obj → %s", self, model, connection, obj)
         if self.name[0] == "_" or self.name[0].isdigit():
             errors.append(
                 checks.Error(
@@ -107,6 +115,8 @@ class Index:
                 ),
             )
         references = set()
+        logger.debug("check(self=%s,model=%s,connection=%s): references → %s", self, model, connection, references)
+        logger.debug("check(model=%s,connection=%s): references → %s", model, connection, references)
         if self.contains_expressions:
             for expression in self.expressions:
                 references.update(
@@ -124,10 +134,12 @@ class Index:
         )
         # Database-feature checks:
         required_db_features = model._meta.required_db_features
+        logger.debug("check(self=%s,model=%s,connection=%s): required_db_features → %s", self, model, connection, required_db_features)
         if not (
             connection.features.supports_partial_indexes
             or "supports_partial_indexes" in required_db_features
         ) and any(self.condition is not None for index in model._meta.indexes):
+            logger.debug("check(self=%s,model=%s,connection=%s): hint → %s", self, model, connection, hint)
             errors.append(
                 checks.Warning(
                     "%s does not support indexes with conditions."
@@ -172,18 +184,31 @@ class Index:
                     id="models.W043",
                 )
             )
+        logger.debug("<<< Exiting check(model=%s,connection=%s)", model, connection)
         return errors
 
     def _get_condition_sql(self, model, schema_editor):
+        logger.debug(">>> Entering _get_condition_sql(model=%s,schema_editor=%s)", model, schema_editor)
         if self.condition is None:
             return None
         query = Query(model=model, alias_cols=False)
+        logger.debug("_get_condition_sql(self=%s,model=%s,schema_editor=%s): query → %s", self, model, schema_editor, query)
         where = query.build_where(self.condition)
+        logger.debug("_get_condition_sql(self=%s,model=%s,schema_editor=%s): where → %s", self, model, schema_editor, where)
         compiler = query.get_compiler(connection=schema_editor.connection)
+        logger.debug("_get_condition_sql(self=%s,model=%s,schema_editor=%s): compiler → %s", self, model, schema_editor, compiler)
         sql, params = where.as_sql(compiler, schema_editor.connection)
+        logger.debug("<<< Exiting _get_condition_sql(model=%s,schema_editor=%s)", model, schema_editor)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): include → %s", self, model, schema_editor, using, include)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): condition → %s", self, model, schema_editor, using, condition)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): col_suffixes → %s", self, model, schema_editor, using, col_suffixes)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): index_expressions → %s", self, model, schema_editor, using, index_expressions)
+        logger.debug("create_sql(model=%s,schema_editor=%s,using=%s): index_expression → %s", model, schema_editor, using, index_expression)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): index_expression → %s", self, model, schema_editor, using, index_expression)
         return sql % tuple(schema_editor.quote_value(p) for p in params)
 
     def create_sql(self, model, schema_editor, using="", **kwargs):
+        logger.debug(">>> Entering create_sql(model=%s,schema_editor=%s,using=%s)", model, schema_editor, using)
         include = [
             model._meta.get_field(field_name).column for field_name in self.include
         ]
@@ -197,18 +222,23 @@ class Index:
             expressions = ExpressionList(*index_expressions).resolve_expression(
                 Query(model, alias_cols=False),
             )
+            logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): db_tablespace → %s", self, model, schema_editor, using, db_tablespace)
             fields = None
+            logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): fields → %s", self, model, schema_editor, using, fields)
             col_suffixes = None
         else:
             fields = [
                 model._meta.get_field(field_name)
                 for field_name, _ in self.fields_orders
             ]
+            logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): name → %s", self, model, schema_editor, using, name)
             if schema_editor.connection.features.supports_index_column_ordering:
                 col_suffixes = [order[1] for order in self.fields_orders]
             else:
+                logger.debug("<<< Exiting create_sql(model=%s,schema_editor=%s,using=%s)", model, schema_editor, using)
                 col_suffixes = [""] * len(self.fields_orders)
             expressions = None
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s,using=%s): opclasses → %s", self, model, schema_editor, using, opclasses)
         return schema_editor._create_index_sql(
             model,
             fields=fields,
@@ -224,14 +254,21 @@ class Index:
         )
 
     def remove_sql(self, model, schema_editor, **kwargs):
+        logger.debug(">>> Entering remove_sql(model=%s,schema_editor=%s)", model, schema_editor)
+        logger.debug("<<< Exiting remove_sql(model=%s,schema_editor=%s)", model, schema_editor)
         return schema_editor._delete_index_sql(model, self.name, **kwargs)
 
     def deconstruct(self):
+        logger.debug(">>> Entering deconstruct()")
         path = "%s.%s" % (self.__class__.__module__, self.__class__.__name__)
         path = path.replace("django.db.models.indexes", "django.db.models")
+        logger.debug("deconstruct(self=%s): path → %s", self, path)
+        logger.debug("deconstruct(): path → %s", path)
         kwargs = {"name": self.name}
         if self.fields:
             kwargs["fields"] = self.fields
+            logger.debug("deconstruct(self=%s): kwargs → %s", self, kwargs)
+            logger.debug("deconstruct(): kwargs → %s", kwargs)
         if self.db_tablespace is not None:
             kwargs["db_tablespace"] = self.db_tablespace
         if self.opclasses:
@@ -240,11 +277,14 @@ class Index:
             kwargs["condition"] = self.condition
         if self.include:
             kwargs["include"] = self.include
+        logger.debug("<<< Exiting deconstruct()")
         return (path, self.expressions, kwargs)
 
     def clone(self):
         """Create a copy of this Index."""
+        logger.debug(">>> Entering clone()")
         _, args, kwargs = self.deconstruct()
+        logger.debug("<<< Exiting clone()")
         return self.__class__(*args, **kwargs)
 
     def set_name_with_model(self, model):
@@ -255,18 +295,24 @@ class Index:
         (8 chars) and unique hash + suffix (10 chars). Each part is made to
         fit its size by truncating the excess length.
         """
+        logger.debug(">>> Entering set_name_with_model(model=%s)", model)
+        logger.debug("set_name_with_model(self=%s,model=%s): column_names → %s", self, model, column_names)
         _, table_name = split_identifier(model._meta.db_table)
         column_names = [
             model._meta.get_field(field_name).column
             for field_name, order in self.fields_orders
         ]
         column_names_with_order = [
+        logger.debug("set_name_with_model(self=%s,model=%s): column_names_with_order → %s", self, model, column_names_with_order)
             (("-%s" if order else "%s") % column_name)
             for column_name, (field_name, order) in zip(
                 column_names, self.fields_orders
             )
         ]
         # The length of the parts of the name is based on the default max
+        logger.debug("set_name_with_model(model=%s): self.name → %s", model, self.name)
+        logger.debug("set_name_with_model(model=%s): hash_data → %s", model, hash_data)
+        logger.debug("set_name_with_model(self=%s,model=%s): hash_data → %s", self, model, hash_data)
         # length of 30 characters.
         hash_data = [table_name, *column_names_with_order, self.suffix]
         self.name = "%s_%s_%s" % (
@@ -279,10 +325,14 @@ class Index:
                 "Index too long for multiple database support. Is self.suffix "
                 "longer than 3 characters?"
             )
+            logger.debug("<<< Exiting set_name_with_model(model=%s)", model)
         if self.name[0] == "_" or self.name[0].isdigit():
             self.name = "D%s" % self.name[1:]
+            logger.debug("set_name_with_model(self=%s,model=%s): self.name → %s", self, model, self.name)
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return "<%s:%s%s%s%s%s%s%s>" % (
             self.__class__.__qualname__,
             "" if not self.fields else " fields=%s" % repr(self.fields),
@@ -299,8 +349,10 @@ class Index:
         )
 
     def __eq__(self, other):
+        logger.debug(">>> Entering __eq__(other=%s)", other)
         if self.__class__ == other.__class__:
             return self.deconstruct() == other.deconstruct()
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return NotImplemented
 
 
@@ -311,6 +363,7 @@ class IndexExpression(Func):
     wrapper_classes = (OrderBy, Collate)
 
     def set_wrapper_classes(self, connection=None):
+        logger.debug(">>> Entering set_wrapper_classes(connection=%s)", connection)
         # Some databases (e.g. MySQL) treats COLLATE as an indexed expression.
         if connection and connection.features.collate_as_index_expression:
             self.wrapper_classes = tuple(
@@ -320,10 +373,14 @@ class IndexExpression(Func):
                     if wrapper_cls is not Collate
                 ]
             )
+            logger.debug("<<< Exiting set_wrapper_classes(connection=%s)", connection)
 
     @classmethod
     def register_wrappers(cls, *wrapper_classes):
+        logger.debug(">>> Entering register_wrappers()")
         cls.wrapper_classes = wrapper_classes
+        logger.debug("register_wrappers(cls=%s): cls.wrapper_classes → %s", cls, cls.wrapper_classes)
+        logger.debug("<<< Exiting register_wrappers()")
 
     def resolve_expression(
         self,
@@ -387,5 +444,7 @@ class IndexExpression(Func):
         )
 
     def as_sqlite(self, compiler, connection, **extra_context):
+        logger.debug(">>> Entering as_sqlite(compiler=%s,connection=%s)", compiler, connection)
         # Casting to numeric is unnecessary.
+        logger.debug("<<< Exiting as_sqlite(compiler=%s,connection=%s)", compiler, connection)
         return self.as_sql(compiler, connection, **extra_context)

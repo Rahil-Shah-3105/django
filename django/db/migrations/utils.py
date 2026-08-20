@@ -3,6 +3,8 @@ import re
 from collections import namedtuple
 
 from django.db.models.fields.related import RECURSIVE_RELATIONSHIP_CONSTANT
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldReference = namedtuple("FieldReference", "to through")
 
@@ -11,16 +13,24 @@ COMPILED_REGEX_TYPE = type(re.compile(""))
 
 class RegexObject:
     def __init__(self, obj):
+        logger.debug(">>> Entering __init__(obj=%s)", obj)
         self.pattern = obj.pattern
+        logger.debug("__init__(self=%s,obj=%s): self.pattern → %s", self, obj, self.pattern)
         self.flags = obj.flags
+        logger.debug("__init__(self=%s,obj=%s): self.flags → %s", self, obj, self.flags)
+        logger.debug("<<< Exiting __init__(obj=%s)", obj)
 
     def __eq__(self, other):
+        logger.debug(">>> Entering __eq__(other=%s)", other)
         if not isinstance(other, RegexObject):
             return NotImplemented
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return self.pattern == other.pattern and self.flags == other.flags
 
 
 def get_migration_name_timestamp():
+    logger.debug(">>> Entering get_migration_name_timestamp()")
+    logger.debug("<<< Exiting get_migration_name_timestamp()")
     return datetime.datetime.now().strftime("%Y%m%d_%H%M")
 
 
@@ -31,6 +41,7 @@ def resolve_relation(model, app_label=None, model_name=None):
     app_label and model_name are used to resolve the scope of recursive and
     unscoped model relationship.
     """
+    logger.debug(">>> Entering resolve_relation(model=%s,app_label=%s,model_name=%s)", model, app_label, model_name)
     if isinstance(model, str):
         if model == RECURSIVE_RELATIONSHIP_CONSTANT:
             if app_label is None or model_name is None:
@@ -47,6 +58,7 @@ def resolve_relation(model, app_label=None, model_name=None):
                 "app_label must be provided to resolve unscoped model relationships."
             )
         return app_label, model.lower()
+    logger.debug("<<< Exiting resolve_relation(model=%s,app_label=%s,model_name=%s)", model, app_label, model_name)
     return model._meta.app_label, model._meta.model_name
 
 
@@ -115,6 +127,7 @@ def get_references(state, model_tuple, field_tuple=()):
     If field_tuple is provided only references to this particular field of
     model_tuple will be generated.
     """
+    logger.debug(">>> Entering get_references(state=%s,model_tuple=%s,field_tuple=%s)", state, model_tuple, field_tuple)
     for state_model_tuple, model_state in state.models.items():
         for name, field in model_state.fields.items():
             reference = field_references(
@@ -122,8 +135,11 @@ def get_references(state, model_tuple, field_tuple=()):
             )
             if reference:
                 yield model_state, name, field, reference
+                logger.debug("<<< Exiting get_references(state=%s,model_tuple=%s,field_tuple=%s)", state, model_tuple, field_tuple)
 
 
 def field_is_referenced(state, model_tuple, field_tuple):
     """Return whether `field_tuple` is referenced by any state models."""
+    logger.debug(">>> Entering field_is_referenced(state=%s,model_tuple=%s,field_tuple=%s)", state, model_tuple, field_tuple)
+    logger.debug("<<< Exiting field_is_referenced(state=%s,model_tuple=%s,field_tuple=%s)", state, model_tuple, field_tuple)
     return next(get_references(state, model_tuple, field_tuple), None) is not None

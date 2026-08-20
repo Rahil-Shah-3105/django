@@ -23,6 +23,8 @@ from django.db.models.query_utils import RegisterLookupMixin
 from django.utils.datastructures import OrderedSet
 from django.utils.functional import cached_property
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Lookup(Expression):
@@ -31,11 +33,15 @@ class Lookup(Expression):
     can_use_none_as_rhs = False
 
     def __init__(self, lhs, rhs):
+        logger.debug(">>> Entering __init__(lhs=%s,rhs=%s)", lhs, rhs)
         self.lhs, self.rhs = lhs, rhs
         self.rhs = self.get_prep_lookup()
+        logger.debug("__init__(lhs=%s,rhs=%s): self.rhs → %s", lhs, rhs, self.rhs)
         self.lhs = self.get_prep_lhs()
+        logger.debug("__init__(lhs=%s,rhs=%s): self.lhs → %s", lhs, rhs, self.lhs)
         if hasattr(self.lhs, "get_bilateral_transforms"):
             bilateral_transforms = self.lhs.get_bilateral_transforms()
+            logger.debug("__init__(self=%s,lhs=%s,rhs=%s): bilateral_transforms → %s", self, lhs, rhs, bilateral_transforms)
         else:
             bilateral_transforms = []
         if bilateral_transforms:
@@ -47,43 +53,59 @@ class Lookup(Expression):
                 raise NotImplementedError(
                     "Bilateral transformations on nested querysets are not implemented."
                 )
+                logger.debug("<<< Exiting __init__(lhs=%s,rhs=%s)", lhs, rhs)
         self.bilateral_transforms = bilateral_transforms
+        logger.debug("__init__(self=%s,lhs=%s,rhs=%s): self.bilateral_transforms → %s", self, lhs, rhs, self.bilateral_transforms)
 
     def apply_bilateral_transforms(self, value):
+        logger.debug(">>> Entering apply_bilateral_transforms(value=%s)", value)
         for transform in self.bilateral_transforms:
             value = transform(value)
+            logger.debug("apply_bilateral_transforms(value=%s): value → %s", value, value)
+        logger.debug("<<< Exiting apply_bilateral_transforms(value=%s)", value)
         return value
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return f"{self.__class__.__name__}({self.lhs!r}, {self.rhs!r})"
 
     def batch_process_rhs(self, compiler, connection, rhs=None):
+        logger.debug(">>> Entering batch_process_rhs(compiler=%s,connection=%s,rhs=%s)", compiler, connection, rhs)
         if rhs is None:
             rhs = self.rhs
         if self.bilateral_transforms:
+            logger.debug("batch_process_rhs(compiler=%s,connection=%s,rhs=%s): value → %s", compiler, connection, rhs, value)
             sqls, sqls_params = [], []
             for p in rhs:
                 value = Value(p, output_field=self.lhs.output_field)
                 value = self.apply_bilateral_transforms(value)
                 value = value.resolve_expression(compiler.query)
+                logger.debug("batch_process_rhs(self=%s,compiler=%s,connection=%s,rhs=%s): value → %s", self, compiler, connection, rhs, value)
                 sql, sql_params = compiler.compile(value)
                 sqls.append(sql)
                 sqls_params.extend(sql_params)
         else:
             _, params = self.get_db_prep_lookup(rhs, connection)
             sqls, sqls_params = ["%s"] * len(params), params
+        logger.debug("<<< Exiting batch_process_rhs(compiler=%s,connection=%s,rhs=%s)", compiler, connection, rhs)
         return sqls, sqls_params
 
     def get_source_expressions(self):
+        logger.debug(">>> Entering get_source_expressions()")
         if self.rhs_is_direct_value():
             return [self.lhs]
+        logger.debug("<<< Exiting get_source_expressions()")
         return [self.lhs, self.rhs]
 
     def set_source_expressions(self, new_exprs):
+        logger.debug(">>> Entering set_source_expressions(new_exprs=%s)", new_exprs)
         if len(new_exprs) == 1:
             self.lhs = new_exprs[0]
+            logger.debug("set_source_expressions(self=%s,new_exprs=%s): self.lhs → %s", self, new_exprs, self.lhs)
         else:
             self.lhs, self.rhs = new_exprs
+            logger.debug("<<< Exiting set_source_expressions(new_exprs=%s)", new_exprs)
 
     def get_prep_lookup(self):
         if not self.prepare_rhs or hasattr(self.rhs, "resolve_expression"):
@@ -93,28 +115,47 @@ class Lookup(Expression):
                 return self.lhs.output_field.get_prep_value(self.rhs)
         elif self.rhs_is_direct_value():
             return Value(self.rhs)
+        logger.debug(">>> Entering get_prep_lookup()")
+        logger.debug("get_prep_lookup(self=%s): prepared_values → %s", self, prepared_values)
+        logger.debug("get_prep_lookup(self=%s): rhs_value → %s", self, rhs_value)
+        logger.debug("<<< Exiting get_prep_lookup()")
         return self.rhs
 
     def get_prep_lhs(self):
+        logger.debug(">>> Entering get_prep_lhs()")
         if hasattr(self.lhs, "resolve_expression"):
             return self.lhs
+        logger.debug("<<< Exiting get_prep_lhs()")
         return Value(self.lhs)
 
     def get_db_prep_lookup(self, value, connection):
+        logger.debug(">>> Entering get_db_prep_lookup(value=%s,connection=%s)", value, connection)
+        logger.debug("get_db_prep_lookup(self=%s,value=%s,connection=%s): get_db_prep_value → %s", self, value, connection, get_db_prep_value)
+        logger.debug("get_db_prep_lookup(value=%s,connection=%s): field → %s", value, connection, field)
+        logger.debug("get_db_prep_lookup(self=%s,value=%s,connection=%s): field → %s", self, value, connection, field)
+        logger.debug("<<< Exiting get_db_prep_lookup(value=%s,connection=%s)", value, connection)
         return ("%s", (value,))
 
     def process_lhs(self, compiler, connection, lhs=None):
+        logger.debug(">>> Entering process_lhs(compiler=%s,connection=%s,lhs=%s)", compiler, connection, lhs)
         lhs = lhs or self.lhs
+        logger.debug("process_lhs(compiler=%s,connection=%s,lhs=%s): lhs → %s", compiler, connection, lhs, lhs)
         if hasattr(lhs, "resolve_expression"):
             lhs = lhs.resolve_expression(compiler.query)
         sql, params = compiler.compile(lhs)
         if isinstance(lhs, Lookup):
             # Wrapped in parentheses to respect operator precedence.
             sql = f"({sql})"
+            logger.debug("process_lhs(self=%s,compiler=%s,connection=%s,lhs=%s): sql → %s", self, compiler, connection, lhs, sql)
+            logger.debug("process_lhs(compiler=%s,connection=%s,lhs=%s): sql → %s", compiler, connection, lhs, sql)
+        logger.debug("<<< Exiting process_lhs(compiler=%s,connection=%s,lhs=%s)", compiler, connection, lhs)
         return sql, params
 
     def process_rhs(self, compiler, connection):
+        logger.debug(">>> Entering process_rhs(compiler=%s,connection=%s)", compiler, connection)
         value = self.rhs
+        logger.debug("process_rhs(compiler=%s,connection=%s): value → %s", compiler, connection, value)
+        logger.debug("process_rhs(self=%s,compiler=%s,connection=%s): value → %s", self, compiler, connection, value)
         if self.bilateral_transforms:
             if self.rhs_is_direct_value():
                 # Do not call get_db_prep_lookup here as the value will be
@@ -133,24 +174,35 @@ class Lookup(Expression):
             # on some backends (e.g. subqueries on SQLite).
             if not isinstance(value, Value) and sql and sql[0] != "(":
                 sql = "(%s)" % sql
+                logger.debug("process_rhs(self=%s,compiler=%s,connection=%s): sql → %s", self, compiler, connection, sql)
+                logger.debug("process_rhs(compiler=%s,connection=%s): sql → %s", compiler, connection, sql)
             return sql, params
         else:
+            logger.debug("<<< Exiting process_rhs(compiler=%s,connection=%s)", compiler, connection)
             return self.get_db_prep_lookup(value, connection)
 
     def rhs_is_direct_value(self):
+        logger.debug(">>> Entering rhs_is_direct_value()")
+        logger.debug("<<< Exiting rhs_is_direct_value()")
         return not hasattr(self.rhs, "as_sql")
 
     def get_group_by_cols(self):
+        logger.debug(">>> Entering get_group_by_cols()")
         cols = []
+        logger.debug("get_group_by_cols(self=%s): cols → %s", self, cols)
         for source in self.get_source_expressions():
             cols.extend(source.get_group_by_cols())
+        logger.debug("<<< Exiting get_group_by_cols()")
         return cols
 
     def as_oracle(self, compiler, connection):
+        logger.debug(">>> Entering as_oracle(compiler=%s,connection=%s)", compiler, connection)
         # Oracle doesn't allow EXISTS() and filters to be compared to another
         # expression unless they're wrapped in a CASE WHEN.
         wrapped = False
+        logger.debug("as_oracle(self=%s,compiler=%s,connection=%s): wrapped → %s", self, compiler, connection, wrapped)
         exprs = []
+        logger.debug("as_oracle(self=%s,compiler=%s,connection=%s): exprs → %s", self, compiler, connection, exprs)
         if getattr(self.lhs, "conditional", False) and getattr(
             self.rhs, "conditional", False
         ):
@@ -159,25 +211,38 @@ class Lookup(Expression):
                     expr
                 ):
                     expr = Case(When(expr, then=True), default=False)
+                    logger.debug("as_oracle(self=%s,compiler=%s,connection=%s): expr → %s", self, compiler, connection, expr)
+                    logger.debug("as_oracle(compiler=%s,connection=%s): expr → %s", compiler, connection, expr)
                     wrapped = True
                 exprs.append(expr)
         lookup = type(self)(*exprs) if wrapped else self
+        logger.debug("as_oracle(self=%s,compiler=%s,connection=%s): lookup → %s", self, compiler, connection, lookup)
+        logger.debug("as_oracle(compiler=%s,connection=%s): lookup → %s", compiler, connection, lookup)
+        logger.debug("<<< Exiting as_oracle(compiler=%s,connection=%s)", compiler, connection)
         return lookup.as_sql(compiler, connection)
 
     @cached_property
     def output_field(self):
+        logger.debug(">>> Entering output_field()")
+        logger.debug("<<< Exiting output_field()")
         return BooleanField()
 
     @property
     def identity(self):
+        logger.debug(">>> Entering identity()")
+        logger.debug("<<< Exiting identity()")
         return self.__class__, self.lhs, self.rhs
 
     def __eq__(self, other):
+        logger.debug(">>> Entering __eq__(other=%s)", other)
         if not isinstance(other, Lookup):
             return NotImplemented
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return self.identity == other.identity
 
     def __hash__(self):
+        logger.debug(">>> Entering __hash__()")
+        logger.debug("<<< Exiting __hash__()")
         return hash(make_hashable(self.identity))
 
     def resolve_expression(
@@ -195,15 +260,20 @@ class Lookup(Expression):
         return c
 
     def select_format(self, compiler, sql, params):
+        logger.debug(">>> Entering select_format(compiler=%s,sql=%s,params=%s)", compiler, sql, params)
         # Wrap filters with a CASE WHEN expression if a database backend
         # (e.g. Oracle) doesn't support boolean expression in SELECT or GROUP
         # BY list.
         if not compiler.connection.features.supports_boolean_expr_in_select_clause:
             sql = f"CASE WHEN {sql} THEN 1 ELSE 0 END"
+            logger.debug("select_format(compiler=%s,sql=%s,params=%s): sql → %s", compiler, sql, params, sql)
+        logger.debug("<<< Exiting select_format(compiler=%s,sql=%s,params=%s)", compiler, sql, params)
         return sql, params
 
     @cached_property
     def allowed_default(self):
+        logger.debug(">>> Entering allowed_default()")
+        logger.debug("<<< Exiting allowed_default()")
         return self.lhs.allowed_default and self.rhs.allowed_default
 
 
@@ -218,15 +288,20 @@ class Transform(RegisterLookupMixin, Func):
 
     @property
     def lhs(self):
+        logger.debug(">>> Entering lhs()")
+        logger.debug("<<< Exiting lhs()")
         return self.get_source_expressions()[0]
 
     def get_bilateral_transforms(self):
+        logger.debug(">>> Entering get_bilateral_transforms()")
         if hasattr(self.lhs, "get_bilateral_transforms"):
             bilateral_transforms = self.lhs.get_bilateral_transforms()
+            logger.debug("get_bilateral_transforms(self=%s): bilateral_transforms → %s", self, bilateral_transforms)
         else:
             bilateral_transforms = []
         if self.bilateral:
             bilateral_transforms.append(self.__class__)
+        logger.debug("<<< Exiting get_bilateral_transforms()")
         return bilateral_transforms
 
 
@@ -331,11 +406,15 @@ class FieldGetDbPrepValueIterableMixin(FieldGetDbPrepValueMixin):
             return super().process_rhs(compiler, connection)
 
     def resolve_expression_parameter(self, compiler, connection, sql, param):
+        logger.debug(">>> Entering resolve_expression_parameter(compiler=%s,connection=%s,sql=%s,param=%s)", compiler, connection, sql, param)
         params = [param]
+        logger.debug("resolve_expression_parameter(self=%s,compiler=%s,connection=%s,sql=%s,param=%s): params → %s", self, compiler, connection, sql, param, params)
         if hasattr(param, "resolve_expression"):
             param = param.resolve_expression(compiler.query)
+            logger.debug("resolve_expression_parameter(compiler=%s,connection=%s,sql=%s,param=%s): param → %s", compiler, connection, sql, param, param)
         if hasattr(param, "as_sql"):
             sql, params = compiler.compile(param)
+        logger.debug("<<< Exiting resolve_expression_parameter(compiler=%s,connection=%s,sql=%s,param=%s)", compiler, connection, sql, param)
         return sql, params
 
     def batch_process_rhs(self, compiler, connection, rhs=None):
@@ -360,9 +439,13 @@ class PostgresOperatorLookup(Lookup):
     postgres_operator = None
 
     def as_postgresql(self, compiler, connection):
+        logger.debug(">>> Entering as_postgresql(compiler=%s,connection=%s)", compiler, connection)
         lhs, lhs_params = self.process_lhs(compiler, connection)
         rhs, rhs_params = self.process_rhs(compiler, connection)
         params = tuple(lhs_params) + tuple(rhs_params)
+        logger.debug("as_postgresql(self=%s,compiler=%s,connection=%s): params → %s", self, compiler, connection, params)
+        logger.debug("as_postgresql(compiler=%s,connection=%s): params → %s", compiler, connection, params)
+        logger.debug("<<< Exiting as_postgresql(compiler=%s,connection=%s)", compiler, connection)
         return "%s %s %s" % (lhs, self.postgres_operator, rhs), params
 
 
@@ -540,9 +623,17 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             sqls, sqls_params = self.batch_process_rhs(compiler, connection, rhs)
             placeholder = "(" + ", ".join(sqls) + ")"
             return (placeholder, sqls_params)
+        logger.debug(">>> Entering process_rhs(qn=%s,connection=%s)", qn, connection)
+        logger.debug("process_rhs(self=%s,qn=%s,connection=%s): param → %s", self, qn, connection, param)
+        logger.debug("process_rhs(qn=%s,connection=%s): params → %s", qn, connection, params)
+        logger.debug("process_rhs(self=%s,qn=%s,connection=%s): params → %s", self, qn, connection, params)
+        logger.debug("<<< Exiting process_rhs(qn=%s,connection=%s)", qn, connection)
         return super().process_rhs(compiler, connection)
 
     def get_rhs_op(self, connection, rhs):
+        logger.debug(">>> Entering get_rhs_op(connection=%s,rhs=%s)", connection, rhs)
+        logger.debug("get_rhs_op(self=%s,connection=%s,rhs=%s): pattern → %s", self, connection, rhs, pattern)
+        logger.debug("<<< Exiting get_rhs_op(connection=%s,rhs=%s)", connection, rhs)
         return "IN %s" % rhs
 
     def as_sql(self, compiler, connection):
@@ -553,28 +644,42 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             and len(self.rhs) > max_in_list_size
         ):
             return self.split_parameter_list_as_sql(compiler, connection)
+        logger.debug(">>> Entering as_sql(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("as_sql(compiler=%s,connection=%s): result_exception → %s", compiler, connection, result_exception)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): result_exception → %s", self, compiler, connection, result_exception)
+        logger.debug("<<< Exiting as_sql(compiler=%s,connection=%s)", compiler, connection)
         return super().as_sql(compiler, connection)
 
     def split_parameter_list_as_sql(self, compiler, connection):
+        logger.debug(">>> Entering split_parameter_list_as_sql(compiler=%s,connection=%s)", compiler, connection)
         # This is a special case for databases which limit the number of
         # elements which can appear in an 'IN' clause.
         max_in_list_size = connection.ops.max_in_list_size()
+        logger.debug("split_parameter_list_as_sql(self=%s,compiler=%s,connection=%s): max_in_list_size → %s", self, compiler, connection, max_in_list_size)
+        logger.debug("split_parameter_list_as_sql(compiler=%s,connection=%s): max_in_list_size → %s", compiler, connection, max_in_list_size)
         lhs, lhs_params = self.process_lhs(compiler, connection)
         rhs, rhs_params = self.batch_process_rhs(compiler, connection)
         in_clause_elements = ["("]
+        logger.debug("split_parameter_list_as_sql(self=%s,compiler=%s,connection=%s): in_clause_elements → %s", self, compiler, connection, in_clause_elements)
         params = []
+        logger.debug("split_parameter_list_as_sql(self=%s,compiler=%s,connection=%s): params → %s", self, compiler, connection, params)
         for offset in range(0, len(rhs_params), max_in_list_size):
             if offset > 0:
                 in_clause_elements.append(" OR ")
             in_clause_elements.append("%s IN (" % lhs)
             params.extend(lhs_params)
             sqls = rhs[offset : offset + max_in_list_size]
+            logger.debug("split_parameter_list_as_sql(self=%s,compiler=%s,connection=%s): sqls → %s", self, compiler, connection, sqls)
             sqls_params = rhs_params[offset : offset + max_in_list_size]
+            logger.debug("split_parameter_list_as_sql(self=%s,compiler=%s,connection=%s): sqls_params → %s", self, compiler, connection, sqls_params)
             param_group = ", ".join(sqls)
+            logger.debug("split_parameter_list_as_sql(self=%s,compiler=%s,connection=%s): param_group → %s", self, compiler, connection, param_group)
+            logger.debug("split_parameter_list_as_sql(compiler=%s,connection=%s): param_group → %s", compiler, connection, param_group)
             in_clause_elements.append(param_group)
             in_clause_elements.append(")")
             params.extend(sqls_params)
         in_clause_elements.append(")")
+        logger.debug("<<< Exiting split_parameter_list_as_sql(compiler=%s,connection=%s)", compiler, connection)
         return "".join(in_clause_elements), params
 
 
@@ -614,8 +719,10 @@ class PatternLookup(BuiltinLookup):
 
     @property
     def is_simple_lookup(self):
+        logger.debug(">>> Entering is_simple_lookup()")
         # A "simple lookup" is a Python value (as long as it's not a bilateral
         # transform).
+        logger.debug("<<< Exiting is_simple_lookup()")
         return self.rhs_is_direct_value() and not self.bilateral_transforms
 
 
@@ -708,10 +815,14 @@ class IRegex(Regex):
 
 class YearLookup(Lookup):
     def year_lookup_bounds(self, connection, year):
+        logger.debug(">>> Entering year_lookup_bounds(connection=%s,year=%s)", connection, year)
         from django.db.models.functions import ExtractIsoYear
 
         iso_year = isinstance(self.lhs, ExtractIsoYear)
+        logger.debug("year_lookup_bounds(self=%s,connection=%s,year=%s): iso_year → %s", self, connection, year, iso_year)
         output_field = self.lhs.lhs.output_field
+        logger.debug("year_lookup_bounds(self=%s,connection=%s,year=%s): output_field → %s", self, connection, year, output_field)
+        logger.debug("year_lookup_bounds(self=%s,connection=%s,year=%s): bounds → %s", self, connection, year, bounds)
         if isinstance(output_field, DateTimeField):
             bounds = connection.ops.year_lookup_bounds_for_datetime_field(
                 year,
@@ -722,6 +833,7 @@ class YearLookup(Lookup):
                 year,
                 iso_year=iso_year,
             )
+        logger.debug("<<< Exiting year_lookup_bounds(connection=%s,year=%s)", connection, year)
         return bounds
 
     def as_sql(self, compiler, connection):
@@ -739,12 +851,16 @@ class YearLookup(Lookup):
         return super().as_sql(compiler, connection)
 
     def get_direct_rhs_sql(self, connection, rhs):
+        logger.debug(">>> Entering get_direct_rhs_sql(connection=%s,rhs=%s)", connection, rhs)
+        logger.debug("<<< Exiting get_direct_rhs_sql(connection=%s,rhs=%s)", connection, rhs)
         return connection.operators[self.lookup_name] % rhs
 
     def get_bound_params(self, start, finish):
+        logger.debug(">>> Entering get_bound_params(start=%s,finish=%s)", start, finish)
         raise NotImplementedError(
             "subclasses of YearLookup must provide a get_bound_params() method"
         )
+        logger.debug("<<< Exiting get_bound_params(start=%s,finish=%s)", start, finish)
 
 
 class YearExact(YearLookup, Exact):

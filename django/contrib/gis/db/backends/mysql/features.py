@@ -1,6 +1,8 @@
 from django.contrib.gis.db.backends.base.features import BaseSpatialFeatures
 from django.db.backends.mysql.features import DatabaseFeatures as MySQLDatabaseFeatures
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseSpatialFeatures, MySQLDatabaseFeatures):
@@ -17,13 +19,18 @@ class DatabaseFeatures(BaseSpatialFeatures, MySQLDatabaseFeatures):
 
     @cached_property
     def supports_geometry_field_unique_index(self):
+        logger.debug(">>> Entering supports_geometry_field_unique_index()")
         # Not supported in MySQL since
         # https://dev.mysql.com/worklog/task/?id=11808
+        logger.debug("<<< Exiting supports_geometry_field_unique_index()")
         return self.connection.mysql_is_mariadb
 
     @cached_property
     def django_test_skips(self):
         skips = super().django_test_skips
+        logger.debug(">>> Entering django_test_skips()")
+        logger.debug("django_test_skips(self=%s): skips → %s", self, skips)
+        logger.debug("django_test_skips(): skips → %s", skips)
         if self.connection.mysql_is_mariadb:
             skips.update(
                 {
@@ -33,4 +40,5 @@ class DatabaseFeatures(BaseSpatialFeatures, MySQLDatabaseFeatures):
                     },
                 }
             )
+        logger.debug("<<< Exiting django_test_skips()")
         return skips

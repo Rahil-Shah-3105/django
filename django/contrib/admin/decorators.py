@@ -1,4 +1,6 @@
 from django.contrib.admin.options import ActionLocation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def action(
@@ -40,6 +42,12 @@ def action(
         func.locations = (
             [location] if isinstance(location, ActionLocation) else location
         )
+        logger.debug(">>> Entering decorator(func=%s)", func)
+        logger.debug("decorator(func=%s): func.boolean → %s", func, func.boolean)
+        logger.debug("decorator(func=%s): func.admin_order_field → %s", func, func.admin_order_field)
+        logger.debug("decorator(func=%s): func.short_description → %s", func, func.short_description)
+        logger.debug("decorator(func=%s): func.empty_value_display → %s", func, func.empty_value_display)
+        logger.debug("<<< Exiting decorator(func=%s)", func)
         return func
 
     if function is None:
@@ -105,15 +113,19 @@ def register(*models, site=None):
 
     The `site` kwarg is an admin site to use instead of the default admin site.
     """
+    logger.debug(">>> Entering register(site=%s)", site)
     from django.contrib.admin import ModelAdmin
     from django.contrib.admin.sites import AdminSite
     from django.contrib.admin.sites import site as default_site
+    logger.debug("<<< Exiting register(site=%s)", site)
 
     def _model_admin_wrapper(admin_class):
+        logger.debug(">>> Entering _model_admin_wrapper(admin_class=%s)", admin_class)
         if not models:
             raise ValueError("At least one model must be passed to register.")
 
         admin_site = site or default_site
+        logger.debug("_model_admin_wrapper(admin_class=%s): admin_site → %s", admin_class, admin_site)
 
         if not isinstance(admin_site, AdminSite):
             raise ValueError("site must subclass AdminSite")
@@ -123,6 +135,7 @@ def register(*models, site=None):
 
         admin_site.register(models, admin_class=admin_class)
 
+        logger.debug("<<< Exiting _model_admin_wrapper(admin_class=%s)", admin_class)
         return admin_class
 
     return _model_admin_wrapper

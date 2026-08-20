@@ -48,6 +48,8 @@ from django.utils.ipv6 import MAX_IPV6_ADDRESS_LENGTH, clean_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "Field",
@@ -175,27 +177,37 @@ class Field:
         self.template_name = template_name
 
         super().__init__()
+        logger.debug(">>> Entering __init__(max_value=%s,min_value=%s,step_size=%s)", max_value, min_value, step_size)
+        logger.debug("__init__(self=%s,max_value=%s,min_value=%s,step_size=%s): kwargs → %s", self, max_value, min_value, step_size, kwargs)
+        logger.debug("<<< Exiting __init__(max_value=%s,min_value=%s,step_size=%s)", max_value, min_value, step_size)
 
     def prepare_value(self, value):
         return value
 
     def to_python(self, value):
+        logger.debug("<<< Exiting to_python(data=%s)", data)
         return value
 
     def validate(self, value):
         if value in self.empty_values and self.required:
             raise ValidationError(self.error_messages["required"], code="required")
+            logger.debug("<<< Exiting validate(value=%s)", value)
 
     def run_validators(self, value):
+        logger.debug(">>> Entering run_validators(value=%s)", value)
         if value in self.empty_values:
+            logger.debug("<<< Exiting run_validators(value=%s)", value)
+            logger.debug("run_validators(self=%s,value=%s): errors → %s", self, value, errors)
             return
         errors = []
         for v in self.validators:
             try:
                 v(value)
             except ValidationError as e:
+                logger.error("Exception in run_validators(value=%s): %s", value, str(e), exc_info=True)
                 if hasattr(e, "code") and e.code in self.error_messages:
                     e.message = self.error_messages[e.code]
+                    logger.debug("run_validators(self=%s,value=%s): e.message → %s", self, value, e.message)
                 errors.extend(e.error_list)
         if errors:
             raise ValidationError(errors)
@@ -208,6 +220,8 @@ class Field:
         value = self.to_python(value)
         self.validate(value)
         self.run_validators(value)
+        logger.debug(">>> Entering clean(data=%s,initial=%s)", data, initial)
+        logger.debug("<<< Exiting clean(data=%s,initial=%s)", data, initial)
         return value
 
     def bound_data(self, data, initial):
@@ -219,8 +233,12 @@ class Field:
         For most fields, this will simply be data; FileFields need to handle it
         a bit differently.
         """
+        logger.debug(">>> Entering bound_data(data=%s,initial=%s)", data, initial)
         if self.disabled:
             return initial
+        logger.debug("<<< Exiting bound_data(data=%s,initial=%s)", data, initial)
+        logger.debug(">>> Entering bound_data(_=%s,initial=%s)", _, initial)
+        logger.debug("<<< Exiting bound_data(_=%s,initial=%s)", _, initial)
         return data
 
     def widget_attrs(self, widget):
@@ -233,6 +251,7 @@ class Field:
 
     def has_changed(self, initial, data):
         """Return True if data differs from initial."""
+        logger.debug(">>> Entering has_changed(initial=%s,data=%s)", initial, data)
         # Always return False if the field is disabled since self.bound_data
         # always uses the initial value in this case.
         if self.disabled:
@@ -242,12 +261,16 @@ class Field:
             if hasattr(self, "_coerce"):
                 return self._coerce(data) != self._coerce(initial)
         except ValidationError:
+            logger.error("Exception in has_changed(initial=%s,data=%s)", initial, data, exc_info=True)
             return True
         # For purposes of seeing whether something has changed, None is
         # the same as an empty string, if the data or initial value we get
         # is None, replace it with ''.
         initial_value = initial if initial is not None else ""
+        logger.debug("has_changed(self=%s,initial=%s,data=%s): initial_value → %s", self, initial, data, initial_value)
         data_value = data if data is not None else ""
+        logger.debug("has_changed(self=%s,initial=%s,data=%s): data_value → %s", self, initial, data, data_value)
+        logger.debug("<<< Exiting has_changed(initial=%s,data=%s)", initial, data)
         return initial_value != data_value
 
     def get_bound_field(self, form, field_name):
@@ -255,21 +278,29 @@ class Field:
         Return a BoundField instance that will be used when accessing the form
         field in a template.
         """
+        logger.debug(">>> Entering get_bound_field(form=%s,field_name=%s)", form, field_name)
         bound_field_class = (
             self.bound_field_class or form.bound_field_class or BoundField
         )
+        logger.debug("<<< Exiting get_bound_field(form=%s,field_name=%s)", form, field_name)
         return bound_field_class(form, self, field_name)
 
     def __deepcopy__(self, memo):
+        logger.debug(">>> Entering __deepcopy__(memo=%s)", memo)
         result = copy.copy(self)
+        logger.debug("__deepcopy__(memo=%s): result → %s", memo, result)
         memo[id(self)] = result
         result.widget = copy.deepcopy(self.widget, memo)
         result.error_messages = self.error_messages.copy()
         result.validators = self.validators[:]
+        logger.debug("__deepcopy__(self=%s,memo=%s): result.validators → %s", self, memo, result.validators)
+        logger.debug("<<< Exiting __deepcopy__(memo=%s)", memo)
         return result
 
     def _clean_bound_field(self, bf):
         value = bf.initial if self.disabled else bf.data
+        logger.debug(">>> Entering _clean_bound_field(bf=%s)", bf)
+        logger.debug("<<< Exiting _clean_bound_field(bf=%s)", bf)
         return self.clean(value)
 
 
@@ -331,6 +362,7 @@ class IntegerField(Field):
             self.validators.append(
                 validators.StepValueValidator(step_size, offset=min_value)
             )
+            logger.debug("<<< Exiting __init__(max_value=%s,min_value=%s,step_size=%s)", max_value, min_value, step_size)
 
     def to_python(self, value):
         """
@@ -397,6 +429,12 @@ class FloatField(IntegerField):
             else:
                 step = "any"
             attrs.setdefault("step", step)
+        logger.debug(">>> Entering widget_attrs(widget=%s)", widget)
+        logger.debug("widget_attrs(self=%s,widget=%s): attrs → %s", self, widget, attrs)
+        logger.debug("widget_attrs(widget=%s): attrs → %s", widget, attrs)
+        logger.debug("widget_attrs(widget=%s): step → %s", widget, step)
+        logger.debug("widget_attrs(self=%s,widget=%s): step → %s", self, widget, step)
+        logger.debug("<<< Exiting widget_attrs(widget=%s)", widget)
         return attrs
 
 
@@ -417,6 +455,9 @@ class DecimalField(IntegerField):
         self.max_digits, self.decimal_places = max_digits, decimal_places
         super().__init__(max_value=max_value, min_value=min_value, **kwargs)
         self.validators.append(validators.DecimalValidator(max_digits, decimal_places))
+        logger.debug(">>> Entering __init__(input_formats=%s)", input_formats)
+        logger.debug("<<< Exiting __init__(input_formats=%s)", input_formats)
+        logger.debug("__init__(self=%s,input_formats=%s): self.input_formats → %s", self, input_formats, self.input_formats)
 
     def to_python(self, value):
         """
@@ -463,7 +504,11 @@ class BaseTemporalField(Field):
     def __init__(self, *, input_formats=None, **kwargs):
         super().__init__(**kwargs)
         if input_formats is not None:
+            logger.debug("<<< Exiting __init__(input_formats=%s)", input_formats)
             self.input_formats = input_formats
+            logger.debug(">>> Entering __init__(regex=%s)", regex)
+            logger.debug("__init__(self=%s,regex=%s): kwargs → %s", self, regex, kwargs)
+            logger.debug("<<< Exiting __init__(regex=%s)", regex)
 
     def to_python(self, value):
         value = value.strip()
@@ -476,6 +521,8 @@ class BaseTemporalField(Field):
         raise ValidationError(self.error_messages["invalid"], code="invalid")
 
     def strptime(self, value, format):
+        logger.debug(">>> Entering strptime(value=%s,format=%s)", value, format)
+        logger.debug("<<< Exiting strptime(value=%s,format=%s)", value, format)
         raise NotImplementedError("Subclasses must define this method.")
 
 
@@ -525,8 +572,10 @@ class TimeField(BaseTemporalField):
 
 class DateTimeFormatsIterator:
     def __iter__(self):
+        logger.debug(">>> Entering __iter__()")
         yield from formats.get_format("DATETIME_INPUT_FORMATS")
         yield from formats.get_format("DATE_INPUT_FORMATS")
+        logger.debug("<<< Exiting __iter__()")
 
 
 class DateTimeField(BaseTemporalField):
@@ -601,24 +650,36 @@ class RegexField(CharField):
         """
         regex can be either a string or a compiled regular expression object.
         """
+        logger.debug(">>> Entering __init__(regex=%s)", regex)
         kwargs.setdefault("strip", False)
         super().__init__(**kwargs)
         self._set_regex(regex)
+        logger.debug("<<< Exiting __init__(regex=%s)", regex)
+        logger.debug(">>> Entering __init__()")
+        logger.debug("__init__(self=%s): kwargs → %s", self, kwargs)
+        logger.debug("<<< Exiting __init__()")
 
     def _get_regex(self):
+        logger.debug(">>> Entering _get_regex()")
+        logger.debug("<<< Exiting _get_regex()")
         return self._regex
 
     def _set_regex(self, regex):
+        logger.debug(">>> Entering _set_regex(regex=%s)", regex)
         if isinstance(regex, str):
             regex = re.compile(regex)
+            logger.debug("_set_regex(regex=%s): regex → %s", regex, regex)
         self._regex = regex
+        logger.debug("_set_regex(self=%s,regex=%s): self._regex → %s", self, regex, self._regex)
         if (
             hasattr(self, "_regex_validator")
             and self._regex_validator in self.validators
         ):
             self.validators.remove(self._regex_validator)
         self._regex_validator = validators.RegexValidator(regex=regex)
+        logger.debug("_set_regex(regex=%s): self._regex_validator → %s", regex, self._regex_validator)
         self.validators.append(self._regex_validator)
+        logger.debug("<<< Exiting _set_regex(regex=%s)", regex)
 
     regex = property(_get_regex, _set_regex)
 
@@ -633,6 +694,10 @@ class EmailField(CharField):
         kwargs.setdefault("max_length", 320)
         super().__init__(strip=True, **kwargs)
 
+        logger.debug(">>> Entering __init__(max_length=%s,allow_empty_file=%s)", max_length, allow_empty_file)
+        logger.debug("__init__(self=%s,max_length=%s,allow_empty_file=%s): self.max_length → %s", self, max_length, allow_empty_file, self.max_length)
+        logger.debug("__init__(self=%s,max_length=%s,allow_empty_file=%s): self.allow_empty_file → %s", self, max_length, allow_empty_file, self.allow_empty_file)
+        logger.debug("<<< Exiting __init__(max_length=%s,allow_empty_file=%s)", max_length, allow_empty_file)
 
 class FileField(Field):
     widget = ClearableFileInput
@@ -654,6 +719,9 @@ class FileField(Field):
         self.max_length = max_length
         self.allow_empty_file = allow_empty_file
         super().__init__(**kwargs)
+        logger.debug(">>> Entering __init__(assume_scheme=%s)", assume_scheme)
+        logger.debug("__init__(self=%s,assume_scheme=%s): self.assume_scheme → %s", self, assume_scheme, self.assume_scheme)
+        logger.debug("<<< Exiting __init__(assume_scheme=%s)", assume_scheme)
 
     def to_python(self, data):
         if data in self.empty_values:
@@ -676,6 +744,12 @@ class FileField(Field):
         if not self.allow_empty_file and not file_size:
             raise ValidationError(self.error_messages["empty"], code="empty")
 
+        logger.debug(">>> Entering to_python(data=%s)", data)
+        logger.debug("to_python(self=%s,data=%s): file → %s", self, data, file)
+        logger.debug("to_python(self=%s,data=%s): image → %s", self, data, image)
+        logger.debug("to_python(self=%s,data=%s): f.image → %s", self, data, f.image)
+        logger.error("Exception in to_python(data=%s): %s", data, str(exc), exc_info=True)
+        logger.debug("to_python(self=%s,data=%s): code → %s", self, data, code)
         return data
 
     def clean(self, data, initial=None):
@@ -707,6 +781,7 @@ class FileField(Field):
 
     def _clean_bound_field(self, bf):
         value = bf.initial if self.disabled else bf.data
+        logger.debug("_clean_bound_field(self=%s,bf=%s): value → %s", self, bf, value)
         return self.clean(value, bf.initial)
 
 
@@ -725,6 +800,7 @@ class ImageField(FileField):
         PNG, etc. -- whatever Pillow supports).
         """
         f = super().to_python(data)
+        logger.debug("to_python(data=%s): f → %s", data, f)
         if f is None:
             return None
 
@@ -753,6 +829,7 @@ class ImageField(FileField):
             # cases, content_type will be None.
             f.content_type = Image.MIME.get(image.format)
         except Exception as exc:
+            logger.error("Exception in to_python(data=%s): %s", data, str(exc), exc_info=True)
             # Pillow doesn't recognize it as an image.
             raise ValidationError(
                 self.error_messages["invalid_image"],
@@ -760,6 +837,9 @@ class ImageField(FileField):
             ) from exc
         if hasattr(f, "seek") and callable(f.seek):
             f.seek(0)
+        logger.debug(">>> Entering to_python(value=%s)", value)
+        logger.debug("to_python(value=%s): value → %s", value, value)
+        logger.debug("<<< Exiting to_python(value=%s)", value)
         return f
 
     def widget_attrs(self, widget):
@@ -777,8 +857,12 @@ class URLField(CharField):
     default_validators = [validators.URLValidator()]
 
     def __init__(self, *, assume_scheme=None, **kwargs):
+        logger.debug("__init__(assume_scheme=%s): assume_scheme → %s", assume_scheme, assume_scheme)
         self.assume_scheme = assume_scheme or "https"
         super().__init__(strip=True, **kwargs)
+        logger.debug(">>> Entering __init__(choices=%s)", choices)
+        logger.debug("<<< Exiting __init__(choices=%s)", choices)
+        logger.debug("__init__(self=%s,choices=%s): self.choices → %s", self, choices, self.choices)
 
     def to_python(self, value):
         value = super().to_python(value)
@@ -868,6 +952,10 @@ class ChoiceField(Field):
     def __init__(self, *, choices=(), **kwargs):
         super().__init__(**kwargs)
         self.choices = choices
+        logger.debug(">>> Entering __init__(coerce=%s,empty_value=%s)", coerce, empty_value)
+        logger.debug("__init__(self=%s,coerce=%s,empty_value=%s): self.coerce → %s", self, coerce, empty_value, self.coerce)
+        logger.debug("__init__(self=%s,coerce=%s,empty_value=%s): self.empty_value → %s", self, coerce, empty_value, self.empty_value)
+        logger.debug("<<< Exiting __init__(coerce=%s,empty_value=%s)", coerce, empty_value)
 
     def __deepcopy__(self, memo):
         result = super().__deepcopy__(memo)
@@ -876,8 +964,13 @@ class ChoiceField(Field):
 
     @property
     def choices(self):
+        logger.debug(">>> Entering choices()")
+        logger.debug("<<< Exiting choices()")
         return self._choices
 
+    logger.debug(">>> Entering choices(value=%s)", value)
+    logger.debug("<<< Exiting choices(value=%s)", value)
+    logger.debug("choices(value=%s): self._choices → %s", value, self._choices)
     @choices.setter
     def choices(self, value):
         # Setting choices on the field also sets the choices on the widget.
@@ -899,10 +992,18 @@ class ChoiceField(Field):
                 code="invalid_choice",
                 params={"value": value},
             )
+            logger.debug(">>> Entering validate(value=%s)", value)
+            logger.debug("validate(value=%s): params → %s", value, params)
+            logger.debug("validate(self=%s,value=%s): params → %s", self, value, params)
+            logger.debug("validate(value=%s): code → %s", value, code)
+            logger.debug("validate(self=%s,value=%s): code → %s", self, value, code)
 
     def valid_value(self, value):
         """Check to see if the provided value is a valid choice."""
+        logger.debug(">>> Entering valid_value(value=%s)", value)
         text_value = str(value)
+        logger.debug("valid_value(self=%s,value=%s): text_value → %s", self, value, text_value)
+        logger.debug("valid_value(value=%s): text_value → %s", value, text_value)
         for k, v in self.choices:
             if isinstance(v, (list, tuple)):
                 # This is an optgroup, so look inside the group for options
@@ -912,6 +1013,7 @@ class ChoiceField(Field):
             else:
                 if value == k or text_value == str(k):
                     return True
+        logger.debug("<<< Exiting valid_value(value=%s)", value)
         return False
 
 
@@ -920,6 +1022,10 @@ class TypedChoiceField(ChoiceField):
         self.coerce = coerce
         self.empty_value = empty_value
         super().__init__(**kwargs)
+        logger.debug(">>> Entering __init__(coerce=%s)", coerce)
+        logger.debug("__init__(self=%s,coerce=%s): self.coerce → %s", self, coerce, self.coerce)
+        logger.debug("__init__(coerce=%s): self.empty_value → %s", coerce, self.empty_value)
+        logger.debug("<<< Exiting __init__(coerce=%s)", coerce)
 
     def _coerce(self, value):
         """
@@ -936,6 +1042,12 @@ class TypedChoiceField(ChoiceField):
                 code="invalid_choice",
                 params={"value": value},
             )
+        logger.debug(">>> Entering _coerce(value=%s)", value)
+        logger.debug("_coerce(self=%s,value=%s): new_value → %s", self, value, new_value)
+        logger.debug("_coerce(self=%s,value=%s): params → %s", self, value, params)
+        logger.debug("_coerce(self=%s,value=%s): code → %s", self, value, code)
+        logger.error("Exception in _coerce(value=%s)", value, exc_info=True)
+        logger.debug("<<< Exiting _coerce(value=%s)", value)
         return value
 
     def clean(self, value):
@@ -960,10 +1072,12 @@ class MultipleChoiceField(ChoiceField):
             raise ValidationError(
                 self.error_messages["invalid_list"], code="invalid_list"
             )
+            logger.debug("<<< Exiting validate(value=%s)", value)
         return [str(val) for val in value]
 
     def validate(self, value):
         """Validate that the input is a list or tuple."""
+        logger.debug(">>> Entering validate(value=%s)", value)
         if self.required and not value:
             raise ValidationError(self.error_messages["required"], code="required")
         # Validate that each value in the value list is in self.choices.
@@ -995,6 +1109,9 @@ class TypedMultipleChoiceField(MultipleChoiceField):
         self.coerce = coerce
         self.empty_value = kwargs.pop("empty_value", [])
         super().__init__(**kwargs)
+        logger.debug(">>> Entering __init__(fields=%s)", fields)
+        logger.debug("<<< Exiting __init__(fields=%s)", fields)
+        logger.debug("__init__(self=%s,fields=%s): self.fields → %s", self, fields, self.fields)
 
     def _coerce(self, value):
         """
@@ -1037,8 +1154,16 @@ class ComboField(Field):
         # required validation will be handled by ComboField, not by those
         # individual fields.
         for f in fields:
+            logger.debug("<<< Exiting __init__(fields=%s)", fields)
             f.required = False
         self.fields = fields
+        logger.debug(">>> Entering __init__(fields=%s,require_all_fields=%s)", fields, require_all_fields)
+        logger.debug("__init__(self=%s,fields=%s,require_all_fields=%s): self.require_all_fields → %s", self, fields, require_all_fields, self.require_all_fields)
+        logger.debug("__init__(self=%s,fields=%s,require_all_fields=%s): error_messages → %s", self, fields, require_all_fields, error_messages)
+        logger.debug("__init__(self=%s,fields=%s,require_all_fields=%s): f.disabled → %s", self, fields, require_all_fields, f.disabled)
+        logger.debug("<<< Exiting __init__(fields=%s,require_all_fields=%s)", fields, require_all_fields)
+        logger.debug("__init__(self=%s,fields=%s,require_all_fields=%s): f.required → %s", self, fields, require_all_fields, f.required)
+        logger.debug("__init__(self=%s,fields=%s,require_all_fields=%s): self.fields → %s", self, fields, require_all_fields, self.fields)
 
     def clean(self, value):
         """
@@ -1048,6 +1173,17 @@ class ComboField(Field):
         super().clean(value)
         for field in self.fields:
             value = field.clean(value)
+        logger.debug(">>> Entering clean(value=%s)", value)
+        logger.debug("clean(value=%s): clean_data → %s", value, clean_data)
+        logger.debug("clean(value=%s): fields → %s", value, fields)
+        logger.debug("clean(self=%s,value=%s): fields → %s", self, value, fields)
+        logger.debug("clean(self=%s,value=%s): clean_data → %s", self, value, clean_data)
+        logger.debug("clean(self=%s,value=%s): errors → %s", self, value, errors)
+        logger.debug("clean(value=%s): value → %s", value, value)
+        logger.debug("clean(self=%s,value=%s): field_value → %s", self, value, field_value)
+        logger.error("Exception in clean(value=%s): %s", value, str(e), exc_info=True)
+        logger.debug("clean(self=%s,value=%s): out → %s", self, value, out)
+        logger.debug("<<< Exiting clean(value=%s)", value)
         return value
 
 
@@ -1085,8 +1221,16 @@ class MultiValueField(Field):
                 # Set 'required' to False on the individual fields, because the
                 # required validation will be handled by MultiValueField, not
                 # by those individual fields.
+                logger.debug("<<< Exiting __init__(fields=%s,require_all_fields=%s)", fields, require_all_fields)
                 f.required = False
         self.fields = fields
+        logger.debug(">>> Entering __init__(input_date_formats=%s,input_time_formats=%s)", input_date_formats, input_time_formats)
+        logger.debug("__init__(self=%s,input_date_formats=%s,input_time_formats=%s): errors → %s", self, input_date_formats, input_time_formats, errors)
+        logger.debug("__init__(input_date_formats=%s,input_time_formats=%s): errors → %s", input_date_formats, input_time_formats, errors)
+        logger.debug("__init__(self=%s,input_date_formats=%s,input_time_formats=%s): fields → %s", self, input_date_formats, input_time_formats, fields)
+        logger.debug("__init__(self=%s,input_date_formats=%s,input_time_formats=%s): localize → %s", self, input_date_formats, input_time_formats, localize)
+        logger.debug("__init__(input_date_formats=%s,input_time_formats=%s): error_messages → %s", input_date_formats, input_time_formats, error_messages)
+        logger.debug("__init__(self=%s,input_date_formats=%s,input_time_formats=%s): input_formats → %s", self, input_date_formats, input_time_formats, input_formats)
 
     def __deepcopy__(self, memo):
         result = super().__deepcopy__(memo)
@@ -1123,6 +1267,7 @@ class MultiValueField(Field):
             try:
                 field_value = value[i]
             except IndexError:
+                logger.error("Exception in clean(value=%s): %s", value, str(e), exc_info=True)
                 field_value = None
             if field_value in self.empty_values:
                 if self.require_all_fields:
@@ -1163,6 +1308,9 @@ class MultiValueField(Field):
         fields=(DateField(), TimeField()), this might return a datetime
         object created by combining the date and time in data_list.
         """
+        logger.debug(">>> Entering compress(data_list=%s)", data_list)
+        logger.debug("compress(data_list=%s): result → %s", data_list, result)
+        logger.debug("<<< Exiting compress(data_list=%s)", data_list)
         raise NotImplementedError("Subclasses must implement this method.")
 
     def has_changed(self, initial, data):
@@ -1200,13 +1348,16 @@ class FilePathField(ChoiceField):
         self.set_choices()
 
     def set_choices(self):
+        logger.debug(">>> Entering set_choices()")
         if self.required:
             self.choices = []
+            logger.debug("set_choices(self=%s): self.choices → %s", self, self.choices)
         else:
             self.choices = [("", get_blank_choice_label())]
 
         if self.match is not None:
             self.match_re = re.compile(self.match)
+            logger.debug("set_choices(): self.match_re → %s", self.match_re)
 
         if self.recursive:
             for root, dirs, files in sorted(os.walk(self.path)):
@@ -1214,6 +1365,7 @@ class FilePathField(ChoiceField):
                     for f in sorted(files):
                         if self.match is None or self.match_re.search(f):
                             f = os.path.join(root, f)
+                            logger.debug("set_choices(): f → %s", f)
                             self.choices.append((f, f.replace(self.path, "", 1)))
                 if self.allow_folders:
                     for f in sorted(dirs):
@@ -1224,7 +1376,9 @@ class FilePathField(ChoiceField):
                             self.choices.append((f, f.replace(self.path, "", 1)))
         else:
             choices = []
+            logger.debug("set_choices(self=%s): choices → %s", self, choices)
             with os.scandir(self.path) as entries:
+                logger.error("Exception in set_choices()", exc_info=True)
                 for f in entries:
                     if f.name == "__pycache__":
                         continue
@@ -1237,6 +1391,7 @@ class FilePathField(ChoiceField):
             self.choices.extend(choices)
 
         self.widget.choices = self.choices
+        logger.debug("<<< Exiting set_choices()")
 
 
 class SplitDateTimeField(MultiValueField):
@@ -1265,9 +1420,15 @@ class SplitDateTimeField(MultiValueField):
             ),
         )
         super().__init__(fields, **kwargs)
+        logger.debug("__init__(self=%s,input_date_formats=%s,input_time_formats=%s): error_messages → %s", self, input_date_formats, input_time_formats, error_messages)
+        logger.debug("<<< Exiting __init__(input_date_formats=%s,input_time_formats=%s)", input_date_formats, input_time_formats)
+        logger.debug(">>> Entering __init__(protocol=%s,unpack_ipv4=%s)", protocol, unpack_ipv4)
+        logger.debug("__init__(self=%s,protocol=%s,unpack_ipv4=%s): self.unpack_ipv4 → %s", self, protocol, unpack_ipv4, self.unpack_ipv4)
+        logger.debug("__init__(self=%s,protocol=%s,unpack_ipv4=%s): kwargs → %s", self, protocol, unpack_ipv4, kwargs)
 
     def compress(self, data_list):
         if data_list:
+            logger.debug(">>> Entering compress(data_list=%s)", data_list)
             # Raise a validation error if time or date is empty
             # (possible if SplitDateTimeField has required=False).
             if data_list[0] in self.empty_values:
@@ -1291,6 +1452,9 @@ class GenericIPAddressField(CharField):
         )
         kwargs.setdefault("max_length", MAX_IPV6_ADDRESS_LENGTH)
         super().__init__(**kwargs)
+        logger.debug(">>> Entering __init__(allow_unicode=%s)", allow_unicode)
+        logger.debug("__init__(self=%s,allow_unicode=%s): self.allow_unicode → %s", self, allow_unicode, self.allow_unicode)
+        logger.debug("__init__(self=%s,allow_unicode=%s): self.default_validators → %s", self, allow_unicode, self.default_validators)
 
     def to_python(self, value):
         if value in self.empty_values:
@@ -1312,6 +1476,9 @@ class SlugField(CharField):
             self.default_validators = [validators.validate_unicode_slug]
         super().__init__(**kwargs)
 
+        logger.debug(">>> Entering __init__(encoder=%s,decoder=%s)", encoder, decoder)
+        logger.debug("__init__(self=%s,encoder=%s,decoder=%s): self.encoder → %s", self, encoder, decoder, self.encoder)
+        logger.debug("__init__(self=%s,encoder=%s,decoder=%s): self.decoder → %s", self, encoder, decoder, self.decoder)
 
 class UUIDField(CharField):
     default_error_messages = {
@@ -1321,6 +1488,8 @@ class UUIDField(CharField):
     def prepare_value(self, value):
         if isinstance(value, uuid.UUID):
             return str(value)
+        logger.debug(">>> Entering prepare_value(value=%s)", value)
+        logger.debug("<<< Exiting prepare_value(value=%s)", value)
         return value
 
     def to_python(self, value):

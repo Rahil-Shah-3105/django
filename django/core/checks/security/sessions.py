@@ -1,8 +1,12 @@
 from django.conf import settings
 from django.core.checks import Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def add_session_cookie_message(message):
+    logger.debug(">>> Entering add_session_cookie_message(message=%s)", message)
+    logger.debug("<<< Exiting add_session_cookie_message(message=%s)", message)
     return message + (
         " Using a secure-only session cookie makes it more difficult for "
         "network traffic sniffers to hijack user sessions."
@@ -33,6 +37,8 @@ W012 = Warning(
 
 
 def add_httponly_message(message):
+    logger.debug(">>> Entering add_httponly_message(message=%s)", message)
+    logger.debug("<<< Exiting add_httponly_message(message=%s)", message)
     return message + (
         " Using an HttpOnly session cookie makes it more difficult for "
         "cross-site scripting attacks to hijack user sessions."
@@ -64,35 +70,47 @@ W015 = Warning(
 
 @register(Tags.security, deploy=True)
 def check_session_cookie_secure(app_configs, **kwargs):
+    logger.debug(">>> Entering check_session_cookie_secure(app_configs=%s)", app_configs)
     if settings.SESSION_COOKIE_SECURE is True:
         return []
     errors = []
+    logger.debug("check_session_cookie_secure(app_configs=%s): errors → %s", app_configs, errors)
     if _session_app():
+        logger.debug("<<< Exiting _session_app()")
         errors.append(W010)
     if _session_middleware():
+        logger.debug("<<< Exiting _session_middleware()")
         errors.append(W011)
     if len(errors) > 1:
         errors = [W012]
+    logger.debug("<<< Exiting check_session_cookie_secure(app_configs=%s)", app_configs)
     return errors
 
 
 @register(Tags.security, deploy=True)
 def check_session_cookie_httponly(app_configs, **kwargs):
+    logger.debug(">>> Entering check_session_cookie_httponly(app_configs=%s)", app_configs)
     if settings.SESSION_COOKIE_HTTPONLY is True:
         return []
     errors = []
+    logger.debug("check_session_cookie_httponly(app_configs=%s): errors → %s", app_configs, errors)
     if _session_app():
+        logger.debug(">>> Entering _session_app()")
         errors.append(W013)
     if _session_middleware():
+        logger.debug(">>> Entering _session_middleware()")
         errors.append(W014)
     if len(errors) > 1:
         errors = [W015]
+    logger.debug("<<< Exiting check_session_cookie_httponly(app_configs=%s)", app_configs)
     return errors
 
 
 def _session_middleware():
+    logger.debug(">>> Entering _session_middleware()")
     return "django.contrib.sessions.middleware.SessionMiddleware" in settings.MIDDLEWARE
 
 
 def _session_app():
+    logger.debug(">>> Entering _session_app()")
     return "django.contrib.sessions" in settings.INSTALLED_APPS

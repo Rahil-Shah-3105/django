@@ -1,6 +1,8 @@
 from django.contrib.gis.db.models import GeometryField
 from django.db.backends.oracle.schema import DatabaseSchemaEditor
 from django.db.backends.utils import strip_quotes, truncate_name
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OracleGISSchemaEditor(DatabaseSchemaEditor):
@@ -30,19 +32,28 @@ class OracleGISSchemaEditor(DatabaseSchemaEditor):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__()")
         self.geometry_sql = []
+        logger.debug("__init__(self=%s): self.geometry_sql → %s", self, self.geometry_sql)
+        logger.debug("<<< Exiting __init__()")
 
     def geo_quote_name(self, name):
+        logger.debug(">>> Entering geo_quote_name(name=%s)", name)
+        logger.debug("<<< Exiting geo_quote_name(name=%s)", name)
         return self.connection.ops.geo_quote_name(name)
 
     def quote_value(self, value):
+        logger.debug(">>> Entering quote_value(value=%s)", value)
         if isinstance(value, self.connection.ops.Adapter):
             return super().quote_value(str(value))
+        logger.debug("<<< Exiting quote_value(value=%s)", value)
         return super().quote_value(value)
 
     def _field_indexes_sql(self, model, field):
+        logger.debug(">>> Entering _field_indexes_sql(model=%s,field=%s)", model, field)
         if isinstance(field, GeometryField) and field.spatial_index:
             return [self._create_spatial_index_sql(model, field)]
+        logger.debug("<<< Exiting _field_indexes_sql(model=%s,field=%s)", model, field)
         return super()._field_indexes_sql(model, field)
 
     def column_sql(self, model, field, include_default=False):
@@ -94,9 +105,12 @@ class OracleGISSchemaEditor(DatabaseSchemaEditor):
         super().remove_field(model, field)
 
     def run_geometry_sql(self):
+        logger.debug(">>> Entering run_geometry_sql()")
         for sql in self.geometry_sql:
             self.execute(sql)
+            logger.debug("<<< Exiting run_geometry_sql()")
         self.geometry_sql = []
+        logger.debug("run_geometry_sql(self=%s): self.geometry_sql → %s", self, self.geometry_sql)
 
     def _alter_field(
         self,
@@ -132,20 +146,29 @@ class OracleGISSchemaEditor(DatabaseSchemaEditor):
             self.execute(self._delete_spatial_index_sql(model, old_field))
 
     def _create_spatial_index_name(self, model, field):
+        logger.debug(">>> Entering _create_spatial_index_name(model=%s,field=%s)", model, field)
         # Oracle doesn't allow object names > 30 characters. Use this scheme
         # instead of self._create_index_name() for backwards compatibility.
+        logger.debug("<<< Exiting _create_spatial_index_name(model=%s,field=%s)", model, field)
         return truncate_name(
             "%s_%s_id" % (strip_quotes(model._meta.db_table), field.column), 30
         )
 
     def _create_spatial_index_sql(self, model, field):
+        logger.debug(">>> Entering _create_spatial_index_sql(model=%s,field=%s)", model, field)
         index_name = self._create_spatial_index_name(model, field)
+        logger.debug("_create_spatial_index_sql(self=%s,model=%s,field=%s): index_name → %s", self, model, field, index_name)
         return self.sql_add_spatial_index % {
             "index": self.quote_name(index_name),
             "table": self.quote_name(model._meta.db_table),
             "column": self.quote_name(field.column),
         }
+        logger.debug("<<< Exiting _create_spatial_index_sql(model=%s,field=%s)", model, field)
 
     def _delete_spatial_index_sql(self, model, field):
+        logger.debug(">>> Entering _delete_spatial_index_sql(model=%s,field=%s)", model, field)
         index_name = self._create_spatial_index_name(model, field)
+        logger.debug("_delete_spatial_index_sql(self=%s,model=%s,field=%s): index_name → %s", self, model, field, index_name)
+        logger.debug("<<< Exiting _delete_spatial_index_sql(model=%s,field=%s)", model, field)
+        logger.debug("_delete_spatial_index_sql(model=%s,field=%s): index_name → %s", model, field, index_name)
         return self._delete_index_sql(model, index_name)

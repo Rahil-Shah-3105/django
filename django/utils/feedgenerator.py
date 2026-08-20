@@ -31,17 +31,25 @@ from urllib.parse import urlparse
 from django.forms.utils import flatatt
 from django.utils.encoding import iri_to_uri
 from django.utils.xmlutils import SimplerXMLGenerator
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def rfc2822_date(date):
+    logger.debug(">>> Entering rfc2822_date(date=%s)", date)
     if not isinstance(date, datetime.datetime):
         date = datetime.datetime.combine(date, datetime.time())
+        logger.debug("rfc2822_date(date=%s): date → %s", date, date)
+    logger.debug("<<< Exiting rfc2822_date(date=%s)", date)
     return email.utils.format_datetime(date)
 
 
 def rfc3339_date(date):
+    logger.debug(">>> Entering rfc3339_date(date=%s)", date)
     if not isinstance(date, datetime.datetime):
         date = datetime.datetime.combine(date, datetime.time())
+        logger.debug("rfc3339_date(date=%s): date → %s", date, date)
+    logger.debug("<<< Exiting rfc3339_date(date=%s)", date)
     return date.isoformat() + ("Z" if date.utcoffset() is None else "")
 
 
@@ -52,10 +60,14 @@ def get_tag_uri(url, date):
     See
     https://web.archive.org/web/20110514113830/http://diveintomark.org/archives/2004/05/28/howto-atom-id
     """
+    logger.debug(">>> Entering get_tag_uri(url=%s,date=%s)", url, date)
     bits = urlparse(url)
+    logger.debug("get_tag_uri(url=%s,date=%s): bits → %s", url, date, bits)
     d = ""
+    logger.debug("get_tag_uri(url=%s,date=%s): d → %s", url, date, d)
     if date is not None:
         d = ",%s" % date.strftime("%Y-%m-%d")
+    logger.debug("<<< Exiting get_tag_uri(url=%s,date=%s)", url, date)
     return "tag:%s%s:%s/%s" % (bits.hostname, d, bits.path, bits.fragment)
 
 
@@ -64,7 +76,9 @@ def _guess_stylesheet_mimetype(url):
     Return the given stylesheet's mimetype tuple, using a slightly custom
     version of Python's mimetypes.guess_type().
     """
+    logger.debug(">>> Entering _guess_stylesheet_mimetype(url=%s)", url)
     mimetypedb = mimetypes.MimeTypes()
+    logger.debug("_guess_stylesheet_mimetype(url=%s): mimetypedb → %s", url, mimetypedb)
 
     # The official mimetype for XSLT files is technically
     # `application/xslt+xml` but as of 2024 almost no browser supports that
@@ -72,6 +86,7 @@ def _guess_stylesheet_mimetype(url):
     # the type for xsl is text/xml.
     mimetypedb.readfp(StringIO("text/xsl\txsl\ntext/xsl\txslt"))
 
+    logger.debug("<<< Exiting _guess_stylesheet_mimetype(url=%s)", url)
     return mimetypedb.guess_type(url)
 
 
@@ -79,31 +94,48 @@ class Stylesheet:
     """An RSS stylesheet"""
 
     def __init__(self, url, mimetype="", media="screen"):
+        logger.debug(">>> Entering __init__(url=%s,mimetype=%s,media=%s)", url, mimetype, media)
         self._url = url
+        logger.debug("__init__(self=%s,url=%s,mimetype=%s,media=%s): self._url → %s", self, url, mimetype, media, self._url)
         self._mimetype = mimetype
+        logger.debug("__init__(self=%s,url=%s,mimetype=%s,media=%s): self._mimetype → %s", self, url, mimetype, media, self._mimetype)
         self.media = media
+        logger.debug("__init__(self=%s,url=%s,mimetype=%s,media=%s): self.media → %s", self, url, mimetype, media, self.media)
+        logger.debug("<<< Exiting __init__(url=%s,mimetype=%s,media=%s)", url, mimetype, media)
 
     # Using a property to delay the evaluation of self._url as late as possible
     # in case of a lazy object (like reverse_lazy(...) for example).
+    logger.debug(">>> Entering __init__(url=%s,length=%s,mime_type=%s)", url, length, mime_type)
+    logger.debug("<<< Exiting __init__(url=%s,length=%s,mime_type=%s)", url, length, mime_type)
+    logger.debug("__init__(url=%s,length=%s,mime_type=%s): self.url → %s", url, length, mime_type, self.url)
     @property
     def url(self):
+        logger.debug(">>> Entering url()")
+        logger.debug("<<< Exiting url()")
         return iri_to_uri(self._url)
 
     @property
     def mimetype(self):
+        logger.debug(">>> Entering mimetype()")
         if self._mimetype == "":
             return _guess_stylesheet_mimetype(self.url)[0]
+        logger.debug("<<< Exiting mimetype()")
         return self._mimetype
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
         attrs = {
             "href": iri_to_uri(self._url),
             "type": self.mimetype,
             "media": self.media,
         }
+        logger.debug("__str__(self=%s): attrs → %s", self, attrs)
+        logger.debug("<<< Exiting __str__()")
         return flatatt(attrs).strip()
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return repr((self.url, self.mimetype, self.media))
 
 
@@ -129,9 +161,13 @@ class SyndicationFeed:
         **kwargs,
     ):
         def to_str(s):
+            logger.debug(">>> Entering to_str(s=%s)", s)
+            logger.debug("<<< Exiting to_str(s=%s)", s)
             return str(s) if s is not None else s
 
         def to_stylesheet(s):
+            logger.debug(">>> Entering to_stylesheet(s=%s)", s)
+            logger.debug("<<< Exiting to_stylesheet(s=%s)", s)
             return s if isinstance(s, Stylesheet) else Stylesheet(s)
 
         categories = categories and [str(c) for c in categories]
@@ -213,6 +249,8 @@ class SyndicationFeed:
         )
 
     def num_items(self):
+        logger.debug(">>> Entering num_items()")
+        logger.debug("<<< Exiting num_items()")
         return len(self.items)
 
     def root_attributes(self):
@@ -220,6 +258,8 @@ class SyndicationFeed:
         Return extra attributes to place on the root (i.e. feed/channel)
         element. Called from write().
         """
+        logger.debug(">>> Entering root_attributes()")
+        logger.debug("<<< Exiting root_attributes()")
         return {}
 
     def add_root_elements(self, handler):
@@ -228,18 +268,23 @@ class SyndicationFeed:
         from write().
         """
         pass
+        logger.debug("<<< Exiting add_root_elements(handler=%s)", handler)
 
     def add_stylesheets(self, handler):
         """
         Add stylesheet(s) to the feed. Called from write().
         """
         pass
+        logger.debug(">>> Entering add_stylesheets(handler=%s)", handler)
+        logger.debug("<<< Exiting add_stylesheets(handler=%s)", handler)
 
     def item_attributes(self, item):
         """
         Return extra attributes to place on each item (i.e. item/entry)
         element.
         """
+        logger.debug(">>> Entering item_attributes(item=%s)", item)
+        logger.debug("<<< Exiting item_attributes(item=%s)", item)
         return {}
 
     def add_item_elements(self, handler, item):
@@ -247,6 +292,7 @@ class SyndicationFeed:
         Add elements on each item (i.e. item/entry) element.
         """
         pass
+        logger.debug("<<< Exiting add_item_elements(handler=%s,item=%s)", handler, item)
 
     def write(self, outfile, encoding):
         """
@@ -256,13 +302,20 @@ class SyndicationFeed:
         raise NotImplementedError(
             "subclasses of SyndicationFeed must provide a write() method"
         )
+        logger.debug(">>> Entering write(outfile=%s,encoding=%s)", outfile, encoding)
+        logger.debug("write(self=%s,outfile=%s,encoding=%s): handler → %s", self, outfile, encoding, handler)
+        logger.debug("write(outfile=%s,encoding=%s): handler → %s", outfile, encoding, handler)
+        logger.debug("<<< Exiting write(outfile=%s,encoding=%s)", outfile, encoding)
 
     def writeString(self, encoding):
         """
         Return the feed in the given encoding as a string.
         """
+        logger.debug(">>> Entering writeString(encoding=%s)", encoding)
         s = StringIO()
+        logger.debug("writeString(encoding=%s): s → %s", encoding, s)
         self.write(s, encoding)
+        logger.debug("<<< Exiting writeString(encoding=%s)", encoding)
         return s.getvalue()
 
     def latest_post_date(self):
@@ -270,16 +323,23 @@ class SyndicationFeed:
         Return the latest item's pubdate or updateddate. If no items
         have either of these attributes this return the current UTC date/time.
         """
+        logger.debug(">>> Entering latest_post_date()")
         latest_date = None
+        logger.debug("latest_post_date(self=%s): latest_date → %s", self, latest_date)
         date_keys = ("updateddate", "pubdate")
+        logger.debug("latest_post_date(self=%s): date_keys → %s", self, date_keys)
+        logger.debug("latest_post_date(): date_keys → %s", date_keys)
 
         for item in self.items:
             for date_key in date_keys:
                 item_date = item.get(date_key)
+                logger.debug("latest_post_date(self=%s): item_date → %s", self, item_date)
+                logger.debug("latest_post_date(): item_date → %s", item_date)
                 if item_date:
                     if latest_date is None or item_date > latest_date:
                         latest_date = item_date
 
+        logger.debug("<<< Exiting latest_post_date()")
         return latest_date or datetime.datetime.now(tz=datetime.UTC)
 
 
@@ -309,16 +369,20 @@ class RssFeed(SyndicationFeed):
         handler.endElement("rss")
 
     def rss_attributes(self):
+        logger.debug(">>> Entering rss_attributes()")
         return {
             "version": self._version,
             "xmlns:atom": "http://www.w3.org/2005/Atom",
         }
+        logger.debug("<<< Exiting rss_attributes()")
 
     def write_items(self, handler):
         for item in self.items:
             handler.startElement("item", self.item_attributes(item))
             self.add_item_elements(handler, item)
             handler.endElement("item")
+            logger.debug(">>> Entering write_items(handler=%s)", handler)
+            logger.debug("<<< Exiting write_items(handler=%s)", handler)
 
     def add_stylesheets(self, handler):
         for stylesheet in self.feed["stylesheets"] or []:
@@ -341,9 +405,13 @@ class RssFeed(SyndicationFeed):
         handler.addQuickElement("lastBuildDate", rfc2822_date(self.latest_post_date()))
         if self.feed["ttl"] is not None:
             handler.addQuickElement("ttl", self.feed["ttl"])
+            logger.debug(">>> Entering add_root_elements(handler=%s)", handler)
+            logger.debug("<<< Exiting add_root_elements(handler=%s)", handler)
 
     def endChannelElement(self, handler):
+        logger.debug(">>> Entering endChannelElement(handler=%s)", handler)
         handler.endElement("channel")
+        logger.debug("<<< Exiting endChannelElement(handler=%s)", handler)
 
 
 class RssUserland091Feed(RssFeed):
@@ -355,12 +423,19 @@ class RssUserland091Feed(RssFeed):
         if item["description"] is not None:
             handler.addQuickElement("description", item["description"])
 
+            logger.debug(">>> Entering add_item_elements(handler=%s,item=%s)", handler, item)
+            logger.debug("add_item_elements(self=%s,handler=%s,item=%s): guid_attrs → %s", self, handler, item, guid_attrs)
+            logger.debug("add_item_elements(handler=%s,item=%s): enclosures → %s", handler, item, enclosures)
+            logger.debug("add_item_elements(self=%s,handler=%s,item=%s): enclosures → %s", self, handler, item, enclosures)
+            logger.debug("add_item_elements(self=%s,handler=%s,item=%s): enclosure → %s", self, handler, item, enclosure)
+            logger.debug("<<< Exiting add_item_elements(handler=%s,item=%s)", handler, item)
 
 class Rss201rev2Feed(RssFeed):
     # Spec: https://cyber.harvard.edu/rss/rss.html
     _version = "2.0"
 
     def add_item_elements(self, handler, item):
+        logger.debug(">>> Entering add_item_elements(handler=%s,item=%s)", handler, item)
         handler.addQuickElement("title", item["title"])
         handler.addQuickElement("link", item["link"])
         if item["description"] is not None:
@@ -436,6 +511,7 @@ class Atom1Feed(SyndicationFeed):
             return {"xmlns": self.ns}
 
     def add_root_elements(self, handler):
+        logger.debug(">>> Entering add_root_elements(handler=%s)", handler)
         handler.addQuickElement("title", self.feed["title"])
         handler.addQuickElement(
             "link", "", {"rel": "alternate", "href": self.feed["link"]}
@@ -462,6 +538,7 @@ class Atom1Feed(SyndicationFeed):
             handler.addQuickElement("rights", self.feed["feed_copyright"])
 
     def write_items(self, handler):
+        logger.debug(">>> Entering write_items(handler=%s)", handler)
         for item in self.items:
             handler.startElement("entry", self.item_attributes(item))
             self.add_item_elements(handler, item)

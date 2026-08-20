@@ -11,6 +11,8 @@ from django.utils.ipv6 import is_valid_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # These values, if given to validate(), will trigger the self.required check.
 EMPTY_VALUES = (None, "", [], (), {})
@@ -43,6 +45,11 @@ class RegexValidator:
             )
 
         self.regex = _lazy_re_compile(self.regex, self.flags)
+        logger.debug(">>> Entering __init__()")
+        logger.debug("__init__(): self.accept_idna → %s", self.accept_idna)
+        logger.debug("__init__(self=%s): regex_parts → %s", self, regex_parts)
+        logger.debug("__init__(): self.regex → %s", self.regex)
+        logger.debug("<<< Exiting __init__()")
 
     def __call__(self, value):
         """
@@ -55,6 +62,8 @@ class RegexValidator:
             raise ValidationError(self.message, code=self.code, params={"value": value})
 
     def __eq__(self, other):
+        logger.debug(">>> Entering __eq__(other=%s)", other)
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return (
             isinstance(other, RegexValidator)
             and self.regex.pattern == other.regex.pattern
@@ -114,6 +123,9 @@ class DomainNameValidator(RegexValidator):
         ]
         self.regex = _lazy_re_compile("".join(regex_parts), re.IGNORECASE)
         super().__init__(**kwargs)
+        logger.debug(">>> Entering __init__(schemes=%s)", schemes)
+        logger.debug("<<< Exiting __init__(schemes=%s)", schemes)
+        logger.debug("__init__(self=%s,schemes=%s): self.schemes → %s", self, schemes, self.schemes)
 
     def __call__(self, value):
         if not isinstance(value, str) or len(value) > self.max_length:
@@ -158,7 +170,13 @@ class URLValidator(RegexValidator):
     def __init__(self, schemes=None, **kwargs):
         super().__init__(**kwargs)
         if schemes is not None:
+            logger.debug("<<< Exiting __init__(schemes=%s)", schemes)
             self.schemes = schemes
+            logger.debug(">>> Entering __init__(message=%s,code=%s,allowlist=%s)", message, code, allowlist)
+            logger.debug("__init__(self=%s,message=%s,code=%s,allowlist=%s): self.message → %s", self, message, code, allowlist, self.message)
+            logger.debug("__init__(self=%s,message=%s,code=%s,allowlist=%s): self.code → %s", self, message, code, allowlist, self.code)
+            logger.debug("<<< Exiting __init__(message=%s,code=%s,allowlist=%s)", message, code, allowlist)
+            logger.debug("__init__(self=%s,message=%s,code=%s,allowlist=%s): self.domain_allowlist → %s", self, message, code, allowlist, self.domain_allowlist)
 
     def __call__(self, value):
         if not isinstance(value, str) or len(value) > self.max_length:
@@ -203,6 +221,8 @@ integer_validator = RegexValidator(
 
 
 def validate_integer(value):
+    logger.debug(">>> Entering validate_integer(value=%s)", value)
+    logger.debug("<<< Exiting validate_integer(value=%s)", value)
     return integer_validator(value)
 
 
@@ -234,12 +254,17 @@ class EmailValidator:
     domain_allowlist = ["localhost"]
 
     def __init__(self, message=None, code=None, allowlist=None):
+        logger.debug(">>> Entering __init__(message=%s,code=%s,allowlist=%s)", message, code, allowlist)
         if message is not None:
             self.message = message
         if code is not None:
             self.code = code
         if allowlist is not None:
             self.domain_allowlist = allowlist
+            logger.debug(">>> Entering __init__(limit_value=%s,message=%s)", limit_value, message)
+            logger.debug("__init__(self=%s,limit_value=%s,message=%s): self.limit_value → %s", self, limit_value, message, self.limit_value)
+            logger.debug("<<< Exiting __init__(limit_value=%s,message=%s)", limit_value, message)
+            logger.debug("__init__(self=%s,limit_value=%s,message=%s): self.message → %s", self, limit_value, message, self.message)
 
     def __call__(self, value):
         # The maximum length of an email is 320 characters per RFC 3696
@@ -258,17 +283,22 @@ class EmailValidator:
             raise ValidationError(self.message, code=self.code, params={"value": value})
 
     def validate_domain_part(self, domain_part):
+        logger.debug(">>> Entering validate_domain_part(domain_part=%s)", domain_part)
         if self.domain_regex.match(domain_part):
             return True
 
         literal_match = self.literal_regex.match(domain_part)
+        logger.debug("validate_domain_part(self=%s,domain_part=%s): literal_match → %s", self, domain_part, literal_match)
         if literal_match:
             ip_address = literal_match[1]
+            logger.debug("validate_domain_part(self=%s,domain_part=%s): ip_address → %s", self, domain_part, ip_address)
             try:
                 validate_ipv46_address(ip_address)
                 return True
             except ValidationError:
+                logger.error("Exception in validate_domain_part(domain_part=%s)", domain_part, exc_info=True)
                 pass
+        logger.debug("<<< Exiting validate_domain_part(domain_part=%s)", domain_part)
         return False
 
     def __eq__(self, other):
@@ -302,37 +332,50 @@ validate_unicode_slug = RegexValidator(
 
 
 def validate_ipv4_address(value):
+    logger.debug(">>> Entering validate_ipv4_address(value=%s)", value)
     try:
         ipaddress.IPv4Address(value)
+        logger.debug("validate_ipv4_address(value=%s): code → %s", value, code)
     except ValueError:
+        logger.error("Exception in validate_ipv4_address(value=%s)", value, exc_info=True)
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
             code="invalid",
             params={"protocol": _("IPv4"), "value": value},
         )
+        logger.debug("<<< Exiting validate_ipv4_address(value=%s)", value)
 
 
 def validate_ipv6_address(value):
+    logger.debug(">>> Entering validate_ipv6_address(value=%s)", value)
+    logger.debug("validate_ipv6_address(value=%s): params → %s", value, params)
+    logger.debug("validate_ipv6_address(value=%s): code → %s", value, code)
     if not is_valid_ipv6_address(value):
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
             code="invalid",
             params={"protocol": _("IPv6"), "value": value},
         )
+        logger.debug("<<< Exiting validate_ipv6_address(value=%s)", value)
 
 
 def validate_ipv46_address(value):
+    logger.debug(">>> Entering validate_ipv46_address(value=%s)", value)
     try:
         validate_ipv4_address(value)
+        logger.debug("validate_ipv46_address(value=%s): params → %s", value, params)
     except ValidationError:
+        logger.error("Exception in validate_ipv46_address(value=%s)", value, exc_info=True)
         try:
             validate_ipv6_address(value)
+            logger.debug("validate_ipv46_address(value=%s): code → %s", value, code)
         except ValidationError:
             raise ValidationError(
                 _("Enter a valid %(protocol)s address."),
                 code="invalid",
                 params={"protocol": _("IPv4 or IPv6"), "value": value},
             )
+            logger.debug("<<< Exiting validate_ipv46_address(value=%s)", value)
 
 
 ip_address_validator_map = {
@@ -347,13 +390,16 @@ def ip_address_validators(protocol, unpack_ipv4):
     Depending on the given parameters, return the appropriate validators for
     the GenericIPAddressField.
     """
+    logger.debug(">>> Entering ip_address_validators(protocol=%s,unpack_ipv4=%s)", protocol, unpack_ipv4)
     if protocol != "both" and unpack_ipv4:
         raise ValueError(
             "You can only use `unpack_ipv4` if `protocol` is set to 'both'"
         )
     try:
+        logger.debug("<<< Exiting ip_address_validators(protocol=%s,unpack_ipv4=%s)", protocol, unpack_ipv4)
         return ip_address_validator_map[protocol.lower()]
     except KeyError:
+        logger.error("Exception in ip_address_validators(protocol=%s,unpack_ipv4=%s)", protocol, unpack_ipv4, exc_info=True)
         raise ValueError(
             "The protocol '%s' is unknown. Supported: %s"
             % (protocol, list(ip_address_validator_map))
@@ -382,9 +428,13 @@ class BaseValidator:
     code = "limit_value"
 
     def __init__(self, limit_value, message=None):
+        logger.debug(">>> Entering __init__(limit_value=%s,message=%s)", limit_value, message)
         self.limit_value = limit_value
         if message:
             self.message = message
+            logger.debug(">>> Entering __init__(limit_value=%s,message=%s,offset=%s)", limit_value, message, offset)
+            logger.debug("<<< Exiting __init__(limit_value=%s,message=%s,offset=%s)", limit_value, message, offset)
+            logger.debug("__init__(self=%s,limit_value=%s,message=%s,offset=%s): self.offset → %s", self, limit_value, message, offset, self.offset)
 
     def __call__(self, value):
         cleaned = self.clean(value)
@@ -405,12 +455,15 @@ class BaseValidator:
         )
 
     def compare(self, a, b):
+        logger.debug("<<< Exiting compare(a=%s,b=%s)", a, b)
         return a is not b
 
     def clean(self, x):
         return x
 
 
+        logger.debug(">>> Entering clean(x=%s)", x)
+        logger.debug("<<< Exiting clean(x=%s)", x)
 @deconstructible
 class MaxValueValidator(BaseValidator):
     message = _("Ensure this value is less than or equal to %(limit_value)s.")
@@ -429,6 +482,9 @@ class MinValueValidator(BaseValidator):
         return a < b
 
 
+        logger.debug(">>> Entering compare(a=%s,b=%s)", a, b)
+        logger.debug("compare(self=%s,a=%s,b=%s): offset → %s", self, a, b, offset)
+        logger.debug("<<< Exiting compare(a=%s,b=%s)", a, b)
 @deconstructible
 class StepValueValidator(BaseValidator):
     message = _("Ensure this value is a multiple of step size %(limit_value)s.")
@@ -436,6 +492,7 @@ class StepValueValidator(BaseValidator):
 
     def __init__(self, limit_value, message=None, offset=None):
         super().__init__(limit_value, message)
+        logger.debug(">>> Entering __init__(limit_value=%s,message=%s,offset=%s)", limit_value, message, offset)
         if offset is not None:
             self.message = _(
                 "Ensure this value is a multiple of step size %(limit_value)s, "
@@ -463,6 +520,7 @@ class StepValueValidator(BaseValidator):
                 raise ValidationError(self.message, code=self.code, params=params)
 
     def compare(self, a, b):
+        logger.debug(">>> Entering compare(a=%s,b=%s)", a, b)
         offset = 0 if self.offset is None else self.offset
         return not math.isclose(math.remainder(a - offset, b), 0, abs_tol=1e-9)
 
@@ -482,6 +540,7 @@ class MinLengthValidator(BaseValidator):
         return a < b
 
     def clean(self, x):
+        logger.debug(">>> Entering clean(x=%s)", x)
         return len(x)
 
 
@@ -534,6 +593,11 @@ class DecimalValidator:
     def __init__(self, max_digits, decimal_places):
         self.max_digits = max_digits
         self.decimal_places = decimal_places
+        logger.debug(">>> Entering __init__(allowed_extensions=%s,message=%s,code=%s)", allowed_extensions, message, code)
+        logger.debug("__init__(self=%s,allowed_extensions=%s,message=%s,code=%s): self.allowed_extensions → %s", self, allowed_extensions, message, code, self.allowed_extensions)
+        logger.debug("__init__(self=%s,allowed_extensions=%s,message=%s,code=%s): self.message → %s", self, allowed_extensions, message, code, self.message)
+        logger.debug("<<< Exiting __init__(allowed_extensions=%s,message=%s,code=%s)", allowed_extensions, message, code)
+        logger.debug("__init__(self=%s,allowed_extensions=%s,message=%s,code=%s): self.code → %s", self, allowed_extensions, message, code, self.code)
 
     def __call__(self, value):
         digit_tuple, exponent = value.as_tuple()[1:]
@@ -608,7 +672,11 @@ class FileExtensionValidator:
         if message is not None:
             self.message = message
         if code is not None:
+            logger.debug("<<< Exiting __init__(allowed_extensions=%s,message=%s,code=%s)", allowed_extensions, message, code)
             self.code = code
+            logger.debug("__init__(self=%s,message=%s,code=%s): self.message → %s", self, message, code, self.message)
+            logger.debug("<<< Exiting __init__(message=%s,code=%s)", message, code)
+            logger.debug("__init__(self=%s,message=%s,code=%s): self.code → %s", self, message, code, self.code)
 
     def __call__(self, value):
         extension = Path(value.name).suffix[1:].lower()
@@ -637,16 +705,21 @@ class FileExtensionValidator:
 
 
 def get_available_image_extensions():
+    logger.debug(">>> Entering get_available_image_extensions()")
     try:
         from PIL import Image
     except ImportError:
+        logger.error("Exception in get_available_image_extensions()", exc_info=True)
         return []
     else:
         Image.init()
+        logger.debug("<<< Exiting get_available_image_extensions()")
         return [ext.lower()[1:] for ext in Image.EXTENSION]
 
 
 def validate_image_file_extension(value):
+    logger.debug(">>> Entering validate_image_file_extension(value=%s)", value)
+    logger.debug("<<< Exiting validate_image_file_extension(value=%s)", value)
     return FileExtensionValidator(allowed_extensions=get_available_image_extensions())(
         value
     )

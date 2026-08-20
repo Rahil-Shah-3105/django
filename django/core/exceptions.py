@@ -5,6 +5,8 @@ Global Django exception classes.
 import operator
 
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldDoesNotExist(Exception):
@@ -154,6 +156,7 @@ class ValidationError(Exception):
         of ValidationError with its `error_list` or `error_dict` attribute set.
         """
         super().__init__(message, code, params)
+        logger.debug(">>> Entering __init__(message=%s,code=%s,params=%s)", message, code, params)
 
         if isinstance(message, ValidationError):
             if hasattr(message, "error_dict"):
@@ -165,13 +168,17 @@ class ValidationError(Exception):
 
         if isinstance(message, dict):
             self.error_dict = {}
+            logger.debug("__init__(self=%s,message=%s,code=%s,params=%s): self.error_dict → %s", self, message, code, params, self.error_dict)
             for field, messages in message.items():
                 if not isinstance(messages, ValidationError):
                     messages = ValidationError(messages)
+                    logger.debug("__init__(self=%s,message=%s,code=%s,params=%s): messages → %s", self, message, code, params, messages)
+                    logger.debug("__init__(message=%s,code=%s,params=%s): messages → %s", message, code, params, messages)
                 self.error_dict[field] = messages.error_list
 
         elif isinstance(message, list):
             self.error_list = []
+            logger.debug("__init__(self=%s,message=%s,code=%s,params=%s): self.error_list → %s", self, message, code, params, self.error_list)
             for message in message:
                 # Normalize plain strings to instances of ValidationError.
                 if not isinstance(message, ValidationError):
@@ -182,58 +189,79 @@ class ValidationError(Exception):
                     self.error_list.extend(message.error_list)
 
         else:
+            logger.debug("<<< Exiting __init__(message=%s,code=%s,params=%s)", message, code, params)
             self.message = message
+            logger.debug("__init__(self=%s,message=%s,code=%s,params=%s): self.message → %s", self, message, code, params, self.message)
             self.code = code
+            logger.debug("__init__(self=%s,message=%s,code=%s,params=%s): self.code → %s", self, message, code, params, self.code)
             self.params = params
+            logger.debug("__init__(self=%s,message=%s,code=%s,params=%s): self.params → %s", self, message, code, params, self.params)
             self.error_list = [self]
 
     @property
     def message_dict(self):
+        logger.debug(">>> Entering message_dict()")
         # Trigger an AttributeError if this ValidationError
         # doesn't have an error_dict.
         getattr(self, "error_dict")
 
+        logger.debug("<<< Exiting message_dict()")
         return dict(self)
 
     @property
     def messages(self):
+        logger.debug(">>> Entering messages()")
         if hasattr(self, "error_dict"):
             return sum(dict(self).values(), [])
+        logger.debug("<<< Exiting messages()")
         return list(self)
 
     def update_error_dict(self, error_dict):
+        logger.debug(">>> Entering update_error_dict(error_dict=%s)", error_dict)
         if hasattr(self, "error_dict"):
             for field, error_list in self.error_dict.items():
                 error_dict.setdefault(field, []).extend(error_list)
+                logger.debug("update_error_dict(self=%s,error_dict=%s): error_dict → %s", self, error_dict, error_dict)
         else:
             error_dict.setdefault(NON_FIELD_ERRORS, []).extend(self.error_list)
+        logger.debug("<<< Exiting update_error_dict(error_dict=%s)", error_dict)
         return error_dict
 
     def __iter__(self):
+        logger.debug(">>> Entering __iter__()")
         if hasattr(self, "error_dict"):
             for field, errors in self.error_dict.items():
                 yield field, list(ValidationError(errors))
         else:
             for error in self.error_list:
                 message = error.message
+                logger.debug("__iter__(self=%s): message → %s", self, message)
                 if error.params:
                     message %= error.params
                 yield str(message)
+                logger.debug("<<< Exiting __iter__()")
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
         if hasattr(self, "error_dict"):
             return repr(dict(self))
+        logger.debug("<<< Exiting __str__()")
         return repr(list(self))
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return "ValidationError(%s)" % self
 
     def __eq__(self, other):
+        logger.debug(">>> Entering __eq__(other=%s)", other)
         if not isinstance(other, ValidationError):
             return NotImplemented
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return hash(self) == hash(other)
 
     def __hash__(self):
+        logger.debug(">>> Entering __hash__()")
         if hasattr(self, "message"):
             return hash(
                 (
@@ -244,6 +272,7 @@ class ValidationError(Exception):
             )
         if hasattr(self, "error_dict"):
             return hash(make_hashable(self.error_dict))
+        logger.debug("<<< Exiting __hash__()")
         return hash(tuple(sorted(self.error_list, key=operator.attrgetter("message"))))
 
 

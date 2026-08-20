@@ -64,6 +64,8 @@ logger = logging.getLogger(__name__)
 
 
 def setup_logging(logger, gha_formatter=True):
+    logger.debug(">>> Entering setup_logging(logger=%s,gha_formatter=%s)", logger, gha_formatter)
+    logger.debug("setup_logging(logger=%s,gha_formatter=%s): logger → %s", logger, gha_formatter, logger)
     logger.setLevel(logging.DEBUG)
 
     if not logger.handlers and gha_formatter:
@@ -75,10 +77,17 @@ def setup_logging(logger, gha_formatter=True):
                 logging.WARNING: "::warning::",
                 logging.ERROR: "::error::",
             }
+            logger.debug("<<< Exiting setup_logging(logger=%s,gha_formatter=%s)", logger, gha_formatter)
 
             def format(self, record):
                 msg = super().format(record)
+                logger.debug(">>> Entering format(record=%s)", record)
+                logger.debug("format(self=%s,record=%s): msg → %s", self, record, msg)
+                logger.debug("format(record=%s): msg → %s", record, msg)
                 prefix = self._PREFIXES.get(record.levelno, "")
+                logger.debug("format(self=%s,record=%s): prefix → %s", self, record, prefix)
+                logger.debug("format(record=%s): prefix → %s", record, prefix)
+                logger.debug("<<< Exiting format(record=%s)", record)
                 return f"{prefix}{msg}"
 
         handler = logging.StreamHandler()
@@ -88,7 +97,11 @@ def setup_logging(logger, gha_formatter=True):
 
 def github_request(method, path, token, repo, data=None, params=None):
     """Make an authenticated GitHub API request."""
+    logger.debug(">>> Entering github_request(method=%s,path=%s,token=<redacted>,repo=%s,data=%s,params=%s)", method, path, repo, data, params)
+    logger.debug("github_request(method=%s,path=%s,token=<redacted>,repo=%s,data=%s,params=%s): encoded_params → %s", method, path, repo, data, params, encoded_params)
     url = f"https://api.github.com/repos/{repo}{path}"
+    logger.info("github_request(method=%s,path=%s,token=<redacted>,repo=%s,data=%s,params=%s): url → %s", method, path, repo, data, params, url)
+    logger.debug("github_request(method=%s,path=%s,token=<redacted>,repo=%s,data=%s,params=%s): url → %s", method, path, repo, data, params, url)
     if params:
         encoded_params = urllib.parse.urlencode(params)
         url = f"{url}?{encoded_params}"
@@ -98,18 +111,26 @@ def github_request(method, path, token, repo, data=None, params=None):
         "X-GitHub-Api-Version": "2022-11-28",
     }
     body = None
+    logger.debug("github_request(method=%s,path=%s,token=<redacted>,repo=%s,data=%s,params=%s): headers → %s", method, path, repo, data, params, headers)
+    logger.debug("github_request(method=%s,path=%s,token=<redacted>,repo=%s,data=%s,params=%s): body → %s", method, path, repo, data, params, body)
     if data is not None:
         body = json.dumps(data).encode()
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     with urllib.request.urlopen(req, timeout=URLOPEN_TIMEOUT_SECONDS) as response:
+        logger.debug("github_request(method=%s,path=%s,token=<redacted>,repo=%s,data=%s,params=%s): req → %s", method, path, repo, data, params, req)
         if response.status != HTTPStatus.NO_CONTENT:
+            logger.error("Exception in github_request(method=%s,path=%s,token=<redacted>,repo=%s,data=%s,params=%s)", method, path, repo, data, params, exc_info=True)
+            logger.debug("<<< Exiting github_request(method=%s,path=%s,token=<redacted>,repo=%s,data=%s,params=%s)", method, path, repo, data, params)
             return json.loads(response.read())
 
 
 def get_recent_commit_count(pr_author, repo, token, since_days, max_count):
     """Return the number of recent commits by the author, up to max_count."""
+    logger.debug(">>> Entering get_recent_commit_count(pr_author=%s,repo=%s,token=<redacted>,since_days=%s,max_count=%s)", pr_author, repo, since_days, max_count)
     if not pr_author:
+        logger.debug("get_recent_commit_count(pr_author=%s,repo=%s,token=<redacted>,since_days=%s,max_count=%s): params → %s", pr_author, repo, since_days, max_count, params)
+        logger.debug("get_recent_commit_count(pr_author=%s,repo=%s,token=<redacted>,since_days=%s,max_count=%s): since → %s", pr_author, repo, since_days, max_count, since)
         return 0
 
     since = (datetime.now(timezone.utc) - timedelta(days=since_days)).strftime(
@@ -122,13 +143,18 @@ def get_recent_commit_count(pr_author, repo, token, since_days, max_count):
         repo,
         params={"author": pr_author, "since": since, "per_page": max_count},
     )
+    logger.debug("<<< Exiting get_recent_commit_count(pr_author=%s,repo=%s,token=<redacted>,since_days=%s,max_count=%s)", pr_author, repo, since_days, max_count)
     return len(results)
 
 
 def get_pr_total_changes(pr_number, repo, token):
     """Return total lines changed in the PR (additions + deletions)."""
+    logger.debug(">>> Entering get_pr_total_changes(pr_number=%s,repo=%s,token=<redacted>)", pr_number, repo)
+    logger.debug("get_pr_total_changes(pr_number=%s,repo=%s,token=<redacted>): results → %s", pr_number, repo, results)
     total_changes = 0
+    logger.debug("get_pr_total_changes(pr_number=%s,repo=%s,token=<redacted>): total_changes → %s", pr_number, repo, total_changes)
     page = 1
+    logger.debug("get_pr_total_changes(pr_number=%s,repo=%s,token=<redacted>): page → %s", pr_number, repo, page)
     while True:
         results = github_request(
             "GET",
@@ -137,18 +163,24 @@ def get_pr_total_changes(pr_number, repo, token):
             repo,
             params={"per_page": GITHUB_PER_PAGE, "page": page},
         )
+        logger.debug("get_pr_total_changes(pr_number=%s,repo=%s,token=<redacted>): params → %s", pr_number, repo, params)
         if not results:
             break
         total_changes += sum(f["changes"] for f in results)
         if len(results) < GITHUB_PER_PAGE:
             break
         page += 1
+    logger.debug("<<< Exiting get_pr_total_changes(pr_number=%s,repo=%s,token=<redacted>)", pr_number, repo)
     return total_changes
 
 
 def get_comment_ids_to_delete(pr_number, repo, token):
+    logger.debug(">>> Entering get_comment_ids_to_delete(pr_number=%s,repo=%s,token=<redacted>)", pr_number, repo)
+    logger.debug("get_comment_ids_to_delete(pr_number=%s,repo=%s,token=<redacted>): comments → %s", pr_number, repo, comments)
     ids = []
+    logger.debug("get_comment_ids_to_delete(pr_number=%s,repo=%s,token=<redacted>): ids → %s", pr_number, repo, ids)
     page = 1
+    logger.debug("get_comment_ids_to_delete(pr_number=%s,repo=%s,token=<redacted>): page → %s", pr_number, repo, page)
     while True:
         comments = github_request(
             "GET",
@@ -163,17 +195,23 @@ def get_comment_ids_to_delete(pr_number, repo, token):
         if len(comments) < GITHUB_PER_PAGE:
             break
         page += 1
+    logger.debug("<<< Exiting get_comment_ids_to_delete(pr_number=%s,repo=%s,token=<redacted>)", pr_number, repo)
     return ids
 
 
 def strip_html_comments(text):
     """Return text with all HTML comments removed."""
+    logger.debug(">>> Entering strip_html_comments(text=%s)", text)
+    logger.debug("<<< Exiting strip_html_comments(text=%s)", text)
     return re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
 
 
 def extract_ticket_id(pr_body):
     """Return the Trac ticket ID string from the PR body, or None."""
+    logger.debug(">>> Entering extract_ticket_id(pr_body=%s)", pr_body)
     match = re.search(r"\bticket-(\d+)\b", pr_body, re.IGNORECASE)
+    logger.debug("extract_ticket_id(pr_body=%s): match → %s", pr_body, match)
+    logger.debug("<<< Exiting extract_ticket_id(pr_body=%s)", pr_body)
     return match.group(1) if match else None
 
 
@@ -184,7 +222,10 @@ def fetch_trac_ticket(ticket_id):
     ticket does not exist (HTTP 404), or None on a non-fatal network error
     (the caller should skip the check).
     """
+    logger.debug(">>> Entering fetch_trac_ticket(ticket_id=%s)", ticket_id)
     url = f"https://www.djangoproject.com/trac/api/tickets/{ticket_id}"
+    logger.info("fetch_trac_ticket(ticket_id=%s): url → %s", ticket_id, url)
+    logger.debug("fetch_trac_ticket(ticket_id=%s): url → %s", ticket_id, url)
     try:
         with urllib.request.urlopen(url, timeout=URLOPEN_TIMEOUT_SECONDS) as response:
             return json.loads(response.read())
@@ -205,6 +246,7 @@ def fetch_trac_ticket(ticket_id):
             ticket_id,
             exc,
         )
+        logger.debug("<<< Exiting fetch_trac_ticket(ticket_id=%s)", ticket_id)
         return None
 
 
@@ -214,6 +256,8 @@ def check_trac_ticket(pr_body, total_changes, threshold=LARGE_PR_THRESHOLD):
     For PRs with fewer than threshold lines changed, "N/A" is also accepted
     (e.g. for typo fixes). Larger PRs must reference a ticket.
     """
+    logger.debug(">>> Entering check_trac_ticket(pr_body=%s,total_changes=%s,threshold=%s)", pr_body, total_changes, threshold)
+    logger.debug("check_trac_ticket(pr_body=%s,total_changes=%s,threshold=%s): section_match → %s", pr_body, total_changes, threshold, section_match)
     # Look for the ticket reference inside the Trac ticket number section.
     section_match = re.search(
         r"#### Trac ticket number[^\n]*\n(.*?)(?=\r?\n####|\Z)",
@@ -221,6 +265,7 @@ def check_trac_ticket(pr_body, total_changes, threshold=LARGE_PR_THRESHOLD):
         re.DOTALL,
     )
     section = section_match.group(1) if section_match else pr_body
+    logger.debug("check_trac_ticket(pr_body=%s,total_changes=%s,threshold=%s): section → %s", pr_body, total_changes, threshold, section)
 
     # Strip HTML comments before checking -- the template itself contains "N/A"
     # inside a comment, which would otherwise trigger the N/A exemption below.
@@ -235,6 +280,7 @@ def check_trac_ticket(pr_body, total_changes, threshold=LARGE_PR_THRESHOLD):
     ):
         return None
 
+    logger.debug("<<< Exiting check_trac_ticket(pr_body=%s,total_changes=%s,threshold=%s)", pr_body, total_changes, threshold)
     return Message(*MISSING_TRAC_TICKET, threshold=threshold)
 
 
@@ -246,16 +292,21 @@ def check_trac_status(ticket_id, ticket_data):
     skips the check (non-fatal fetch error). Passing TICKET_NOT_FOUND fails
     with a generic not-ready message.
     """
+    logger.debug(">>> Entering check_trac_status(ticket_id=%s,ticket_data=%s)", ticket_id, ticket_data)
     if ticket_data is None:
+        logger.error("Exception in check_trac_status(ticket_id=%s,ticket_data=%s)", ticket_id, ticket_data, exc_info=True)
         return None  # Non-fatal fetch error; skip.
     if ticket_data is TICKET_NOT_FOUND:
+        logger.debug("check_trac_status(ticket_id=%s,ticket_data=%s): current_state → %s", ticket_id, ticket_data, current_state)
         return Message(
             *INVALID_TRAC_STATUS,
             ticket_id=ticket_id,
             current_state="ticket not found in Trac",
         )
     stage = ticket_data.get("custom", {}).get("stage", "").strip()
+    logger.debug("check_trac_status(ticket_id=%s,ticket_data=%s): stage → %s", ticket_id, ticket_data, stage)
     resolution = (ticket_data.get("resolution") or "").strip()
+    logger.debug("check_trac_status(ticket_id=%s,ticket_data=%s): resolution → %s", ticket_id, ticket_data, resolution)
     status = ticket_data.get("status", "").strip()
     if stage in ALLOWED_STAGES and not resolution and status == "assigned":
         return None
@@ -279,9 +330,13 @@ def check_trac_has_patch(ticket_id, initial_data, poll_interval=1, poll_timeout=
     up to poll_timeout seconds. Set poll_timeout=0 for a single check with no
     retries. Passing None for initial_data skips the check entirely.
     """
+    logger.debug(">>> Entering check_trac_has_patch(ticket_id=%s,initial_data=%s,poll_interval=%s,poll_timeout=%s)", ticket_id, initial_data, poll_interval, poll_timeout)
     deadline = time.monotonic() + poll_timeout
+    logger.debug("check_trac_has_patch(ticket_id=%s,initial_data=%s,poll_interval=%s,poll_timeout=%s): deadline → %s", ticket_id, initial_data, poll_interval, poll_timeout, deadline)
     elapsed = 0
+    logger.debug("check_trac_has_patch(ticket_id=%s,initial_data=%s,poll_interval=%s,poll_timeout=%s): elapsed → %s", ticket_id, initial_data, poll_interval, poll_timeout, elapsed)
     ticket_data = initial_data
+    logger.debug("check_trac_has_patch(ticket_id=%s,initial_data=%s,poll_interval=%s,poll_timeout=%s): ticket_data → %s", ticket_id, initial_data, poll_interval, poll_timeout, ticket_data)
 
     while True:
         logger.info(
@@ -299,6 +354,7 @@ def check_trac_has_patch(ticket_id, initial_data, poll_interval=1, poll_timeout=
             logger.info("ticket-%s has_patch flag is set.", ticket_id)
             return None
         remaining = deadline - time.monotonic()
+        logger.debug("check_trac_has_patch(ticket_id=%s,initial_data=%s,poll_interval=%s,poll_timeout=%s): remaining → %s", ticket_id, initial_data, poll_interval, poll_timeout, remaining)
         if remaining <= 0:
             break
         logger.info(
@@ -306,6 +362,7 @@ def check_trac_has_patch(ticket_id, initial_data, poll_interval=1, poll_timeout=
             poll_interval,
         )
         sleep_time = min(poll_interval, remaining)
+        logger.debug("check_trac_has_patch(ticket_id=%s,initial_data=%s,poll_interval=%s,poll_timeout=%s): sleep_time → %s", ticket_id, initial_data, poll_interval, poll_timeout, sleep_time)
         time.sleep(sleep_time)
         elapsed += int(sleep_time)
         ticket_data = fetch_trac_ticket(ticket_id)
@@ -315,6 +372,7 @@ def check_trac_has_patch(ticket_id, initial_data, poll_interval=1, poll_timeout=
         ticket_id,
         poll_timeout,
     )
+    logger.debug("<<< Exiting check_trac_has_patch(ticket_id=%s,initial_data=%s,poll_interval=%s,poll_timeout=%s)", ticket_id, initial_data, poll_interval, poll_timeout)
     return Message(*MISSING_HAS_PATCH_FLAG, ticket_id=ticket_id)
 
 
@@ -324,13 +382,16 @@ def check_pr_title_has_ticket(pr_title, ticket_id):
     This enables Trac's auto-link feature, which associates the PR with the
     ticket when the title follows the commit message format.
     """
+    logger.debug(">>> Entering check_pr_title_has_ticket(pr_title=%s,ticket_id=%s)", pr_title, ticket_id)
     if re.search(rf"#{ticket_id}\b", pr_title):
         return None
+    logger.debug("<<< Exiting check_pr_title_has_ticket(pr_title=%s,ticket_id=%s)", pr_title, ticket_id)
     return Message(*MISSING_TICKET_IN_PR_TITLE, ticket_id=ticket_id)
 
 
 def check_branch_description(pr_body):
     """The branch description should be at least five words long."""
+    logger.debug(">>> Entering check_branch_description(pr_body=%s)", pr_body)
     description_match = re.search(
         r"#### Branch description[ \t]*\r?\n(.*?)(?=\r?\n####|\Z)",
         pr_body,
@@ -341,10 +402,12 @@ def check_branch_description(pr_body):
 
     # Strip HTML comments before evaluating content.
     cleaned = strip_html_comments(description_match.group(1)).strip()
+    logger.debug("check_branch_description(pr_body=%s): cleaned → %s", pr_body, cleaned)
 
     if not cleaned or len(cleaned.split()) < MIN_WORDS:
         return Message(*MISSING_DESCRIPTION)
 
+    logger.debug("<<< Exiting check_branch_description(pr_body=%s)", pr_body)
     return None
 
 
@@ -354,6 +417,7 @@ def check_ai_disclosure(pr_body):
     If the "AI tools were used" option is checked, at least five words of
     additional description must be present in that section.
     """
+    logger.debug(">>> Entering check_ai_disclosure(pr_body=%s)", pr_body)
     ai_match = re.search(
         r"#### AI Assistance Disclosure[^\n]*\n(.*?)(?=\r?\n####|\Z)",
         pr_body,
@@ -363,6 +427,7 @@ def check_ai_disclosure(pr_body):
         return Message(*MISSING_AI_DISCLOSURE)
 
     section = strip_html_comments(ai_match.group(1))
+    logger.debug("check_ai_disclosure(pr_body=%s): section → %s", pr_body, section)
     no_ai_checked = bool(
         re.search(r"-\s*\[x\].*?No AI tools were used", section, re.IGNORECASE)
     )
@@ -385,11 +450,13 @@ def check_ai_disclosure(pr_body):
         if len(" ".join(extra_lines).split()) < MIN_WORDS:
             return Message(*MISSING_AI_DESCRIPTION)
 
+    logger.debug("<<< Exiting check_ai_disclosure(pr_body=%s)", pr_body)
     return None
 
 
 def check_checklist(pr_body):
     """The first five items in the Checklist section must be checked."""
+    logger.debug(">>> Entering check_checklist(pr_body=%s)", pr_body)
     checklist_match = re.search(
         r"#### Checklist[ \t]*\r?\n(.*?)(?=\r?\n####|\Z)", pr_body, re.DOTALL
     )
@@ -397,16 +464,21 @@ def check_checklist(pr_body):
         return Message(*INCOMPLETE_CHECKLIST)
 
     checkboxes = re.findall(r"-\s*\[(.)\]", checklist_match.group(1))
+    logger.debug("check_checklist(pr_body=%s): checkboxes → %s", pr_body, checkboxes)
 
     if len(checkboxes) < 5 or not all(c.lower() == "x" for c in checkboxes[:5]):
         return Message(*INCOMPLETE_CHECKLIST)
 
+    logger.debug("<<< Exiting check_checklist(pr_body=%s)", pr_body)
     return None
 
 
 def write_job_summary(pr_number, results, summary_file=None):
     """Write a Markdown job summary to the given file path (if provided)."""
+    logger.debug(">>> Entering write_job_summary(pr_number=%s,results=%s,summary_file=%s)", pr_number, results, summary_file)
     if not summary_file:
+        logger.debug("<<< Exiting write_job_summary(pr_number=%s,results=%s,summary_file=%s)", pr_number, results, summary_file)
+        logger.debug("write_job_summary(pr_number=%s,results=%s,summary_file=%s): lines → %s", pr_number, results, summary_file, lines)
         return
 
     lines = [
@@ -424,6 +496,7 @@ def write_job_summary(pr_number, results, summary_file=None):
         lines.append(f"| {icon} | {name} | {status} |")
 
     with open(summary_file, "a") as f:
+        logger.error("Exception in write_job_summary(pr_number=%s,results=%s,summary_file=%s)", pr_number, results, summary_file, exc_info=True)
         f.write("\n".join(lines) + "\n")
 
 

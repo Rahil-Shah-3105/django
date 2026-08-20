@@ -3,13 +3,19 @@ import argparse
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd, *, cwd=None, env=None, dry_run=True):
     """Run a command with optional dry-run behavior."""
+    logger.debug(">>> Entering run(cmd=%s,cwd=%s,env=%s,dry_run=%s)", cmd, cwd, env, dry_run)
+    import time; __log_start = time.time()
     environ = os.environ.copy()
+    logger.debug("run(cmd=%s,cwd=%s,env=%s,dry_run=%s): environ → %s", cmd, cwd, env, dry_run, environ)
     if env:
         environ.update(env)
+        logger.info("run(cmd,cwd,env,dry_run)=%s,%s,%s,%s: update operation took %s ms", cmd, cwd, env, dry_run, int((time.time() - __log_start) * 1000))
     if dry_run:
         print("[DRY RUN]", " ".join(cmd))
     else:
@@ -24,56 +30,80 @@ def run(cmd, *, cwd=None, env=None, dry_run=True):
             raise
         else:
             print("    [RESULT]", result)
+        logger.debug("<<< Exiting run(cmd=%s,cwd=%s,env=%s,dry_run=%s)", cmd, cwd, env, dry_run)
         return result.decode().strip()
 
 
 def validate_env(checkout_dir):
+    logger.debug(">>> Entering validate_env(checkout_dir=%s)", checkout_dir)
     if not checkout_dir:
         sys.exit("Error: checkout directory not provided (--checkout-dir).")
     if not os.path.exists(checkout_dir):
         sys.exit(f"Error: checkout directory '{checkout_dir}' does not exist.")
     if not os.path.isdir(checkout_dir):
         sys.exit(f"Error: '{checkout_dir}' is not a directory.")
+        logger.debug("<<< Exiting validate_env(checkout_dir=%s)", checkout_dir)
 
 
 def get_remote_branches(checkout_dir, include_fn):
     """Return list of remote branches filtered by include_fn."""
+    logger.debug(">>> Entering get_remote_branches(checkout_dir=%s,include_fn=%s)", checkout_dir, include_fn)
     result = run(
+    logger.debug("get_remote_branches(checkout_dir=%s,include_fn=%s): result → %s", checkout_dir, include_fn, result)
         ["git", "branch", "--list", "-r"],
         cwd=checkout_dir,
         dry_run=False,
     )
+    logger.debug("get_remote_branches(checkout_dir=%s,include_fn=%s): cwd → %s", checkout_dir, include_fn, cwd)
+    logger.debug("get_remote_branches(checkout_dir=%s,include_fn=%s): dry_run → %s", checkout_dir, include_fn, dry_run)
     branches = [b.strip() for b in result.split("\n") if b.strip()]
+    logger.debug("get_remote_branches(checkout_dir=%s,include_fn=%s): branches → %s", checkout_dir, include_fn, branches)
+    logger.debug("<<< Exiting get_remote_branches(checkout_dir=%s,include_fn=%s)", checkout_dir, include_fn)
+    logger.debug("get_branch_info(checkout_dir=%s,branch=%s): last_update → %s", checkout_dir, branch, last_update)
+    logger.debug("get_branch_info(checkout_dir=%s,branch=%s): dry_run → %s", checkout_dir, branch, dry_run)
+    logger.debug("get_branch_info(checkout_dir=%s,branch=%s): cwd → %s", checkout_dir, branch, cwd)
     return [b for b in branches if include_fn(b)]
 
 
 def get_branch_info(checkout_dir, branch):
     """Return (commit_hash, last_update_date) for a given branch."""
+    logger.debug(">>> Entering get_branch_info(checkout_dir=%s,branch=%s)", checkout_dir, branch)
     commit_hash = run(["git", "rev-parse", branch], cwd=checkout_dir, dry_run=False)
+    logger.debug("get_branch_info(checkout_dir=%s,branch=%s): commit_hash → %s", checkout_dir, branch, commit_hash)
     last_update = run(
         ["git", "show", branch, "--format=format:%ai", "-s"],
         cwd=checkout_dir,
         dry_run=False,
     )
+    logger.debug("<<< Exiting get_branch_info(checkout_dir=%s,branch=%s)", checkout_dir, branch)
     return commit_hash, last_update
 
 
 def create_tag(checkout_dir, branch, commit_hash, last_update, *, dry_run=True):
     """Create a tag locally for a given branch at its last update."""
+    logger.debug(">>> Entering create_tag(checkout_dir=%s,branch=%s,commit_hash=<redacted>,last_update=%s,dry_run=%s)", checkout_dir, branch, last_update, dry_run)
     tag_name = branch.replace("origin/", "", 1)
+    logger.debug("create_tag(checkout_dir=%s,branch=%s,commit_hash=<redacted>,last_update=%s,dry_run=%s): tag_name → %s", checkout_dir, branch, last_update, dry_run, tag_name)
     msg = f'"Tagged {tag_name} for EOL stable branch removal."'
+    logger.debug("create_tag(checkout_dir=%s,branch=%s,commit_hash=<redacted>,last_update=%s,dry_run=%s): msg → %s", checkout_dir, branch, last_update, dry_run, msg)
     run(
         ["git", "tag", "--sign", "--message", msg, tag_name, commit_hash],
         cwd=checkout_dir,
         env={"GIT_COMMITTER_DATE": last_update},
         dry_run=dry_run,
     )
+    logger.debug("create_tag(checkout_dir=%s,branch=%s,commit_hash=<redacted>,last_update=%s,dry_run=%s): cwd → %s", checkout_dir, branch, last_update, dry_run, cwd)
+    logger.debug("<<< Exiting create_tag(checkout_dir=%s,branch=%s,commit_hash=<redacted>,last_update=%s,dry_run=%s)", checkout_dir, branch, last_update, dry_run)
     return tag_name
 
 
 def delete_remote_and_local_branch(checkout_dir, branch, *, dry_run=True):
     """Delete a remote branch from origin and the maching local branch."""
+    logger.debug(">>> Entering delete_remote_and_local_branch(checkout_dir=%s,branch=%s,dry_run=%s)", checkout_dir, branch, dry_run)
+    import time; __log_start = time.time()
     try:
+        logger.info("delete_remote_and_local_branch(checkout_dir,branch,dry_run)=%s,%s,%s: delete operation took %s ms", checkout_dir, branch, dry_run, int((time.time() - __log_start) * 1000))
+        logger.debug("delete_remote_and_local_branch(checkout_dir=%s,branch=%s,dry_run=%s): cwd → %s", checkout_dir, branch, dry_run, cwd)
         run(
             ["git", "branch", "-D", branch],
             cwd=checkout_dir,
@@ -88,14 +118,18 @@ def delete_remote_and_local_branch(checkout_dir, branch, *, dry_run=True):
         dry_run=dry_run,
     )
 
+    logger.debug("<<< Exiting delete_remote_and_local_branch(checkout_dir=%s,branch=%s,dry_run=%s)", checkout_dir, branch, dry_run)
 
 def main():
+    logger.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(
         description="Archive Django branches into tags and optionally delete them."
     )
+    logger.debug("main(): parser → %s", parser)
     parser.add_argument(
         "--checkout-dir", required=True, help="Path to Django git checkout"
     )
+    logger.debug("main(): description → %s", description)
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -104,20 +138,28 @@ def main():
     parser.add_argument(
         "--branches", nargs="*", help="Specific remote branches to include (optional)"
     )
+    logger.debug("main(): action → %s", action)
     args = parser.parse_args()
 
+    logger.debug("main(): help → %s", help)
     validate_env(args.checkout_dir)
     dry_run = args.dry_run
+    logger.debug("main(): args → %s", args)
     checkout_dir = args.checkout_dir
 
+    logger.debug("main(): dry_run → %s", dry_run)
+    logger.debug("main(): checkout_dir → %s", checkout_dir)
+    logger.debug("main(): wanted → %s", wanted)
     if args.branches:
         wanted = set(f"origin/{b}" for b in args.branches)
     else:
         wanted = set()
 
     branches = get_remote_branches(checkout_dir, include_fn=lambda b: b in wanted)
+    logger.debug("main(): branches → %s", branches)
     if not branches:
         print("No branches matched inclusion criteria.")
+        logger.debug("<<< Exiting main()")
         return
 
     print("\nMatched branches:")
@@ -125,6 +167,7 @@ def main():
     print()
 
     branch_updates = {b: get_branch_info(checkout_dir, b) for b in branches}
+    logger.debug("main(): branch_updates → %s", branch_updates)
     print("\nLast updates:")
     for b, (h, d) in branch_updates.items():
         print(f"{b}\t{h}\t{d}")
@@ -138,6 +181,7 @@ def main():
             create_tag(checkout_dir, b, commit_hash, last_update_date, dry_run=dry_run)
             print(f"Deleting remote branch {b}")
             delete_remote_and_local_branch(checkout_dir, b, dry_run=dry_run)
+            logger.debug("main(): cwd → %s", cwd)
         run(
             ["git", "push", "--tags"],
             cwd=checkout_dir,

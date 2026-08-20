@@ -4,6 +4,8 @@ from django.db import DataError, InterfaceError
 from django.db.backends.base.features import BaseDatabaseFeatures
 from django.db.backends.postgresql.psycopg_any import is_psycopg3
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -83,14 +85,19 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def supports_uuid7_function(self):
+        logger.debug(">>> Entering supports_uuid7_function()")
+        logger.debug("<<< Exiting supports_uuid7_function()")
         return self.is_postgresql_18
 
     @cached_property
     def supports_uuid7_function_shift(self):
+        logger.debug(">>> Entering supports_uuid7_function_shift()")
+        logger.debug("<<< Exiting supports_uuid7_function_shift()")
         return self.is_postgresql_18
 
     @cached_property
     def django_test_skips(self):
+        logger.debug(">>> Entering django_test_skips()")
         skips = {
             "opclasses are PostgreSQL only.": {
                 "indexes.tests.SchemaIndexesNotPostgreSQLTests."
@@ -100,6 +107,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                 "lookup.tests.LookupTests.test_textfield_exact_null",
             },
         }
+        logger.debug("django_test_skips(self=%s): skips → %s", self, skips)
         if self.connection.settings_dict["OPTIONS"].get("pool"):
             skips.update(
                 {
@@ -120,11 +128,15 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     }
                 },
             )
+        logger.debug("<<< Exiting django_test_skips()")
         return skips
 
     @cached_property
     def django_test_expected_failures(self):
+        logger.debug(">>> Entering django_test_expected_failures()")
         expected_failures = set()
+        logger.debug("django_test_expected_failures(): expected_failures → %s", expected_failures)
+        logger.debug("django_test_expected_failures(self=%s): expected_failures → %s", self, expected_failures)
         if self.uses_server_side_binding:
             expected_failures.update(
                 {
@@ -144,45 +156,62 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     "postgres_tests.test_array.TestQuerying.test_lt",
                 }
             )
+        logger.debug("<<< Exiting django_test_expected_failures()")
         return expected_failures
 
     @cached_property
     def uses_server_side_binding(self):
+        logger.debug(">>> Entering uses_server_side_binding()")
         options = self.connection.settings_dict["OPTIONS"]
+        logger.debug("uses_server_side_binding(): options → %s", options)
+        logger.debug("uses_server_side_binding(self=%s): options → %s", self, options)
+        logger.debug("<<< Exiting uses_server_side_binding()")
         return is_psycopg3 and options.get("server_side_binding") is True
 
     @cached_property
     def max_query_params(self):
+        logger.debug(">>> Entering max_query_params()")
         if self.uses_server_side_binding:
             return 2**16 - 1
+        logger.debug("<<< Exiting max_query_params()")
         return None
 
     @cached_property
     def prohibits_null_characters_in_text_exception(self):
+        logger.debug(">>> Entering prohibits_null_characters_in_text_exception()")
         if is_psycopg3:
             return DataError, "PostgreSQL text fields cannot contain NUL (0x00) bytes"
         else:
+            logger.debug("<<< Exiting prohibits_null_characters_in_text_exception()")
             return ValueError, "A string literal cannot contain NUL (0x00) characters."
 
     @cached_property
     def introspected_field_types(self):
+        logger.debug(">>> Entering introspected_field_types()")
         return {
             **super().introspected_field_types,
             "PositiveBigIntegerField": "BigIntegerField",
             "PositiveIntegerField": "IntegerField",
             "PositiveSmallIntegerField": "SmallIntegerField",
         }
+        logger.debug("<<< Exiting introspected_field_types()")
 
     @cached_property
     def is_postgresql_16(self):
+        logger.debug(">>> Entering is_postgresql_16()")
+        logger.debug("<<< Exiting is_postgresql_16()")
         return self.connection.pg_version >= 160000
 
     @cached_property
     def is_postgresql_17(self):
+        logger.debug(">>> Entering is_postgresql_17()")
+        logger.debug("<<< Exiting is_postgresql_17()")
         return self.connection.pg_version >= 170000
 
     @cached_property
     def is_postgresql_18(self):
+        logger.debug(">>> Entering is_postgresql_18()")
+        logger.debug("<<< Exiting is_postgresql_18()")
         return self.connection.pg_version >= 180000
 
     supports_unlimited_charfield = True

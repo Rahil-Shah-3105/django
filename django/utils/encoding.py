@@ -6,10 +6,14 @@ from types import NoneType
 from urllib.parse import quote
 
 from django.utils.functional import Promise
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DjangoUnicodeDecodeError(UnicodeDecodeError):
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return "%s. You passed in %r (%s)" % (
             super().__str__(),
             self.object,
@@ -24,9 +28,11 @@ def smart_str(s, encoding="utf-8", strings_only=False, errors="strict"):
 
     If strings_only is True, don't convert (some) non-string-like objects.
     """
+    logger.debug(">>> Entering smart_str(s=%s,encoding=%s,strings_only=%s,errors=%s)", s, encoding, strings_only, errors)
     if isinstance(s, Promise):
         # The input is the result of a gettext_lazy() call.
         return s
+    logger.debug("<<< Exiting smart_str(s=%s,encoding=%s,strings_only=%s,errors=%s)", s, encoding, strings_only, errors)
     return force_str(s, encoding, strings_only, errors)
 
 
@@ -47,6 +53,8 @@ def is_protected_type(obj):
     Objects of protected types are preserved as-is when passed to
     force_str(strings_only=True).
     """
+    logger.debug(">>> Entering is_protected_type(obj=%s)", obj)
+    logger.debug("<<< Exiting is_protected_type(obj=%s)", obj)
     return isinstance(obj, _PROTECTED_TYPES)
 
 
@@ -57,6 +65,7 @@ def force_str(s, encoding="utf-8", strings_only=False, errors="strict"):
 
     If strings_only is True, don't convert (some) non-string-like objects.
     """
+    logger.debug(">>> Entering force_str(s=%s,encoding=%s,strings_only=%s,errors=%s)", s, encoding, strings_only, errors)
     # Handle the common case first for performance reasons.
     if issubclass(type(s), str):
         return s
@@ -68,7 +77,9 @@ def force_str(s, encoding="utf-8", strings_only=False, errors="strict"):
         else:
             s = str(s)
     except UnicodeDecodeError as e:
+        logger.error("Exception in force_str(s=%s,encoding=%s,strings_only=%s,errors=%s): %s", s, encoding, strings_only, errors, str(e), exc_info=True)
         raise DjangoUnicodeDecodeError(*e.args) from None
+    logger.debug("<<< Exiting force_str(s=%s,encoding=%s,strings_only=%s,errors=%s)", s, encoding, strings_only, errors)
     return s
 
 
@@ -78,9 +89,11 @@ def smart_bytes(s, encoding="utf-8", strings_only=False, errors="strict"):
 
     If strings_only is True, don't convert (some) non-string-like objects.
     """
+    logger.debug(">>> Entering smart_bytes(s=%s,encoding=%s,strings_only=%s,errors=%s)", s, encoding, strings_only, errors)
     if isinstance(s, Promise):
         # The input is the result of a gettext_lazy() call.
         return s
+    logger.debug("<<< Exiting smart_bytes(s=%s,encoding=%s,strings_only=%s,errors=%s)", s, encoding, strings_only, errors)
     return force_bytes(s, encoding, strings_only, errors)
 
 
@@ -91,6 +104,7 @@ def force_bytes(s, encoding="utf-8", strings_only=False, errors="strict"):
 
     If strings_only is True, don't convert (some) non-string-like objects.
     """
+    logger.debug(">>> Entering force_bytes(s=%s,encoding=%s,strings_only=%s,errors=%s)", s, encoding, strings_only, errors)
     # Handle the common case first for performance reasons.
     if isinstance(s, bytes):
         if encoding == "utf-8":
@@ -101,6 +115,7 @@ def force_bytes(s, encoding="utf-8", strings_only=False, errors="strict"):
         return s
     if isinstance(s, memoryview):
         return bytes(s)
+    logger.debug("<<< Exiting force_bytes(s=%s,encoding=%s,strings_only=%s,errors=%s)", s, encoding, strings_only, errors)
     return str(s).encode(encoding, errors)
 
 
@@ -116,6 +131,7 @@ def iri_to_uri(iri):
     b'/I \xe2\x99\xa5 Django/') and return a string containing the encoded
     result with ASCII chars only (e.g. '/I%20%E2%99%A5%20Django/').
     """
+    logger.debug(">>> Entering iri_to_uri(iri=%s)", iri)
     # The list of safe characters here is constructed from the "reserved" and
     # "unreserved" characters specified in RFC 3986 Sections 2.2 and 2.3:
     #     reserved    = gen-delims / sub-delims
@@ -132,6 +148,7 @@ def iri_to_uri(iri):
         return iri
     elif isinstance(iri, Promise):
         iri = str(iri)
+    logger.debug("<<< Exiting iri_to_uri(iri=%s)", iri)
     return quote(iri, safe="/#%[]=:;$&()+,!?*@'~")
 
 
@@ -162,6 +179,7 @@ def uri_to_iri(uri):
     Take an URI in ASCII bytes (e.g. '/I%20%E2%99%A5%20Django/') and return
     a string containing the encoded result (e.g. '/I%20♥%20Django/').
     """
+    logger.debug(">>> Entering uri_to_iri(uri=%s)", uri)
     if uri is None:
         return uri
     uri = force_bytes(uri)
@@ -170,14 +188,20 @@ def uri_to_iri(uri):
     # decode. The rest of the block is the part after '%AB', not containing
     # any '%'. Add that to the output without further processing.
     bits = uri.split(b"%")
+    logger.debug("uri_to_iri(uri=%s): bits → %s", uri, bits)
     if len(bits) == 1:
         iri = uri
+        logger.debug("uri_to_iri(uri=%s): iri → %s", uri, iri)
     else:
         parts = [bits[0]]
+        logger.debug("uri_to_iri(uri=%s): parts → %s", uri, parts)
         append = parts.append
+        logger.debug("uri_to_iri(uri=%s): append → %s", uri, append)
         hextobyte = _hextobyte
+        logger.debug("uri_to_iri(uri=%s): hextobyte → %s", uri, hextobyte)
         for item in bits[1:]:
             hex = item[:2]
+            logger.debug("uri_to_iri(uri=%s): hex → %s", uri, hex)
             if hex in hextobyte:
                 append(hextobyte[item[:2]])
                 append(item[2:])
@@ -185,6 +209,7 @@ def uri_to_iri(uri):
                 append(b"%")
                 append(item)
         iri = b"".join(parts)
+    logger.debug("<<< Exiting uri_to_iri(uri=%s)", uri)
     return repercent_broken_unicode(iri).decode()
 
 
@@ -193,6 +218,7 @@ def escape_uri_path(path):
     Escape the unsafe characters from the path portion of a Uniform Resource
     Identifier (URI).
     """
+    logger.debug(">>> Entering escape_uri_path(path=%s)", path)
     # These are the "reserved" and "unreserved" characters specified in RFC
     # 3986 Sections 2.2 and 2.3:
     #   reserved    = ";" | "/" | "?" | ":" | "@" | "&" | "=" | "+" | "$" | ","
@@ -202,11 +228,14 @@ def escape_uri_path(path):
     # and "?" according to RFC 3986 Section 3.3.
     # The reason for not subtracting and escaping "/" is that we are escaping
     # the entire path, not a path segment.
+    logger.debug("<<< Exiting escape_uri_path(path=%s)", path)
     return quote(path, safe="/:@&+$,-_.!~*'()")
 
 
 def punycode(domain):
     """Return the Punycode of the given domain if it's non-ASCII."""
+    logger.debug(">>> Entering punycode(domain=%s)", domain)
+    logger.debug("<<< Exiting punycode(domain=%s)", domain)
     return domain.encode("idna").decode("ascii")
 
 
@@ -216,17 +245,21 @@ def repercent_broken_unicode(path):
     repercent-encode any octet produced that is not part of a strictly legal
     UTF-8 octet sequence.
     """
+    logger.debug(">>> Entering repercent_broken_unicode(path=%s)", path)
     changed_parts = []
+    logger.debug("repercent_broken_unicode(path=%s): changed_parts → %s", path, changed_parts)
     while True:
         try:
             path.decode()
         except UnicodeDecodeError as e:
+            logger.error("Exception in repercent_broken_unicode(path=%s): %s", path, str(e), exc_info=True)
             # CVE-2019-14235: A recursion shouldn't be used since the exception
             # handling uses massive amounts of memory
             repercent = quote(path[e.start : e.end], safe=b"/#%[]=:;$&()+,!?*@'~")
             changed_parts.append(path[: e.start] + repercent.encode())
             path = path[e.end :]
         else:
+            logger.debug("<<< Exiting repercent_broken_unicode(path=%s)", path)
             return b"".join(changed_parts) + path
 
 
@@ -238,10 +271,12 @@ def filepath_to_uri(path):
     for URIs. Do not encode the ' character, as it is a valid character
     within URIs. See the encodeURIComponent() JavaScript function for details.
     """
+    logger.debug(">>> Entering filepath_to_uri(path=%s)", path)
     if path is None:
         return path
     # I know about `os.sep` and `os.altsep` but I want to leave
     # some flexibility for hardcoding separators.
+    logger.debug("<<< Exiting filepath_to_uri(path=%s)", path)
     return quote(str(path).replace("\\", "/"), safe="/~!*()'")
 
 
@@ -251,11 +286,15 @@ def get_system_encoding():
     encoding is unsupported by Python or could not be determined. See tickets
     #10335 and #5846.
     """
+    logger.debug(">>> Entering get_system_encoding()")
     try:
         encoding = locale.getlocale()[1] or "ascii"
+        logger.debug("get_system_encoding(): encoding → %s", encoding)
         codecs.lookup(encoding)
     except Exception:
+        logger.error("Exception in get_system_encoding()", exc_info=True)
         encoding = "ascii"
+    logger.debug("<<< Exiting get_system_encoding()")
     return encoding
 
 

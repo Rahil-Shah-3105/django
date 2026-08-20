@@ -13,6 +13,8 @@ from django.utils.cache import get_conditional_response
 from django.utils.decorators import decorator_from_middleware
 from django.utils.http import http_date, quote_etag
 from django.utils.log import log_response
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 conditional_page = decorator_from_middleware(ConditionalGetMiddleware)
 
@@ -30,12 +32,15 @@ def require_http_methods(request_method_list):
     """
 
     def decorator(func):
+        logger.debug(">>> Entering decorator(func=%s)", func)
         if iscoroutinefunction(func):
 
             @wraps(func)
             async def inner(request, *args, **kwargs):
+                logger.debug(">>> Entering inner(request=%s)", request)
                 if request.method not in request_method_list:
                     response = HttpResponseNotAllowed(request_method_list)
+                    logger.debug("inner(request=%s): response → %s", request, response)
                     log_response(
                         "Method Not Allowed (%s): %s",
                         request.method,
@@ -44,6 +49,7 @@ def require_http_methods(request_method_list):
                         request=request,
                     )
                     return response
+                logger.debug("<<< Exiting inner(request=%s)", request)
                 return await func(request, *args, **kwargs)
 
         else:

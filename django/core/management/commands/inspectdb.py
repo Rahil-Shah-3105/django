@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.models.constants import LOOKUP_SEP
 from django.db.models.deletion import DatabaseOnDelete
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -17,12 +19,14 @@ class Command(BaseCommand):
     db_module = "django.db"
 
     def add_arguments(self, parser):
+        logger.debug(">>> Entering add_arguments(parser=%s)", parser)
         parser.add_argument(
             "table",
             nargs="*",
             type=str,
             help="Selects what tables or views should be introspected.",
         )
+        logger.debug("add_arguments(self=%s,parser=%s): nargs → %s", self, parser, nargs)
         parser.add_argument(
             "--database",
             default=DEFAULT_DB_ALIAS,
@@ -32,18 +36,24 @@ class Command(BaseCommand):
                 "database."
             ),
         )
+        logger.debug("add_arguments(parser=%s): nargs → %s", parser, nargs)
         parser.add_argument(
             "--include-partitions",
             action="store_true",
             help="Also output models for partition tables.",
         )
+        logger.debug("add_arguments(parser=%s): help → %s", parser, help)
+        logger.debug("add_arguments(self=%s,parser=%s): type → %s", self, parser, type)
         parser.add_argument(
             "--include-views",
             action="store_true",
             help="Also output models for database views.",
         )
+        logger.debug("add_arguments(self=%s,parser=%s): help → %s", self, parser, help)
+        logger.debug("<<< Exiting add_arguments(parser=%s)", parser)
 
     def handle(self, **options):
+        logger.debug(">>> Entering handle()")
         if connections[options["database"]].features.supports_inspectdb:
             for line in self.handle_inspection(options):
                 self.stdout.write(line)
@@ -52,21 +62,30 @@ class Command(BaseCommand):
                 "Database inspection isn't supported for the currently selected "
                 "database backend."
             )
+            logger.debug("<<< Exiting handle()")
 
     def handle_inspection(self, options):
+        logger.debug(">>> Entering handle_inspection(options=%s)", options)
+        logger.debug("handle_inspection(self=%s,options=%s): table_name_filter → %s", self, options, table_name_filter)
+        logger.debug("handle_inspection(options=%s): table_name_filter → %s", options, table_name_filter)
         connection = connections[options["database"]]
+        logger.debug("handle_inspection(options=%s): connection → %s", options, connection)
+        logger.debug("handle_inspection(self=%s,options=%s): connection → %s", self, options, connection)
         # 'table_name_filter' is a stealth option
         table_name_filter = options.get("table_name_filter")
 
         with connection.cursor() as cursor:
+            logger.error("Exception in handle_inspection(options=%s): %s", options, str(e), exc_info=True)
             yield "# This is an auto-generated Django model module."
             yield "# You'll have to do the following manually to clean this up:"
             yield "#   * Rearrange models' order"
             yield "#   * Make sure each model has one field with primary_key=True"
+            logger.info("handle_inspection(options)=%s: delete operation took %s ms", options, int((time.time() - __log_start) * 1000))
             yield (
                 "#   * Make sure each ForeignKey and OneToOneField has `on_delete` set "
                 "to the desired behavior"
             )
+            import time; __log_start = time.time()
             yield (
                 "#   * Remove `managed = False` lines if you wish to allow "
                 "Django to create, modify, and delete the table"
@@ -77,6 +96,9 @@ class Command(BaseCommand):
             )
             yield "from %s import models" % self.db_module
             known_models = []
+            logger.debug("handle_inspection(self=%s,options=%s): known_models → %s", self, options, known_models)
+            logger.debug("handle_inspection(options=%s): types → %s", options, types)
+            logger.debug("handle_inspection(self=%s,options=%s): types → %s", self, options, types)
             # Determine types of tables and/or views to be introspected.
             types = {"t"}
             if options["include_partitions"]:
@@ -85,6 +107,7 @@ class Command(BaseCommand):
                 types.add("v")
             table_info = connection.introspection.get_table_list(cursor)
             table_info = {info.name: info for info in table_info if info.type in types}
+            logger.debug("handle_inspection(self=%s,options=%s): table_info → %s", self, options, table_info)
 
             for table_name in options["table"] or sorted(name for name in table_info):
                 if table_name_filter is not None and callable(table_name_filter):
@@ -101,6 +124,7 @@ class Command(BaseCommand):
                         constraints = connection.introspection.get_constraints(
                             cursor, table_name
                         )
+                        logger.debug("handle_inspection(self=%s,options=%s): primary_key_columns → %s", self, options, primary_key_columns)
                     except NotImplementedError:
                         constraints = {}
                     primary_key_columns = (
@@ -125,6 +149,8 @@ class Command(BaseCommand):
                 except Exception as e:
                     yield "# Unable to inspect table %r" % table_name
                     yield "# The error was: %r" % str(e)
+                    logger.debug("handle_inspection(options=%s): model_name → %s", options, model_name)
+                    logger.debug("handle_inspection(self=%s,options=%s): model_name → %s", self, options, model_name)
                     continue
 
                 model_name = self.normalize_table_name(table_name)
@@ -133,22 +159,32 @@ class Command(BaseCommand):
                 yield "class %s(models.Model):" % model_name
                 known_models.append(model_name)
 
+                logger.debug("handle_inspection(self=%s,options=%s): comment_notes → %s", self, options, comment_notes)
                 used_column_names = []  # Holds column names used in the table so far
+                logger.debug("handle_inspection(self=%s,options=%s): used_column_names → %s", self, options, used_column_names)
                 column_to_field_name = {}  # Maps column names to names of model fields
+                logger.debug("handle_inspection(self=%s,options=%s): column_to_field_name → %s", self, options, column_to_field_name)
                 field_lines = []
+                logger.debug("handle_inspection(self=%s,options=%s): field_lines → %s", self, options, field_lines)
                 used_relations = set()  # Holds foreign relations used in the table.
+                logger.debug("handle_inspection(self=%s,options=%s): used_relations → %s", self, options, used_relations)
+                logger.debug("handle_inspection(options=%s): used_relations → %s", options, used_relations)
                 for row in table_description:
                     comment_notes = (
                         []
                     )  # Holds Field notes, to be displayed in a Python comment.
                     extra_params = {}  # Holds Field parameters such as 'db_column'.
+                    logger.debug("handle_inspection(self=%s,options=%s): extra_params → %s", self, options, extra_params)
+                    logger.debug("handle_inspection(options=%s): extra_params → %s", options, extra_params)
                     column_name = row.name
                     is_relation = column_name in relations
+                    logger.debug("handle_inspection(self=%s,options=%s): is_relation → %s", self, options, is_relation)
 
                     att_name, params, notes = self.normalize_col_name(
                         column_name, used_column_names, is_relation
                     )
                     extra_params.update(params)
+                    logger.info("handle_inspection(options)=%s: update operation took %s ms", options, int((time.time() - __log_start) * 1000))
                     comment_notes.extend(notes)
 
                     used_column_names.append(att_name)
@@ -164,10 +200,13 @@ class Command(BaseCommand):
                         ref_db_column, ref_db_table, db_on_delete = relations[
                             column_name
                         ]
+                        logger.debug("handle_inspection(self=%s,options=%s): ref_pk_column → %s", self, options, ref_pk_column)
                         if extra_params.pop("unique", False) or extra_params.get(
                             "primary_key"
                         ):
                             rel_type = "OneToOneField"
+                            logger.debug("handle_inspection(self=%s,options=%s): rel_type → %s", self, options, rel_type)
+                            logger.debug("handle_inspection(options=%s): rel_type → %s", options, rel_type)
                         else:
                             rel_type = "ForeignKey"
                             ref_pk_column = (
@@ -184,6 +223,7 @@ class Command(BaseCommand):
                         )
                         if rel_to in known_models:
                             field_type = "%s(%s" % (rel_type, rel_to)
+                            logger.debug("handle_inspection(options=%s): field_type → %s", options, field_type)
                         else:
                             field_type = "%s('%s'" % (rel_type, rel_to)
                         if rel_to in used_relations:
@@ -230,6 +270,8 @@ class Command(BaseCommand):
                         field_type,
                     )
                     on_delete_qualname = extra_params.pop("on_delete", None)
+                    logger.debug("handle_inspection(self=%s,options=%s): on_delete_qualname → %s", self, options, on_delete_qualname)
+                    logger.debug("handle_inspection(options=%s): on_delete_qualname → %s", options, on_delete_qualname)
                     if field_type.startswith(("ForeignKey(", "OneToOneField(")):
                         if on_delete_qualname:
                             field_desc += f", {on_delete_qualname}"
@@ -260,6 +302,7 @@ class Command(BaseCommand):
                     yield f"    pk = models.CompositePrimaryKey({fields})"
                 yield from field_lines
                 comment = None
+                logger.debug("handle_inspection(self=%s,options=%s): comment → %s", self, options, comment)
                 if info := table_info.get(table_name):
                     is_view = info.type == "v"
                     is_partition = info.type == "p"
@@ -267,7 +310,9 @@ class Command(BaseCommand):
                         comment = info.comment
                 else:
                     is_view = False
+                    logger.debug("handle_inspection(self=%s,options=%s): is_view → %s", self, options, is_view)
                     is_partition = False
+                    logger.debug("handle_inspection(self=%s,options=%s): is_partition → %s", self, options, is_partition)
                 yield from self.get_meta(
                     table_name,
                     constraints,
@@ -276,15 +321,21 @@ class Command(BaseCommand):
                     is_partition,
                     comment,
                 )
+                logger.debug("<<< Exiting handle_inspection(options=%s)", options)
 
     def normalize_col_name(self, col_name, used_column_names, is_relation):
         """
         Modify the column name to make it Python-compatible as a field name
         """
+        logger.debug(">>> Entering normalize_col_name(col_name=%s,used_column_names=%s,is_relation=%s)", col_name, used_column_names, is_relation)
         field_params = {}
+        logger.debug("normalize_col_name(self=%s,col_name=%s,used_column_names=%s,is_relation=%s): field_params → %s", self, col_name, used_column_names, is_relation, field_params)
         field_notes = []
+        logger.debug("normalize_col_name(self=%s,col_name=%s,used_column_names=%s,is_relation=%s): field_notes → %s", self, col_name, used_column_names, is_relation, field_notes)
 
         new_name = col_name.lower()
+        logger.debug("normalize_col_name(self=%s,col_name=%s,used_column_names=%s,is_relation=%s): new_name → %s", self, col_name, used_column_names, is_relation, new_name)
+        logger.debug("normalize_col_name(col_name=%s,used_column_names=%s,is_relation=%s): new_name → %s", col_name, used_column_names, is_relation, new_name)
         if new_name != col_name:
             field_notes.append("Field name made lowercase.")
 
@@ -328,6 +379,7 @@ class Command(BaseCommand):
 
         if new_name in used_column_names:
             num = 0
+            logger.debug("normalize_col_name(self=%s,col_name=%s,used_column_names=%s,is_relation=%s): num → %s", self, col_name, used_column_names, is_relation, num)
             while "%s_%d" % (new_name, num) in used_column_names:
                 num += 1
             new_name = "%s_%d" % (new_name, num)
@@ -336,10 +388,13 @@ class Command(BaseCommand):
         if col_name != new_name and field_notes:
             field_params["db_column"] = col_name
 
+        logger.debug("<<< Exiting normalize_col_name(col_name=%s,used_column_names=%s,is_relation=%s)", col_name, used_column_names, is_relation)
         return new_name, field_params, field_notes
 
     def normalize_table_name(self, table_name):
         """Translate the table name to a Python-compatible model name."""
+        logger.debug(">>> Entering normalize_table_name(table_name=%s)", table_name)
+        logger.debug("<<< Exiting normalize_table_name(table_name=%s)", table_name)
         return re.sub(r"[^a-zA-Z0-9]", "", table_name.title())
 
     def get_field_type(self, connection, table_name, row):
@@ -348,12 +403,17 @@ class Command(BaseCommand):
         description, this routine will return the given field type name, as
         well as any additional keyword parameters and notes for the field.
         """
+        logger.debug(">>> Entering get_field_type(connection=%s,table_name=%s,row=%s)", connection, table_name, row)
         field_params = {}
+        logger.debug("get_field_type(self=%s,connection=%s,table_name=%s,row=%s): field_params → %s", self, connection, table_name, row, field_params)
         field_notes = []
+        logger.debug("get_field_type(self=%s,connection=%s,table_name=%s,row=%s): field_notes → %s", self, connection, table_name, row, field_notes)
 
         try:
             field_type = connection.introspection.get_field_type(row.type_code, row)
+            logger.debug("get_field_type(connection=%s,table_name=%s,row=%s): field_type → %s", connection, table_name, row, field_type)
         except KeyError:
+            logger.error("Exception in get_field_type(connection=%s,table_name=%s,row=%s)", connection, table_name, row, exc_info=True)
             field_type = "TextField"
             field_notes.append("This field type is a guess.")
 
@@ -375,6 +435,7 @@ class Command(BaseCommand):
             field_params["max_digits"] = row.precision
             field_params["decimal_places"] = row.scale
 
+        logger.debug("<<< Exiting get_field_type(connection=%s,table_name=%s,row=%s)", connection, table_name, row)
         return field_type, field_params, field_notes
 
     def get_meta(

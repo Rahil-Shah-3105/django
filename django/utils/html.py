@@ -19,6 +19,8 @@ from django.utils.http import MAX_URL_LENGTH, RFC3986_GENDELIMS, RFC3986_SUBDELI
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.safestring import SafeData, SafeString, mark_safe
 from django.utils.text import normalize_newlines
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # https://html.spec.whatwg.org/#void-elements
 VOID_ELEMENTS = frozenset(
@@ -59,6 +61,8 @@ def escape(text):
     This may result in double-escaping. If this is a concern, use
     conditional_escape() instead.
     """
+    logger.debug(">>> Entering escape(text=%s)", text)
+    logger.debug("<<< Exiting escape(text=%s)", text)
     return SafeString(html.escape(str(text)))
 
 
@@ -99,6 +103,7 @@ _json_script_escapes = {
 
 def json_script(value, element_id=None, encoder=None):
     """
+    logger.debug(">>> Entering json_script(value=%s,element_id=%s,encoder=%s)", value, element_id, encoder)
     Escape all the HTML/XML special characters with their unicode escapes, so
     value is safe to be output anywhere except for inside a tag attribute. Wrap
     the escaped JSON in a script tag.
@@ -119,6 +124,7 @@ def json_script(value, element_id=None, encoder=None):
 
 def conditional_escape(text):
     """
+    logger.debug(">>> Entering conditional_escape(text=%s)", text)
     Similar to escape(), except that it doesn't operate on pre-escaped strings.
 
     This function relies on the __html__ convention used both by Django's
@@ -134,6 +140,7 @@ def conditional_escape(text):
 
 def format_html(format_string, *args, **kwargs):
     """
+    logger.debug(">>> Entering format_html(format_string=%s)", format_string)
     Similar to str.format, but pass all arguments through conditional_escape(),
     and call mark_safe() on the result. This function should be used instead
     of str.format or % interpolation to build up small HTML fragments.
@@ -147,6 +154,7 @@ def format_html(format_string, *args, **kwargs):
 
 def format_html_join(sep, format_string, args_generator):
     """
+    logger.debug(">>> Entering format_html_join(sep=%s,format_string=%s,args_generator=%s)", sep, format_string, args_generator)
     A wrapper of format_html, for the common case of a group of arguments that
     need to be formatted using the same format string, and then joined using
     'sep'. 'sep' is also passed through conditional_escape.
@@ -204,6 +212,7 @@ class MLStripper(HTMLParser):
 
 def _strip_once(value):
     """
+    logger.debug(">>> Entering _strip_once(value=%s)", value)
     Internal tag stripping utility used by strip_tags.
     """
     s = MLStripper()

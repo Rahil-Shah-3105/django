@@ -1,3 +1,4 @@
+const logger = console;
 /*global DateTimeShortcuts, SelectFilter*/
 /**
  * Django admin inlines
@@ -19,12 +20,17 @@
 {
     const $ = django.jQuery;
     $.fn.formset = function (opts) {
+		logger.debug(`>>> Entering function(opts=${opts})`);
         const options = $.extend({}, $.fn.formset.defaults, opts);
         const $this = $(this);
+		logger.debug(`function(opts=${opts}): options → ${options}`);
         const $parent = $this.parent();
         const updateElementIndex = function (el, prefix, ndx) {
+			logger.debug(`>>> Entering updateElementIndex(el=${el},prefix=${prefix},ndx=${ndx})`);
             const id_regex = new RegExp("(" + prefix + "-(\\d+|__prefix__))");
             const replacement = prefix + "-" + ndx;
+			logger.debug(`updateElementIndex(el=${el},prefix=${prefix},ndx=${ndx}): id_regex → ${id_regex}`);
+			logger.debug(`updateElementIndex(el=${el},prefix=${prefix},ndx=${ndx}): replacement → ${replacement}`);
             if ($(el).prop("for")) {
                 $(el).prop(
                     "for",
@@ -36,6 +42,7 @@
             }
             if (el.name) {
                 el.name = el.name.replace(id_regex, replacement);
+				logger.debug(`<<< Exiting updateElementIndex(el=${el},prefix=${prefix},ndx=${ndx})`);
             }
         };
         const totalForms = $("#id_" + options.prefix + "-TOTAL_FORMS").prop(
@@ -52,12 +59,17 @@
             "off",
         );
         let addButton;
+		logger.debug(`function(opts=${opts}): totalForms → ${totalForms}`);
+		logger.debug(`function(opts=${opts}): nextIndex → ${nextIndex}`);
 
         /**
          * The "Add another MyModel" button below the inline forms.
          */
         const addInlineAddButton = function () {
+			logger.debug('>>> Entering addInlineAddButton()');
             if (addButton === null) {
+				logger.debug(`function(opts=${opts}): maxForms → ${maxForms}`);
+				logger.debug(`function(opts=${opts}): minForms → ${minForms}`);
                 if ($this.prop("tagName") === "TR") {
                     // If forms are laid out as table rows, insert the
                     // "add" button in a new table row:
@@ -71,6 +83,7 @@
                             options.addText +
                             "</a></tr>",
                     );
+					logger.debug(`addInlineAddButton(): numCols → ${numCols}`);
                     addButton = $parent.find("tr:last a");
                 } else {
                     // Otherwise, insert it immediately after the last form:
@@ -87,17 +100,24 @@
                 }
             }
             addButton.on("click", addInlineClickHandler);
+			logger.debug(`addInlineAddButton(): addButton → ${addButton}`);
+			logger.debug('<<< Exiting addInlineAddButton()');
         };
 
         const addInlineClickHandler = function (e) {
+			logger.debug(`>>> Entering addInlineClickHandler(e=${e})`);
             e.preventDefault();
             const template = $("#" + options.prefix + "-empty");
+			logger.debug(`addInlineClickHandler(e=${e}): template → ${template}`);
             const row = template.clone(true);
+			logger.debug(`addInlineClickHandler(e=${e}): row → ${row}`);
             row.removeClass(options.emptyCssClass)
                 .addClass(options.formCssClass)
                 .attr("id", options.prefix + "-" + nextIndex);
             addInlineDeleteButton(row);
             row.find("*").each(function () {
+				logger.debug('>>> Entering each()');
+				logger.debug('<<< Exiting each()');
                 updateElementIndex(this, options.prefix, totalForms.val());
             });
             // Insert the new form when it has been fully edited.
@@ -118,6 +138,7 @@
             // Pass the new form to the post-add callback, if provided.
             if (options.added) {
                 options.added(row);
+				logger.debug(`<<< Exiting addInlineClickHandler(e=${e})`);
             }
             row.get(0).dispatchEvent(
                 new CustomEvent("formset:added", {
@@ -134,6 +155,7 @@
          * (When saved, it is replaced with a "Delete" checkbox.)
          */
         const addInlineDeleteButton = function (row) {
+			logger.debug(`>>> Entering addInlineDeleteButton(row=${row})`);
             if (row.is("tr")) {
                 // If the forms are laid out in table rows, insert
                 // the remove button into the last table cell:
@@ -164,6 +186,7 @@
                         options.deleteText +
                         "</a></span>",
                 );
+				logger.debug(`<<< Exiting addInlineDeleteButton(row=${row})`);
             }
             // Add delete handler for each row.
             row.find("a." + options.deleteCssClass).on(
@@ -173,13 +196,18 @@
         };
 
         const inlineDeleteHandler = function (e1) {
+			logger.debug(`>>> Entering inlineDeleteHandler(e1=${e1})`);
             e1.preventDefault();
             const deleteButton = $(e1.target);
+			logger.debug(`inlineDeleteHandler(e1=${e1}): deleteButton → ${deleteButton}`);
             const row = deleteButton.closest("." + options.formCssClass);
+			logger.debug(`inlineDeleteHandler(e1=${e1}): row → ${row}`);
             const inlineGroup = row.closest(".inline-group");
+			logger.debug(`inlineDeleteHandler(e1=${e1}): inlineGroup → ${inlineGroup}`);
             // Remove the parent form containing this button,
             // and also remove the relevant row with non-field errors:
             const prevRow = row.prev();
+			logger.debug(`inlineDeleteHandler(e1=${e1}): prevRow → ${prevRow}`);
             if (prevRow.length && prevRow.hasClass("row-form-errors")) {
                 prevRow.remove();
             }
@@ -198,6 +226,7 @@
             );
             // Update the TOTAL_FORMS form count.
             const forms = $("." + options.formCssClass);
+			logger.debug(`inlineDeleteHandler(e1=${e1}): forms → ${forms}`);
             $("#id_" + options.prefix + "-TOTAL_FORMS").val(forms.length);
             // Show add button again once below maximum number.
             if (maxForms.val() === "" || maxForms.val() - forms.length > 0) {
@@ -209,15 +238,19 @@
             // they remain in sequence:
             let i, formCount;
             const updateElementCallback = function () {
+				logger.debug('>>> Entering updateElementCallback()');
                 updateElementIndex(this, options.prefix, i);
+				logger.debug('<<< Exiting updateElementCallback()');
             };
             for (i = 0, formCount = forms.length; i < formCount; i++) {
                 updateElementIndex($(forms).get(i), options.prefix, i);
                 $(forms.get(i)).find("*").each(updateElementCallback);
+				logger.debug(`<<< Exiting inlineDeleteHandler(e1=${e1})`);
             }
         };
 
         const toggleDeleteButtonVisibility = function (inlineGroup) {
+			logger.debug(`>>> Entering toggleDeleteButtonVisibility(inlineGroup=${inlineGroup})`);
             if (
                 minForms.val() !== "" &&
                 minForms.val() - totalForms.val() >= 0
@@ -225,6 +258,7 @@
                 inlineGroup.find(".inline-deletelink").hide();
             } else {
                 inlineGroup.find(".inline-deletelink").show();
+				logger.debug(`<<< Exiting toggleDeleteButtonVisibility(inlineGroup=${inlineGroup})`);
             }
         };
 
@@ -262,6 +296,7 @@
             addButton.parent().hide();
         }
 
+		logger.debug(`<<< Exiting function(opts=${opts})`);
         return this;
     };
 
@@ -281,17 +316,21 @@
 
     // Tabular inlines ---------------------------------------------------------
     $.fn.tabularFormset = function (selector, options) {
+		logger.debug(`>>> Entering function(selector=${selector},options=${options})`);
         const $rows = $(this);
 
         const reinitDateTimeShortCuts = function () {
+			logger.debug('>>> Entering reinitDateTimeShortCuts()');
             // Reinitialize the calendar and clock widgets by force
             if (typeof DateTimeShortcuts !== "undefined") {
                 $(".datetimeshortcuts").remove();
                 DateTimeShortcuts.init();
+				logger.debug('<<< Exiting reinitDateTimeShortCuts()');
             }
         };
 
         const updateSelectFilter = function () {
+			logger.debug('>>> Entering updateSelectFilter()');
             // If any SelectFilter widgets are a part of the new form,
             // instantiate a new SelectFilter instance for it.
             if (typeof SelectFilter !== "undefined") {
@@ -301,10 +340,12 @@
                 $(".selectfilterstacked").each(function (index, value) {
                     SelectFilter.init(value.id, this.dataset.fieldName, true);
                 });
+				logger.debug('<<< Exiting updateSelectFilter()');
             }
         };
 
         const initPrepopulatedFields = function (row) {
+			logger.debug(`>>> Entering initPrepopulatedFields(row=${row})`);
             row.find(".prepopulated_field").each(function () {
                 const field = $(this),
                     input = field.find("input, select, textarea"),
@@ -323,6 +364,7 @@
                     input.prepopulate(dependencies, input.attr("maxlength"));
                 }
             });
+			logger.debug(`<<< Exiting initPrepopulatedFields(row=${row})`);
         };
 
         $rows.formset({
@@ -333,13 +375,16 @@
             deleteText: options.deleteText,
             emptyCssClass: "empty-form",
             added: function (row) {
+				logger.debug(`>>> Entering added(row=${row})`);
                 initPrepopulatedFields(row);
                 reinitDateTimeShortCuts();
                 updateSelectFilter();
+				logger.debug(`<<< Exiting added(row=${row})`);
             },
             addButton: options.addButton,
         });
 
+		logger.debug(`<<< Exiting function(selector=${selector},options=${options})`);
         return $rows;
     };
 
@@ -347,6 +392,7 @@
     $.fn.stackedFormset = function (selector, options) {
         const $rows = $(this);
         const updateInlineLabel = function (row) {
+			logger.debug(`>>> Entering updateInlineLabel(row=${row})`);
             $(selector)
                 .find(".inline_label")
                 .each(function (i) {
@@ -357,6 +403,7 @@
                             .replace(/(#\d+)/g, "#" + count),
                     );
                 });
+				logger.debug(`<<< Exiting updateInlineLabel(row=${row})`);
         };
 
         const reinitDateTimeShortCuts = function () {
@@ -430,9 +477,11 @@
     };
 
     $(document).ready(function () {
+		logger.debug(`>>> Entering ready(document=${document})`);
         $(".js-inline-admin-formset").each(function () {
             const data = $(this).data(),
                 inlineOptions = data.inlineFormset;
+				logger.debug(`each(): data → ${data}`);
             let selector;
             switch (data.inlineType) {
                 case "stacked":
@@ -443,9 +492,11 @@
                     selector =
                         inlineOptions.name +
                         "-group .tabular.inline-related tbody:first > tr.form-row";
+						logger.debug(`each(): selector → ${selector}`);
                     $(selector).tabularFormset(selector, inlineOptions.options);
                     break;
             }
+		logger.debug(`<<< Exiting ready(document=${document})`);
         });
     });
 }

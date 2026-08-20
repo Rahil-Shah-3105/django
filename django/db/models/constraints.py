@@ -21,6 +21,8 @@ from django.db.models.query_utils import Q
 from django.db.models.sql.query import Query
 from django.db.utils import DEFAULT_DB_ALIAS
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["BaseConstraint", "CheckConstraint", "Deferrable", "UniqueConstraint"]
 
@@ -45,6 +47,8 @@ class BaseConstraint:
 
     @property
     def contains_expressions(self):
+        logger.debug(">>> Entering contains_expressions()")
+        logger.debug("<<< Exiting contains_expressions()")
         return False
 
     def constraint_sql(self, model, schema_editor):
@@ -58,10 +62,14 @@ class BaseConstraint:
 
     @classmethod
     def _expression_refs_exclude(cls, model, expression, exclude):
+        logger.debug(">>> Entering _expression_refs_exclude(model=%s,expression=%s,exclude=%s)", model, expression, exclude)
         get_field = model._meta.get_field
+        logger.debug("_expression_refs_exclude(cls=%s,model=%s,expression=%s,exclude=%s): get_field → %s", cls, model, expression, exclude, get_field)
         for field_name, *__ in model._get_expr_references(expression):
             if field_name == "pk":
                 field = model._meta.pk
+                logger.debug("_expression_refs_exclude(cls=%s,model=%s,expression=%s,exclude=%s): field → %s", cls, model, expression, exclude, field)
+                logger.debug("_expression_refs_exclude(model=%s,expression=%s,exclude=%s): field → %s", model, expression, exclude, field)
             else:
                 field = get_field(field_name)
             if field_name in exclude or field.name in exclude:
@@ -70,22 +78,30 @@ class BaseConstraint:
                 model, field.expression, exclude
             ):
                 return True
+        logger.debug("<<< Exiting _expression_refs_exclude(model=%s,expression=%s,exclude=%s)", model, expression, exclude)
         return False
 
     def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
         raise NotImplementedError("This method must be implemented by a subclass.")
+        logger.debug("<<< Exiting validate(model=%s,instance=%s,exclude=%s,using=%s)", model, instance, exclude, using)
 
     def get_violation_error_message(self):
+        logger.debug(">>> Entering get_violation_error_message()")
+        logger.debug("<<< Exiting get_violation_error_message()")
         return self.violation_error_message % {"name": self.name}
 
     def check(self, model, connection):
         return []
 
     def _check_references(self, model, references):
+        logger.debug(">>> Entering _check_references(model=%s,references=%s)", model, references)
         from django.db.models.fields.composite import CompositePrimaryKey
 
         errors = []
+        logger.debug("_check_references(self=%s,model=%s,references=%s): errors → %s", self, model, references, errors)
         fields = set()
+        logger.debug("_check_references(self=%s,model=%s,references=%s): fields → %s", self, model, references, fields)
+        logger.debug("_check_references(model=%s,references=%s): fields → %s", model, references, fields)
         for field_name, *lookups in references:
             # pk is an alias that won't be found by opts.get_field().
             if field_name != "pk" or isinstance(model._meta.pk, CompositePrimaryKey):
@@ -96,20 +112,26 @@ class BaseConstraint:
             try:
                 if field_name == "pk":
                     field = model._meta.pk
+                    logger.debug("_check_references(self=%s,model=%s,references=%s): field → %s", self, model, references, field)
+                    logger.debug("_check_references(model=%s,references=%s): field → %s", model, references, field)
                 else:
                     field = model._meta.get_field(field_name)
                 if not field.is_relation or field.many_to_many or field.one_to_many:
                     continue
             except FieldDoesNotExist:
+                logger.error("Exception in _check_references(model=%s,references=%s)", model, references, exc_info=True)
                 continue
             # JOIN must happen at the first lookup.
+            logger.debug("_check_references(model=%s,references=%s): id → %s", model, references, id)
             first_lookup = lookups[0]
+            logger.debug("_check_references(self=%s,model=%s,references=%s): first_lookup → %s", self, model, references, first_lookup)
             if (
                 hasattr(field, "get_transform")
                 and hasattr(field, "get_lookup")
                 and field.get_transform(first_lookup) is None
                 and field.get_lookup(first_lookup) is None
             ):
+                logger.debug("_check_references(self=%s,model=%s,references=%s): obj → %s", self, model, references, obj)
                 errors.append(
                     checks.Error(
                         "'constraints' refers to the joined field '%s'."
@@ -119,23 +141,32 @@ class BaseConstraint:
                     )
                 )
         errors.extend(model._check_local_fields(fields, "constraints"))
+        logger.debug("<<< Exiting _check_references(model=%s,references=%s)", model, references)
         return errors
 
     def deconstruct(self):
+        logger.debug(">>> Entering deconstruct()")
         path = "%s.%s" % (self.__class__.__module__, self.__class__.__name__)
         path = path.replace("django.db.models.constraints", "django.db.models")
+        logger.debug("deconstruct(self=%s): path → %s", self, path)
+        logger.debug("deconstruct(): path → %s", path)
         kwargs = {"name": self.name}
         if (
             self.violation_error_message is not None
             and self.violation_error_message != self.default_violation_error_message
         ):
             kwargs["violation_error_message"] = self.violation_error_message
+            logger.debug("deconstruct(self=%s): kwargs → %s", self, kwargs)
+            logger.debug("deconstruct(): kwargs → %s", kwargs)
         if self.violation_error_code is not None:
             kwargs["violation_error_code"] = self.violation_error_code
+        logger.debug("<<< Exiting deconstruct()")
         return (path, (), kwargs)
 
     def clone(self):
+        logger.debug(">>> Entering clone()")
         _, args, kwargs = self.deconstruct()
+        logger.debug("<<< Exiting clone()")
         return self.__class__(*args, **kwargs)
 
 
@@ -196,24 +227,60 @@ class CheckConstraint(BaseConstraint):
                     ),
                 )
             errors.extend(self._check_references(model, references))
+        logger.debug(">>> Entering check(model=%s,connection=%s)", model, connection)
+        logger.debug("check(self=%s,model=%s,connection=%s): errors → %s", self, model, connection, errors)
+        logger.debug("check(model=%s,connection=%s): errors → %s", model, connection, errors)
+        logger.debug("check(self=%s,model=%s,connection=%s): required_db_features → %s", self, model, connection, required_db_features)
+        logger.debug("check(self=%s,model=%s,connection=%s): hint → %s", self, model, connection, hint)
+        logger.debug("check(self=%s,model=%s,connection=%s): obj → %s", self, model, connection, obj)
+        logger.debug("check(model=%s,connection=%s): id → %s", model, connection, id)
+        logger.debug("check(self=%s,model=%s,connection=%s): references → %s", self, model, connection, references)
+        logger.debug("<<< Exiting check(model=%s,connection=%s)", model, connection)
         return errors
 
     def _get_check_sql(self, model, schema_editor):
+        logger.debug(">>> Entering _get_check_sql(model=%s,schema_editor=%s)", model, schema_editor)
         query = Query(model=model, alias_cols=False)
+        logger.debug("_get_check_sql(model=%s,schema_editor=%s): query → %s", model, schema_editor)
+        logger.debug("_get_check_sql(self=%s,model=%s,schema_editor=%s): query → %s", self, model, schema_editor)
         where = query.build_where(self.condition)
+        logger.debug("_get_check_sql(model=%s,schema_editor=%s): where → %s", model, schema_editor, where)
+        logger.debug("_get_check_sql(self=%s,model=%s,schema_editor=%s): where → %s", self, model, schema_editor, where)
         compiler = query.get_compiler(connection=schema_editor.connection)
+        logger.debug("_get_check_sql(self=%s,model=%s,schema_editor=%s): compiler → %s", self, model, schema_editor, compiler)
+        logger.debug("_get_check_sql(model=%s,schema_editor=%s): compiler → %s", model, schema_editor, compiler)
         sql, params = where.as_sql(compiler, schema_editor.connection)
+        logger.debug("<<< Exiting _get_check_sql(model=%s,schema_editor=%s)", model, schema_editor)
         return sql % tuple(schema_editor.quote_value(p) for p in params)
 
     def constraint_sql(self, model, schema_editor):
         check = self._get_check_sql(model, schema_editor)
+        logger.debug(">>> Entering constraint_sql(model=%s,schema_editor=%s)", model, schema_editor)
+        logger.debug("constraint_sql(self=%s,model=%s,schema_editor=%s): fields → %s", self, model, schema_editor, fields)
+        logger.debug("constraint_sql(model=%s,schema_editor=%s): fields → %s", model, schema_editor, fields)
+        logger.debug("constraint_sql(self=%s,model=%s,schema_editor=%s): include → %s", self, model, schema_editor, include)
+        logger.debug("constraint_sql(self=%s,model=%s,schema_editor=%s): condition → %s", self, model, schema_editor, condition)
+        logger.debug("constraint_sql(self=%s,model=%s,schema_editor=%s): expressions → %s", self, model, schema_editor, expressions)
+        logger.debug("<<< Exiting constraint_sql(model=%s,schema_editor=%s)", model, schema_editor)
         return schema_editor._check_sql(self.name, check)
 
     def create_sql(self, model, schema_editor):
         check = self._get_check_sql(model, schema_editor)
+        logger.debug(">>> Entering create_sql(model=%s,schema_editor=%s)", model, schema_editor)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s): fields → %s", self, model, schema_editor, fields)
+        logger.debug("create_sql(model=%s,schema_editor=%s): fields → %s", model, schema_editor, fields)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s): include → %s", self, model, schema_editor, include)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s): condition → %s", self, model, schema_editor, condition)
+        logger.debug("create_sql(self=%s,model=%s,schema_editor=%s): expressions → %s", self, model, schema_editor, expressions)
+        logger.debug("<<< Exiting create_sql(model=%s,schema_editor=%s)", model, schema_editor)
         return schema_editor._create_check_sql(model, self.name, check)
 
     def remove_sql(self, model, schema_editor):
+        logger.debug(">>> Entering remove_sql(model=%s,schema_editor=%s)", model, schema_editor)
+        logger.debug("remove_sql(self=%s,model=%s,schema_editor=%s): condition → %s", self, model, schema_editor, condition)
+        logger.debug("remove_sql(self=%s,model=%s,schema_editor=%s): include → %s", self, model, schema_editor, include)
+        logger.debug("remove_sql(self=%s,model=%s,schema_editor=%s): expressions → %s", self, model, schema_editor, expressions)
+        logger.debug("<<< Exiting remove_sql(model=%s,schema_editor=%s)", model, schema_editor)
         return schema_editor._delete_check_sql(model, self.name)
 
     def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
@@ -229,6 +296,28 @@ class CheckConstraint(BaseConstraint):
             raise ValidationError(
                 self.get_violation_error_message(), code=self.violation_error_code
             )
+            logger.debug(">>> Entering validate(model=%s,instance=%s,exclude=%s,using=%s)", model, instance, exclude, using)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): queryset → %s", self, model, instance, exclude, using, queryset)
+            logger.debug("validate(model=%s,instance=%s,exclude=%s,using=%s): queryset → %s", model, instance, exclude, using, queryset)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): lookup_kwargs → %s", self, model, instance, exclude, using, lookup_kwargs)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): generated_field_names → %s", self, model, instance, exclude, using, generated_field_names)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): field → %s", self, model, instance, exclude, using, field)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): lookup_value → %s", self, model, instance, exclude, using, lookup_value)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): meta → %s", self, model, instance, exclude, using, meta)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): lookup_args → %s", self, model, instance, exclude, using, lookup_args)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): field_expression_map → %s", self, model, instance, exclude, using, field_expression_map)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): expression → %s", self, model, instance, exclude, using, expression)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): condition → %s", self, model, instance, exclude, using, condition)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): lhs → %s", self, model, instance, exclude, using, lhs)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): replacements → %s", self, model, instance, exclude, using, replacements)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): filters → %s", self, model, instance, exclude, using, filters)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): expr → %s", self, model, instance, exclude, using, expr)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): rhs → %s", self, model, instance, exclude, using, rhs)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): model_class_pk → %s", self, model, instance, exclude, using, model_class_pk)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): validation_error_message → %s", self, model, instance, exclude, using, validation_error_message)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): code → %s", self, model, instance, exclude, using, code)
+            logger.debug("validate(self=%s,model=%s,instance=%s,exclude=%s,using=%s): against → %s", self, model, instance, exclude, using, against)
+            logger.debug("<<< Exiting validate(model=%s,instance=%s,exclude=%s,using=%s)", model, instance, exclude, using)
 
     def __repr__(self):
         return "<%s: condition=%s name=%s%s%s>" % (
@@ -256,6 +345,8 @@ class CheckConstraint(BaseConstraint):
                 and self.violation_error_code == other.violation_error_code
                 and self.violation_error_message == other.violation_error_message
             )
+        logger.debug(">>> Entering __eq__(other=%s)", other)
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return super().__eq__(other)
 
     def deconstruct(self):
@@ -270,6 +361,8 @@ class Deferrable(Enum):
 
     # A similar format was proposed for Python 3.10.
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return f"{self.__class__.__qualname__}.{self._name_}"
 
 
@@ -444,25 +537,35 @@ class UniqueConstraint(BaseConstraint):
             for expression in self.expressions:
                 references.update(model._get_expr_references(expression))
         errors.extend(self._check_references(model, references))
+        logger.debug("check(model=%s,connection=%s): references → %s", model, connection, references)
         return errors
 
     def _get_condition_sql(self, model, schema_editor):
+        logger.debug(">>> Entering _get_condition_sql(model=%s,schema_editor=%s)", model, schema_editor)
         if self.condition is None:
             return None
         query = Query(model=model, alias_cols=False)
+        logger.debug("_get_condition_sql(self=%s,model=%s,schema_editor=%s): query → %s", self, model, schema_editor, query)
         where = query.build_where(self.condition)
+        logger.debug("_get_condition_sql(self=%s,model=%s,schema_editor=%s): where → %s", self, model, schema_editor, where)
         compiler = query.get_compiler(connection=schema_editor.connection)
+        logger.debug("_get_condition_sql(self=%s,model=%s,schema_editor=%s): compiler → %s", self, model, schema_editor, compiler)
         sql, params = where.as_sql(compiler, schema_editor.connection)
+        logger.debug("<<< Exiting _get_condition_sql(model=%s,schema_editor=%s)", model, schema_editor)
         return sql % tuple(schema_editor.quote_value(p) for p in params)
 
     def _get_index_expressions(self, model, schema_editor):
+        logger.debug(">>> Entering _get_index_expressions(model=%s,schema_editor=%s)", model, schema_editor)
         if not self.expressions:
             return None
         index_expressions = []
+        logger.debug("_get_index_expressions(self=%s,model=%s,schema_editor=%s): index_expressions → %s", self, model, schema_editor, index_expressions)
         for expression in self.expressions:
             index_expression = IndexExpression(expression)
+            logger.debug("_get_index_expressions(self=%s,model=%s,schema_editor=%s): index_expression → %s", self, model, schema_editor, index_expression)
             index_expression.set_wrapper_classes(schema_editor.connection)
             index_expressions.append(index_expression)
+            logger.debug("<<< Exiting _get_index_expressions(model=%s,schema_editor=%s)", model, schema_editor)
         return ExpressionList(*index_expressions).resolve_expression(
             Query(model, alias_cols=False),
         )
@@ -583,6 +686,7 @@ class UniqueConstraint(BaseConstraint):
         return path, self.expressions, kwargs
 
     def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
+        logger.debug(">>> Entering validate(model=%s,instance=%s,exclude=%s,using=%s)", model, instance, exclude, using)
         queryset = model._default_manager.using(using)
         if self.fields:
             lookup_kwargs = {}

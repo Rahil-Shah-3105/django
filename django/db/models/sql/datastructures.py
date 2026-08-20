@@ -5,6 +5,8 @@ the SQL domain.
 
 from django.core.exceptions import FullResultSet
 from django.db.models.sql.constants import INNER, LOUTER
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MultiJoin(Exception):
@@ -15,8 +17,12 @@ class MultiJoin(Exception):
     """
 
     def __init__(self, names_pos, path_with_names):
+        logger.debug(">>> Entering __init__(names_pos=%s,path_with_names=%s)", names_pos, path_with_names)
+        logger.debug("__init__(self=%s,names_pos=%s,path_with_names=%s): self.names_with_path → %s", self, names_pos, path_with_names, self.names_with_path)
         self.level = names_pos
+        logger.debug("__init__(self=%s,names_pos=%s,path_with_names=%s): self.level → %s", self, names_pos, path_with_names, self.level)
         # The path travelled, this includes the path to the multijoin.
+        logger.debug("<<< Exiting __init__(names_pos=%s,path_with_names=%s)", names_pos, path_with_names)
         self.names_with_path = path_with_names
 
 
@@ -72,6 +78,9 @@ class Join:
         # Is this join nullable?
         self.nullable = nullable
         self.filtered_relation = filtered_relation
+        logger.debug(">>> Entering __init__(table_name=%s,alias=%s)", table_name, alias)
+        logger.debug("__init__(self=%s,table_name=%s,alias=%s): self.table_name → %s", self, table_name, alias, self.table_name)
+        logger.debug("<<< Exiting __init__(table_name=%s,alias=%s)", table_name, alias)
 
     def as_sql(self, compiler, connection):
         """
@@ -80,8 +89,11 @@ class Join:
            ON sometable.somecol = othertable.othercol, params
         clause for this join.
         """
+        logger.debug(">>> Entering as_sql(compiler=%s,connection=%s)", compiler, connection)
         join_conditions = []
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): join_conditions → %s", self, compiler, connection, join_conditions)
         params = []
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): params → %s", self, compiler, connection, params)
         qn = compiler.quote_name
         # Add a join condition for each pair of joining columns.
         for lhs, rhs in self.join_fields:
@@ -90,8 +102,10 @@ class Join:
             )
             lhs_sql, lhs_params = compiler.compile(lhs)
             lhs_full_name = lhs_sql % lhs_params
+            logger.debug("as_sql(self=%s,compiler=%s,connection=%s): lhs_full_name → %s", self, compiler, connection, lhs_full_name)
             rhs_sql, rhs_params = compiler.compile(rhs)
             rhs_full_name = rhs_sql % rhs_params
+            logger.debug("as_sql(self=%s,compiler=%s,connection=%s): rhs_full_name → %s", self, compiler, connection, rhs_full_name)
             join_conditions.append(f"{lhs_full_name} = {rhs_full_name}")
 
         # Add a single condition inside parentheses for whatever
@@ -107,10 +121,15 @@ class Join:
             try:
                 extra_sql, extra_params = compiler.compile(self.filtered_relation)
             except FullResultSet:
+                logger.error("Exception in as_sql(compiler=%s,connection=%s)", compiler, connection, exc_info=True)
                 pass
             else:
                 join_conditions.append("(%s)" % extra_sql)
                 params.extend(extra_params)
+                logger.debug("as_sql(compiler=%s,connection=%s): sql → %s", compiler, connection, sql)
+                logger.debug("as_sql(self=%s,compiler=%s,connection=%s): alias_str → %s", self, compiler, connection, alias_str)
+                logger.debug("as_sql(compiler=%s,connection=%s): declared_field → %s", compiler, connection, declared_field)
+                logger.debug("as_sql(self=%s,compiler=%s,connection=%s): declared_field → %s", self, compiler, connection, declared_field)
         if not join_conditions:
             # This might be a rel on the other end of an actual declared field.
             declared_field = getattr(self.join_field, "field", self.join_field)
@@ -119,6 +138,8 @@ class Join:
                 "joining columns or extra restrictions." % declared_field.__class__
             )
         on_clause_sql = " AND ".join(join_conditions)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): on_clause_sql → %s", self, compiler, connection, on_clause_sql)
+        logger.debug("as_sql(compiler=%s,connection=%s): on_clause_sql → %s", compiler, connection, on_clause_sql)
         alias_str = (
             ""
             if self.table_alias == self.table_name
@@ -130,15 +151,23 @@ class Join:
             alias_str,
             on_clause_sql,
         )
+        logger.debug("<<< Exiting as_sql(compiler=%s,connection=%s)", compiler, connection)
         return sql, params
 
     def relabeled_clone(self, change_map):
+        logger.debug(">>> Entering relabeled_clone(change_map=%s)", change_map)
+        logger.debug("relabeled_clone(self=%s,change_map=%s): filtered_relation → %s", self, change_map, filtered_relation)
         new_parent_alias = change_map.get(self.parent_alias, self.parent_alias)
+        logger.debug("relabeled_clone(change_map=%s): new_parent_alias → %s", change_map, new_parent_alias)
+        logger.debug("relabeled_clone(self=%s,change_map=%s): new_parent_alias → %s", self, change_map, new_parent_alias)
         new_table_alias = change_map.get(self.table_alias, self.table_alias)
+        logger.debug("relabeled_clone(change_map=%s): new_table_alias → %s", change_map, new_table_alias)
+        logger.debug("relabeled_clone(self=%s,change_map=%s): new_table_alias → %s", self, change_map, new_table_alias)
         if self.filtered_relation is not None:
             filtered_relation = self.filtered_relation.relabeled_clone(change_map)
         else:
             filtered_relation = None
+        logger.debug("<<< Exiting relabeled_clone(change_map=%s)", change_map)
         return self.__class__(
             self.table_name,
             new_parent_alias,
@@ -151,6 +180,8 @@ class Join:
 
     @property
     def identity(self):
+        logger.debug(">>> Entering identity()")
+        logger.debug("<<< Exiting identity()")
         return (
             self.__class__,
             self.table_name,
@@ -162,19 +193,33 @@ class Join:
     def __eq__(self, other):
         if not isinstance(other, Join):
             return NotImplemented
+        logger.debug(">>> Entering __eq__(other=%s)", other)
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return self.identity == other.identity
 
     def __hash__(self):
+        logger.debug(">>> Entering __hash__()")
+        logger.debug("<<< Exiting __hash__()")
         return hash(self.identity)
 
     def demote(self):
+        logger.debug(">>> Entering demote()")
         new = self.relabeled_clone({})
+        logger.debug("demote(): new → %s", new)
+        logger.debug("demote(self=%s): new → %s", self, new)
         new.join_type = INNER
+        logger.debug("demote(self=%s): new.join_type → %s", self, new.join_type)
+        logger.debug("<<< Exiting demote()")
         return new
 
     def promote(self):
+        logger.debug(">>> Entering promote()")
         new = self.relabeled_clone({})
+        logger.debug("promote(): new → %s", new)
+        logger.debug("promote(self=%s): new → %s", self, new)
         new.join_type = LOUTER
+        logger.debug("promote(self=%s): new.join_type → %s", self, new.join_type)
+        logger.debug("<<< Exiting promote()")
         return new
 
 
@@ -193,6 +238,7 @@ class BaseTable:
     def __init__(self, table_name, alias):
         self.table_name = table_name
         self.table_alias = alias
+        logger.debug("__init__(self=%s,table_name=%s,alias=%s): self.table_alias → %s", self, table_name, alias, self.table_alias)
 
     def as_sql(self, compiler, connection):
         qn = compiler.quote_name

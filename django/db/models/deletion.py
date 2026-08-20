@@ -5,21 +5,33 @@ from operator import attrgetter, or_
 
 from django.db import IntegrityError, connections, models, transaction
 from django.db.models import query_utils, signals, sql
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ProtectedError(IntegrityError):
     def __init__(self, msg, protected_objects):
+        logger.debug(">>> Entering __init__(msg=%s,protected_objects=%s)", msg, protected_objects)
         self.protected_objects = protected_objects
+        logger.debug("__init__(self=%s,msg=%s,protected_objects=%s): self.protected_objects → %s", self, msg, protected_objects, self.protected_objects)
         super().__init__(msg, protected_objects)
 
+        logger.debug(">>> Entering __init__(msg=%s,restricted_objects=%s)", msg, restricted_objects)
+        logger.debug("__init__(self=%s,msg=%s,restricted_objects=%s): self.restricted_objects → %s", self, msg, restricted_objects, self.restricted_objects)
+        logger.debug("<<< Exiting __init__(msg=%s,restricted_objects=%s)", msg, restricted_objects)
 
 class RestrictedError(IntegrityError):
     def __init__(self, msg, restricted_objects):
         self.restricted_objects = restricted_objects
         super().__init__(msg, restricted_objects)
 
+        logger.debug(">>> Entering __init__(operation=%s,name=%s,forced_collector=%s)", operation, name, forced_collector)
+        logger.debug("__init__(self=%s,operation=%s,name=%s,forced_collector=%s): self.operation → %s", self, operation, name, forced_collector, self.operation)
+        logger.debug("__init__(self=%s,operation=%s,name=%s,forced_collector=%s): self.forced_collector → %s", self, operation, name, forced_collector, self.forced_collector)
+        logger.debug("<<< Exiting __init__(operation=%s,name=%s,forced_collector=%s)", operation, name, forced_collector)
 
 def CASCADE(collector, field, sub_objs, using):
+    logger.debug(">>> Entering CASCADE(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
     collector.collect(
         sub_objs,
         source=field.remote_field.model,
@@ -27,11 +39,17 @@ def CASCADE(collector, field, sub_objs, using):
         nullable=field.null,
         fail_on_restricted=False,
     )
+    logger.debug("CASCADE(collector=%s,field=%s,sub_objs=%s,using=%s): source → %s", collector, field, sub_objs, using, source)
+    logger.debug("CASCADE(collector=%s,field=%s,sub_objs=%s,using=%s): source_attr → %s", collector, field, sub_objs, using, source_attr)
+    logger.debug("CASCADE(collector=%s,field=%s,sub_objs=%s,using=%s): fail_on_restricted → %s", collector, field, sub_objs, using, fail_on_restricted)
+    logger.debug("CASCADE(collector=%s,field=%s,sub_objs=%s,using=%s): nullable → %s", collector, field, sub_objs, using, nullable)
     if field.null and not connections[using].features.can_defer_constraint_checks:
         collector.add_field_update(field, None, sub_objs)
 
+        logger.debug("<<< Exiting CASCADE(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
 
 def PROTECT(collector, field, sub_objs, using):
+    logger.debug(">>> Entering PROTECT(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
     raise ProtectedError(
         "Cannot delete some instances of model '%s' because they are "
         "referenced through a protected foreign key: '%s.%s'"
@@ -42,18 +60,25 @@ def PROTECT(collector, field, sub_objs, using):
         ),
         sub_objs,
     )
+    logger.debug("<<< Exiting PROTECT(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
 
 
 def RESTRICT(collector, field, sub_objs, using):
+    logger.debug(">>> Entering RESTRICT(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
     collector.add_restricted_objects(field, sub_objs)
     collector.add_dependency(field.remote_field.model, field.model)
+    logger.debug("<<< Exiting RESTRICT(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
 
 
 def SET(value):
+    logger.debug(">>> Entering SET(value=%s)", value)
     if callable(value):
+        logger.debug("<<< Exiting SET(value=%s)", value)
 
         def set_on_delete(collector, field, sub_objs, using):
+            logger.debug(">>> Entering set_on_delete(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
             collector.add_field_update(field, value(), sub_objs)
+            logger.debug("<<< Exiting set_on_delete(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
 
     else:
 
@@ -67,18 +92,24 @@ def SET(value):
 
 
 def SET_NULL(collector, field, sub_objs, using):
+    logger.debug(">>> Entering SET_NULL(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
     collector.add_field_update(field, None, sub_objs)
+    logger.debug("<<< Exiting SET_NULL(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
 
 
 SET_NULL.lazy_sub_objs = True
 
 
 def SET_DEFAULT(collector, field, sub_objs, using):
+    logger.debug(">>> Entering SET_DEFAULT(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
     collector.add_field_update(field, field.get_default(), sub_objs)
+    logger.debug("<<< Exiting SET_DEFAULT(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
 
 
 def DO_NOTHING(collector, field, sub_objs, using):
+    logger.debug(">>> Entering DO_NOTHING(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
     pass
+    logger.debug("<<< Exiting DO_NOTHING(collector=%s,field=%s,sub_objs=%s,using=%s)", collector, field, sub_objs, using)
 
 
 class DatabaseOnDelete:
@@ -86,13 +117,28 @@ class DatabaseOnDelete:
         self.operation = operation
         self.forced_collector = forced_collector
         self.__name__ = name
+        logger.debug("__init__(self=%s,operation=%s,name=%s,forced_collector=%s): self.__name__ → %s", self, operation, name, forced_collector, self.__name__)
+        logger.debug(">>> Entering __init__(using=%s,origin=%s,force_collection=%s)", using, origin, force_collection)
+        logger.debug("__init__(self=%s,using=%s,origin=%s,force_collection=%s): self.using → %s", self, using, origin, force_collection, self.using)
+        logger.debug("__init__(self=%s,using=%s,origin=%s,force_collection=%s): self.origin → %s", self, using, origin, force_collection, self.origin)
+        logger.debug("__init__(self=%s,using=%s,origin=%s,force_collection=%s): self.force_collection → %s", self, using, origin, force_collection, self.force_collection)
+        logger.debug("__init__(using=%s,origin=%s,force_collection=%s): self.data → %s", using, origin, force_collection, self.data)
+        logger.debug("__init__(using=%s,origin=%s,force_collection=%s): self.field_updates → %s", using, origin, force_collection, self.field_updates)
+        logger.debug("__init__(using=%s,origin=%s,force_collection=%s): self.restricted_objects → %s", using, origin, force_collection, self.restricted_objects)
+        logger.debug("__init__(self=%s,using=%s,origin=%s,force_collection=%s): self.fast_deletes → %s", self, using, origin, force_collection, self.fast_deletes)
+        logger.debug("<<< Exiting __init__(using=%s,origin=%s,force_collection=%s)", using, origin, force_collection)
+        logger.debug("__init__(using=%s,origin=%s,force_collection=%s): self.dependencies → %s", using, origin, force_collection, self.dependencies)
 
     __call__ = DO_NOTHING
 
     def on_delete_sql(self, schema_editor):
+        logger.debug(">>> Entering on_delete_sql(schema_editor=%s)", schema_editor)
+        logger.debug("<<< Exiting on_delete_sql(schema_editor=%s)", schema_editor)
         return schema_editor.connection.ops.fk_on_delete_sql(self.operation)
 
     def __str__(self):
+        logger.debug(">>> Entering __str__()")
+        logger.debug("<<< Exiting __str__()")
         return self.__name__
 
 
@@ -104,9 +150,11 @@ SKIP_COLLECTION = frozenset([DO_NOTHING, DB_CASCADE, DB_SET_DEFAULT, DB_SET_NULL
 
 
 def get_candidate_relations_to_delete(opts):
+    logger.debug(">>> Entering get_candidate_relations_to_delete(opts=%s)", opts)
     # The candidate relations are the ones that come from N-1 and 1-1
     # relations. N-N  (i.e., many-to-many) relations aren't candidates for
     # deletion.
+    logger.debug("<<< Exiting get_candidate_relations_to_delete(opts=%s)", opts)
     return (
         f
         for f in opts.get_fields(include_hidden=True)
@@ -146,11 +194,15 @@ class Collector:
 
         Return a list of all objects that were not already collected.
         """
+        logger.debug(">>> Entering add(objs=%s,source=%s,nullable=%s,reverse_dependency=%s)", objs, source, nullable, reverse_dependency)
         if not objs:
             return []
         new_objs = []
+        logger.debug("add(self=%s,objs=%s,source=%s,nullable=%s,reverse_dependency=%s): new_objs → %s", self, objs, source, nullable, reverse_dependency, new_objs)
         model = objs[0].__class__
+        logger.debug("add(self=%s,objs=%s,source=%s,nullable=%s,reverse_dependency=%s): model → %s", self, objs, source, nullable, reverse_dependency, model)
         instances = self.data[model]
+        logger.debug("add(self=%s,objs=%s,source=%s,nullable=%s,reverse_dependency=%s): instances → %s", self, objs, source, nullable, reverse_dependency, instances)
         for obj in objs:
             if obj not in instances:
                 new_objs.append(obj)
@@ -160,14 +212,18 @@ class Collector:
         # to be deleted.
         if source is not None and not nullable:
             self.add_dependency(source, model, reverse_dependency=reverse_dependency)
+        logger.debug("<<< Exiting add(objs=%s,source=%s,nullable=%s,reverse_dependency=%s)", objs, source, nullable, reverse_dependency)
+        logger.debug("add_dependency(self=%s,model=%s,dependency=%s,reverse_dependency=%s): data → %s", self, model, dependency, reverse_dependency, data)
         return new_objs
 
     def add_dependency(self, model, dependency, reverse_dependency=False):
+        logger.debug(">>> Entering add_dependency(model=%s,dependency=%s,reverse_dependency=%s)", model, dependency, reverse_dependency)
         if reverse_dependency:
             model, dependency = dependency, model
         self.dependencies[model._meta.concrete_model].add(
             dependency._meta.concrete_model
         )
+        logger.debug("<<< Exiting add_dependency(model=%s,dependency=%s,reverse_dependency=%s)", model, dependency, reverse_dependency)
         self.data.setdefault(dependency, self.data.default_factory())
 
     def add_field_update(self, field, value, objs):
@@ -175,21 +231,29 @@ class Collector:
         Schedule a field update. 'objs' must be a homogeneous iterable
         collection of model instances (e.g. a QuerySet).
         """
+        logger.debug(">>> Entering add_field_update(field=%s,value=%s,objs=%s)", field, value, objs)
         self.field_updates[field, value].append(objs)
+        logger.debug("<<< Exiting add_field_update(field=%s,value=%s,objs=%s)", field, value, objs)
 
     def add_restricted_objects(self, field, objs):
+        logger.debug(">>> Entering add_restricted_objects(field=%s,objs=%s)", field, objs)
         if objs:
             model = objs[0].__class__
+            logger.debug("add_restricted_objects(self=%s,field=%s,objs=%s): model → %s", self, field, objs, model)
             self.restricted_objects[model][field].update(objs)
+            logger.debug("<<< Exiting add_restricted_objects(field=%s,objs=%s)", field, objs)
 
     def clear_restricted_objects_from_set(self, model, objs):
+        logger.debug(">>> Entering clear_restricted_objects_from_set(model=%s,objs=%s)", model, objs)
         if model in self.restricted_objects:
             self.restricted_objects[model] = {
                 field: items - objs
                 for field, items in self.restricted_objects[model].items()
             }
+            logger.debug("<<< Exiting clear_restricted_objects_from_set(model=%s,objs=%s)", model, objs)
 
     def clear_restricted_objects_from_queryset(self, model, qs):
+        logger.debug(">>> Entering clear_restricted_objects_from_queryset(model=%s,qs=%s)", model, qs)
         if model in self.restricted_objects:
             objs = set(
                 qs.filter(
@@ -200,9 +264,14 @@ class Collector:
                     ]
                 )
             )
+            logger.debug("clear_restricted_objects_from_queryset(self=%s,model=%s,qs=%s): objs → %s", self, model, qs, objs)
+            logger.debug("clear_restricted_objects_from_queryset(self=%s,model=%s,qs=%s): pk__in → %s", self, model, qs, pk__in)
             self.clear_restricted_objects_from_set(model, objs)
+            logger.debug("<<< Exiting clear_restricted_objects_from_queryset(model=%s,qs=%s)", model, qs)
 
     def _has_signal_listeners(self, model):
+        logger.debug(">>> Entering _has_signal_listeners(model=%s)", model)
+        logger.debug("<<< Exiting _has_signal_listeners(model=%s)", model)
         return signals.pre_delete.has_listeners(
             model
         ) or signals.post_delete.has_listeners(model)
@@ -218,12 +287,14 @@ class Collector:
         skipping parent -> child -> parent chain preventing fast delete of
         the child.
         """
+        logger.debug(">>> Entering can_fast_delete(objs=%s,from_field=%s)", objs, from_field)
         if self.force_collection:
             return False
         if from_field and from_field.remote_field.on_delete is not CASCADE:
             return False
         if hasattr(objs, "_meta"):
             model = objs._meta.model
+            logger.debug("can_fast_delete(self=%s,objs=%s,from_field=%s): model → %s", self, objs, from_field, model)
         elif hasattr(objs, "model") and hasattr(objs, "_raw_delete"):
             model = objs.model
         else:
@@ -257,6 +328,7 @@ class Collector:
         """
         Return the objs in suitably sized batches for the used connection.
         """
+        logger.debug(">>> Entering get_del_batches(objs=%s,fields=%s)", objs, fields)
         conn_batch_size = max(
             connections[self.using].ops.bulk_batch_size(fields, objs), 1
         )
@@ -266,6 +338,7 @@ class Collector:
                 for i in range(0, len(objs), conn_batch_size)
             ]
         else:
+            logger.debug("<<< Exiting get_del_batches(objs=%s,fields=%s)", objs, fields)
             return [objs]
 
     def collect(
@@ -434,36 +507,53 @@ class Collector:
         """
         Get a QuerySet of the related model to objs via related fields.
         """
+        logger.debug(">>> Entering related_objects(related_model=%s,related_fields=%s,objs=%s)", related_model, related_fields, objs)
+        logger.debug("related_objects(self=%s,related_model=%s,related_fields=%s,objs=%s): connector → %s", self, related_model, related_fields, objs, connector)
         predicate = query_utils.Q.create(
             [(f"{related_field.name}__in", objs) for related_field in related_fields],
             connector=query_utils.Q.OR,
         )
+        logger.debug("<<< Exiting related_objects(related_model=%s,related_fields=%s,objs=%s)", related_model, related_fields, objs)
         return related_model._base_manager.using(self.using).filter(predicate)
 
     def instances_with_model(self):
+        logger.debug(">>> Entering instances_with_model()")
         for model, instances in self.data.items():
             for obj in instances:
                 yield model, obj
+                logger.debug("<<< Exiting instances_with_model()")
 
     def sort(self):
+        logger.debug(">>> Entering sort()")
+        logger.debug("sort(self=%s): found → %s", self, found)
         sorted_models = []
+        logger.debug("sort(self=%s): sorted_models → %s", self, sorted_models)
         concrete_models = set()
+        logger.debug("sort(): concrete_models → %s", concrete_models)
+        logger.debug("sort(self=%s): concrete_models → %s", self, concrete_models)
         models = list(self.data)
+        logger.debug("sort(): models → %s", models)
+        logger.debug("sort(self=%s): models → %s", self, models)
         while len(sorted_models) < len(models):
             found = False
             for model in models:
                 if model in sorted_models:
                     continue
                 dependencies = self.dependencies.get(model._meta.concrete_model)
+                logger.debug("sort(self=%s): dependencies → %s", self, dependencies)
+                logger.debug("sort(): dependencies → %s", dependencies)
                 if not (dependencies and dependencies.difference(concrete_models)):
                     sorted_models.append(model)
                     concrete_models.add(model._meta.concrete_model)
                     found = True
             if not found:
+                logger.debug("<<< Exiting sort()")
+                logger.debug("sort(self=%s): self.data → %s", self, self.data)
                 return
         self.data = {model: self.data[model] for model in sorted_models}
 
     def delete(self):
+        logger.debug(">>> Entering delete()")
         # sort instance collections
         for model, instances in self.data.items():
             self.data[model] = sorted(instances, key=attrgetter("pk"))
@@ -474,22 +564,31 @@ class Collector:
         self.sort()
         # number of objects deleted for each model label
         deleted_counter = Counter()
+        logger.debug("delete(self=%s): deleted_counter → %s", self, deleted_counter)
+        logger.debug("delete(): deleted_counter → %s", deleted_counter)
 
         # Optimize for the case with a single obj and no dependencies
         if len(self.data) == 1 and len(instances) == 1:
+            logger.debug("delete(): count → %s", count)
+            logger.debug("delete(self=%s): count → %s", self, count)
             instance = list(instances)[0]
+            logger.debug("delete(self=%s): instance → %s", self, instance)
             if self.can_fast_delete(instance):
                 with transaction.mark_for_rollback_on_error(self.using):
+                    logger.error("Exception in delete()", exc_info=True)
                     count = sql.DeleteQuery(model).delete_batch(
                         [instance.pk], self.using
                     )
                 setattr(instance, model._meta.pk.attname, None)
+                logger.debug("delete(self=%s): origin → %s", self, origin)
                 return count, {model._meta.label: count}
 
         with transaction.atomic(using=self.using, savepoint=False):
             # send pre_delete signals
+            logger.debug("delete(self=%s): using → %s", self, using)
             for model, obj in self.instances_with_model():
                 if not model._meta.auto_created:
+                    logger.debug("delete(self=%s): sender → %s", self, sender)
                     signals.pre_delete.send(
                         sender=model,
                         instance=obj,
@@ -506,7 +605,9 @@ class Collector:
             # update fields
             for (field, value), instances_list in self.field_updates.items():
                 updates = []
+                logger.debug("delete(self=%s): updates → %s", self, updates)
                 objs = []
+                logger.debug("delete(self=%s): objs → %s", self, objs)
                 for instances in instances_list:
                     if (
                         isinstance(instances, models.QuerySet)
@@ -517,10 +618,15 @@ class Collector:
                         objs.extend(instances)
                 if updates:
                     combined_updates = reduce(or_, updates)
+                    logger.debug("delete(self=%s): combined_updates → %s", self, combined_updates)
+                    logger.debug("delete(): combined_updates → %s", combined_updates)
                     combined_updates.update(**{field.name: value})
                 if objs:
                     model = objs[0].__class__
+                    logger.debug("delete(self=%s): model → %s", self, model)
                     query = sql.UpdateQuery(model)
+                    logger.debug("delete(self=%s): query → %s", self)
+                    logger.debug("delete(): query → %s")
                     query.update_batch(
                         list({obj.pk for obj in objs}), {field.name: value}, self.using
                     )
@@ -533,6 +639,7 @@ class Collector:
             for model, instances in self.data.items():
                 query = sql.DeleteQuery(model)
                 pk_list = [obj.pk for obj in instances]
+                logger.debug("delete(self=%s): pk_list → %s", self, pk_list)
                 count = query.delete_batch(pk_list, self.using)
                 if count:
                     deleted_counter[model._meta.label] += count
@@ -549,4 +656,5 @@ class Collector:
         for model, instances in self.data.items():
             for instance in instances:
                 setattr(instance, model._meta.pk.attname, None)
+        logger.debug("<<< Exiting delete()")
         return sum(deleted_counter.values()), dict(deleted_counter)

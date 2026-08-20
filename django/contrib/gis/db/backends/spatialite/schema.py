@@ -1,5 +1,7 @@
 from django.db import DatabaseError
 from django.db.backends.sqlite3.schema import DatabaseSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SpatialiteSchemaEditor(DatabaseSchemaEditor):
@@ -31,9 +33,14 @@ class SpatialiteSchemaEditor(DatabaseSchemaEditor):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__()")
         self.geometry_sql = []
+        logger.debug("__init__(self=%s): self.geometry_sql → %s", self, self.geometry_sql)
+        logger.debug("<<< Exiting __init__()")
 
     def geo_quote_name(self, name):
+        logger.debug(">>> Entering geo_quote_name(name=%s)", name)
+        logger.debug("<<< Exiting geo_quote_name(name=%s)", name)
         return self.connection.ops.geo_quote_name(name)
 
     def column_sql(self, model, field, include_default=False):
@@ -83,12 +90,16 @@ class SpatialiteSchemaEditor(DatabaseSchemaEditor):
 
     def create_model(self, model):
         super().create_model(model)
+        logger.debug(">>> Entering create_model(model=%s)", model)
         # Create geometry columns
         for sql in self.geometry_sql:
             self.execute(sql)
+            logger.debug("<<< Exiting create_model(model=%s)", model)
         self.geometry_sql = []
+        logger.debug("create_model(self=%s,model=%s): self.geometry_sql → %s", self, model, self.geometry_sql)
 
     def delete_model(self, model, **kwargs):
+        logger.debug(">>> Entering delete_model(model=%s)", model)
         from django.contrib.gis.db.models import GeometryField
 
         # Drop spatial metadata (dropping the table does not automatically
@@ -107,10 +118,13 @@ class SpatialiteSchemaEditor(DatabaseSchemaEditor):
                     }
                 )
             except DatabaseError:
+                logger.error("Exception in delete_model(model=%s)", model, exc_info=True)
                 pass
         super().delete_model(model, **kwargs)
+        logger.debug("<<< Exiting delete_model(model=%s)", model)
 
     def add_field(self, model, field):
+        logger.debug(">>> Entering add_field(model=%s,field=%s)", model, field)
         from django.contrib.gis.db.models import GeometryField
 
         if isinstance(field, GeometryField):
@@ -119,10 +133,13 @@ class SpatialiteSchemaEditor(DatabaseSchemaEditor):
             for sql in self.geometry_sql:
                 self.execute(sql)
             self.geometry_sql = []
+            logger.debug("add_field(self=%s,model=%s,field=%s): self.geometry_sql → %s", self, model, field, self.geometry_sql)
         else:
             super().add_field(model, field)
+            logger.debug("<<< Exiting add_field(model=%s,field=%s)", model, field)
 
     def remove_field(self, model, field):
+        logger.debug(">>> Entering remove_field(model=%s,field=%s)", model, field)
         from django.contrib.gis.db.models import GeometryField
 
         # NOTE: If the field is a geometry field, the table is just recreated,
@@ -134,14 +151,17 @@ class SpatialiteSchemaEditor(DatabaseSchemaEditor):
             self._remake_table(model, delete_field=field)
         else:
             super().remove_field(model, field)
+            logger.debug("<<< Exiting remove_field(model=%s,field=%s)", model, field)
 
     def alter_db_table(self, model, old_db_table, new_db_table):
+        logger.debug(">>> Entering alter_db_table(model=%s,old_db_table=%s,new_db_table=%s)", model, old_db_table, new_db_table)
         from django.contrib.gis.db.models import GeometryField
 
         if old_db_table == new_db_table or (
             self.connection.features.ignores_table_name_case
             and old_db_table.lower() == new_db_table.lower()
         ):
+            logger.debug("<<< Exiting alter_db_table(model=%s,old_db_table=%s,new_db_table=%s)", model, old_db_table, new_db_table)
             return
         # Remove geometry-ness from temp table
         for field in model._meta.local_fields:
@@ -167,6 +187,7 @@ class SpatialiteSchemaEditor(DatabaseSchemaEditor):
                     }
                 )
             except DatabaseError:
+                logger.error("Exception in alter_db_table(model=%s,old_db_table=%s,new_db_table=%s)", model, old_db_table, new_db_table, exc_info=True)
                 pass
         # Re-add geometry-ness and rename spatial index tables
         for field in model._meta.local_fields:

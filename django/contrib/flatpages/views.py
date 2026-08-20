@@ -6,6 +6,8 @@ from django.shortcuts import get_object_or_404
 from django.template import loader
 from django.utils.safestring import mark_safe
 from django.views.decorators.csrf import csrf_protect
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_TEMPLATE = "flatpages/default.html"
 
@@ -30,18 +32,24 @@ def flatpage(request, url):
         flatpage
             `flatpages.flatpages` object
     """
+    logger.debug(">>> Entering flatpage(request=%s,url=%s)", request, url)
     if not url.startswith("/"):
         url = "/" + url
+        logger.debug("flatpage(request=%s,url=%s): url → %s", request, url, url)
     site_id = get_current_site(request).id
+    logger.debug("flatpage(request=%s,url=%s): site_id → %s", request, url, site_id)
     try:
         f = get_object_or_404(FlatPage, url=url, sites=site_id)
+        logger.debug("flatpage(request=%s,url=%s): f → %s", request, url, f)
     except Http404:
+        logger.error("Exception in flatpage(request=%s,url=%s)", request, url, exc_info=True)
         if not url.endswith("/") and settings.APPEND_SLASH:
             url += "/"
             f = get_object_or_404(FlatPage, url=url, sites=site_id)
             return HttpResponsePermanentRedirect("%s/" % request.path)
         else:
             raise
+    logger.debug("<<< Exiting flatpage(request=%s,url=%s)", request, url)
     return render_flatpage(request, f)
 
 
@@ -50,6 +58,7 @@ def render_flatpage(request, f):
     """
     Internal interface to the flat page view.
     """
+    logger.debug(">>> Entering render_flatpage(request=%s,f=%s)", request, f)
     # If registration is required for accessing this page, and the user isn't
     # logged in, redirect to the login page.
     if f.registration_required and not request.user.is_authenticated:
@@ -58,6 +67,7 @@ def render_flatpage(request, f):
         return redirect_to_login(request.path)
     if f.template_name:
         template = loader.select_template((f.template_name, DEFAULT_TEMPLATE))
+        logger.debug("render_flatpage(request=%s,f=%s): template → %s", request, f, template)
     else:
         template = loader.get_template(DEFAULT_TEMPLATE)
 
@@ -67,4 +77,5 @@ def render_flatpage(request, f):
     f.title = mark_safe(f.title)
     f.content = mark_safe(f.content)
 
+    logger.debug("<<< Exiting render_flatpage(request=%s,f=%s)", request, f)
     return HttpResponse(template.render({"flatpage": f}, request))

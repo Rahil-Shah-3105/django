@@ -29,14 +29,59 @@ from django.utils.functional import cached_property
 from django.utils.hashable import make_hashable
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PositionRef(Ref):
     def __init__(self, ordinal, refs, source):
+        logger.debug(">>> Entering __init__(ordinal=%s,refs=%s,source=%s)", ordinal, refs, source)
         self.ordinal = ordinal
+        logger.debug("__init__(self=%s,ordinal=%s,refs=%s,source=%s): self.ordinal → %s", self, ordinal, refs, source, self.ordinal)
         super().__init__(refs, source)
+        logger.debug(">>> Entering __init__(query=%s,connection=%s,using=%s,elide_empty=%s)", connection, using, elide_empty)
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.query → %s", self, connection, using, elide_empty, self.query)
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.connection → %s", self, connection, using, elide_empty, self.connection)
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.using → %s", self, connection, using, elide_empty, self.using)
+        logger.debug("__init__(query=%s,connection=%s,using=%s,elide_empty=%s): self.quote_cache → %s", connection, using, elide_empty, self.quote_cache)
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.elide_empty → %s", self, connection, using, elide_empty, self.elide_empty)
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.quote_cache → %s", self, connection, using, elide_empty, self.quote_cache)
+        logger.debug("<<< Exiting __init__(query=%s,connection=%s,using=%s,elide_empty=%s)", connection, using, elide_empty)
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.select → %s", self, connection, using, elide_empty, self.select)
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.annotation_col_map → %s", self, connection, using, elide_empty, self.annotation_col_map)
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.klass_info → %s", self, connection, using, elide_empty, self.klass_info)
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self._meta_ordering → %s", self, connection, using, elide_empty, self._meta_ordering)
 
     def as_sql(self, compiler, connection):
+        logger.debug(">>> Entering as_sql(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("<<< Exiting as_sql(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug(">>> Entering as_sql(with_limits=%s,with_col_aliases=%s)", with_limits, with_col_aliases)
+        logger.debug("as_sql(with_limits=%s,with_col_aliases=%s): refcounts_before → %s", with_limits, with_col_aliases, refcounts_before)
+        logger.info("as_sql(with_limits,with_col_aliases)=%s,%s: count operation took %s ms", with_limits, with_col_aliases, int((time.time() - __log_start) * 1000))
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): refcounts_before → %s", self, with_limits, with_col_aliases, refcounts_before)
+        logger.debug("as_sql(with_limits=%s,with_col_aliases=%s): with_col_aliases → %s", with_limits, with_col_aliases, with_col_aliases)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): for_update_part → %s", self, with_limits, with_col_aliases, for_update_part)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): with_limit_offset → %s", self, with_limits, with_col_aliases, with_limit_offset)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): features → %s", self, with_limits, with_col_aliases, features)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): order_by → %s", self, with_limits, with_col_aliases, order_by)
+        logger.error("Exception in as_sql(with_limits=%s,with_col_aliases=%s)", with_limits, with_col_aliases, exc_info=True)
+        logger.debug("as_sql(with_limits=%s,with_col_aliases=%s): result → %s", with_limits, with_col_aliases, result)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): params → %s", self, with_limits, with_col_aliases, params)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): out_cols → %s", self, with_limits, with_col_aliases, out_cols)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): s_sql → %s", self, with_limits, with_col_aliases, s_sql)
+        logger.info("as_sql(with_limits,with_col_aliases)=%s,%s: find operation took %s ms", with_limits, with_col_aliases, int((time.time() - __log_start) * 1000))
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): nowait → %s", self, with_limits, with_col_aliases, nowait)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): skip_locked → %s", self, with_limits, with_col_aliases, skip_locked)
+        logger.debug("as_sql(with_limits=%s,with_col_aliases=%s): of → %s", with_limits, with_col_aliases, of)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): no_key → %s", self, with_limits, with_col_aliases, no_key)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): grouping → %s", self, with_limits, with_col_aliases, grouping)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): ordering → %s", self, with_limits, with_col_aliases, ordering)
+        logger.debug("as_sql(with_limits=%s,with_col_aliases=%s): order_by_sql → %s", with_limits, with_col_aliases, order_by_sql)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): order_by_sql → %s", self, with_limits, with_col_aliases, order_by_sql)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): sub_selects → %s", self, with_limits, with_col_aliases, sub_selects)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): sub_params → %s", self, with_limits, with_col_aliases, sub_params)
+        logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): select_clone → %s", self, with_limits, with_col_aliases, select_clone)
+        logger.debug("<<< Exiting as_sql(with_limits=%s,with_col_aliases=%s)", with_limits, with_col_aliases)
         return str(self.ordinal), ()
 
 
@@ -49,23 +94,37 @@ class SQLCompiler:
 
     def __init__(self, query, connection, using, elide_empty=True):
         self.query = query
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.query → %s", self, query, connection, using, elide_empty, self.query)
         self.connection = connection
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.connection → %s", self, query, connection, using, elide_empty, self.connection)
         self.using = using
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.using → %s", self, query, connection, using, elide_empty, self.using)
         # Some queries, e.g. coalesced aggregation, need to be executed even if
         # they would return an empty result set.
         self.elide_empty = elide_empty
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.elide_empty → %s", self, query, connection, using, elide_empty, self.elide_empty)
         self.quote_cache = {"*": "*"}
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.quote_cache → %s", self, query, connection, using, elide_empty, self.quote_cache)
+        logger.debug("__init__(query=%s,connection=%s,using=%s,elide_empty=%s): self.quote_cache → %s", query, connection, using, elide_empty, self.quote_cache)
         # The select, klass_info, and annotations are needed by
         # QuerySet.iterator() these are set as a side-effect of executing the
         # query. Note that we calculate separately a list of extra select
         # columns needed for grammatical correctness of the query, but these
         # columns are not included in self.select.
+        logger.debug("<<< Exiting __init__(query=%s,connection=%s,using=%s,elide_empty=%s)", query, connection, using, elide_empty)
         self.select = None
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.select → %s", self, query, connection, using, elide_empty, self.select)
         self.annotation_col_map = None
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.annotation_col_map → %s", self, query, connection, using, elide_empty, self.annotation_col_map)
         self.klass_info = None
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self.klass_info → %s", self, query, connection, using, elide_empty, self.klass_info)
         self._meta_ordering = None
+        logger.debug("__init__(self=%s,query=%s,connection=%s,using=%s,elide_empty=%s): self._meta_ordering → %s", self, query, connection, using, elide_empty, self._meta_ordering)
 
     def __repr__(self):
+        logger.debug("<<< Exiting __repr__()")
+        logger.debug("<<< Exiting setup_query(with_col_aliases=%s)", with_col_aliases)
+        logger.debug("setup_query(with_col_aliases=%s): self.col_count → %s", with_col_aliases, self.col_count)
         return (
             f"<{self.__class__.__qualname__} "
             f"model={self.query.model.__qualname__} "
@@ -86,6 +145,15 @@ class SQLCompiler:
         is for things that can't necessarily be done in __init__ because we
         might not have all the pieces in place at that time.
         """
+        logger.debug(">>> Entering pre_sql_setup(with_col_aliases=%s)", with_col_aliases)
+        logger.debug("pre_sql_setup(with_col_aliases=%s): order_by → %s", with_col_aliases, order_by)
+        logger.debug("pre_sql_setup(with_col_aliases=%s): group_by → %s", with_col_aliases, group_by)
+        logger.debug("pre_sql_setup(self=%s,with_col_aliases=%s): must_group_by → %s", self, with_col_aliases, must_group_by)
+        logger.debug("pre_sql_setup(self=%s,with_col_aliases=%s): order_by → %s", self, with_col_aliases, order_by)
+        logger.debug("pre_sql_setup(with_col_aliases=%s): extra_select → %s", with_col_aliases, extra_select)
+        logger.debug("pre_sql_setup(self=%s,with_col_aliases=%s): extra_select → %s", self, with_col_aliases, extra_select)
+        logger.debug("pre_sql_setup(with_col_aliases=%s): self.has_extra_select → %s", with_col_aliases, self.has_extra_select)
+        logger.debug("pre_sql_setup(self=%s,with_col_aliases=%s): group_by → %s", self, with_col_aliases, group_by)
         self.setup_query(with_col_aliases=with_col_aliases)
         order_by = self.get_order_by()
         self.where, self.having, self.qualify = self.query.where.split_having_qualify(
@@ -94,6 +162,26 @@ class SQLCompiler:
         extra_select = self.get_extra_select(order_by, self.select)
         self.has_extra_select = bool(extra_select)
         group_by = self.get_group_by(self.select + extra_select, order_by)
+        logger.debug("<<< Exiting pre_sql_setup(with_col_aliases=%s)", with_col_aliases)
+        logger.debug("pre_sql_setup(): refcounts_before → %s", refcounts_before)
+        logger.info("pre_sql_setup()=: count operation took %s ms", int((time.time() - __log_start) * 1000))
+        logger.info("pre_sql_setup()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
+        logger.debug("pre_sql_setup(self=%s): refcounts_before → %s", self, refcounts_before)
+        logger.debug("pre_sql_setup(): count → %s", count)
+        logger.debug("<<< Exiting pre_sql_setup()")
+        logger.debug("pre_sql_setup(self=%s): query → %s", self)
+        logger.debug("pre_sql_setup(self=%s): query.select_related → %s", self, query.select_related)
+        logger.debug("pre_sql_setup(self=%s): query.extra → %s", self, query.extra)
+        logger.debug("pre_sql_setup(self=%s): query.select → %s", self, query.select)
+        logger.debug("pre_sql_setup(self=%s): meta → %s", self, meta)
+        logger.debug("pre_sql_setup(self=%s): fields → %s", self, fields)
+        logger.debug("pre_sql_setup(self=%s): related_ids_index → %s", self, related_ids_index)
+        logger.debug("pre_sql_setup(self=%s): must_pre_select → %s", self, must_pre_select)
+        logger.debug("pre_sql_setup(self=%s): is_composite_pk → %s", self, is_composite_pk)
+        logger.debug("pre_sql_setup(self=%s): idents → %s", self, idents)
+        logger.debug("pre_sql_setup(self=%s): related_ids → %s", self, related_ids)
+        logger.debug("pre_sql_setup(self=%s): pks → %s", self, pks)
+        logger.info("pre_sql_setup()=: save operation took %s ms", int((time.time() - __log_start) * 1000))
         return extra_select, order_by, group_by
 
     def get_group_by(self, select, order_by):
@@ -104,6 +192,7 @@ class SQLCompiler:
         to describe in other words than "if it passes the test suite,
         then it is correct".
         """
+        logger.debug(">>> Entering get_group_by(select=%s,order_by=%s)", select, order_by)
         # Some examples:
         #     SomeModel.objects.annotate(Count('somecol'))
         #     GROUP BY: all fields of the model
@@ -137,7 +226,9 @@ class SQLCompiler:
         if self.query.group_by is None:
             return []
         expressions = []
+        logger.debug("get_group_by(self=%s,select=%s,order_by=%s): expressions → %s", self, select, order_by, expressions)
         group_by_refs = set()
+        logger.debug("get_group_by(self=%s,select=%s,order_by=%s): group_by_refs → %s", self, select, order_by, group_by_refs)
         if self.query.group_by is not True:
             # If the group by is set to a list (by .values() call most likely),
             # then we need to add everything in it to the GROUP BY clause.
@@ -147,6 +238,7 @@ class SQLCompiler:
             for expr in self.query.group_by:
                 if not hasattr(expr, "as_sql"):
                     expr = self.query.resolve_ref(expr)
+                    logger.debug("get_group_by(self=%s,select=%s,order_by=%s): expr → %s", self, select, order_by, expr)
                 if isinstance(expr, Ref):
                     if expr.refs not in group_by_refs:
                         group_by_refs.add(expr.refs)
@@ -157,6 +249,7 @@ class SQLCompiler:
         # set to group by. So, we need to add cols in select, order_by, and
         # having into the select in any case.
         selected_expr_positions = {}
+        logger.debug("get_group_by(self=%s,select=%s,order_by=%s): selected_expr_positions → %s", self, select, order_by, selected_expr_positions)
         for ordinal, (expr, _, alias) in enumerate(select, start=1):
             if alias:
                 selected_expr_positions[expr] = ordinal
@@ -172,10 +265,12 @@ class SQLCompiler:
                 if not is_ref:
                     expressions.extend(expr.get_group_by_cols())
         having_group_by = self.having.get_group_by_cols() if self.having else ()
+        logger.debug("get_group_by(self=%s,select=%s,order_by=%s): having_group_by → %s", self, select, order_by, having_group_by)
         for expr in having_group_by:
             expressions.append(expr)
         result = []
         seen = set()
+        logger.debug("get_group_by(self=%s,select=%s,order_by=%s): seen → %s", self, select, order_by, seen)
         expressions = self.collapse_group_by(expressions, having_group_by)
 
         allows_group_by_select_index = (
@@ -185,6 +280,7 @@ class SQLCompiler:
             try:
                 sql, params = self.compile(expr)
             except (EmptyResultSet, FullResultSet):
+                logger.error("Exception in get_group_by(select=%s,order_by=%s)", select, order_by, exc_info=True)
                 continue
             if (
                 allows_group_by_select_index
@@ -194,12 +290,15 @@ class SQLCompiler:
             else:
                 sql, params = expr.select_format(self, sql, params)
             params_hash = make_hashable(params)
+            logger.debug("get_group_by(self=%s,select=%s,order_by=%s): params_hash → %s", self, select, order_by, params_hash)
             if (sql, params_hash) not in seen:
                 result.append((sql, params))
                 seen.add((sql, params_hash))
+        logger.debug("<<< Exiting get_group_by(select=%s,order_by=%s)", select, order_by)
         return result
 
     def collapse_group_by(self, expressions, having):
+        logger.debug(">>> Entering collapse_group_by(expressions=%s,having=%s)", expressions, having)
         # If the database supports group by functional dependence reduction,
         # then the expressions can be reduced to the set of selected table
         # primary keys as all other columns are functionally dependent on them.
@@ -222,6 +321,7 @@ class SQLCompiler:
                 )
             }
             aliases = {expr.alias for expr in pks}
+            logger.debug("collapse_group_by(self=%s,expressions=%s,having=%s): aliases → %s", self, expressions, having, aliases)
             expressions = [
                 expr
                 for expr in expressions
@@ -229,14 +329,17 @@ class SQLCompiler:
                 or expr in having
                 or getattr(expr, "alias", None) not in aliases
             ]
+        logger.debug("<<< Exiting collapse_group_by(expressions=%s,having=%s)", expressions, having)
         return expressions
 
     @classmethod
     def get_select_from_parent(cls, klass_info):
+        logger.debug(">>> Entering get_select_from_parent(klass_info=%s)", klass_info)
         for ki in klass_info["related_klass_infos"]:
             if ki["from_parent"]:
                 ki["select_fields"] = klass_info["select_fields"] + ki["select_fields"]
             cls.get_select_from_parent(ki)
+            logger.debug("<<< Exiting get_select_from_parent(klass_info=%s)", klass_info)
 
     def get_select(self, with_col_aliases=False):
         """
@@ -256,9 +359,17 @@ class SQLCompiler:
 
         The annotations is a dictionary of {'attname': column position} values.
         """
+        logger.debug(">>> Entering get_select(with_col_aliases=%s)", with_col_aliases)
+        logger.debug("get_select(with_col_aliases=%s): select_mask → %s", with_col_aliases, select_mask)
+        logger.debug("get_select(self=%s,with_col_aliases=%s): select_mask → %s", self, with_col_aliases, select_mask)
+        logger.debug("get_select(self=%s,with_col_aliases=%s): cols → %s", self, with_col_aliases, cols)
         select = []
+        logger.debug("get_select(self=%s,with_col_aliases=%s): select → %s", self, with_col_aliases, select)
         klass_info = None
+        logger.debug("get_select(self=%s,with_col_aliases=%s): klass_info → %s", self, with_col_aliases, klass_info)
+        logger.debug("get_select(with_col_aliases=%s): klass_info → %s", with_col_aliases, klass_info)
         annotations = {}
+        logger.debug("get_select(self=%s,with_col_aliases=%s): annotations → %s", self, with_col_aliases, annotations)
         assert not (self.query.select and self.query.default_cols)
         select_mask = self.query.get_select_mask()
         if self.query.default_cols:
@@ -268,7 +379,9 @@ class SQLCompiler:
             # any model.
             cols = self.query.select
         selected = []
+        logger.debug("get_select(self=%s,with_col_aliases=%s): selected → %s", self, with_col_aliases, selected)
         select_fields = None
+        logger.debug("get_select(self=%s,with_col_aliases=%s): select_fields → %s", self, with_col_aliases, select_fields)
         if self.query.selected is None:
             selected = [
                 *(
@@ -290,6 +403,7 @@ class SQLCompiler:
                 # Reference to an annotation.
                 if isinstance(expression, str):
                     expression = self.query.annotations[expression]
+                    logger.debug("get_select(self=%s,with_col_aliases=%s): expression → %s", self, with_col_aliases, expression)
                 # Reference to a column.
                 elif isinstance(expression, int):
                     select_fields.append(index)
@@ -297,6 +411,8 @@ class SQLCompiler:
                 # ColPairs cannot be aliased.
                 if isinstance(expression, ColPairs):
                     alias = None
+                    logger.debug("get_select(self=%s,with_col_aliases=%s): alias → %s", self, with_col_aliases, alias)
+                    logger.debug("get_select(with_col_aliases=%s): alias → %s", with_col_aliases, alias)
                 selected.append((alias, expression))
         if select_fields:
             klass_info = {"model": self.query.model, "select_fields": select_fields}
@@ -308,16 +424,23 @@ class SQLCompiler:
 
         if self.query.select_related:
             related_klass_infos = self.get_related_selections(select, select_mask)
+            logger.debug("get_select(self=%s,with_col_aliases=%s): related_klass_infos → %s", self, with_col_aliases, related_klass_infos)
+            logger.debug("get_select(with_col_aliases=%s): related_klass_infos → %s", with_col_aliases, related_klass_infos)
             klass_info["related_klass_infos"] = related_klass_infos
 
             self.get_select_from_parent(klass_info)
 
         ret = []
+        logger.debug("get_select(self=%s,with_col_aliases=%s): ret → %s", self, with_col_aliases, ret)
         col_idx = 1
+        logger.debug("get_select(self=%s,with_col_aliases=%s): col_idx → %s", self, with_col_aliases, col_idx)
         for col, alias in select:
             try:
+                logger.debug("get_select(with_col_aliases=%s): empty_result_set_value → %s", with_col_aliases, empty_result_set_value)
+                logger.debug("get_select(self=%s,with_col_aliases=%s): empty_result_set_value → %s", self, with_col_aliases, empty_result_set_value)
                 sql, params = self.compile(col)
             except EmptyResultSet:
+                logger.error("Exception in get_select(with_col_aliases=%s)", with_col_aliases, exc_info=True)
                 empty_result_set_value = getattr(
                     col, "empty_result_set_value", NotImplemented
                 )
@@ -334,11 +457,13 @@ class SQLCompiler:
                 alias = f"col{col_idx}"
                 col_idx += 1
             ret.append((col, (sql, params), alias))
+        logger.debug("<<< Exiting get_select(with_col_aliases=%s)", with_col_aliases)
         return ret, klass_info, annotations
 
     def _order_by_pairs(self):
         if self.query.extra_order_by:
             ordering = self.query.extra_order_by
+            logger.debug("_order_by_pairs(self=%s): ordering → %s", self, ordering)
         elif not self.query.default_ordering:
             ordering = self.query.order_by
         elif self.query.order_by:
@@ -346,6 +471,7 @@ class SQLCompiler:
         elif (meta := self.query.get_meta()) and meta.ordering:
             ordering = meta.ordering
             self._meta_ordering = ordering
+            logger.debug("_order_by_pairs(self=%s): self._meta_ordering → %s", self, self._meta_ordering)
         else:
             ordering = []
         if self.query.standard_ordering:
@@ -354,11 +480,14 @@ class SQLCompiler:
             default_order, _ = ORDER_DIR["DESC"]
 
         selected_exprs = {}
+        logger.debug("_order_by_pairs(self=%s): selected_exprs → %s", self, selected_exprs)
         # Avoid computing `selected_exprs` if there is no `ordering` as it's
         # relatively expensive.
         if ordering and (select := self.select):
             for ordinal, (expr, _, alias) in enumerate(select, start=1):
                 pos_expr = PositionRef(ordinal, alias, expr)
+                logger.debug("_order_by_pairs(self=%s): pos_expr → %s", self, pos_expr)
+                logger.debug("_order_by_pairs(): pos_expr → %s", pos_expr)
                 if alias:
                     selected_exprs[alias] = pos_expr
                 selected_exprs[expr] = pos_expr
@@ -368,12 +497,15 @@ class SQLCompiler:
                 if isinstance(field, Value):
                     # output_field must be resolved for constants.
                     field = Cast(field, field.output_field)
+                    logger.debug("_order_by_pairs(): field → %s", field)
                 if not isinstance(field, OrderBy):
                     field = field.asc()
                 if not self.query.standard_ordering:
                     field = field.copy()
                     field.reverse_ordering()
                 select_ref = selected_exprs.get(field.expression)
+                logger.debug("_order_by_pairs(self=%s): select_ref → %s", self, select_ref)
+                logger.debug("_order_by_pairs(): select_ref → %s", select_ref)
                 if select_ref or (
                     isinstance(field.expression, F)
                     and (select_ref := selected_exprs.get(field.expression.name))
@@ -385,6 +517,7 @@ class SQLCompiler:
                     ) or self.connection.features.supports_order_by_nulls_modifier:
                         field = field.copy()
                         field.expression = select_ref
+                        logger.debug("_order_by_pairs(self=%s): field.expression → %s", self, field.expression)
                     # Alias collisions are not possible when dealing with
                     # combined queries so fallback to it if emulation of NULLS
                     # handling is required.
@@ -402,6 +535,7 @@ class SQLCompiler:
 
             if select_ref := selected_exprs.get(col):
                 # Reference to expression in SELECT clause
+                logger.debug("_order_by_pairs(self=%s): descending → %s", self, descending)
                 yield (
                     OrderBy(
                         select_ref,
@@ -413,10 +547,14 @@ class SQLCompiler:
 
             if expr := self.query.annotations.get(col):
                 ref = col
+                logger.debug("_order_by_pairs(self=%s): ref → %s", self, ref)
                 transforms = []
+                logger.debug("_order_by_pairs(self=%s): transforms → %s", self, transforms)
             else:
                 ref, *transforms = col.split(LOOKUP_SEP)
                 expr = self.query.annotations.get(ref)
+                logger.debug("_order_by_pairs(self=%s): expr → %s", self, expr)
+                logger.debug("_order_by_pairs(): expr → %s", expr)
             if expr:
                 if self.query.combinator and self.select:
                     if transforms:
@@ -471,11 +609,13 @@ class SQLCompiler:
                 else:
                     # 'col' is of the form 'field' or 'field1__field2' or
                     # '-field1__field2__field', etc.
+                    logger.debug("_order_by_pairs(self=%s): default_order → %s", self, default_order)
                     yield from self.find_ordering_name(
                         field,
                         self.query.get_meta(),
                         default_order=default_order,
                     )
+                    logger.debug("<<< Exiting _order_by_pairs()")
 
     def get_order_by(self):
         """
@@ -486,8 +626,15 @@ class SQLCompiler:
         aliases to clauses that do not yet have one, or it can add totally new
         select clauses).
         """
+        logger.debug(">>> Entering get_order_by()")
+        logger.debug("get_order_by(): resolved → %s", resolved)
+        logger.debug("get_order_by(self=%s): resolved → %s", self, resolved)
+        logger.debug("get_order_by(self=%s): expr_src → %s", self, expr_src)
         result = []
+        logger.debug("get_order_by(): result → %s", result)
         seen = set()
+        logger.debug("get_order_by(self=%s): seen → %s", self, seen)
+        logger.debug("get_order_by(): seen → %s", seen)
         for expr, is_ref in self._order_by_pairs():
             resolved = expr.resolve_expression(self.query, allow_joins=True, reuse=None)
             if not is_ref and self.query.combinator and self.select:
@@ -513,7 +660,10 @@ class SQLCompiler:
                     # Add column used in ORDER BY clause to the selected
                     # columns and to each combined query.
                     order_by_idx = len(self.query.select) + 1
+                    logger.debug("get_order_by(self=%s): order_by_idx → %s", self, order_by_idx)
+                    logger.debug("get_order_by(): order_by_idx → %s", order_by_idx)
                     col_alias = f"__orderbycol{order_by_idx}"
+                    logger.debug("get_order_by(): col_alias → %s", col_alias)
                     for q in self.query.combined_queries:
                         # If fields were explicitly selected through values()
                         # combined queries cannot be augmented.
@@ -529,6 +679,10 @@ class SQLCompiler:
             # Don't add the same column twice, but the order direction is
             # not taken into account so we strip it. When this entire method
             # is refactored into expressions, then we can check each part as we
+            logger.debug("get_order_by(): params_hash → %s", params_hash)
+            logger.debug("get_order_by(): without_ordering → %s", without_ordering)
+            logger.debug("get_order_by(self=%s): without_ordering → %s", self, without_ordering)
+            logger.debug("get_order_by(self=%s): params_hash → %s", self, params_hash)
             # generate it.
             without_ordering = self.ordering_parts.search(sql)[1]
             params_hash = make_hashable(params)
@@ -536,16 +690,22 @@ class SQLCompiler:
                 continue
             seen.add((without_ordering, params_hash))
             result.append((resolved, (sql, params, is_ref)))
+        logger.debug("<<< Exiting get_order_by()")
         return result
 
     def get_extra_select(self, order_by, select):
         extra_select = []
+        logger.debug("get_extra_select(self=%s,order_by=%s,select=%s): extra_select → %s", self, order_by, select, extra_select)
         if self.query.distinct and not self.query.distinct_fields:
             select_sql = [t[1] for t in select]
+            logger.debug("get_extra_select(self=%s,order_by=%s,select=%s): select_sql → %s", self, order_by, select, select_sql)
+            logger.debug("get_extra_select(order_by=%s,select=%s): without_ordering → %s", order_by, select, without_ordering)
+            logger.debug("get_extra_select(self=%s,order_by=%s,select=%s): without_ordering → %s", self, order_by, select, without_ordering)
             for expr, (sql, params, is_ref) in order_by:
                 without_ordering = self.ordering_parts.search(sql)[1]
                 if not is_ref and (without_ordering, params) not in select_sql:
                     extra_select.append((expr, (without_ordering, params), None))
+        logger.debug("<<< Exiting get_extra_select(order_by=%s,select=%s)", order_by, select)
         return extra_select
 
     def quote_name(self, name):
@@ -553,14 +713,22 @@ class SQLCompiler:
         A wrapper around connection.ops.quote_name that memoizes quoted
         name values.
         """
+        logger.debug(">>> Entering quote_name(name=%s)", name)
         if (quoted := self.quote_cache.get(name)) is not None:
+            logger.debug("quote_name(name=%s): quoted → %s", name, quoted)
+            logger.debug("quote_name(self=%s,name=%s): quoted → %s", self, name, quoted)
             return quoted
         quoted = self.connection.ops.quote_name(name)
         self.quote_cache[name] = quoted
+        logger.debug("<<< Exiting quote_name(name=%s)", name)
+        logger.debug("quote_name_unless_alias(name=%s): skip_file_prefixes → %s", name, skip_file_prefixes)
+        logger.debug("quote_name_unless_alias(self=%s,name=%s): category → %s", self, name, category)
+        logger.debug("quote_name_unless_alias(self=%s,name=%s): skip_file_prefixes → %s", self, name, skip_file_prefixes)
         return quoted
 
     # RemovedInDjango70Warning: When the deprecation ends, remove.
     def quote_name_unless_alias(self, name):
+        logger.debug(">>> Entering quote_name_unless_alias(name=%s)", name)
         warnings.warn(
             (
                 "SQLCompiler.quote_name_unless_alias() is deprecated. "
@@ -569,23 +737,31 @@ class SQLCompiler:
             category=RemovedInDjango70Warning,
             skip_file_prefixes=django_file_prefixes(),
         )
+        logger.debug("<<< Exiting quote_name_unless_alias(name=%s)", name)
         return self.quote_name(name)
 
     def compile(self, node):
         vendor_impl = getattr(node, "as_" + self.connection.vendor, None)
+        logger.debug(">>> Entering compile(node=%s)", node)
+        logger.debug("compile(self=%s,node=%s): vendor_impl → %s", self, node, vendor_impl)
+        logger.debug("compile(node=%s): vendor_impl → %s", node, vendor_impl)
         if vendor_impl:
             sql, params = vendor_impl(self, self.connection)
         else:
             sql, params = node.as_sql(self, self.connection)
+        logger.debug("<<< Exiting compile(node=%s)", node)
         return sql, params
 
     def get_combinator_sql(self, combinator, all):
+        logger.debug(">>> Entering get_combinator_sql(combinator=%s,all=%s)", combinator, all)
         features = self.connection.features
+        logger.debug("get_combinator_sql(self=%s,combinator=%s,all=%s): features → %s", self, combinator, all, features)
         compilers = [
             query.get_compiler(self.using, self.connection, self.elide_empty)
             for query in self.query.combined_queries
         ]
         if not features.supports_slicing_ordering_in_compound:
+            logger.debug("get_combinator_sql(self=%s,combinator=%s,all=%s): compilers → %s", self, combinator, all, compilers)
             for compiler in compilers:
                 if compiler.query.is_sliced:
                     raise DatabaseError(
@@ -596,11 +772,14 @@ class SQLCompiler:
                         "ORDER BY not allowed in subqueries of compound statements."
                     )
         parts = []
+        logger.debug("get_combinator_sql(self=%s,combinator=%s,all=%s): parts → %s", self, combinator, all, parts)
         empty_compiler = None
+        logger.debug("get_combinator_sql(self=%s,combinator=%s,all=%s): empty_compiler → %s", self, combinator, all, empty_compiler)
         for compiler in compilers:
             try:
                 parts.append(self._get_combinator_part_sql(compiler))
             except EmptyResultSet:
+                logger.error("Exception in get_combinator_sql(combinator=%s,all=%s)", combinator, all, exc_info=True)
                 # Omit the empty queryset with UNION and with DIFFERENCE if the
                 # first queryset is nonempty.
                 if combinator == "union" or (combinator == "difference" and parts):
@@ -616,37 +795,50 @@ class SQLCompiler:
             # happening by always including an empty resultset query to force
             # the creation of an union.
             empty_compiler.elide_empty = False
+            logger.debug("get_combinator_sql(self=%s,combinator=%s,all=%s): empty_compiler.elide_empty → %s", self, combinator, all, empty_compiler.elide_empty)
             parts.append(self._get_combinator_part_sql(empty_compiler))
         combinator_sql = self.connection.ops.set_operators[combinator]
+        logger.debug("get_combinator_sql(self=%s,combinator=%s,all=%s): combinator_sql → %s", self, combinator, all, combinator_sql)
         if all and combinator == "union":
             combinator_sql += " ALL"
         braces = "{}"
+        logger.debug("get_combinator_sql(self=%s,combinator=%s,all=%s): braces → %s", self, combinator, all, braces)
+        logger.debug("get_combinator_sql(combinator=%s,all=%s): braces → %s", combinator, all, braces)
         if not self.query.subquery and features.supports_slicing_ordering_in_compound:
             braces = "({})"
         sql_parts, args_parts = zip(
             *((braces.format(sql), args) for sql, args in parts)
         )
         result = [" {} ".format(combinator_sql).join(sql_parts)]
+        logger.debug("get_combinator_sql(combinator=%s,all=%s): result → %s", combinator, all, result)
         params = []
+        logger.debug("get_combinator_sql(self=%s,combinator=%s,all=%s): params → %s", self, combinator, all, params)
         for part in args_parts:
             params.extend(part)
+        logger.debug("<<< Exiting get_combinator_sql(combinator=%s,all=%s)", combinator, all)
         return result, params
 
     def _get_combinator_part_sql(self, compiler):
+        logger.debug(">>> Entering _get_combinator_part_sql(compiler=%s)", compiler)
         features = self.connection.features
+        logger.debug("_get_combinator_part_sql(self=%s,compiler=%s): features → %s", self, compiler, features)
         # If the columns list is limited, then all combined queries
         # must have the same columns list. Set the selects defined on
         # the query on all combined queries, if not already set.
         selected = self.query.selected
+        logger.debug("_get_combinator_part_sql(self=%s,compiler=%s): selected → %s", self, compiler, selected)
         if selected is not None and compiler.query.selected is None:
             compiler.query = compiler.query.clone()
             compiler.query.set_values(selected)
+            logger.debug("_get_combinator_part_sql(self=%s,compiler=%s): query → %s", self, compiler, query)
         part_sql, part_args = compiler.as_sql(with_col_aliases=True)
         if compiler.query.combinator:
             # Wrap in a subquery if wrapping in parentheses isn't
             # supported.
             if not features.supports_parentheses_in_compound:
                 part_sql = "SELECT * FROM ({})".format(part_sql)
+                logger.debug("_get_combinator_part_sql(self=%s,compiler=%s): part_sql → %s", self, compiler, part_sql)
+                logger.debug("_get_combinator_part_sql(compiler=%s): part_sql → %s", compiler, part_sql)
             # Add parentheses when combining with compound query if not
             # already added for all compound queries.
             elif (
@@ -656,31 +848,46 @@ class SQLCompiler:
                 part_sql = "({})".format(part_sql)
         elif self.query.subquery and features.supports_slicing_ordering_in_compound:
             part_sql = "({})".format(part_sql)
+        logger.debug("<<< Exiting _get_combinator_part_sql(compiler=%s)", compiler)
         return part_sql, part_args
 
     def get_qualify_sql(self):
+        logger.debug(">>> Entering get_qualify_sql()")
         where_parts = []
+        logger.debug("get_qualify_sql(self=%s): where_parts → %s", self, where_parts)
         if self.where:
             where_parts.append(self.where)
         if self.having:
             where_parts.append(self.having)
+            logger.debug("get_qualify_sql(self=%s): inner_query.subquery → %s", self, inner_query.subquery)
         inner_query = self.query.clone()
+        logger.debug("get_qualify_sql(self=%s): inner_query → %s", self, inner_query)
+        logger.debug("get_qualify_sql(): inner_query → %s", inner_query)
         inner_query.subquery = True
         inner_query.where = inner_query.where.__class__(where_parts)
         # Augment the inner query with any window function references that
         # might have been masked via values() and alias(). If any masked
+        logger.debug("<<< Exiting get_qualify_sql()")
+        logger.debug("get_qualify_sql(): qual_aliases → %s", qual_aliases)
+        logger.debug("get_qualify_sql(self=%s): select → %s", self, select)
         # aliases are added they'll be masked again to avoid fetching
         # the data in the `if qual_aliases` branch below.
         select = {
             expr: alias for expr, _, alias in self.get_select(with_col_aliases=True)[0]
         }
         select_aliases = set(select.values())
+        logger.debug("get_qualify_sql(self=%s): select_aliases → %s", self, select_aliases)
+        logger.debug("get_qualify_sql(): select_aliases → %s", select_aliases)
         qual_aliases = set()
+        logger.debug("get_qualify_sql(self=%s): qual_aliases → %s", self, qual_aliases)
         replacements = {}
+        logger.debug("get_qualify_sql(self=%s): replacements → %s", self, replacements)
 
         def collect_replacements(expressions):
+            logger.debug(">>> Entering collect_replacements(expressions=%s)", expressions)
             while expressions:
                 expr = expressions.pop()
+                logger.debug("collect_replacements(expressions=%s): expr → %s", expressions, expr)
                 if expr in replacements:
                     continue
                 elif select_alias := select.get(expr):
@@ -692,10 +899,13 @@ class SQLCompiler:
                         expressions.extend(expr.get_source_expressions())
                 else:
                     num_qual_alias = len(qual_aliases)
+                    logger.debug("collect_replacements(expressions=%s): num_qual_alias → %s", expressions, num_qual_alias)
                     select_alias = f"qual{num_qual_alias}"
+                    logger.debug("collect_replacements(expressions=%s): select_alias → %s", expressions, select_alias)
                     qual_aliases.add(select_alias)
                     inner_query.add_annotation(expr, select_alias)
                     replacements[expr] = select_alias
+                    logger.debug("<<< Exiting collect_replacements(expressions=%s)", expressions)
 
         collect_replacements(list(self.qualify.leaves()))
         self.qualify = self.qualify.replace_expressions(
@@ -765,6 +975,7 @@ class SQLCompiler:
         refcounts_before = self.query.alias_refcount.copy()
         try:
             combinator = self.query.combinator
+            logger.debug("as_sql(self=%s,with_limits=%s,with_col_aliases=%s): combinator → %s", self, with_limits, with_col_aliases, combinator)
             extra_select, order_by, group_by = self.pre_sql_setup(
                 with_col_aliases=with_col_aliases or bool(combinator),
             )
@@ -796,6 +1007,7 @@ class SQLCompiler:
                         self.compile(self.where) if self.where is not None else ("", [])
                     )
                 except EmptyResultSet:
+                    logger.error("Exception in as_sql(with_limits=%s,with_col_aliases=%s)", with_limits, with_col_aliases, exc_info=True)
                     if self.elide_empty:
                         raise
                     # Use a predicate that's always False.
@@ -839,6 +1051,7 @@ class SQLCompiler:
                 params.extend(f_params)
 
                 if self.query.select_for_update and features.has_select_for_update:
+                    logger.info("as_sql(with_limits,with_col_aliases)=%s,%s: find operation took %s ms", with_limits, with_col_aliases, int((time.time() - __log_start) * 1000))
                     if (
                         self.connection.get_autocommit()
                         # Don't raise an exception when database doesn't
@@ -980,6 +1193,30 @@ class SQLCompiler:
         finally:
             # Finally do cleanup - get rid of the joins we created above.
             self.query.reset_refcounts(refcounts_before)
+            logger.debug("as_sql(): opts → %s", opts)
+            logger.debug("as_sql(self=%s): opts → %s", self, opts)
+            logger.info("as_sql()=: find operation took %s ms", int((time.time() - __log_start) * 1000))
+            logger.debug("as_sql(self=%s): insert_statement → %s", self, insert_statement)
+            logger.debug("as_sql(self=%s): on_conflict → %s", self, on_conflict)
+            logger.debug("as_sql(): result → %s", result)
+            logger.debug("as_sql(self=%s): supports_default_keyword_in_bulk_insert → %s", self, supports_default_keyword_in_bulk_insert)
+            logger.debug("as_sql(): field_pre_save → %s", field_pre_save)
+            logger.debug("as_sql(self=%s): value_cols → %s", self, value_cols)
+            logger.debug("as_sql(): field_prepare → %s", field_prepare)
+            logger.debug("as_sql(self=%s): field_prepare → %s", self, field_prepare)
+            logger.debug("as_sql(self=%s): field_pre_save → %s", self, field_pre_save)
+            logger.debug("as_sql(self=%s): field_values → %s", self, field_values)
+            logger.debug("as_sql(): value → %s", value)
+            logger.debug("as_sql(self=%s): value → %s", self, value)
+            logger.debug("as_sql(): prepared_db_default → %s", prepared_db_default)
+            logger.debug("as_sql(self=%s): prepared_db_default → %s", self, prepared_db_default)
+            logger.debug("as_sql(self=%s): value_rows → %s", self, value_rows)
+            logger.debug("as_sql(self=%s): fields → %s", self, fields)
+            logger.debug("as_sql(self=%s): can_bulk → %s", self, can_bulk)
+            logger.info("as_sql()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
+            logger.debug("as_sql(self=%s): on_conflict_suffix_sql → %s", self, on_conflict_suffix_sql)
+            logger.debug("as_sql(self=%s): params → %s", self, params)
+            logger.debug("<<< Exiting as_sql()")
 
     def get_default_columns(
         self, select_mask, start_alias=None, opts=None, from_parent=None
@@ -1039,9 +1276,16 @@ class SQLCompiler:
         This method can alter the tables in the query, and thus it must be
         called before get_from_clause().
         """
+        logger.debug(">>> Entering get_distinct()")
+        logger.debug("get_distinct(): parts → %s", parts)
+        logger.debug("get_distinct(self=%s): parts → %s", self, parts)
         result = []
+        logger.debug("get_distinct(): result → %s", result)
         params = []
+        logger.debug("get_distinct(self=%s): params → %s", self, params)
         opts = self.query.get_meta()
+        logger.debug("get_distinct(self=%s): opts → %s", self, opts)
+        logger.debug("get_distinct(): opts → %s", opts)
 
         for name in self.query.distinct_fields:
             parts = name.split(LOOKUP_SEP)
@@ -1061,6 +1305,7 @@ class SQLCompiler:
                     r, p = self.compile(transform_function(target, alias))
                     result.append(r)
                     params.append(p)
+        logger.debug("<<< Exiting get_distinct()")
         return result, params
 
     def find_ordering_name(
@@ -1136,11 +1381,13 @@ class SQLCompiler:
         same input, as the prefixes of get_ordering() and get_distinct() must
         match. Executing SQL where this is not true is an error.
         """
+        logger.debug(">>> Entering _setup_joins(pieces=%s,opts=%s,alias=%s)", pieces, opts, alias)
         alias = alias or self.query.get_initial_alias()
         field, targets, opts, joins, path, transform_function = self.query.setup_joins(
             pieces, opts, alias
         )
         alias = joins[-1]
+        logger.debug("<<< Exiting _setup_joins(pieces=%s,opts=%s,alias=%s)", pieces, opts, alias)
         return field, targets, alias, joins, path, opts, transform_function
 
     def get_from_clause(self):
@@ -1154,8 +1401,11 @@ class SQLCompiler:
         might change the tables that are needed. This means the select columns,
         ordering, and distinct must be done first.
         """
+        logger.debug(">>> Entering get_from_clause()")
         result = []
+        logger.debug("get_from_clause(): result → %s", result)
         params = []
+        logger.debug("get_from_clause(self=%s): params → %s", self, params)
         # Copy alias_map to a tuple in case Join.as_sql() subclasses (objects
         # in alias_map) alter compiler.query.alias_map. That would otherwise
         # raise "RuntimeError: dictionary changed size during iteration".
@@ -1175,6 +1425,7 @@ class SQLCompiler:
                 or self.query.alias_refcount[alias] == 1
             ):
                 result.append(", %s" % self.quote_name(alias))
+        logger.debug("<<< Exiting get_from_clause()")
         return result, params
 
     def get_related_selections(
@@ -1195,12 +1446,16 @@ class SQLCompiler:
         """
 
         def _get_field_choices():
+            logger.debug(">>> Entering _get_field_choices()")
             direct_choices = (f.name for f in opts.fields if f.is_relation)
+            logger.debug("_get_field_choices(): direct_choices → %s", direct_choices)
             reverse_choices = (
                 f.field.related_query_name()
                 for f in opts.related_objects
                 if f.field.unique
             )
+            logger.debug("_get_field_choices(): reverse_choices → %s", reverse_choices)
+            logger.debug("<<< Exiting _get_field_choices()")
             return chain(
                 direct_choices, reverse_choices, self.query._filtered_relations
             )
@@ -1223,7 +1478,9 @@ class SQLCompiler:
                 requested = self.query.select_related
 
         def get_related_klass_infos(klass_info, related_klass_infos):
+            logger.debug(">>> Entering get_related_klass_infos(klass_info=%s,related_klass_infos=%s)", klass_info, related_klass_infos)
             klass_info["related_klass_infos"] = related_klass_infos
+            logger.debug("<<< Exiting get_related_klass_infos(klass_info=%s,related_klass_infos=%s)", klass_info, related_klass_infos)
 
         for f in opts.fields:
             fields_found.add(f.name)
@@ -1337,15 +1594,22 @@ class SQLCompiler:
                 get_related_klass_infos(klass_info, next_klass_infos)
 
             def local_setter(final_field, obj, from_obj):
+                logger.debug(">>> Entering local_setter(final_field=%s,obj=%s,from_obj=%s)", final_field, obj, from_obj)
                 # Set a reverse fk object when relation is non-empty.
                 if from_obj:
+                    logger.debug("<<< Exiting local_setter(final_field=%s,obj=%s,from_obj=%s)", final_field, obj, from_obj)
+                    logger.debug("local_setter(final_field=%s,obj=%s,from_obj=%s): remote_field → %s", final_field, obj, from_obj, remote_field)
                     final_field.remote_field.set_cached_value(from_obj, obj)
 
             def local_setter_noop(obj, from_obj):
+                logger.debug(">>> Entering local_setter_noop(obj=%s,from_obj=%s)", obj, from_obj)
                 pass
+                logger.debug("<<< Exiting local_setter_noop(obj=%s,from_obj=%s)", obj, from_obj)
 
             def remote_setter(name, obj, from_obj):
+                logger.debug(">>> Entering remote_setter(name=%s,obj=%s,from_obj=%s)", name, obj, from_obj)
                 setattr(from_obj, name, obj)
+                logger.debug("<<< Exiting remote_setter(name=%s,obj=%s,from_obj=%s)", name, obj, from_obj)
 
             for name in list(requested):
                 # Filtered relations work only on the topmost level.
@@ -1415,11 +1679,16 @@ class SQLCompiler:
         Return a quoted list of arguments for the SELECT FOR UPDATE OF part of
         the query.
         """
+        logger.debug(">>> Entering get_select_for_update_of_arguments()")
 
+        logger.debug("<<< Exiting get_select_for_update_of_arguments()")
         def _get_parent_klass_info(klass_info):
+            logger.debug(">>> Entering _get_parent_klass_info(klass_info=%s)", klass_info)
             concrete_model = klass_info["model"]._meta.concrete_model
+            logger.debug("_get_parent_klass_info(klass_info=%s): concrete_model → %s", klass_info, concrete_model)
             for parent_model, parent_link in concrete_model._meta.parents.items():
                 all_parents = parent_model._meta.all_parents
+                logger.debug("_get_parent_klass_info(klass_info=%s): all_parents → %s", klass_info, all_parents)
                 yield {
                     "model": parent_model,
                     "field": parent_link,
@@ -1434,6 +1703,7 @@ class SQLCompiler:
                         )
                     ],
                 }
+                logger.debug("<<< Exiting _get_parent_klass_info(klass_info=%s)", klass_info)
 
         def _get_first_selected_col_from_model(klass_info):
             """
@@ -1443,9 +1713,12 @@ class SQLCompiler:
             select_fields is filled recursively, so it also contains fields
             from the parent models.
             """
+            logger.debug(">>> Entering _get_first_selected_col_from_model(klass_info=%s)", klass_info)
             concrete_model = klass_info["model"]._meta.concrete_model
+            logger.debug("_get_first_selected_col_from_model(klass_info=%s): concrete_model → %s", klass_info, concrete_model)
             for select_index in klass_info["select_fields"]:
                 if self.select[select_index][0].target.model == concrete_model:
+                    logger.debug("<<< Exiting _get_first_selected_col_from_model(klass_info=%s)", klass_info)
                     return self.select[select_index][0]
 
         def _get_field_choices():
@@ -1517,16 +1790,26 @@ class SQLCompiler:
         return result
 
     def get_converters(self, expressions):
+        logger.debug(">>> Entering get_converters(expressions=%s)", expressions)
         i = 0
         converters = {}
+        logger.debug("get_converters(self=%s,expressions=%s): converters → %s", self, expressions, converters)
 
         for expression in expressions:
+            logger.debug("get_converters(expressions=%s): cols_converters → %s", expressions, cols_converters)
+            logger.debug("get_converters(expressions=%s): cols → %s", expressions, cols)
+            logger.debug("get_converters(self=%s,expressions=%s): cols → %s", self, expressions, cols)
+            logger.debug("get_converters(self=%s,expressions=%s): cols_converters → %s", self, expressions, cols_converters)
             if isinstance(expression, ColPairs):
                 cols = expression.get_source_expressions()
                 cols_converters = self.get_converters(cols)
                 for j, (convs, col) in cols_converters.items():
                     converters[i + j] = (convs, col)
                 i += len(expression)
+                logger.debug("get_converters(expressions=%s): field_converters → %s", expressions, field_converters)
+                logger.debug("get_converters(expressions=%s): backend_converters → %s", expressions, backend_converters)
+                logger.debug("get_converters(self=%s,expressions=%s): backend_converters → %s", self, expressions, backend_converters)
+                logger.debug("get_converters(self=%s,expressions=%s): field_converters → %s", self, expressions, field_converters)
             elif expression:
                 backend_converters = self.connection.ops.get_db_converters(expression)
                 field_converters = expression.get_db_converters(self.connection)
@@ -1536,25 +1819,36 @@ class SQLCompiler:
             else:
                 i += 1
 
+        logger.debug("<<< Exiting get_converters(expressions=%s)", expressions)
         return converters
 
     def apply_converters(self, rows, converters):
+        logger.debug(">>> Entering apply_converters(rows=%s,converters=%s)", rows, converters)
         connection = self.connection
+        logger.debug("apply_converters(self=%s,rows=%s,converters=%s): connection → %s", self, rows, converters, connection)
         converters = list(converters.items())
+        logger.debug("apply_converters(rows=%s,converters=%s): converters → %s", rows, converters, converters)
         for row in map(list, rows):
             for pos, (convs, expression) in converters:
                 value = row[pos]
+                logger.debug("apply_converters(self=%s,rows=%s,converters=%s): value → %s", self, rows, converters, value)
+                logger.debug("apply_converters(rows=%s,converters=%s): value → %s", rows, converters, value)
                 for converter in convs:
                     value = converter(value, expression, connection)
                 row[pos] = value
             yield row
+            logger.debug("<<< Exiting apply_converters(rows=%s,converters=%s)", rows, converters)
 
     def has_composite_fields(self, expressions):
+        logger.debug(">>> Entering has_composite_fields(expressions=%s)", expressions)
         # Check for composite fields before calling the relatively costly
         # composite_fields_to_tuples.
+        logger.debug("<<< Exiting has_composite_fields(expressions=%s)", expressions)
+        logger.debug("composite_fields_to_tuples(self=%s,rows=%s,expressions=%s): col_pair_slices → %s", self, rows, expressions, col_pair_slices)
         return any(isinstance(expression, ColPairs) for expression in expressions)
 
     def composite_fields_to_tuples(self, rows, expressions):
+        logger.debug(">>> Entering composite_fields_to_tuples(rows=%s,expressions=%s)", rows, expressions)
         col_pair_slices = [
             slice(i, i + len(expression))
             for i, expression in enumerate(expressions)
@@ -1566,6 +1860,7 @@ class SQLCompiler:
                 row[pos] = (tuple(row[pos]),)
 
             yield row
+            logger.debug("<<< Exiting composite_fields_to_tuples(rows=%s,expressions=%s)", rows, expressions)
 
     def results_iter(
         self,
@@ -1595,6 +1890,8 @@ class SQLCompiler:
         Backends (e.g. NoSQL) can override this in order to use optimized
         versions of "query has any results."
         """
+        logger.debug(">>> Entering has_results()")
+        logger.debug("<<< Exiting has_results()")
         return bool(self.execute_sql(SINGLE))
 
     def execute_sql(
@@ -1669,20 +1966,32 @@ class SQLCompiler:
             # before going any further. Use chunked_fetch if requested,
             # unless the database doesn't support it.
             return list(result)
+        logger.debug("execute_sql(self=%s,returning_fields=%s): opts → %s", self, returning_fields, opts)
+        logger.debug("execute_sql(returning_fields=%s): opts → %s", returning_fields, opts)
+        logger.debug("execute_sql(self=%s,returning_fields=%s): self.returning_fields → %s", self, returning_fields, self.returning_fields)
+        logger.debug("execute_sql(self=%s,returning_fields=%s): cols → %s", self, returning_fields, cols)
+        logger.debug("execute_sql(returning_fields=%s): cols → %s", returning_fields, cols)
+        logger.debug("execute_sql(self=%s,returning_fields=%s): rows → %s", self, returning_fields, rows)
+        logger.debug("execute_sql(self=%s,returning_fields=%s): converters → %s", self, returning_fields, converters)
         return result
 
     def explain_query(self):
+        logger.debug(">>> Entering explain_query()")
         result = list(self.execute_sql())
+        logger.debug("explain_query(): result → %s", result)
         # Some backends return 1 item tuples with strings, and others return
         # tuples with integers and strings. Flatten them out into strings.
         format_ = self.query.explain_info.format
+        logger.debug("explain_query(self=%s): format_ → %s", self, format_)
         output_formatter = json.dumps if format_ and format_.lower() == "json" else str
+        logger.debug("explain_query(): output_formatter → %s", output_formatter)
         for row in result:
             for value in row:
                 if not isinstance(value, str):
                     yield " ".join([output_formatter(c) for c in value])
                 else:
                     yield value
+                    logger.debug("<<< Exiting explain_query()")
 
 
 class SQLInsertCompiler(SQLCompiler):
@@ -1699,6 +2008,7 @@ class SQLInsertCompiler(SQLCompiler):
         When field is None, consider the value raw and use it as the
         placeholder, with no corresponding parameters returned.
         """
+        logger.debug(">>> Entering field_as_sql(field=%s,get_placeholder_sql=%s,val=%s)", field, get_placeholder_sql, val)
         if field is None:
             # A field value of None means the value is raw.
             sql, params = val, []
@@ -1719,7 +2029,9 @@ class SQLInsertCompiler(SQLCompiler):
         # OracleOperations.get_geom_placeholder(). The following line removes
         # the corresponding None parameter. See ticket #10888.
         params = self.connection.ops.modify_insert_params(sql, params)
+        logger.debug("field_as_sql(self=%s,field=%s,get_placeholder_sql=%s,val=%s): params → %s", self, field, get_placeholder_sql, val, params)
 
+        logger.debug("<<< Exiting field_as_sql(field=%s,get_placeholder_sql=%s,val=%s)", field, get_placeholder_sql, val)
         return sql, params
 
     def prepare_value(self, field, value):
@@ -1727,6 +2039,7 @@ class SQLInsertCompiler(SQLCompiler):
         Prepare a value to be used in a query by resolving it if it is an
         expression and otherwise calling the field's get_db_prep_save().
         """
+        logger.debug(">>> Entering prepare_value(field=%s,value=%s)", field, value)
         if hasattr(value, "resolve_expression"):
             value = value.resolve_expression(
                 self.query, allow_joins=False, for_save=True
@@ -1749,6 +2062,7 @@ class SQLInsertCompiler(SQLCompiler):
                     "Window expressions are not allowed in this query (%s=%r)."
                     % (field.name, value)
                 )
+        logger.debug("<<< Exiting prepare_value(field=%s,value=%s)", field, value)
         return field.get_db_prep_save(value, connection=self.connection)
 
     def pre_save_val(self, field, obj):
@@ -1756,8 +2070,10 @@ class SQLInsertCompiler(SQLCompiler):
         Get the given field's value off the given obj. pre_save() is used for
         things like auto_now on DateTimeField. Skip it if this is a raw query.
         """
+        logger.debug(">>> Entering pre_save_val(field=%s,obj=%s)", field, obj)
         if self.query.raw:
             return getattr(obj, field.attname)
+        logger.debug("<<< Exiting pre_save_val(field=%s,obj=%s)", field, obj)
         return field.pre_save(obj, add=True)
 
     def assemble_as_sql(self, fields, value_rows):
@@ -1772,6 +2088,7 @@ class SQLInsertCompiler(SQLCompiler):
         strings, and each parameter row will contain exactly as many params
         as the total number of '%s's in the corresponding placeholder row.
         """
+        logger.debug(">>> Entering assemble_as_sql(fields=%s,value_rows=%s)", fields, value_rows)
         if not value_rows:
             return [], []
 
@@ -1793,6 +2110,7 @@ class SQLInsertCompiler(SQLCompiler):
         # tuple like ([sqls], [[params]s]) for each object to be saved
         # Shape: [n_objs][2][n_fields]
         sql_and_param_pair_rows = (zip(*row) for row in rows_of_fields_as_sql)
+        logger.debug("assemble_as_sql(self=%s,fields=%s,value_rows=%s): sql_and_param_pair_rows → %s", self, fields, value_rows, sql_and_param_pair_rows)
 
         # Extract separate lists for placeholders and params.
         # Each of these has shape [n_objs][n_fields]
@@ -1800,7 +2118,9 @@ class SQLInsertCompiler(SQLCompiler):
 
         # Params for each field are still lists, and need to be flattened.
         param_rows = [[p for ps in row for p in ps] for row in param_rows]
+        logger.debug("assemble_as_sql(self=%s,fields=%s,value_rows=%s): param_rows → %s", self, fields, value_rows, param_rows)
 
+        logger.debug("<<< Exiting assemble_as_sql(fields=%s,value_rows=%s)", fields, value_rows)
         return placeholder_rows, param_rows
 
     def as_sql(self):
@@ -1809,6 +2129,7 @@ class SQLInsertCompiler(SQLCompiler):
         insert_statement = self.connection.ops.insert_statement(
             on_conflict=self.query.on_conflict,
         )
+        logger.info("as_sql()=: find operation took %s ms", int((time.time() - __log_start) * 1000))
         result = ["%s %s" % (insert_statement, qn(opts.db_table))]
 
         if fields := list(self.query.fields):
@@ -1882,6 +2203,7 @@ class SQLInsertCompiler(SQLCompiler):
             not self.returning_fields and self.connection.features.has_bulk_insert
         )
 
+        logger.info("as_sql()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
         placeholder_rows, param_rows = self.assemble_as_sql(fields, value_rows)
 
         on_conflict_suffix_sql = self.connection.ops.on_conflict_suffix_sql(
@@ -1922,6 +2244,7 @@ class SQLInsertCompiler(SQLCompiler):
         else:
             if on_conflict_suffix_sql:
                 result.append(on_conflict_suffix_sql)
+                logger.debug("<<< Exiting as_sql()")
             return [
                 (" ".join([*result, "VALUES (%s)" % ", ".join(p)]), vals)
                 for p, vals in zip(placeholder_rows, param_rows)
@@ -1972,6 +2295,14 @@ class SQLInsertCompiler(SQLCompiler):
         converters = self.get_converters(cols)
         if converters:
             rows = self.apply_converters(rows, converters)
+        logger.debug(">>> Entering execute_sql(result_type=%s)", result_type)
+        logger.debug("execute_sql(self=%s,result_type=%s): row_count → %s", self, result_type, row_count)
+        logger.debug("execute_sql(self=%s,result_type=%s): is_empty → %s", self, result_type, is_empty)
+        logger.debug("execute_sql(result_type=%s): aux_row_count → %s", result_type, aux_row_count)
+        logger.debug("execute_sql(self=%s,result_type=%s): aux_row_count → %s", self, result_type, aux_row_count)
+        logger.debug("<<< Exiting execute_sql(result_type=%s)", result_type)
+        logger.error("Exception in execute_sql(returning_fields=%s)", returning_fields, exc_info=True)
+        logger.debug("<<< Exiting execute_sql(returning_fields=%s)", returning_fields)
         return list(rows)
 
 
@@ -1980,13 +2311,16 @@ class SQLDeleteCompiler(SQLCompiler):
     def single_alias(self):
         # Ensure base table is in aliases.
         self.query.get_initial_alias()
+        logger.debug("<<< Exiting single_alias()")
         return sum(self.query.alias_refcount[t] > 0 for t in self.query.alias_map) == 1
 
     @classmethod
     def _expr_refs_base_model(cls, expr, base_model):
+        logger.debug(">>> Entering _expr_refs_base_model(expr=%s,base_model=%s)", expr, base_model)
         if isinstance(expr, Query):
             return expr.model == base_model
         if not hasattr(expr, "get_source_expressions"):
+            logger.debug("<<< Exiting _expr_refs_base_model(expr=%s,base_model=%s)", expr, base_model)
             return False
         return any(
             cls._expr_refs_base_model(source_expr, base_model)
@@ -1995,6 +2329,7 @@ class SQLDeleteCompiler(SQLCompiler):
 
     @cached_property
     def contains_self_reference_subquery(self):
+        logger.debug("<<< Exiting contains_self_reference_subquery()")
         return any(
             self._expr_refs_base_model(expr, self.query.model)
             for expr in chain(
@@ -2004,10 +2339,14 @@ class SQLDeleteCompiler(SQLCompiler):
 
     def _as_sql(self, query):
         delete = "DELETE FROM %s" % self.quote_name(query.base_table)
+        logger.debug("_as_sql(self=%s,query=%s): delete → %s", self, query, delete)
+        logger.debug("_as_sql(query=%s): delete → %s", query, delete)
         try:
             where, params = self.compile(query.where)
         except FullResultSet:
+            logger.error("Exception in _as_sql(query=%s)", query, exc_info=True)
             return delete, ()
+        logger.debug("<<< Exiting _as_sql(query=%s)")
         return f"{delete} WHERE {where}", tuple(params)
 
     def as_sql(self):
@@ -2143,6 +2482,7 @@ class SQLUpdateCompiler(SQLCompiler):
         associated with the specified returning_field if the backend supports
         it.
         """
+        logger.debug(">>> Entering execute_returning_sql(returning_fields=%s)", returning_fields)
         if self.query.get_related_updates():
             raise NotImplementedError(
                 "Update returning is not implemented for queries with related updates."
@@ -2153,20 +2493,29 @@ class SQLUpdateCompiler(SQLCompiler):
             or not self.connection.features.can_return_rows_from_update
         ):
             row_count = self.execute_sql(ROW_COUNT)
+            logger.debug("execute_returning_sql(self=%s,returning_fields=%s): row_count → %s", self, returning_fields, row_count)
+            logger.debug("execute_returning_sql(returning_fields=%s): row_count → %s", returning_fields, row_count)
+            logger.error("Exception in execute_returning_sql(returning_fields=%s)", returning_fields, exc_info=True)
+            logger.debug("execute_returning_sql(self=%s,returning_fields=%s): self.returning_fields → %s", self, returning_fields, self.returning_fields)
             return [()] * row_count
 
         self.returning_fields = returning_fields
         with self.connection.cursor() as cursor:
             sql, params = self.as_sql()
+            logger.debug("execute_returning_sql(self=%s,returning_fields=%s): rows → %s", self, returning_fields, rows)
             cursor.execute(sql, params)
             rows = self.connection.ops.fetch_returned_rows(
                 cursor, self.returning_params
             )
         opts = self.query.get_meta()
+        logger.debug("execute_returning_sql(self=%s,returning_fields=%s): opts → %s", self, returning_fields, opts)
         cols = [field.get_col(opts.db_table) for field in self.returning_fields]
+        logger.debug("execute_returning_sql(self=%s,returning_fields=%s): cols → %s", self, returning_fields, cols)
         converters = self.get_converters(cols)
+        logger.debug("execute_returning_sql(self=%s,returning_fields=%s): converters → %s", self, returning_fields, converters)
         if converters:
             rows = self.apply_converters(rows, converters)
+        logger.debug("<<< Exiting execute_returning_sql(returning_fields=%s)", returning_fields)
         return list(rows)
 
     def pre_sql_setup(self):
@@ -2183,6 +2532,7 @@ class SQLUpdateCompiler(SQLCompiler):
         self.query.get_initial_alias()
         count = self.query.count_active_tables()
         if not self.query.related_updates and count == 1:
+            logger.debug("pre_sql_setup(self=%s): query → %s", self, query)
             return
         query = self.query.chain(klass=Query)
         query.select_related = False
@@ -2228,6 +2578,7 @@ class SQLUpdateCompiler(SQLCompiler):
                 for parent, index in related_ids_index:
                     related_ids[parent].extend(r[index] for r in rows)
             self.query.add_filter("pk__in", idents)
+            logger.info("pre_sql_setup()=: save operation took %s ms", int((time.time() - __log_start) * 1000))
             self.query.related_ids = related_ids
         else:
             # The fast path. Filters and updates in one query.
@@ -2265,8 +2616,10 @@ def cursor_iter(cursor, sentinel, col_count, itersize):
     Yield blocks of rows from a cursor and ensure the cursor is closed when
     done.
     """
+    logger.debug(">>> Entering cursor_iter(cursor=%s,sentinel=%s,col_count=%s,itersize=%s)", cursor, sentinel, col_count, itersize)
     try:
         for rows in iter((lambda: cursor.fetchmany(itersize)), sentinel):
             yield rows if col_count is None else [r[:col_count] for r in rows]
     finally:
+        logger.debug("<<< Exiting cursor_iter(cursor=%s,sentinel=%s,col_count=%s,itersize=%s)", cursor, sentinel, col_count, itersize)
         cursor.close()

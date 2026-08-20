@@ -6,6 +6,8 @@ from django.db import models
 from django.db.backends.base.introspection import BaseDatabaseIntrospection
 from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
 from django.db.backends.base.introspection import TableInfo as BaseTableInfo
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldInfo = namedtuple(
     "FieldInfo", [*BaseFieldInfo._fields, "is_autofield", "is_json", "comment"]
@@ -33,6 +35,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
     }
 
     def get_field_type(self, data_type, description):
+        logger.debug(">>> Entering get_field_type(data_type=%s,description=%s)", data_type, description)
         if data_type == oracledb.NUMBER:
             precision, scale = description[4:6]
             if scale == 0:
@@ -55,6 +58,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
         elif data_type == oracledb.NCLOB and description.is_json:
             return "JSONField"
 
+        logger.debug("<<< Exiting get_field_type(data_type=%s,description=%s)", data_type, description)
         return super().get_field_type(data_type, description)
 
     def get_table_list(self, cursor):

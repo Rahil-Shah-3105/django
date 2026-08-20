@@ -19,6 +19,8 @@ from django.db.migrations.utils import COMPILED_REGEX_TYPE, RegexObject
 from django.db.models.deletion import DatabaseOnDelete
 from django.utils.functional import LazyObject, Promise
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FUNCTION_TYPES = (types.FunctionType, types.BuiltinFunctionType, types.MethodType)
 
@@ -33,6 +35,8 @@ if isinstance(functools._lru_cache_wrapper, type):
 class BaseSerializer:
     def __init__(self, value):
         self.value = value
+        logger.debug(">>> Entering __init__(value=%s)", value)
+        logger.debug("<<< Exiting __init__(value=%s)", value)
 
     def serialize(self):
         raise NotImplementedError(
@@ -103,13 +107,16 @@ class DecimalSerializer(BaseSerializer):
 class DeconstructibleSerializer(BaseSerializer):
     @staticmethod
     def serialize_deconstructed(path, args, kwargs):
+        logger.debug(">>> Entering serialize_deconstructed(path=%s,args=%s,kwargs=%s)", path, args, kwargs)
         name, imports = DeconstructibleSerializer._serialize_path(path)
         strings = []
+        logger.debug("serialize_deconstructed(path=%s,args=%s,kwargs=%s): strings → %s", path, args, kwargs, strings)
         for arg in args:
             arg_string, arg_imports = serializer_factory(arg).serialize()
             strings.append(arg_string)
             imports.update(arg_imports)
         non_ident_kwargs = {}
+        logger.debug("serialize_deconstructed(path=%s,args=%s,kwargs=%s): non_ident_kwargs → %s", path, args, kwargs, non_ident_kwargs)
         for kw, arg in sorted(kwargs.items()):
             if kw.isidentifier():
                 arg_string, arg_imports = serializer_factory(arg).serialize()
@@ -123,17 +130,22 @@ class DeconstructibleSerializer(BaseSerializer):
             strings.append(f"**{kw_string}")
             imports.update(kw_imports)
 
+        logger.debug("<<< Exiting serialize_deconstructed(path=%s,args=%s,kwargs=%s)", path, args, kwargs)
         return "%s(%s)" % (name, ", ".join(strings)), imports
 
     @staticmethod
     def _serialize_path(path):
+        logger.debug(">>> Entering _serialize_path(path=%s)", path)
         module, name = path.rsplit(".", 1)
         if module == "django.db.models":
             imports = {"from django.db import models"}
+            logger.debug("_serialize_path(path=%s): imports → %s", path, imports)
             name = "models.%s" % name
+            logger.debug("_serialize_path(path=%s): name → %s", path, name)
         else:
             imports = {"import %s" % module}
             name = path
+            logger.debug("<<< Exiting _serialize_path(path=%s)", path)
         return name, imports
 
     def serialize(self):
@@ -230,6 +242,12 @@ class GenericAliasSerializer(BaseSerializer):
         for item in self.value.__args__:
             _, item_imports = serializer_factory(item).serialize()
             imports.update(item_imports)
+        logger.debug(">>> Entering serialize()")
+        logger.debug("serialize(self=%s): imports → %s", self, imports)
+        logger.debug("serialize(): imports → %s", imports)
+        logger.debug("serialize(self=%s): strings → %s", self, strings)
+        logger.debug("serialize(): value → %s", value)
+        logger.debug("<<< Exiting serialize()")
         return repr(self.value), imports
 
 
@@ -311,6 +329,8 @@ class SetSerializer(BaseUnorderedSequenceSerializer):
     def _format(self):
         # Serialize as a set literal except when value is empty because {}
         # is an empty dict.
+        logger.debug(">>> Entering _format()")
+        logger.debug("<<< Exiting _format()")
         return "{%s}" if self.value else "set(%s)"
 
 
@@ -387,20 +407,26 @@ class Serializer:
 
     @classmethod
     def register(cls, type_, serializer):
+        logger.debug(">>> Entering register(type_=%s,serializer=%s)", type_, serializer)
         if not issubclass(serializer, BaseSerializer):
             raise ValueError(
                 "'%s' must inherit from 'BaseSerializer'." % serializer.__name__
             )
         cls._registry[type_] = serializer
+        logger.debug("<<< Exiting register(type_=%s,serializer=%s)", type_, serializer)
 
     @classmethod
     def unregister(cls, type_):
+        logger.debug(">>> Entering unregister(type_=%s)", type_)
         cls._registry.pop(type_)
+        logger.debug("<<< Exiting unregister(type_=%s)", type_)
 
 
 def serializer_factory(value):
+    logger.debug(">>> Entering serializer_factory(value=%s)", value)
     if isinstance(value, Promise):
         value = str(value)
+        logger.debug("serializer_factory(value=%s): value → %s", value, value)
     elif isinstance(value, LazyObject):
         # The unwrapped value is returned as the first item of the arguments
         # tuple.
@@ -419,6 +445,7 @@ def serializer_factory(value):
         return DeconstructibleSerializer(value)
     for type_, serializer_cls in Serializer._registry.items():
         if isinstance(value, type_):
+            logger.debug("<<< Exiting serializer_factory(value=%s)", value)
             return serializer_cls(value)
     raise ValueError(
         "Cannot serialize: %r\nThere are some values Django cannot serialize into "

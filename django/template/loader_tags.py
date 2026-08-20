@@ -5,6 +5,8 @@ from django.utils.safestring import mark_safe
 
 from .base import Node, Template, TemplateSyntaxError, TextNode, Variable, token_kwargs
 from .library import Library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -13,29 +15,46 @@ BLOCK_CONTEXT_KEY = "block_context"
 
 class BlockContext:
     def __init__(self):
+        logger.debug(">>> Entering __init__()")
+        logger.debug("__init__(): self.blocks → %s", self.blocks)
         # Dictionary of FIFO queues.
+        logger.debug("<<< Exiting __init__()")
         self.blocks = defaultdict(list)
+        logger.debug(">>> Entering __init__(name=%s,nodelist=%s,parent=%s)", name, nodelist, parent)
+        logger.debug("__init__(self=%s,name=%s,nodelist=%s,parent=%s): self.name → %s", self, name, nodelist, parent, self.name)
+        logger.debug("__init__(name=%s,nodelist=%s,parent=%s): self.name → %s", name, nodelist, parent, self.name)
+        logger.debug("__init__(self=%s,name=%s,nodelist=%s,parent=%s): self.parent → %s", self, name, nodelist, parent, self.parent)
 
     def __repr__(self):
         return f"<{self.__class__.__qualname__}: blocks={self.blocks!r}>"
 
     def add_blocks(self, blocks):
+        logger.debug(">>> Entering add_blocks(blocks=%s)", blocks)
         for name, block in blocks.items():
             self.blocks[name].insert(0, block)
+            logger.debug("<<< Exiting add_blocks(blocks=%s)", blocks)
 
     def pop(self, name):
+        logger.debug(">>> Entering pop(name=%s)", name)
         try:
             return self.blocks[name].pop()
         except IndexError:
+            logger.error("Exception in pop(name=%s)", name, exc_info=True)
+            logger.debug("<<< Exiting pop(name=%s)", name)
             return None
 
     def push(self, name, block):
+        logger.debug(">>> Entering push(name=%s,block=%s)", name, block)
         self.blocks[name].append(block)
+        logger.debug("<<< Exiting push(name=%s,block=%s)", name, block)
 
     def get_block(self, name):
+        logger.debug(">>> Entering get_block(name=%s)", name)
         try:
             return self.blocks[name][-1]
         except IndexError:
+            logger.error("Exception in get_block(name=%s)", name, exc_info=True)
+            logger.debug("<<< Exiting get_block(name=%s)", name)
             return None
 
 
@@ -43,9 +62,18 @@ class BlockNode(Node):
     def __init__(self, name, nodelist, parent=None):
         self.name = name
         self.nodelist = nodelist
+        logger.debug("__init__(self=%s,name=%s,nodelist=%s,parent=%s): self.nodelist → %s", self, name, nodelist, parent, self.nodelist)
         self.parent = parent
+        logger.debug("<<< Exiting __init__(name=%s,nodelist=%s,parent=%s)", name, nodelist, parent)
+        logger.debug(">>> Entering __init__(nodelist=%s,parent_name=%s,template_dirs=%s)", nodelist, parent_name, template_dirs)
+        logger.debug("__init__(self=%s,nodelist=%s,parent_name=%s,template_dirs=%s): self.nodelist → %s", self, nodelist, parent_name, template_dirs, self.nodelist)
+        logger.debug("__init__(self=%s,nodelist=%s,parent_name=%s,template_dirs=%s): self.parent_name → %s", self, nodelist, parent_name, template_dirs, self.parent_name)
+        logger.debug("__init__(self=%s,nodelist=%s,parent_name=%s,template_dirs=%s): self.template_dirs → %s", self, nodelist, parent_name, template_dirs, self.template_dirs)
+        logger.debug("<<< Exiting __init__(nodelist=%s,parent_name=%s,template_dirs=%s)", nodelist, parent_name, template_dirs)
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return "<Block Node: %s. Contents: %r>" % (self.name, self.nodelist)
 
     def render(self, context):
@@ -69,17 +97,21 @@ class BlockNode(Node):
         return result
 
     def super(self):
+        logger.debug("<<< Exiting render(context=%s)", context)
+
         if not hasattr(self, "context"):
             raise TemplateSyntaxError(
                 "'%s' object has no attribute 'context'. Did you use "
                 "{{ block.super }} in a base template?" % self.__class__.__name__
             )
         render_context = self.context.render_context
+        logger.debug("super(self=%s): render_context → %s", self, render_context)
         if (
             BLOCK_CONTEXT_KEY in render_context
             and render_context[BLOCK_CONTEXT_KEY].get_block(self.name) is not None
         ):
             return mark_safe(self.render(self.context))
+        logger.debug("<<< Exiting super()")
         return ""
 
 
@@ -92,8 +124,10 @@ class ExtendsNode(Node):
         self.parent_name = parent_name
         self.template_dirs = template_dirs
         self.blocks = {n.name: n for n in nodelist.get_nodes_by_type(BlockNode)}
+        logger.debug("__init__(nodelist=%s,parent_name=%s,template_dirs=%s): self.blocks → %s", nodelist, parent_name, template_dirs, self.blocks)
 
     def __repr__(self):
+        logger.debug("find_template(self=%s,template_name=%s,context=%s): skip → %s", self, template_name, context, skip)
         return "<%s: extends %s>" % (self.__class__.__name__, self.parent_name.token)
 
     def find_template(self, template_name, context):
@@ -103,6 +137,7 @@ class ExtendsNode(Node):
         passed as the skip argument. This enables extends to work recursively
         without extending the same template twice.
         """
+        logger.debug(">>> Entering find_template(template_name=%s,context=%s)", template_name, context)
         history = context.render_context.setdefault(
             self.context_key,
             [self.origin],
@@ -112,10 +147,16 @@ class ExtendsNode(Node):
             skip=history,
         )
         history.append(origin)
+        logger.debug("<<< Exiting find_template(template_name=%s,context=%s)", template_name, context)
         return template
 
     def get_parent(self, context):
+        logger.debug(">>> Entering get_parent(context=%s)", context)
+        logger.debug("get_parent(self=%s,context=%s): error_msg → %s", self, context, error_msg)
+        logger.debug("get_parent(context=%s): error_msg → %s", context, error_msg)
         parent = self.parent_name.resolve(context)
+        logger.debug("get_parent(context=%s): parent → %s", context, parent)
+        logger.debug("get_parent(self=%s,context=%s): parent → %s", self, context, parent)
         if not parent:
             error_msg = "Invalid template name in 'extends' tag: %r." % parent
             if self.parent_name.filters or isinstance(self.parent_name.var, Variable):
@@ -129,6 +170,7 @@ class ExtendsNode(Node):
         if isinstance(getattr(parent, "template", None), Template):
             # parent is a django.template.backends.django.Template
             return parent.template
+        logger.debug("<<< Exiting get_parent(context=%s)", context)
         return self.find_template(parent, context)
 
     def render(self, context):
@@ -157,6 +199,14 @@ class ExtendsNode(Node):
         # Call Template._render explicitly so the parser context stays
         # the same.
         with context.render_context.push_state(compiled_parent, isolated_context=False):
+            logger.debug(">>> Entering render(context=%s)", context)
+            logger.debug("render(self=%s,context=%s): template → %s", self, context, template)
+            logger.debug("render(context=%s): cache → %s", context, cache)
+            logger.debug("render(context=%s): template_name → %s", context, template_name)
+            logger.debug("render(self=%s,context=%s): template_name → %s", self, context, template_name)
+            logger.debug("render(self=%s,context=%s): cache → %s", self, context, cache)
+            logger.debug("render(self=%s,context=%s): values → %s", self, context, values)
+            logger.error("Exception in render(context=%s)", context, exc_info=True)
             return compiled_parent._render(context)
 
 
@@ -180,6 +230,7 @@ class IncludeNode(Node):
         in render_context to avoid reparsing and loading when used in a for
         loop.
         """
+        logger.debug(">>> Entering render(context=%s)", context)
         template = self.template.resolve(context)
         # Does this quack like a Template?
         if not callable(getattr(template, "render", None)):
@@ -216,12 +267,15 @@ def do_block(parser, token):
     """
     Define a block that can be overridden by child templates.
     """
+    logger.debug(">>> Entering do_block(parser=%s,token=<redacted>)", parser)
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     bits = token.contents.split()
+    logger.debug("do_block(parser=%s,token=<redacted>): bits → %s", parser, bits)
     if len(bits) != 2:
         raise TemplateSyntaxError("'%s' tag takes only one argument" % bits[0])
     block_name = bits[1]
+    logger.debug("do_block(parser=%s,token=<redacted>): block_name → %s", parser, block_name)
     # Keep track of the names of BlockNodes found in this template, so we can
     # check for duplication.
     try:
@@ -231,15 +285,21 @@ def do_block(parser, token):
             )
         parser.__loaded_blocks.append(block_name)
     except AttributeError:  # parser.__loaded_blocks isn't a list yet
+        logger.error("Exception in do_block(parser=%s,token=<redacted>)", parser, exc_info=True)
         parser.__loaded_blocks = [block_name]
+        logger.debug("do_block(parser=%s,token=<redacted>): parser.__loaded_blocks → %s", parser, parser.__loaded_blocks)
     nodelist = parser.parse(("endblock",))
+    logger.debug("do_block(parser=%s,token=<redacted>): nodelist → %s", parser, nodelist)
 
     # This check is kept for backwards-compatibility. See #3100.
     endblock = parser.next_token()
+    logger.debug("do_block(parser=%s,token=<redacted>): endblock → %s", parser, endblock)
     acceptable_endblocks = ("endblock", "endblock %s" % block_name)
+    logger.debug("do_block(parser=%s,token=<redacted>): acceptable_endblocks → %s", parser, acceptable_endblocks)
     if endblock.contents not in acceptable_endblocks:
         parser.invalid_block_tag(endblock, "endblock", acceptable_endblocks)
 
+    logger.debug("<<< Exiting do_block(parser=%s,token=<redacted>)", parser)
     return BlockNode(block_name, nodelist)
 
 
@@ -329,40 +389,51 @@ def do_include(parser, token):
         {% include "foo/some_include" only %}
         {% include "foo/some_include" with bar="1" only %}
     """
+    logger.debug(">>> Entering do_include(parser=%s,token=<redacted>)", parser)
     bits = token.split_contents()
+    logger.debug("do_include(parser=%s,token=<redacted>): bits → %s", parser, bits)
     if len(bits) < 2:
         raise TemplateSyntaxError(
             "%r tag takes at least one argument: the name of the template to "
             "be included." % bits[0]
         )
     options = {}
+    logger.debug("do_include(parser=%s,token=<redacted>): options → %s", parser, options)
     remaining_bits = bits[2:]
+    logger.debug("do_include(parser=%s,token=<redacted>): remaining_bits → %s", parser, remaining_bits)
     while remaining_bits:
         option = remaining_bits.pop(0)
+        logger.debug("do_include(parser=%s,token=<redacted>): option → %s", parser, option)
         if option in options:
             raise TemplateSyntaxError(
                 "The %r option was specified more than once." % option
             )
         if option == "with":
             value = token_kwargs(remaining_bits, parser, support_legacy=False)
+            logger.debug("do_include(parser=%s,token=<redacted>): value → %s", parser, value)
             if not value:
                 raise TemplateSyntaxError(
                     '"with" in %r tag needs at least one keyword argument.' % bits[0]
                 )
         elif option == "only":
+            logger.debug("do_include(parser=%s,token=<redacted>): isolated_context → %s", parser, isolated_context)
             value = True
         else:
+            logger.debug("do_include(parser=%s,token=<redacted>): extra_context → %s", parser, extra_context)
             raise TemplateSyntaxError(
                 "Unknown argument for %r tag: %r." % (bits[0], option)
             )
+            logger.debug("do_include(parser=%s,token=<redacted>): allow_recursion → %s", parser, allow_recursion)
         options[option] = value
     isolated_context = options.get("only", False)
     namemap = options.get("with", {})
+    logger.debug("do_include(parser=%s,token=<redacted>): namemap → %s", parser, namemap)
     bits[1] = construct_relative_path(
         parser.origin.template_name,
         bits[1],
         allow_recursion=True,
     )
+    logger.debug("<<< Exiting do_include(parser=%s,token=<redacted>)", parser)
     return IncludeNode(
         parser.compile_filter(bits[1]),
         extra_context=namemap,

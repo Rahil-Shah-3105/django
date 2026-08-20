@@ -11,6 +11,8 @@ from django.db.models.functions import Mod
 from django.db.models.lookups import Exact
 from django.utils import tree
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Connection types
 AND = "AND"
@@ -44,12 +46,15 @@ class WhereNode(tree.Node):
         that must be included in the HAVING clause, and one for those parts
         that refer to window functions.
         """
+        logger.debug(">>> Entering split_having_qualify(negated=%s,must_group_by=%s)", negated, must_group_by)
         if not self.contains_aggregate and not self.contains_over_clause:
             return self, None, None
         in_negated = negated ^ self.negated
+        logger.debug("split_having_qualify(self=%s,negated=%s,must_group_by=%s): in_negated → %s", self, negated, must_group_by, in_negated)
         # Whether or not children must be connected in the same filtering
         # clause (WHERE > HAVING > QUALIFY) to maintain logical semantic.
         must_remain_connected = (
+        logger.debug("split_having_qualify(self=%s,negated=%s,must_group_by=%s): must_remain_connected → %s", self, negated, must_group_by, must_remain_connected)
             (in_negated and self.connector == AND)
             or (not in_negated and self.connector == OR)
             or self.connector == XOR
@@ -63,8 +68,11 @@ class WhereNode(tree.Node):
             # HAVING clause than split children if possible.
             return None, self, None
         where_parts = []
+        logger.debug("split_having_qualify(self=%s,negated=%s,must_group_by=%s): where_parts → %s", self, negated, must_group_by, where_parts)
         having_parts = []
+        logger.debug("split_having_qualify(self=%s,negated=%s,must_group_by=%s): having_parts → %s", self, negated, must_group_by, having_parts)
         qualify_parts = []
+        logger.debug("split_having_qualify(self=%s,negated=%s,must_group_by=%s): qualify_parts → %s", self, negated, must_group_by, qualify_parts)
         for c in self.children:
             if hasattr(c, "split_having_qualify"):
                 where_part, having_part, qualify_part = c.split_having_qualify(
@@ -86,6 +94,7 @@ class WhereNode(tree.Node):
             # Disjunctive heterogeneous predicates can be pushed down to
             # qualify as long as no conditional aggregation is involved.
             if not where_parts or (where_parts and not must_group_by):
+                logger.debug("split_having_qualify(self=%s,negated=%s,must_group_by=%s): where_node → %s", self, negated, must_group_by, where_node)
                 return None, None, self
             elif where_parts:
                 # In theory this should only be enforced when dealing with
@@ -111,6 +120,7 @@ class WhereNode(tree.Node):
             if qualify_parts
             else None
         )
+        logger.debug("<<< Exiting split_having_qualify(negated=%s,must_group_by=%s)", negated, must_group_by)
         return where_node, having_node, qualify_node
 
     def as_sql(self, compiler, connection):
@@ -120,8 +130,12 @@ class WhereNode(tree.Node):
         None, [] if this node is empty, and raise EmptyResultSet if this
         node can't match anything.
         """
+        logger.debug(">>> Entering as_sql(compiler=%s,connection=%s)", compiler, connection)
         result = []
+        logger.debug("as_sql(compiler=%s,connection=%s): result → %s", compiler, connection, result)
         result_params = []
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): result_params → %s", self, compiler, connection, result_params)
+        logger.debug("as_sql(compiler=%s,connection=%s): result_params → %s", compiler, connection, result_params)
         if self.connector == AND:
             full_needed, empty_needed = len(self.children), 1
         else:
@@ -132,6 +146,10 @@ class WhereNode(tree.Node):
             #   a XOR b XOR c XOR ...
             # to:
             #   (a OR b OR c OR ...) AND MOD(a + b + c + ..., 2) == 1
+            logger.debug("as_sql(compiler=%s,connection=%s): rhs_sum → %s", compiler, connection, rhs_sum)
+            logger.debug("as_sql(self=%s,compiler=%s,connection=%s): rhs_sum → %s", self, compiler, connection, rhs_sum)
+            logger.debug("as_sql(compiler=%s,connection=%s): lhs → %s", compiler, connection, lhs)
+            logger.debug("as_sql(self=%s,compiler=%s,connection=%s): lhs → %s", self, compiler, connection, lhs)
             # The result of an n-ary XOR is true when an odd number of operands
             # are true.
             lhs = self.__class__(self.children, OR)
@@ -139,9 +157,11 @@ class WhereNode(tree.Node):
                 operator.add,
                 (Case(When(c, then=1), default=0) for c in self.children),
             )
+            logger.debug("as_sql(compiler=%s,connection=%s): rhs → %s", compiler, connection, rhs)
             if len(self.children) > 2:
                 rhs_sum = Mod(rhs_sum, 2)
             rhs = Exact(1, rhs_sum)
+            logger.debug("as_sql(self=%s,compiler=%s,connection=%s): rhs → %s", self, compiler, connection, rhs)
             return self.__class__([lhs, rhs], AND, self.negated).as_sql(
                 compiler, connection
             )
@@ -150,6 +170,7 @@ class WhereNode(tree.Node):
             try:
                 sql, params = compiler.compile(child)
             except EmptyResultSet:
+                logger.error("Exception in as_sql(compiler=%s,connection=%s)", compiler, connection, exc_info=True)
                 empty_needed -= 1
             except FullResultSet:
                 full_needed -= 1
@@ -175,7 +196,9 @@ class WhereNode(tree.Node):
                 else:
                     raise FullResultSet
         conn = " %s " % self.connector
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): conn → %s", self, compiler, connection, conn)
         sql_string = conn.join(result)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): sql_string → %s", self, compiler, connection, sql_string)
         if not sql_string:
             raise FullResultSet
         if self.negated:
@@ -185,19 +208,28 @@ class WhereNode(tree.Node):
             sql_string = "NOT (%s)" % sql_string
         elif len(result) > 1 or self.resolved:
             sql_string = "(%s)" % sql_string
+        logger.debug("<<< Exiting as_sql(compiler=%s,connection=%s)", compiler, connection)
         return sql_string, result_params
 
     def get_group_by_cols(self):
+        logger.debug(">>> Entering get_group_by_cols()")
         cols = []
+        logger.debug("get_group_by_cols(self=%s): cols → %s", self, cols)
         for child in self.children:
             cols.extend(child.get_group_by_cols())
+        logger.debug("<<< Exiting get_group_by_cols()")
         return cols
 
     def get_source_expressions(self):
+        logger.debug(">>> Entering get_source_expressions()")
+        logger.debug("<<< Exiting get_source_expressions()")
         return self.children[:]
 
     def set_source_expressions(self, children):
+        logger.debug(">>> Entering set_source_expressions(children=%s)", children)
+        logger.debug("set_source_expressions(self=%s,children=%s): self.children → %s", self, children, self.children)
         assert len(children) == len(self.children)
+        logger.debug("<<< Exiting set_source_expressions(children=%s)", children)
         self.children = children
 
     def relabel_aliases(self, change_map):
@@ -205,7 +237,9 @@ class WhereNode(tree.Node):
         Relabel the alias values of any children. 'change_map' is a dictionary
         mapping old (current) alias values to the new values.
         """
+        logger.debug(">>> Entering relabel_aliases(change_map=%s)", change_map)
         if not change_map:
+            logger.debug("<<< Exiting relabel_aliases(change_map=%s)", change_map)
             return self
         for pos, child in enumerate(self.children):
             if hasattr(child, "relabel_aliases"):
@@ -215,66 +249,97 @@ class WhereNode(tree.Node):
                 self.children[pos] = child.relabeled_clone(change_map)
 
     def clone(self):
+        logger.debug(">>> Entering clone()")
+        logger.debug("clone(): child → %s", child)
+        logger.debug("clone(self=%s): child → %s", self, child)
         clone = self.create(connector=self.connector, negated=self.negated)
+        logger.debug("clone(): clone → %s", clone)
+        logger.debug("clone(self=%s): clone → %s", self, clone)
         for child in self.children:
             if hasattr(child, "clone"):
                 child = child.clone()
             clone.children.append(child)
+        logger.debug("<<< Exiting clone()")
         return clone
 
     def relabeled_clone(self, change_map):
+        logger.debug(">>> Entering relabeled_clone(change_map=%s)", change_map)
         clone = self.clone()
+        logger.debug("relabeled_clone(change_map=%s): clone → %s", change_map, clone)
+        logger.debug("relabeled_clone(self=%s,change_map=%s): clone → %s", self, change_map, clone)
         clone.relabel_aliases(change_map)
+        logger.debug("<<< Exiting relabeled_clone(change_map=%s)", change_map)
         return clone
 
     def replace_expressions(self, replacements):
+        logger.debug(">>> Entering replace_expressions(replacements=%s)", replacements)
         if not replacements:
             return self
         if replacement := replacements.get(self):
             return replacement
         clone = self.create(connector=self.connector, negated=self.negated)
+        logger.debug("replace_expressions(self=%s,replacements=%s): clone → %s", self, replacements, clone)
         for child in self.children:
             clone.children.append(child.replace_expressions(replacements))
+        logger.debug("<<< Exiting replace_expressions(replacements=%s)", replacements)
         return clone
 
     def get_refs(self):
+        logger.debug(">>> Entering get_refs()")
         refs = set()
+        logger.debug("get_refs(): refs → %s", refs)
+        logger.debug("get_refs(self=%s): refs → %s", self, refs)
         for child in self.children:
             refs |= child.get_refs()
+        logger.debug("<<< Exiting get_refs()")
         return refs
 
     @classmethod
     def _contains_aggregate(cls, obj):
+        logger.debug(">>> Entering _contains_aggregate(obj=%s)", obj)
         if isinstance(obj, tree.Node):
             return any(cls._contains_aggregate(c) for c in obj.children)
+        logger.debug("<<< Exiting _contains_aggregate(obj=%s)", obj)
         return obj.contains_aggregate
 
     @cached_property
     def contains_aggregate(self):
+        logger.debug(">>> Entering contains_aggregate()")
+        logger.debug("<<< Exiting contains_aggregate()")
         return self._contains_aggregate(self)
 
     @classmethod
     def _contains_over_clause(cls, obj):
+        logger.debug(">>> Entering _contains_over_clause(obj=%s)", obj)
         if isinstance(obj, tree.Node):
             return any(cls._contains_over_clause(c) for c in obj.children)
+        logger.debug("<<< Exiting _contains_over_clause(obj=%s)", obj)
         return obj.contains_over_clause
 
     @cached_property
     def contains_over_clause(self):
+        logger.debug(">>> Entering contains_over_clause()")
+        logger.debug("<<< Exiting contains_over_clause()")
         return self._contains_over_clause(self)
 
     @property
     def is_summary(self):
+        logger.debug(">>> Entering is_summary()")
+        logger.debug("<<< Exiting is_summary()")
         return any(child.is_summary for child in self.children)
 
     @staticmethod
     def _resolve_leaf(expr, query, *args, **kwargs):
+        logger.debug(">>> Entering _resolve_leaf(expr=%s,query=%s)", expr)
         if hasattr(expr, "resolve_expression"):
             expr = expr.resolve_expression(query, *args, **kwargs)
+            logger.debug("_resolve_leaf(expr=%s,query=%s): expr → %s", expr, expr)
+        logger.debug("<<< Exiting _resolve_leaf(expr=%s,query=%s)", expr)
         return expr
 
     @classmethod
     def _resolve_node(cls, node, query, *args, **kwargs):
+        logger.debug(">>> Entering _resolve_node(node=%s,query=%s)", node)
         if hasattr(node, "children"):
             for child in node.children:
                 cls._resolve_node(child, query, *args, **kwargs)
@@ -282,43 +347,62 @@ class WhereNode(tree.Node):
             node.lhs = cls._resolve_leaf(node.lhs, query, *args, **kwargs)
         if hasattr(node, "rhs"):
             node.rhs = cls._resolve_leaf(node.rhs, query, *args, **kwargs)
+            logger.debug("<<< Exiting _resolve_node(node=%s,query=%s)", node)
 
     def resolve_expression(self, *args, **kwargs):
+        logger.debug(">>> Entering resolve_expression()")
+        logger.debug("resolve_expression(self=%s): clone.resolved → %s", self, clone.resolved)
         clone = self.clone()
+        logger.debug("resolve_expression(): clone → %s", clone)
+        logger.debug("resolve_expression(self=%s): clone → %s", self, clone)
         clone._resolve_node(clone, *args, **kwargs)
         clone.resolved = True
+        logger.debug("<<< Exiting resolve_expression()")
         return clone
 
     @cached_property
     def output_field(self):
+        logger.debug(">>> Entering output_field()")
         from django.db.models import BooleanField
 
+        logger.debug("<<< Exiting output_field()")
         return BooleanField()
 
     @property
     def _output_field_or_none(self):
+        logger.debug(">>> Entering _output_field_or_none()")
+        logger.debug("<<< Exiting _output_field_or_none()")
         return self.output_field
 
     def select_format(self, compiler, sql, params):
+        logger.debug(">>> Entering select_format(compiler=%s,sql=%s,params=%s)", compiler, sql, params)
         # Wrap filters with a CASE WHEN expression if a database backend
         # (e.g. Oracle) doesn't support boolean expression in SELECT or GROUP
         # BY list.
         if not compiler.connection.features.supports_boolean_expr_in_select_clause:
             sql = f"CASE WHEN {sql} THEN 1 ELSE 0 END"
+            logger.debug("select_format(compiler=%s,sql=%s,params=%s): sql → %s", compiler, sql, params, sql)
+        logger.debug("<<< Exiting select_format(compiler=%s,sql=%s,params=%s)", compiler, sql, params)
         return sql, params
 
     def get_db_converters(self, connection):
+        logger.debug(">>> Entering get_db_converters(connection=%s)", connection)
+        logger.debug("<<< Exiting get_db_converters(connection=%s)", connection)
         return self.output_field.get_db_converters(connection)
 
     def get_lookup(self, lookup):
+        logger.debug(">>> Entering get_lookup(lookup=%s)", lookup)
+        logger.debug("<<< Exiting get_lookup(lookup=%s)", lookup)
         return self.output_field.get_lookup(lookup)
 
     def leaves(self):
+        logger.debug(">>> Entering leaves()")
         for child in self.children:
             if isinstance(child, WhereNode):
                 yield from child.leaves()
             else:
                 yield child
+                logger.debug("<<< Exiting leaves()")
 
 
 class NothingNode:
@@ -337,8 +421,12 @@ class ExtraWhere:
     contains_over_clause = False
 
     def __init__(self, sqls, params):
+        logger.debug(">>> Entering __init__(sqls=%s,params=%s)", sqls, params)
         self.sqls = sqls
+        logger.debug("__init__(self=%s,sqls=%s,params=%s): self.sqls → %s", self, sqls, params, self.sqls)
         self.params = params
+        logger.debug("__init__(self=%s,sqls=%s,params=%s): self.params → %s", self, sqls, params, self.params)
+        logger.debug("<<< Exiting __init__(sqls=%s,params=%s)", sqls, params)
 
     def as_sql(self, compiler=None, connection=None):
         sqls = ["(%s)" % sql for sql in self.sqls]

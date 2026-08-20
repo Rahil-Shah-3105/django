@@ -32,6 +32,8 @@ from django.utils.http import (
 from django.utils.log import log_response
 from django.utils.timezone import get_current_timezone_name
 from django.utils.translation import get_language
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def patch_cache_control(response, **kwargs):
@@ -46,18 +48,25 @@ def patch_cache_control(response, **kwargs):
     * All other parameters are added with their value, after applying
       str() to it.
     """
+    logger.debug(">>> Entering patch_cache_control(response=%s)", response)
 
+    logger.debug("<<< Exiting patch_cache_control(response=%s)", response)
     def dictitem(s):
+        logger.debug(">>> Entering dictitem(s=%s)", s)
         t = s.split("=", 1)
+        logger.debug("dictitem(s=%s): t → %s", s, t)
         if len(t) > 1:
             return (t[0].strip().lower(), t[1])
         else:
+            logger.debug("<<< Exiting dictitem(s=%s)", s)
             return (t[0].lower(), True)
 
     def dictvalue(*t):
+        logger.debug(">>> Entering dictvalue()")
         if t[1] is True:
             return t[0]
         else:
+            logger.debug("<<< Exiting dictvalue()")
             return "%s=%s" % (t[0], t[1])
 
     cc = defaultdict(set)
@@ -108,38 +117,48 @@ def get_max_age(response):
     Return the max-age from the response Cache-Control header as an integer,
     or None if it wasn't found or wasn't an integer.
     """
+    logger.debug(">>> Entering get_max_age(response=%s)", response)
     if not response.has_header("Cache-Control"):
         return
     cc = dict(
         _to_tuple(el) for el in split_header_value(response.headers["Cache-Control"])
     )
     try:
+        logger.debug("<<< Exiting get_max_age(response=%s)", response)
         return int(cc["max-age"])
     except (ValueError, TypeError, KeyError):
+        logger.error("Exception in get_max_age(response=%s)", response, exc_info=True)
         pass
 
 
 def set_response_etag(response):
+    logger.debug(">>> Entering set_response_etag(response=%s)", response)
     if not response.streaming and response.content:
         response.headers["ETag"] = quote_etag(
             md5(response.content, usedforsecurity=False).hexdigest(),
         )
+    logger.debug("<<< Exiting set_response_etag(response=%s)", response)
     return response
 
 
 def _precondition_failed(request):
+    logger.debug(">>> Entering _precondition_failed(request=%s)", request)
     response = HttpResponse(status=412)
+    logger.debug("_precondition_failed(request=%s): response → %s", request, response)
     log_response(
         "Precondition Failed: %s",
         request.path,
         response=response,
         request=request,
     )
+    logger.debug("<<< Exiting _precondition_failed(request=%s)", request)
     return response
 
 
 def _not_modified(request, response=None):
+    logger.debug(">>> Entering _not_modified(request=%s,response=%s)", request, response)
     new_response = HttpResponseNotModified()
+    logger.debug("_not_modified(request=%s,response=%s): new_response → %s", request, response, new_response)
     if response:
         # Preserve the headers required by RFC 9110 Section 15.4.5, as well as
         # Last-Modified.
@@ -161,10 +180,13 @@ def _not_modified(request, response=None):
         # the response was 304 (Not Modified) or 200 (OK).
         # https://curl.haxx.se/rfc/cookie_spec.html
         new_response.cookies = response.cookies
+        logger.debug("_not_modified(request=%s,response=%s): new_response.cookies → %s", request, response, new_response.cookies)
+    logger.debug("<<< Exiting _not_modified(request=%s,response=%s)", request, response)
     return new_response
 
 
 def get_conditional_response(request, etag=None, last_modified=None, response=None):
+    logger.debug(">>> Entering get_conditional_response(request=%s,etag=%s,last_modified=%s,response=%s)", request, etag, last_modified, response)
     # Only return conditional responses on successful requests.
     if response and not (200 <= response.status_code < 300):
         return response
@@ -176,8 +198,10 @@ def get_conditional_response(request, etag=None, last_modified=None, response=No
         if_unmodified_since
     )
     if_none_match_etags = parse_etags(request.META.get("HTTP_IF_NONE_MATCH", ""))
+    logger.debug("get_conditional_response(request=%s,etag=%s,last_modified=%s,response=%s): if_none_match_etags → %s", request, etag, last_modified, response, if_none_match_etags)
     if_modified_since = request.META.get("HTTP_IF_MODIFIED_SINCE")
     if_modified_since = if_modified_since and parse_http_date_safe(if_modified_since)
+    logger.debug("get_conditional_response(request=%s,etag=%s,last_modified=%s,response=%s): if_modified_since → %s", request, etag, last_modified, response, if_modified_since)
 
     # Evaluation of request preconditions below follows RFC 9110 Section
     # 13.2.2.
@@ -185,6 +209,8 @@ def get_conditional_response(request, etag=None, last_modified=None, response=No
     if if_match_etags and not _if_match_passes(etag, if_match_etags):
         return _precondition_failed(request)
 
+    logger.debug(">>> Entering _if_match_passes(target_etag=%s,etags=%s)", target_etag, etags)
+    logger.debug("<<< Exiting _if_match_passes(target_etag=%s,etags=%s)", target_etag, etags)
     # Step 2: Test the If-Unmodified-Since precondition.
     if (
         not if_match_etags
@@ -200,6 +226,8 @@ def get_conditional_response(request, etag=None, last_modified=None, response=No
         else:
             return _precondition_failed(request)
 
+    logger.debug(">>> Entering _if_none_match_passes(target_etag=%s,etags=%s)", target_etag, etags)
+    logger.debug("<<< Exiting _if_none_match_passes(target_etag=%s,etags=%s)", target_etag, etags)
     # Step 4: Test the If-Modified-Since precondition.
     if (
         not if_none_match_etags
@@ -212,6 +240,7 @@ def get_conditional_response(request, etag=None, last_modified=None, response=No
     # Step 5: Test the If-Range precondition (not supported).
     # Step 6: Return original response since there isn't a conditional
     # response.
+    logger.debug("<<< Exiting get_conditional_response(request=%s,etag=%s,last_modified=%s,response=%s)", request, etag, last_modified, response)
     return response
 
 
@@ -241,6 +270,8 @@ def _if_unmodified_since_passes(last_modified, if_unmodified_since):
     Test the If-Unmodified-Since comparison as defined in RFC 9110 Section
     13.1.4.
     """
+    logger.debug(">>> Entering _if_unmodified_since_passes(last_modified=%s,if_unmodified_since=%s)", last_modified, if_unmodified_since)
+    logger.debug("<<< Exiting _if_unmodified_since_passes(last_modified=%s,if_unmodified_since=%s)", last_modified, if_unmodified_since)
     return last_modified and last_modified <= if_unmodified_since
 
 
@@ -268,6 +299,8 @@ def _if_modified_since_passes(last_modified, if_modified_since):
     Test the If-Modified-Since comparison as defined in RFC 9110 Section
     13.1.3.
     """
+    logger.debug(">>> Entering _if_modified_since_passes(last_modified=%s,if_modified_since=%s)", last_modified, if_modified_since)
+    logger.debug("<<< Exiting _if_modified_since_passes(last_modified=%s,if_modified_since=%s)", last_modified, if_modified_since)
     return not last_modified or last_modified > if_modified_since
 
 
@@ -281,24 +314,29 @@ def patch_response_headers(response, cache_timeout=None):
     cache_timeout is in seconds. The CACHE_MIDDLEWARE_SECONDS setting is used
     by default.
     """
+    logger.debug(">>> Entering patch_response_headers(response=%s,cache_timeout=%s)", response, cache_timeout)
     if cache_timeout is None:
         cache_timeout = settings.CACHE_MIDDLEWARE_SECONDS
+        logger.debug("patch_response_headers(response=%s,cache_timeout=%s): cache_timeout → %s", response, cache_timeout, cache_timeout)
     if cache_timeout < 0:
         cache_timeout = 0  # Can't have max-age negative
     if not response.has_header("Expires"):
         response.headers["Expires"] = http_date(time.time() + cache_timeout)
     patch_cache_control(response, max_age=cache_timeout)
+    logger.debug("<<< Exiting patch_response_headers(response=%s,cache_timeout=%s)", response, cache_timeout)
 
 
 def add_never_cache_headers(response):
     """
     Add headers to a response to indicate that a page should never be cached.
     """
+    logger.debug(">>> Entering add_never_cache_headers(response=%s)", response)
     patch_response_headers(response, cache_timeout=-1)
     patch_cache_control(
         response, no_cache=True, no_store=True, must_revalidate=True, private=True
     )
 
+    logger.debug("<<< Exiting add_never_cache_headers(response=%s)", response)
 
 def patch_vary_headers(response, newheaders):
     """
@@ -307,16 +345,21 @@ def patch_vary_headers(response, newheaders):
     contains an asterisk, then "Vary" header will consist of a single asterisk
     '*'. Otherwise, existing headers in "Vary" aren't removed.
     """
+    logger.debug(">>> Entering patch_vary_headers(response=%s,newheaders=%s)", response, newheaders)
     # Note that we need to keep the original order intact, because cache
     # implementations may rely on the order of the Vary contents in, say,
     # computing an MD5 hash.
     if response.has_header("Vary"):
         vary_headers = list(split_header_value(response.headers["Vary"]))
+        logger.debug("patch_vary_headers(response=%s,newheaders=%s): vary_headers → %s", response, newheaders, vary_headers)
+        logger.debug("patch_vary_headers(response=%s,newheaders=%s): additional_headers → %s", response, newheaders, additional_headers)
     else:
         vary_headers = []
     # Use .lower() here so we treat headers as case-insensitive.
     existing_headers = {header.lower() for header in vary_headers}
+    logger.debug("patch_vary_headers(response=%s,newheaders=%s): existing_headers → %s", response, newheaders, existing_headers)
     newheaders = [newheader.strip() for newheader in newheaders]
+    logger.debug("patch_vary_headers(response=%s,newheaders=%s): newheaders → %s", response, newheaders, newheaders)
     additional_headers = [
         newheader
         for newheader in newheaders
@@ -327,20 +370,25 @@ def patch_vary_headers(response, newheaders):
         response.headers["Vary"] = "*"
     else:
         response.headers["Vary"] = ", ".join(vary_headers)
+        logger.debug("<<< Exiting patch_vary_headers(response=%s,newheaders=%s)", response, newheaders)
 
 
 def has_vary_header(response, header_query):
     """
     Check to see if the response has a given header name in its Vary header.
     """
+    logger.debug(">>> Entering has_vary_header(response=%s,header_query=%s)", response, header_query)
     if not response.has_header("Vary"):
         return False
     existing_headers = {h.lower() for h in split_header_value(response.headers["Vary"])}
+    logger.debug("has_vary_header(response=%s,header_query=%s): existing_headers → %s", response, header_query, existing_headers)
+    logger.debug("<<< Exiting has_vary_header(response=%s,header_query=%s)", response, header_query)
     return header_query.lower().strip() in existing_headers
 
 
 def _i18n_cache_key_suffix(request, cache_key):
     """If necessary, add the current locale or time zone to the cache key."""
+    logger.debug(">>> Entering _i18n_cache_key_suffix(request=%s,cache_key=%s)", request, cache_key)
     if settings.USE_I18N:
         # first check if LocaleMiddleware or another middleware added
         # LANGUAGE_CODE to request, then fall back to the active language
@@ -348,17 +396,25 @@ def _i18n_cache_key_suffix(request, cache_key):
         cache_key += ".%s" % getattr(request, "LANGUAGE_CODE", get_language())
     if settings.USE_TZ:
         cache_key += ".%s" % get_current_timezone_name()
+    logger.debug("<<< Exiting _i18n_cache_key_suffix(request=%s,cache_key=%s)", request, cache_key)
     return cache_key
 
 
 def _generate_cache_key(request, method, headerlist, key_prefix):
     """Return a cache key from the headers given in the header list."""
+    logger.debug(">>> Entering _generate_cache_key(request=%s,method=%s,headerlist=%s,key_prefix=%s)", request, method, headerlist, key_prefix)
     ctx = md5(usedforsecurity=False)
+    logger.debug("_generate_cache_key(request=%s,method=%s,headerlist=%s,key_prefix=%s): ctx → %s", request, method, headerlist, key_prefix, ctx)
     for header in headerlist:
         value = request.META.get(header)
+        logger.debug("_generate_cache_key(request=%s,method=%s,headerlist=%s,key_prefix=%s): value → %s", request, method, headerlist, key_prefix, value)
         if value is None:
             value = ""
         data = value.encode()
+        logger.debug("_generate_cache_key(request=%s,method=%s,headerlist=%s,key_prefix=%s): data → %s", request, method, headerlist, key_prefix, data)
+        logger.debug("_generate_cache_key(request=%s,method=%s,headerlist=%s,key_prefix=%s): cache_key → %s", request, method, headerlist, key_prefix, cache_key)
+        logger.debug("_generate_cache_key(request=%s,method=%s,headerlist=%s,key_prefix=%s): url → %s", request, method, headerlist, key_prefix, url)
+        logger.info("_generate_cache_key(request=%s,method=%s,headerlist=%s,key_prefix=%s): url → %s", request, method, headerlist, key_prefix, url)
         # Use the netstring delimiter (with trailing comma).
         ctx.update(b"%d:%s," % (len(data), data))
     url = md5(request.build_absolute_uri().encode("ascii"), usedforsecurity=False)
@@ -368,16 +424,22 @@ def _generate_cache_key(request, method, headerlist, key_prefix):
         url.hexdigest(),
         ctx.hexdigest(),
     )
+    logger.debug("<<< Exiting _generate_cache_key(request=%s,method=%s,headerlist=%s,key_prefix=%s)", request, method, headerlist, key_prefix)
+    logger.debug("_generate_cache_header_key(key_prefix=%s,request=%s): cache_key → %s", key_prefix, request, cache_key)
     return _i18n_cache_key_suffix(request, cache_key)
 
 
 def _generate_cache_header_key(key_prefix, request):
     """Return a cache key for the header cache."""
+    logger.debug(">>> Entering _generate_cache_header_key(key_prefix=%s,request=%s)", key_prefix, request)
     url = md5(request.build_absolute_uri().encode("ascii"), usedforsecurity=False)
+    logger.info("_generate_cache_header_key(key_prefix=%s,request=%s): url → %s", key_prefix, request, url)
+    logger.debug("_generate_cache_header_key(key_prefix=%s,request=%s): url → %s", key_prefix, request, url)
     cache_key = "views.decorators.cache.cache_header.%s.%s" % (
         key_prefix,
         url.hexdigest(),
     )
+    logger.debug("<<< Exiting _generate_cache_header_key(key_prefix=%s,request=%s)", key_prefix, request)
     return _i18n_cache_key_suffix(request, cache_key)
 
 
@@ -391,15 +453,19 @@ def get_cache_key(request, key_prefix=None, method="GET", cache=None):
     If there isn't a headerlist stored, return None, indicating that the page
     needs to be rebuilt.
     """
+    logger.debug(">>> Entering get_cache_key(request=%s,key_prefix=%s,method=%s,cache=%s)", request, key_prefix, method, cache)
     if key_prefix is None:
         key_prefix = settings.CACHE_MIDDLEWARE_KEY_PREFIX
     cache_key = _generate_cache_header_key(key_prefix, request)
+    logger.debug("get_cache_key(request=%s,key_prefix=%s,method=%s,cache=%s): cache_key → %s", request, key_prefix, method, cache, cache_key)
     if cache is None:
         cache = caches[settings.CACHE_MIDDLEWARE_ALIAS]
     headerlist = cache.get(cache_key)
+    logger.debug("get_cache_key(request=%s,key_prefix=%s,method=%s,cache=%s): headerlist → %s", request, key_prefix, method, cache, headerlist)
     if headerlist is not None:
         return _generate_cache_key(request, method, headerlist, key_prefix)
     else:
+        logger.debug("<<< Exiting get_cache_key(request=%s,key_prefix=%s,method=%s,cache=%s)", request, key_prefix, method, cache)
         return None
 
 
@@ -416,36 +482,45 @@ def learn_cache_key(request, response, cache_timeout=None, key_prefix=None, cach
     cache, this just means that we have to build the response once to get at
     the Vary header and so at the list of headers to use for the cache key.
     """
+    logger.debug(">>> Entering learn_cache_key(request=%s,response=%s,cache_timeout=%s,key_prefix=%s,cache=%s)", request, response, cache_timeout, key_prefix, cache)
     if key_prefix is None:
         key_prefix = settings.CACHE_MIDDLEWARE_KEY_PREFIX
     if cache_timeout is None:
         cache_timeout = settings.CACHE_MIDDLEWARE_SECONDS
     cache_key = _generate_cache_header_key(key_prefix, request)
+    logger.debug("learn_cache_key(request=%s,response=%s,cache_timeout=%s,key_prefix=%s,cache=%s): cache_key → %s", request, response, cache_timeout, key_prefix, cache, cache_key)
     if cache is None:
         cache = caches[settings.CACHE_MIDDLEWARE_ALIAS]
     if response.has_header("Vary"):
         is_accept_language_redundant = settings.USE_I18N
+        logger.debug("learn_cache_key(request=%s,response=%s,cache_timeout=%s,key_prefix=%s,cache=%s): is_accept_language_redundant → %s", request, response, cache_timeout, key_prefix, cache, is_accept_language_redundant)
         # If i18n is used, the generated cache key will be suffixed with the
         # current locale. Adding the raw value of Accept-Language is redundant
         # in that case and would result in storing the same content under
         # multiple keys in the cache. See #18191 for details.
         headerlist = []
+        logger.debug("learn_cache_key(request=%s,response=%s,cache_timeout=%s,key_prefix=%s,cache=%s): headerlist → %s", request, response, cache_timeout, key_prefix, cache, headerlist)
         for header in split_header_value(response.headers["Vary"]):
             header = header.upper().replace("-", "_")
+            logger.debug("learn_cache_key(request=%s,response=%s,cache_timeout=%s,key_prefix=%s,cache=%s): header → %s", request, response, cache_timeout, key_prefix, cache, header)
             if header != "ACCEPT_LANGUAGE" or not is_accept_language_redundant:
                 headerlist.append("HTTP_" + header)
         headerlist.sort()
         cache.set(cache_key, headerlist, cache_timeout)
+        logger.info("learn_cache_key(request,response,cache_timeout,key_prefix,cache)=%s,%s,%s,%s,%s: database operation took %s ms", request, response, cache_timeout, key_prefix, cache, int((time.time() - __log_start) * 1000))
         return _generate_cache_key(request, request.method, headerlist, key_prefix)
     else:
         # if there is no Vary header, we still need a cache key
         # for the request.build_absolute_uri()
         cache.set(cache_key, [], cache_timeout)
+        logger.debug("<<< Exiting learn_cache_key(request=%s,response=%s,cache_timeout=%s,key_prefix=%s,cache=%s)", request, response, cache_timeout, key_prefix, cache)
         return _generate_cache_key(request, request.method, [], key_prefix)
 
 
 def _to_tuple(s):
+    logger.debug(">>> Entering _to_tuple(s=%s)", s)
     t = s.split("=", 1)
+    logger.debug("_to_tuple(s=%s): t → %s", s, t)
     if len(t) == 2:
         return t[0].lower(), t[1]
     return t[0].lower(), True

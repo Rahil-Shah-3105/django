@@ -18,12 +18,16 @@ Example Usage::
 """
 
 import os
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("LOCK_EX", "LOCK_SH", "LOCK_NB", "lock", "unlock")
 
 
 def _fd(f):
     """Get a filedescriptor from something which could be a file or an fd."""
+    logger.debug(">>> Entering _fd(f=%s)", f)
+    logger.debug("<<< Exiting _fd(f=%s)", f)
     return f.fileno() if hasattr(f, "fileno") else f
 
 
@@ -83,15 +87,25 @@ if os.name == "nt":
     UnlockFileEx.argtypes = [HANDLE, DWORD, DWORD, DWORD, LPOVERLAPPED]
 
     def lock(f, flags):
+        logger.debug(">>> Entering lock(f=%s,flags=%s)", f, flags)
         hfile = msvcrt.get_osfhandle(_fd(f))
+        logger.debug("lock(f=%s,flags=%s): hfile → %s", f, flags, hfile)
         overlapped = OVERLAPPED()
         ret = LockFileEx(hfile, flags, 0, 0, 0xFFFF0000, byref(overlapped))
+        logger.debug("lock(f=%s,flags=%s): ret → %s", f, flags, ret)
+        logger.debug("lock(f=%s,flags=%s): overlapped → %s", f, flags, overlapped)
+        logger.debug("<<< Exiting lock(f=%s,flags=%s)", f, flags)
         return bool(ret)
 
     def unlock(f):
+        logger.debug(">>> Entering unlock(f=%s)", f)
         hfile = msvcrt.get_osfhandle(_fd(f))
+        logger.debug("unlock(f=%s): hfile → %s", f, hfile)
         overlapped = OVERLAPPED()
         ret = UnlockFileEx(hfile, 0, 0, 0xFFFF0000, byref(overlapped))
+        logger.debug("unlock(f=%s): overlapped → %s", f, overlapped)
+        logger.debug("unlock(f=%s): ret → %s", f, ret)
+        logger.debug("<<< Exiting unlock(f=%s)", f)
         return bool(ret)
 
 else:

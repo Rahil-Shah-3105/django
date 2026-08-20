@@ -12,6 +12,8 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage, storages
 from django.utils.functional import LazyObject
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _css_ignored_re = _lazy_re_compile(
     r"/\*.*?\*/"  # block comment
@@ -154,6 +156,7 @@ class HashedFilesMixin:
 
     def file_hash(self, name, content=None):
         """
+        logger.debug(">>> Entering file_hash(name=%s,content=%s)", name, content)
         Return a hash of the file with the given name and optional content.
         """
         if content is None:

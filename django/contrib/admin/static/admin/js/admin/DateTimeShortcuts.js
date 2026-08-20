@@ -1,3 +1,4 @@
+const logger = console;
 /*global Calendar, CalendarNamespace, findPosX, findPosY, get_format, gettext, gettext_noop, interpolate, ngettext, quickElement*/
 // Inserts shortcut buttons after all of the following:
 //     <input type="text" class="vDateField">
@@ -28,9 +29,11 @@
         timezoneWarningClass: "timezonewarning", // class of the warning for timezone mismatch
         timezoneOffset: 0,
         init: function () {
+			logger.debug('>>> Entering init()');
             const serverOffset = document.body.dataset.adminUtcOffset;
             if (serverOffset) {
                 const localOffset = new Date().getTimezoneOffset() * -60;
+				logger.debug(`init(): localOffset → ${localOffset}`);
                 DateTimeShortcuts.timezoneOffset = localOffset - serverOffset;
             }
 
@@ -47,15 +50,19 @@
                 ) {
                     DateTimeShortcuts.addCalendar(inp);
                     DateTimeShortcuts.addTimezoneWarning(inp);
+					logger.debug('<<< Exiting init()');
                 }
             }
         },
         // Return the current time while accounting for the server timezone.
         now: function () {
+			logger.debug('>>> Entering now()');
+			logger.debug('<<< Exiting now()');
             return CalendarNamespace.serverToday();
         },
         // Add a warning when the time zone in the browser and backend do not match.
         addTimezoneWarning: function (inp) {
+			logger.debug(`>>> Entering addTimezoneWarning(inp=${inp})`);
             const warningClass = DateTimeShortcuts.timezoneWarningClass;
             let timezoneOffset = DateTimeShortcuts.timezoneOffset / 3600;
 
@@ -100,45 +107,64 @@
             );
 
             const warning = document.createElement("div");
+			logger.debug(`addTimezoneWarning(inp=${inp}): warning → ${warning}`);
             const id = inp.id;
+			logger.debug(`addTimezoneWarning(inp=${inp}): id → ${id}`);
             const field_id = inp.closest("p.datetime")
                 ? id.slice(0, id.lastIndexOf("_"))
                 : id;
             warning.classList.add("help", warningClass);
+			logger.debug(`addTimezoneWarning(inp=${inp}): field_id → ${field_id}`);
             warning.id = `${field_id}_timezone_warning_helptext`;
+			logger.debug(`addTimezoneWarning(inp=${inp}): warning.id → ${warning.id}`);
             warning.textContent = message;
             const errorList =
                 inp.parentNode.parentNode.querySelector("ul.errorlist");
+				logger.debug(`addTimezoneWarning(inp=${inp}): warning.textContent → ${warning.textContent}`);
             if (errorList) {
                 errorList.before(warning);
             } else {
                 inp.parentNode.before(warning);
+				logger.debug(`<<< Exiting addTimezoneWarning(inp=${inp})`);
             }
         },
         // Add clock widget to a given field
         addClock: function (inp) {
+			logger.debug(`>>> Entering addClock(inp=${inp})`);
             const num = DateTimeShortcuts.clockInputs.length;
             DateTimeShortcuts.clockInputs[num] = inp;
             DateTimeShortcuts.dismissClockFunc[num] = function () {
+				logger.debug('>>> Entering function()');
                 DateTimeShortcuts.dismissClock(num);
+				logger.debug('<<< Exiting function()');
                 return true;
             };
 
             // Shortcut links (clock icon and "Now" link)
             const shortcuts_span = document.createElement("span");
+			logger.debug(`addClock(inp=${inp}): shortcuts_span → ${shortcuts_span}`);
             shortcuts_span.className = DateTimeShortcuts.shortCutsClass;
             inp.parentNode.insertBefore(shortcuts_span, inp.nextSibling);
+			logger.debug(`addClock(inp=${inp}): shortcuts_span.className → ${shortcuts_span.className}`);
             const now_link = document.createElement("a");
+			logger.debug(`addClock(inp=${inp}): now_link → ${now_link}`);
             now_link.href = "#";
             now_link.textContent = gettext("Now");
+			logger.debug(`addClock(inp=${inp}): now_link.href → ${now_link.href}`);
             now_link.role = "button";
+			logger.debug(`addClock(inp=${inp}): now_link.role → ${now_link.role}`);
             now_link.addEventListener("click", function (e) {
+				logger.debug('>>> Entering addEventListener()');
                 e.preventDefault();
+				logger.debug('<<< Exiting addEventListener()');
                 DateTimeShortcuts.handleClockQuicklink(num, -1);
             });
             const clock_link = document.createElement("button");
+			logger.debug(`addClock(inp=${inp}): clock_link → ${clock_link}`);
             clock_link.type = "button";
             clock_link.id = DateTimeShortcuts.clockLinkName + num;
+			logger.debug(`addClock(inp=${inp}): clock_link.type → ${clock_link.type}`);
+			logger.debug(`addClock(inp=${inp}): clock_link.id → ${clock_link.id}`);
             clock_link.addEventListener("click", function (e) {
                 e.preventDefault();
                 // avoid triggering the document click handler to dismiss the clock
@@ -159,6 +185,7 @@
                 gettext("Choose a Time"),
             );
             clock_link.setAttribute("aria-labelledby", clockIconId);
+			logger.debug(`addClock(inp=${inp}): clockIconId → ${clockIconId}`);
             shortcuts_span.appendChild(document.createTextNode("\u00A0"));
             shortcuts_span.appendChild(now_link);
             shortcuts_span.appendChild(
@@ -185,8 +212,11 @@
             // </dialog>
 
             const clock_box = document.createElement("dialog");
+			logger.debug(`addClock(inp=${inp}): clock_box → ${clock_box}`);
             clock_box.className = "clockbox module";
             clock_box.id = DateTimeShortcuts.clockDivName + num;
+			logger.debug(`addClock(inp=${inp}): clock_box.className → ${clock_box.className}`);
+			logger.debug(`addClock(inp=${inp}): clock_box.id → ${clock_box.id}`);
             clock_box.setAttribute("role", "dialog");
             clock_box.setAttribute("aria-labelledby", clockIconId);
             document.body.appendChild(clock_box);
@@ -197,6 +227,7 @@
             quickElement("h2", clock_box, gettext("Choose a time"));
             const time_list = quickElement("ul", clock_box);
             time_list.className = "timelist";
+			logger.debug(`addClock(inp=${inp}): time_list → ${time_list}`);
             // The list of choices can be overridden in JavaScript like this:
             // DateTimeShortcuts.clockHours.name = [['3 a.m.', 3]];
             // where name is the name attribute of the <input>.
@@ -214,6 +245,7 @@
                     "href",
                     "#",
                 );
+					logger.debug(`addClock(inp=${inp}): time_list.className → ${time_list.className}`);
                 time_link.addEventListener("click", function (e) {
                     e.preventDefault();
                     DateTimeShortcuts.handleClockQuicklink(num, element[1]);
@@ -221,6 +253,7 @@
             });
 
             const cancel_p = quickElement("p", clock_box);
+			logger.debug(`addClock(inp=${inp}): cancel_p → ${cancel_p}`);
             cancel_p.className = "calendar-cancel";
             const cancel_link = quickElement(
                 "a",
@@ -233,9 +266,11 @@
             );
             cancel_link.addEventListener("click", function (e) {
                 e.preventDefault();
+				logger.debug(`addClock(inp=${inp}): cancel_p.className → ${cancel_p.className}`);
                 DateTimeShortcuts.dismissClock(num);
             });
 
+			logger.debug(`<<< Exiting addClock(inp=${inp})`);
             document.addEventListener("keyup", function (event) {
                 if (event.key === "Escape") {
                     // ESC key closes popup
@@ -245,6 +280,7 @@
             });
         },
         openClock: function (num) {
+			logger.debug(`>>> Entering openClock(num=${num})`);
             const clock_box = document.getElementById(
                 DateTimeShortcuts.clockDivName + num,
             );
@@ -265,13 +301,17 @@
 
             // Show the clock box
             clock_box.showModal();
+			logger.debug(`<<< Exiting openClock(num=${num})`);
         },
         dismissClock: function (num) {
+			logger.debug(`>>> Entering dismissClock(num=${num})`);
             document
                 .getElementById(DateTimeShortcuts.clockDivName + num)
                 .close();
+				logger.debug(`<<< Exiting dismissClock(num=${num})`);
         },
         handleClockQuicklink: function (num, val) {
+			logger.debug(`>>> Entering handleClockQuicklink(num=${num},val=${val})`);
             let d;
             if (val === -1) {
                 d = DateTimeShortcuts.now();
@@ -283,20 +323,26 @@
             );
             DateTimeShortcuts.clockInputs[num].focus();
             DateTimeShortcuts.dismissClock(num);
+			logger.debug(`<<< Exiting handleClockQuicklink(num=${num},val=${val})`);
         },
         // Add calendar widget to a given field.
         addCalendar: function (inp) {
+			logger.debug(`>>> Entering addCalendar(inp=${inp})`);
             const num = DateTimeShortcuts.calendars.length;
 
             DateTimeShortcuts.calendarInputs[num] = inp;
             DateTimeShortcuts.dismissCalendarFunc[num] = function () {
                 DateTimeShortcuts.dismissCalendar(num);
+				logger.debug(`<<< Exiting addCalendar(inp=${inp})`);
                 return true;
             };
 
             function getFormattedDate(offset) {
+				logger.debug(`>>> Entering getFormattedDate(offset=${offset})`);
                 const d = DateTimeShortcuts.now();
                 d.setDate(d.getDate() + offset);
+				logger.debug(`getFormattedDate(offset=${offset}): d → ${d}`);
+				logger.debug(`<<< Exiting getFormattedDate(offset=${offset})`);
                 return CalendarNamespace.formatDate(
                     d.getDate(),
                     d.getMonth() + 1,
@@ -556,6 +602,7 @@
             });
         },
         updateNavAriaLabels: function (num) {
+			logger.debug(`>>> Entering updateNavAriaLabels(num=${num})`);
             const cal = DateTimeShortcuts.calendars[num];
             const cal_box = document.getElementById(
                 DateTimeShortcuts.calendarDivName1 + num,
@@ -579,6 +626,7 @@
                 CalendarNamespace.monthsOfYear[cal.currentMonth % 12];
             const nextYear =
                 cal.currentMonth === 12 ? cal.currentYear + 1 : cal.currentYear;
+				logger.debug(`<<< Exiting updateNavAriaLabels(num=${num})`);
             cal_box
                 .querySelector(".calendarnav-next")
                 .setAttribute(
@@ -591,6 +639,7 @@
                 );
         },
         openCalendar: function (num) {
+			logger.debug(`>>> Entering openCalendar(num=${num})`);
             const cal_box = document.getElementById(
                 DateTimeShortcuts.calendarDivName1 + num,
             );
@@ -604,8 +653,10 @@
             if (inp.value) {
                 const format = get_format("DATE_INPUT_FORMATS")[0];
                 const selected = inp.value.strptime(format);
+				logger.debug(`openCalendar(num=${num}): format → ${format}`);
                 const year = selected.getUTCFullYear();
                 const month = selected.getUTCMonth() + 1;
+				logger.debug(`openCalendar(num=${num}): selected → ${selected}`);
                 const re = /\d{4}/;
                 if (re.test(year.toString()) && month >= 1 && month <= 12) {
                     DateTimeShortcuts.calendars[num].drawDate(
@@ -639,22 +690,30 @@
                     cal_box.querySelector("td.today a") ||
                     cal_box.querySelector("td a");
                 focusElement?.focus();
+				logger.debug(`<<< Exiting openCalendar(num=${num})`);
             }
         },
         dismissCalendar: function (num) {
+			logger.debug(`>>> Entering dismissCalendar(num=${num})`);
             document
                 .getElementById(DateTimeShortcuts.calendarDivName1 + num)
                 .close();
+				logger.debug(`<<< Exiting dismissCalendar(num=${num})`);
         },
         drawPrev: function (num) {
+			logger.debug(`>>> Entering drawPrev(num=${num})`);
             DateTimeShortcuts.calendars[num].drawPreviousMonth();
             DateTimeShortcuts.updateNavAriaLabels(num);
+			logger.debug(`<<< Exiting drawPrev(num=${num})`);
         },
         drawNext: function (num) {
+			logger.debug(`>>> Entering drawNext(num=${num})`);
             DateTimeShortcuts.calendars[num].drawNextMonth();
             DateTimeShortcuts.updateNavAriaLabels(num);
+			logger.debug(`<<< Exiting drawNext(num=${num})`);
         },
         handleCalendarCallback: function (num) {
+			logger.debug(`>>> Entering handleCalendarCallback(num=${num})`);
             const format = get_format("DATE_INPUT_FORMATS")[0];
             return function (y, m, d) {
                 DateTimeShortcuts.calendarInputs[num].value = new Date(
@@ -664,16 +723,20 @@
                 ).strftime(format);
                 DateTimeShortcuts.calendarInputs[num].focus();
                 DateTimeShortcuts.dismissCalendar(num);
+				logger.debug(`<<< Exiting handleCalendarCallback(num=${num})`);
             };
         },
         handleCalendarQuickLink: function (num, offset) {
+			logger.debug(`>>> Entering handleCalendarQuickLink(num=${num},offset=${offset})`);
             const d = DateTimeShortcuts.now();
             d.setDate(d.getDate() + offset);
             DateTimeShortcuts.calendarInputs[num].value = d.strftime(
                 get_format("DATE_INPUT_FORMATS")[0],
             );
             DateTimeShortcuts.calendarInputs[num].focus();
+			logger.debug(`handleCalendarQuickLink(num=${num},offset=${offset}): d → ${d}`);
             DateTimeShortcuts.dismissCalendar(num);
+			logger.debug(`<<< Exiting handleCalendarQuickLink(num=${num},offset=${offset})`);
         },
     };
 

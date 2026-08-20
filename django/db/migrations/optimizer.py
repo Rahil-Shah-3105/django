@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 class MigrationOptimizer:
     """
     Power the optimization process, where you provide a list of Operations
@@ -26,27 +28,36 @@ class MigrationOptimizer:
         list, and then the result is returned. This means that operation
         optimization must be stable and always return an equal or shorter list.
         """
+        logger.debug(">>> Entering optimize(operations=%s,app_label=%s)", operations, app_label)
         # Internal tracking variable for test assertions about # of loops
         if app_label is None:
             raise TypeError("app_label must be a str.")
         self._iterations = 0
+        logger.debug("optimize(self=%s,operations=%s,app_label=%s): self._iterations → %s", self, operations, app_label, self._iterations)
         while True:
             result = self.optimize_inner(operations, app_label)
+            logger.debug("optimize(operations=%s,app_label=%s): result → %s", operations, app_label, result)
             self._iterations += 1
             if result == operations:
+                logger.debug("<<< Exiting optimize(operations=%s,app_label=%s)", operations, app_label)
                 return result
             operations = result
 
     def optimize_inner(self, operations, app_label):
         """Inner optimization loop."""
+        logger.debug(">>> Entering optimize_inner(operations=%s,app_label=%s)", operations, app_label)
         new_operations = []
+        logger.debug("optimize_inner(self=%s,operations=%s,app_label=%s): new_operations → %s", self, operations, app_label, new_operations)
         for i, operation in enumerate(operations):
             right = True  # Should we reduce on the right or on the left.
+            logger.debug("optimize_inner(self=%s,operations=%s,app_label=%s): right → %s", self, operations, app_label, right)
             # Compare it to each operation after it
             for j, other in enumerate(operations[i + 1 :]):
                 result = operation.reduce(other, app_label)
+                logger.debug("optimize_inner(operations=%s,app_label=%s): result → %s", operations, app_label, result)
                 if isinstance(result, list):
                     in_between = operations[i + 1 : i + j + 1]
+                    logger.debug("optimize_inner(self=%s,operations=%s,app_label=%s): in_between → %s", self, operations, app_label, in_between)
                     if right:
                         new_operations.extend(in_between)
                         new_operations.extend(result)
@@ -66,4 +77,5 @@ class MigrationOptimizer:
                     right = False
             else:
                 new_operations.append(operation)
+        logger.debug("<<< Exiting optimize_inner(operations=%s,app_label=%s)", operations, app_label)
         return new_operations

@@ -2,6 +2,8 @@ from django.apps import AppConfig
 from django.contrib.admin.checks import check_admin_app, check_dependencies
 from django.core import checks
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SimpleAdminConfig(AppConfig):
@@ -13,8 +15,10 @@ class SimpleAdminConfig(AppConfig):
     verbose_name = _("Administration")
 
     def ready(self):
+        logger.debug(">>> Entering ready()")
         checks.register(check_dependencies, checks.Tags.admin)
         checks.register(check_admin_app, checks.Tags.admin)
+        logger.debug("<<< Exiting ready()")
 
 
 class AdminConfig(SimpleAdminConfig):

@@ -11,6 +11,8 @@ from django.contrib.gis.geos.prototypes.io import (
     _WKBReader,
     _WKTReader,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["WKBWriter", "WKTWriter", "WKBReader", "WKTReader"]
 
@@ -19,10 +21,14 @@ __all__ = ["WKBWriter", "WKTWriter", "WKBReader", "WKTReader"]
 class WKBReader(_WKBReader):
     def read(self, wkb):
         "Return a GEOSGeometry for the given WKB buffer."
+        logger.debug(">>> Entering read(wkb=%s)", wkb)
+        logger.debug(">>> Entering read(wkt=%s)", wkt)
+        logger.debug("<<< Exiting read(wkb=%s)", wkb)
         return GEOSGeometry(super().read(wkb))
 
 
 class WKTReader(_WKTReader):
     def read(self, wkt):
         "Return a GEOSGeometry for the given WKT string."
+        logger.debug("<<< Exiting read(wkt=%s)", wkt)
         return GEOSGeometry(super().read(wkt))

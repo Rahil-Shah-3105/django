@@ -1,4 +1,6 @@
 from django.db.models import Aggregate, FloatField, IntegerField
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "CovarPop",
@@ -20,12 +22,18 @@ class StatAggregate(Aggregate):
     output_field = FloatField()
 
     def __init__(self, y, x, output_field=None, filter=None, default=None):
+        logger.debug(">>> Entering __init__(y=%s,x=%s,output_field=%s,filter=%s,default=%s)", y, x, output_field, filter, default)
         if not x or not y:
             raise ValueError("Both y and x must be provided.")
         super().__init__(
             y, x, output_field=output_field, filter=filter, default=default
         )
+        logger.debug("<<< Exiting __init__(y=%s,x=%s,output_field=%s,filter=%s,default=%s)", y, x, output_field, filter, default)
 
+        logger.debug(">>> Entering __init__(y=%s,x=%s,sample=%s,filter=%s,default=%s)", y, x, sample, filter, default)
+        logger.debug("__init__(self=%s,y=%s,x=%s,sample=%s,filter=%s,default=%s): self.function → %s", self, y, x, sample, filter, default, self.function)
+        logger.debug("<<< Exiting __init__(y=%s,x=%s,sample=%s,filter=%s,default=%s)", y, x, sample, filter, default)
+        logger.debug("__init__(y=%s,x=%s,sample=%s,filter=%s,default=%s): self.function → %s", y, x, sample, filter, default, self.function)
 
 class Corr(StatAggregate):
     function = "CORR"

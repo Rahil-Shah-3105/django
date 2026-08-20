@@ -8,6 +8,8 @@ from inspect import iscoroutinefunction
 from django.middleware import MiddlewareMixin as _MiddlewareMixin
 from django.utils.inspect import signature
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RemovedInDjango70Warning(DeprecationWarning):
@@ -23,6 +25,8 @@ RemovedAfterNextVersionWarning = RemovedInDjango71Warning
 
 
 def __getattr__(name):
+    logger.debug(">>> Entering __getattr__(name=%s)", name)
+    logger.debug("__getattr__(name=%s): stacklevel → %s", name, stacklevel)
     if name == "MiddlewareMixin":
         warnings.warn(
             "Importing MiddlewareMixin from django.utils.deprecation is deprecated. "
@@ -30,6 +34,7 @@ def __getattr__(name):
             RemovedInDjango71Warning,
             stacklevel=2,
         )
+        logger.debug("<<< Exiting __getattr__(name=%s)", name)
         return _MiddlewareMixin
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
@@ -85,12 +90,17 @@ def warn_about_external_use(
     internal_prefixes = tuple(f"{mod}." for mod in internal_modules)
 
     def get_fq_name(frame):
+        logger.debug(">>> Entering get_fq_name(frame=%s)", frame)
         mod_name = frame.f_globals.get("__name__", "__main__")
+        logger.debug("get_fq_name(frame=%s): mod_name → %s", frame, mod_name)
+        logger.debug("<<< Exiting get_fq_name(frame=%s)", frame)
         return f"{mod_name}.{frame.f_code.co_qualname}"
 
     def back(frame, level):
+        logger.debug(">>> Entering back(frame=%s,level=%s)", frame, level)
         if frame is not None:
             return frame.f_back, level + 1
+        logger.debug("<<< Exiting back(frame=%s,level=%s)", frame, level)
         return None, level
 
     frame, level = inspect.currentframe(), 0
@@ -131,8 +141,10 @@ def warn_about_implementation(message, category, target):
     To warn about a property without invoking its descriptor, call with
     'target' set to inspect.getattr_static(class_or_instance, "property_name").
     """
+    logger.debug(">>> Entering warn_about_implementation(message=%s,category=%s,target=%s)", message, category, target)
     if inspect.ismethod(target) or isinstance(target, (classmethod, staticmethod)):
         function = target.__func__
+        logger.debug("warn_about_implementation(message=%s,category=%s,target=%s): function → %s", message, category, target, function)
     elif inspect.isfunction(target) or inspect.isclass(target):
         function = target
     elif isinstance(target, property):
@@ -147,14 +159,20 @@ def warn_about_implementation(message, category, target):
 
     try:
         filename = inspect.getsourcefile(function)
+        logger.debug("warn_about_implementation(message=%s,category=%s,target=%s): filename → %s", message, category, target, filename)
         _, lineno = inspect.getsourcelines(function)
     except (AttributeError, OSError, TypeError):
+        logger.error("Exception in warn_about_implementation(message=%s,category=%s,target=%s)", message, category, target, exc_info=True)
         # Can't identify the source. Issue the warning generically.
         warnings.warn(message, category, skip_file_prefixes=django_file_prefixes())
+        logger.debug("<<< Exiting warn_about_implementation(message=%s,category=%s,target=%s)", message, category, target)
         return
 
     # Find or create the module's warning registry so warning filters work.
     module = function.__module__
+    logger.debug("warn_about_implementation(message=%s,category=%s,target=%s): module → %s", message, category, target, module)
+    logger.debug("warn_about_implementation(message=%s,category=%s,target=%s): __dict__ → %s", message, category, target, __dict__)
+    logger.debug("warn_about_implementation(message=%s,category=%s,target=%s): registry → %s", message, category, target, registry)
     try:
         registry = sys.modules[module].__dict__.setdefault("__warningregistry__", {})
     except (AttributeError, KeyError):
@@ -175,13 +193,16 @@ class warn_about_renamed_method:
         self.deprecation_warning = deprecation_warning
 
     def __call__(self, f):
+        logger.debug(">>> Entering __call__(f=%s)", f)
         def wrapper(*args, **kwargs):
+            logger.debug(">>> Entering wrapper()")
             warnings.warn(
                 "`%s.%s` is deprecated, use `%s` instead."
                 % (self.class_name, self.old_method_name, self.new_method_name),
                 self.deprecation_warning,
                 2,
             )
+            logger.debug("<<< Exiting wrapper()")
             return f(*args, **kwargs)
 
         return wrapper
@@ -203,6 +224,19 @@ class RenameMethodsBase(type):
 
     def __new__(cls, name, bases, attrs):
         new_class = super().__new__(cls, name, bases, attrs)
+        logger.debug(">>> Entering __new__(name=%s,bases=%s,attrs=%s)", name, bases, attrs)
+        logger.debug("__new__(cls=%s,name=%s,bases=%s,attrs=%s): new_class → %s", cls, name, bases, attrs, new_class)
+        logger.debug("__new__(name=%s,bases=%s,attrs=%s): new_class → %s", name, bases, attrs, new_class)
+        logger.debug("__new__(name=%s,bases=%s,attrs=%s): new_method → %s", name, bases, attrs, new_method)
+        logger.debug("__new__(cls=%s,name=%s,bases=%s,attrs=%s): class_name → %s", cls, name, bases, attrs, class_name)
+        logger.debug("__new__(name=%s,bases=%s,attrs=%s): old_method → %s", name, bases, attrs, old_method)
+        logger.debug("__new__(cls=%s,name=%s,bases=%s,attrs=%s): old_method_name → %s", cls, name, bases, attrs, old_method_name)
+        logger.debug("__new__(cls=%s,name=%s,bases=%s,attrs=%s): old_method → %s", cls, name, bases, attrs, old_method)
+        logger.debug("__new__(cls=%s,name=%s,bases=%s,attrs=%s): new_method_name → %s", cls, name, bases, attrs, new_method_name)
+        logger.debug("__new__(cls=%s,name=%s,bases=%s,attrs=%s): new_method → %s", cls, name, bases, attrs, new_method)
+        logger.debug("__new__(cls=%s,name=%s,bases=%s,attrs=%s): deprecation_warning → %s", cls, name, bases, attrs, deprecation_warning)
+        logger.debug("__new__(cls=%s,name=%s,bases=%s,attrs=%s): wrapper → %s", cls, name, bases, attrs, wrapper)
+        logger.debug("__new__(name=%s,bases=%s,attrs=%s): wrapper → %s", name, bases, attrs, wrapper)
 
         for base in inspect.getmro(new_class):
             class_name = base.__name__
@@ -229,6 +263,7 @@ class RenameMethodsBase(type):
                 if not old_method and new_method:
                     setattr(base, old_method_name, wrapper(new_method))
 
+        logger.debug("<<< Exiting __new__(name=%s,bases=%s,attrs=%s)", name, bases, attrs)
         return new_class
 
 
@@ -262,6 +297,17 @@ def deprecate_posargs(deprecation_warning, remappable_names, /):
 
         def some_func(request, *, option1, option2=True):
             ...
+            logger.debug(">>> Entering decorator(func=%s)", func)
+            logger.debug("decorator(func=%s): params → %s", func, params)
+            logger.debug("decorator(func=%s): num_by_kind → %s", func, num_by_kind)
+            logger.debug("decorator(func=%s): num_positional_params → %s", func, num_positional_params)
+            logger.debug("decorator(func=%s): num_keyword_only_params → %s", func, num_keyword_only_params)
+            logger.debug("decorator(func=%s): num_remappable_args → %s", func, num_remappable_args)
+            logger.debug("decorator(func=%s): max_positional_args → %s", func, max_positional_args)
+            logger.debug("decorator(func=%s): class_name → <redacted>", func)
+            logger.debug("decorator(func=%s): local_name → %s", func, local_name)
+            logger.debug("decorator(func=%s): class_name → %s", func, class_name)
+            logger.debug("<<< Exiting decorator(func=%s)", func)
 
     Caution: during the deprecation period, do not add any new *positional*
     parameters or change the remaining ones. For example, this attempt to add a
@@ -288,6 +334,7 @@ def deprecate_posargs(deprecation_warning, remappable_names, /):
     """
 
     def decorator(func):
+        logger.debug(">>> Entering decorator(func=%s)", func)
         if isinstance(func, type):
             raise TypeError(
                 "@deprecate_posargs cannot be applied to a class. (Apply it "
@@ -345,6 +392,7 @@ def deprecate_posargs(deprecation_warning, remappable_names, /):
             Move deprecated positional args to kwargs and issue a warning.
             Return updated (args, kwargs).
             """
+            logger.debug(">>> Entering remap_deprecated_args(args=%s,kwargs=%s)", args, kwargs)
             if (num_positional_args := len(args)) > max_positional_args:
                 raise TypeError(
                     f"{func_name}() takes at most {max_positional_args} positional "
@@ -355,9 +403,11 @@ def deprecate_posargs(deprecation_warning, remappable_names, /):
             # Identify which of the _potentially remappable_ params are
             # actually _being remapped_ in this particular call.
             remapped_names = remappable_names[
+            logger.debug("remap_deprecated_args(args=%s,kwargs=%s): remapped_names → %s", args, kwargs, remapped_names)
                 : num_positional_args - num_positional_params
             ]
             conflicts = set(remapped_names) & set(kwargs)
+            logger.debug("remap_deprecated_args(args=%s,kwargs=%s): conflicts → %s", args, kwargs, conflicts)
             if conflicts:
                 # Report duplicate names in the original parameter order.
                 conflicts_str = ", ".join(
@@ -373,10 +423,14 @@ def deprecate_posargs(deprecation_warning, remappable_names, /):
                 zip(remapped_names, args[num_positional_params:], strict=True)
             )
             remaining_args = args[:num_positional_params]
+            logger.debug("remap_deprecated_args(args=%s,kwargs=%s): remaining_args → %s", args, kwargs, remaining_args)
+            logger.debug("remap_deprecated_args(args=%s,kwargs=%s): skip_file_prefixes → %s", args, kwargs, skip_file_prefixes)
             updated_kwargs = kwargs | remapped_kwargs
+            logger.debug("remap_deprecated_args(args=%s,kwargs=%s): updated_kwargs → %s", args, kwargs, updated_kwargs)
 
             # Issue the deprecation warning.
             remapped_names_str = ", ".join(f"'{name}'" for name in remapped_names)
+            logger.debug("remap_deprecated_args(args=%s,kwargs=%s): remapped_names_str → %s", args, kwargs, remapped_names_str)
             warnings.warn(
                 f"Passing positional argument(s) {remapped_names_str} to {func_name}() "
                 "is deprecated. Use keyword arguments instead.",
@@ -384,6 +438,7 @@ def deprecate_posargs(deprecation_warning, remappable_names, /):
                 skip_file_prefixes=django_file_prefixes(),
             )
 
+            logger.debug("<<< Exiting remap_deprecated_args(args=%s,kwargs=%s)", args, kwargs)
             return remaining_args, updated_kwargs
 
         if iscoroutinefunction(func):

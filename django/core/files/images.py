@@ -8,6 +8,8 @@ import struct
 import zlib
 
 from django.core.files import File
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ImageFile(File):
@@ -18,17 +20,25 @@ class ImageFile(File):
 
     @property
     def width(self):
+        logger.debug(">>> Entering width()")
+        logger.debug("<<< Exiting width()")
         return self._get_image_dimensions()[0]
 
     @property
     def height(self):
+        logger.debug(">>> Entering height()")
+        logger.debug("<<< Exiting height()")
         return self._get_image_dimensions()[1]
 
     def _get_image_dimensions(self):
+        logger.debug(">>> Entering _get_image_dimensions()")
         if not hasattr(self, "_dimensions_cache"):
             close = self.closed
+            logger.debug("_get_image_dimensions(self=%s): close → %s", self, close)
             self.open()
             self._dimensions_cache = get_image_dimensions(self, close=close)
+            logger.debug("_get_image_dimensions(): self._dimensions_cache → %s", self._dimensions_cache)
+        logger.debug("<<< Exiting _get_image_dimensions()")
         return self._dimensions_cache
 
 
@@ -38,17 +48,22 @@ def get_image_dimensions(file_or_path, close=False):
     'close' to True to close the file at the end if it is initially in an open
     state.
     """
+    logger.debug(">>> Entering get_image_dimensions(file_or_path=%s,close=%s)", file_or_path, close)
     from PIL import ImageFile as PillowImageFile
 
     p = PillowImageFile.Parser()
+    logger.debug("get_image_dimensions(file_or_path=%s,close=%s): p → %s", file_or_path, close, p)
     if hasattr(file_or_path, "read"):
         file = file_or_path
+        logger.debug("get_image_dimensions(file_or_path=%s,close=%s): file → %s", file_or_path, close, file)
         file_pos = file.tell()
+        logger.debug("get_image_dimensions(file_or_path=%s,close=%s): file_pos → %s", file_or_path, close, file_pos)
         file.seek(0)
     else:
         try:
             file = open(file_or_path, "rb")
         except OSError:
+            logger.error("Exception in get_image_dimensions(file_or_path=%s,close=%s): %s", file_or_path, close, str(e), exc_info=True)
             return (None, None)
         close = True
     try:
@@ -56,6 +71,7 @@ def get_image_dimensions(file_or_path, close=False):
         # and get the dimensions, but with some TIFF files Pillow needs to
         # parse the whole file.
         chunk_size = 1024
+        logger.debug("get_image_dimensions(file_or_path=%s,close=%s): chunk_size → %s", file_or_path, close, chunk_size)
         while 1:
             data = file.read(chunk_size)
             if not data:
@@ -81,6 +97,7 @@ def get_image_dimensions(file_or_path, close=False):
             if p.image:
                 return p.image.size
             chunk_size *= 2
+        logger.debug("<<< Exiting get_image_dimensions(file_or_path=%s,close=%s)", file_or_path, close)
         return (None, None)
     finally:
         if close:

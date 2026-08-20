@@ -3,6 +3,8 @@ from enum import StrEnum
 
 from django.utils.functional import SimpleLazyObject, empty
 from django.utils.html import format_html
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Template context key for the CSP nonce.
 CONTEXT_KEY = "csp_nonce"
@@ -76,26 +78,37 @@ class LazyNonce(SimpleLazyObject):
 
     def __init__(self):
         super().__init__(generate_nonce)
+        logger.debug(">>> Entering __init__()")
+        logger.debug("<<< Exiting __init__()")
 
     def __bool__(self):
+        logger.debug(">>> Entering __bool__()")
+        logger.debug("<<< Exiting __bool__()")
         return self._wrapped is not empty
 
 
 def nonce_attr(context, media=None):
+    logger.debug(">>> Entering nonce_attr(context=%s,media=%s)", context, media)
     nonce = context.get(CONTEXT_KEY)
+    logger.debug("nonce_attr(context=%s,media=%s): nonce → %s", context, media, nonce)
     if media:
         return media.render(attrs={"nonce": nonce} if nonce is not None else None)
     if nonce is None:
         return ""
+    logger.debug("<<< Exiting nonce_attr(context=%s,media=%s)", context, media)
     return format_html('nonce="{}"', nonce)
 
 
 def generate_nonce():
+    logger.debug(">>> Entering generate_nonce()")
+    logger.debug("<<< Exiting generate_nonce()")
     return secrets.token_urlsafe(16)
 
 
 def build_policy(config, nonce=None):
+    logger.debug(">>> Entering build_policy(config=%s,nonce=<redacted>)", config)
     policy = []
+    logger.debug("build_policy(config=%s,nonce=<redacted>): policy → %s", config, policy)
 
     for directive, values in config.items():
         if values in (None, False):
@@ -103,11 +116,13 @@ def build_policy(config, nonce=None):
 
         if values is True:
             rendered_value = ""
+            logger.debug("build_policy(config=%s,nonce=<redacted>): rendered_value → %s", config, rendered_value)
         else:
             if isinstance(values, set):
                 # Sort values for consistency, preventing cache invalidation
                 # between requests and ensuring reliable browser caching.
                 values = sorted(values)
+                logger.debug("build_policy(config=%s,nonce=<redacted>): values → %s", config, values)
             elif not isinstance(values, list | tuple):
                 values = [values]
 
@@ -125,4 +140,5 @@ def build_policy(config, nonce=None):
 
         policy.append(f"{directive} {rendered_value}".rstrip())
 
+    logger.debug("<<< Exiting build_policy(config=%s,nonce=<redacted>)", config)
     return "; ".join(policy)

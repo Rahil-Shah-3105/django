@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 This module houses the GDAL & SRS Exception objects, and the
 check_err() routine which checks the status code returned by
@@ -50,9 +52,12 @@ def check_err(code, cpl=False):
     """
     Check the given CPL/OGRERR and raise an exception where appropriate.
     """
+    logger.debug(">>> Entering check_err(code=%s,cpl=%s)", code, cpl)
     err_dict = CPLERR_DICT if cpl else OGRERR_DICT
+    logger.debug("check_err(code=%s,cpl=%s): err_dict → %s", code, cpl, err_dict)
 
     if code == ERR_NONE:
+        logger.debug("<<< Exiting check_err(code=%s,cpl=%s)", code, cpl)
         return
     elif code in err_dict:
         e, msg = err_dict[code]

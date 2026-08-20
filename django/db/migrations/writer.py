@@ -13,16 +13,28 @@ from django.db.migrations.serializer import Serializer, serializer_factory
 from django.utils.inspect import get_func_args
 from django.utils.module_loading import module_dir
 from django.utils.timezone import now
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationWriter:
     def __init__(self, operation, indentation=2):
+        logger.debug(">>> Entering __init__(operation=%s,indentation=%s)", operation, indentation)
         self.operation = operation
+        logger.debug("__init__(self=%s,operation=%s,indentation=%s): self.operation → %s", self, operation, indentation, self.operation)
         self.buff = []
+        logger.debug("__init__(self=%s,operation=%s,indentation=%s): self.buff → %s", self, operation, indentation, self.buff)
         self.indentation = indentation
+        logger.debug("__init__(self=%s,operation=%s,indentation=%s): self.indentation → %s", self, operation, indentation, self.indentation)
+        logger.debug("<<< Exiting __init__(operation=%s,indentation=%s)", operation, indentation)
+        logger.debug(">>> Entering __init__(migration=%s,include_header=%s)", migration, include_header)
+        logger.debug("__init__(self=%s,migration=%s,include_header=%s): self.migration → %s", self, migration, include_header, self.migration)
+        logger.debug("__init__(self=%s,migration=%s,include_header=%s): self.include_header → %s", self, migration, include_header, self.include_header)
+        logger.debug("<<< Exiting __init__(migration=%s,include_header=%s)", migration, include_header)
 
     def serialize(self):
         def _write(_arg_name, _arg_value):
+            logger.debug(">>> Entering _write(_arg_name=%s,_arg_value=%s)", _arg_name, _arg_value)
             if _arg_name in self.operation.serialization_expand_args and isinstance(
                 _arg_value, (list, tuple, dict)
             ):
@@ -33,6 +45,7 @@ class OperationWriter:
                         key_string, key_imports = MigrationWriter.serialize(key)
                         arg_string, arg_imports = MigrationWriter.serialize(value)
                         args = arg_string.splitlines()
+                        logger.debug("_write(_arg_name=%s,_arg_value=%s): args → %s", _arg_name, _arg_value, args)
                         if len(args) > 1:
                             self.feed("%s: %s" % (key_string, args[0]))
                             for arg in args[1:-1]:
@@ -70,6 +83,7 @@ class OperationWriter:
                 else:
                     self.feed("%s=%s," % (_arg_name, arg_string))
                 imports.update(arg_imports)
+                logger.debug("<<< Exiting _write(_arg_name=%s,_arg_value=%s)", _arg_name, _arg_value)
 
         imports = set()
         name, args, kwargs = self.operation.deconstruct()
@@ -100,18 +114,28 @@ class OperationWriter:
 
         self.unindent()
         self.feed("),")
+        logger.debug(">>> Entering serialize(value=%s)", value)
+        logger.debug("<<< Exiting serialize(value=%s)", value)
         return self.render(), imports
 
     def indent(self):
+        logger.debug(">>> Entering indent()")
         self.indentation += 1
+        logger.debug("<<< Exiting indent()")
 
     def unindent(self):
+        logger.debug(">>> Entering unindent()")
         self.indentation -= 1
+        logger.debug("<<< Exiting unindent()")
 
     def feed(self, line):
+        logger.debug(">>> Entering feed(line=%s)", line)
         self.buff.append(" " * (self.indentation * 4) + line)
+        logger.debug("<<< Exiting feed(line=%s)", line)
 
     def render(self):
+        logger.debug(">>> Entering render()")
+        logger.debug("<<< Exiting render()")
         return "\n".join(self.buff)
 
 
@@ -125,9 +149,11 @@ class MigrationWriter:
         self.migration = migration
         self.include_header = include_header
         self.needs_manual_porting = False
+        logger.debug("__init__(self=%s,migration=%s,include_header=%s): self.needs_manual_porting → %s", self, migration, include_header, self.needs_manual_porting)
 
     def as_string(self):
         """Return a string of the file contents."""
+        logger.debug(">>> Entering as_string()")
         items = {
             "replaces_str": "",
             "initial_str": "",
@@ -136,9 +162,12 @@ class MigrationWriter:
         }
 
         imports = set()
+        logger.debug("as_string(self=%s): imports → %s", self, imports)
+        logger.debug("as_string(): imports → %s", imports)
 
         # Deconstruct operations
         operations = []
+        logger.debug("as_string(self=%s): operations → %s", self, operations)
         for operation in self.migration.operations:
             operation_string, operation_imports = OperationWriter(operation).serialize()
             imports.update(operation_imports)
@@ -147,6 +176,7 @@ class MigrationWriter:
 
         # Format dependencies and write out swappable dependencies right
         dependencies = []
+        logger.debug("as_string(self=%s): dependencies → %s", self, dependencies)
         for dependency in self.migration.dependencies:
             if dependency[0] == "__setting__":
                 dependencies.append(
@@ -163,11 +193,14 @@ class MigrationWriter:
         # Format imports nicely, swapping imports of functions from migration
         # files for comments
         migration_imports = set()
+        logger.debug("as_string(self=%s): migration_imports → %s", self, migration_imports)
+        logger.debug("as_string(): migration_imports → %s", migration_imports)
         for line in list(imports):
             if re.match(r"^import (.*)\.\d+[^\s]*$", line):
                 migration_imports.add(line.split("import")[1].strip())
                 imports.remove(line)
                 self.needs_manual_porting = True
+                logger.debug("as_string(self=%s): self.needs_manual_porting → %s", self, self.needs_manual_porting)
 
         # django.db.migrations is always used, but models import may not be.
         # If models import exists, merge it with migrations import.
@@ -213,10 +246,12 @@ class MigrationWriter:
         if not self.migration.atomic:
             items["atomic_str"] = "\n    atomic = False\n"
 
+        logger.debug("<<< Exiting as_string()")
         return MIGRATION_TEMPLATE % items
 
     @property
     def basedir(self):
+        logger.debug(">>> Entering basedir()")
         migrations_package_name, _ = MigrationLoader.migrations_module(
             self.migration.app_label
         )
@@ -231,7 +266,10 @@ class MigrationWriter:
         # See if we can import the migrations module directly
         try:
             migrations_module = import_module(migrations_package_name)
+            logger.debug("basedir(self=%s): migrations_module → %s", self, migrations_module)
+            logger.debug("basedir(): migrations_module → %s", migrations_module)
         except ImportError:
+            logger.error("Exception in basedir()", exc_info=True)
             pass
         else:
             try:
@@ -241,6 +279,7 @@ class MigrationWriter:
 
         # Alright, see if it's a direct submodule of the app
         app_config = apps.get_app_config(self.migration.app_label)
+        logger.debug("basedir(self=%s): app_config → %s", self, app_config)
         (
             maybe_app_name,
             _,
@@ -256,11 +295,13 @@ class MigrationWriter:
             missing_dirs.insert(0, existing_dirs.pop(-1))
             try:
                 base_module = import_module(".".join(existing_dirs))
+                logger.debug("basedir(self=%s): base_module → %s", self, base_module)
             except (ImportError, ValueError):
                 continue
             else:
                 try:
                     base_dir = module_dir(base_module)
+                    logger.debug("basedir(self=%s): base_dir → %s", self, base_dir)
                 except ValueError:
                     continue
                 else:
@@ -273,20 +314,26 @@ class MigrationWriter:
             )
 
         final_dir = os.path.join(base_dir, *missing_dirs)
+        logger.debug("basedir(self=%s): final_dir → %s", self, final_dir)
         os.makedirs(final_dir, exist_ok=True)
         for missing_dir in missing_dirs:
             base_dir = os.path.join(base_dir, missing_dir)
             with open(os.path.join(base_dir, "__init__.py"), "w"):
                 pass
 
+        logger.debug("<<< Exiting basedir()")
         return final_dir
 
     @property
     def filename(self):
+        logger.debug(">>> Entering filename()")
+        logger.debug("<<< Exiting filename()")
         return "%s.py" % self.migration.name
 
     @property
     def path(self):
+        logger.debug(">>> Entering path()")
+        logger.debug("<<< Exiting path()")
         return os.path.join(self.basedir, self.filename)
 
     @classmethod
@@ -295,11 +342,15 @@ class MigrationWriter:
 
     @classmethod
     def register_serializer(cls, type_, serializer):
+        logger.debug(">>> Entering register_serializer(type_=%s,serializer=%s)", type_, serializer)
         Serializer.register(type_, serializer)
+        logger.debug("<<< Exiting register_serializer(type_=%s,serializer=%s)", type_, serializer)
 
     @classmethod
     def unregister_serializer(cls, type_):
+        logger.debug(">>> Entering unregister_serializer(type_=%s)", type_)
         Serializer.unregister(type_)
+        logger.debug("<<< Exiting unregister_serializer(type_=%s)", type_)
 
 
 MIGRATION_HEADER_TEMPLATE = """\

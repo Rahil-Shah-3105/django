@@ -19,6 +19,8 @@ from .lookups import (
 )
 from .serializers import RangeSerializer
 from .signals import register_type_handlers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def uninstall_if_needed(setting, value, enter, **kwargs):
@@ -26,6 +28,7 @@ def uninstall_if_needed(setting, value, enter, **kwargs):
     Undo the effects of PostgresConfig.ready() when django.contrib.postgres
     is "uninstalled" by override_settings().
     """
+    logger.debug(">>> Entering uninstall_if_needed(setting=%s,value=%s,enter=%s)", setting, value, enter)
     if (
         not enter
         and setting == "INSTALLED_APPS"
@@ -47,6 +50,7 @@ def uninstall_if_needed(setting, value, enter, **kwargs):
         # each setting change.
         setting_changed.disconnect(uninstall_if_needed)
         MigrationWriter.unregister_serializer(RANGE_TYPES)
+        logger.debug("<<< Exiting uninstall_if_needed(setting=%s,value=%s,enter=%s)", setting, value, enter)
 
 
 class PostgresConfig(AppConfig):
@@ -54,6 +58,7 @@ class PostgresConfig(AppConfig):
     verbose_name = _("PostgreSQL extensions")
 
     def ready(self):
+        logger.debug(">>> Entering ready()")
         setting_changed.connect(uninstall_if_needed)
         # Connections may already exist before we are called.
         for conn in connections.all(initialized_only=True):
@@ -86,4 +91,5 @@ class PostgresConfig(AppConfig):
         CharField.register_lookup(TrigramStrictWordSimilar)
         TextField.register_lookup(TrigramStrictWordSimilar)
         MigrationWriter.register_serializer(RANGE_TYPES, RangeSerializer)
+        logger.debug("<<< Exiting ready()")
         IndexExpression.register_wrappers(OrderBy, OpClass, Collate)

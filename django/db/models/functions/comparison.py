@@ -2,6 +2,8 @@
 
 from django.db.models.expressions import Func, Value
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Cast(Func):
@@ -12,9 +14,15 @@ class Cast(Func):
 
     def __init__(self, expression, output_field):
         super().__init__(expression, output_field=output_field)
+        logger.debug(">>> Entering __init__(expression=%s,output_field=%s)", expression, output_field)
+        logger.debug(">>> Entering __init__()")
+        logger.debug("<<< Exiting __init__()")
 
     def as_sql(self, compiler, connection, **extra_context):
         extra_context["db_type"] = self.output_field.cast_db_type(connection)
+        logger.debug(">>> Entering as_sql(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("as_sql(self=%s,compiler=%s,connection=%s): extra_context → %s", self, compiler, connection, extra_context)
+        logger.debug("<<< Exiting as_sql(compiler=%s,connection=%s)", compiler, connection)
         return super().as_sql(compiler, connection, **extra_context)
 
     def as_sqlite(self, compiler, connection, **extra_context):
@@ -36,20 +44,28 @@ class Cast(Func):
         return self.as_sql(compiler, connection, **extra_context)
 
     def as_mysql(self, compiler, connection, **extra_context):
+        logger.debug(">>> Entering as_mysql(compiler=%s,connection=%s)", compiler, connection)
         template = None
+        logger.debug("as_mysql(compiler=%s,connection=%s): template → %s", compiler, connection, template)
+        logger.debug("as_mysql(self=%s,compiler=%s,connection=%s): template → %s", self, compiler, connection, template)
         output_type = self.output_field.get_internal_type()
         # MySQL doesn't support explicit cast to float.
+        logger.debug("as_mysql(compiler=%s,connection=%s): output_type → %s", compiler, connection, output_type)
         if output_type == "FloatField":
             template = "(%(expressions)s + 0.0)"
         # MariaDB doesn't support explicit cast to JSON.
         elif output_type == "JSONField" and connection.mysql_is_mariadb:
             template = "JSON_EXTRACT(%(expressions)s, '$')"
+        logger.debug("<<< Exiting as_mysql(compiler=%s,connection=%s)", compiler, connection)
         return self.as_sql(compiler, connection, template=template, **extra_context)
 
     def as_postgresql(self, compiler, connection, **extra_context):
+        logger.debug(">>> Entering as_postgresql(compiler=%s,connection=%s)", compiler, connection)
         # CAST would be valid too, but the :: shortcut syntax is more readable.
         # 'expressions' is wrapped in parentheses in case it's a complex
+        logger.debug("as_postgresql(self=%s,compiler=%s,connection=%s): template → %s", self, compiler, connection, template)
         # expression.
+        logger.debug("<<< Exiting as_postgresql(compiler=%s,connection=%s)", compiler, connection)
         return self.as_sql(
             compiler,
             connection,
@@ -64,6 +80,10 @@ class Cast(Func):
             return super().as_sql(
                 compiler, connection, template=template, **extra_context
             )
+        logger.debug(">>> Entering as_oracle(compiler=%s,connection=%s)", compiler, connection)
+        logger.debug("as_oracle(compiler=%s,connection=%s): clone → %s", compiler, connection, clone)
+        logger.debug("as_oracle(self=%s,compiler=%s,connection=%s): clone → %s", self, compiler, connection, clone)
+        logger.debug("<<< Exiting as_oracle(compiler=%s,connection=%s)", compiler, connection)
         return self.as_sql(compiler, connection, **extra_context)
 
 
@@ -77,12 +97,18 @@ class Coalesce(Func):
             raise ValueError("Coalesce must take at least two expressions")
         super().__init__(*expressions, **extra)
 
+    logger.debug(">>> Entering __init__(expression=%s,collation=%s)", expression, collation)
+    logger.debug("__init__(self=%s,expression=%s,collation=%s): self.collation → %s", self, expression, collation, self.collation)
+    logger.debug("<<< Exiting __init__(expression=%s,collation=%s)", expression, collation)
     @property
     def empty_result_set_value(self):
+        logger.debug(">>> Entering empty_result_set_value()")
         for expression in self.get_source_expressions():
             result = expression.empty_result_set_value
+            logger.debug("empty_result_set_value(): result → %s", result)
             if result is NotImplemented or result is not None:
                 return result
+        logger.debug("<<< Exiting empty_result_set_value()")
         return None
 
     def as_oracle(self, compiler, connection, **extra_context):
@@ -110,6 +136,7 @@ class Collate(Func):
     collation_re = _lazy_re_compile(r"^[\w-]+$")
 
     def __init__(self, expression, collation):
+        logger.debug(">>> Entering __init__(expression=%s,collation=%s)", expression, collation)
         if not (collation and self.collation_re.match(collation)):
             raise ValueError("Invalid collation name: %r." % collation)
         self.collation = collation

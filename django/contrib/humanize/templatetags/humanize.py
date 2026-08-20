@@ -16,6 +16,8 @@ from django.utils.translation import (
     pgettext,
     round_away_from_one,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -26,9 +28,12 @@ def ordinal(value):
     Convert an integer to its ordinal as a string. 1 is '1st', 2 is '2nd',
     3 is '3rd', etc. Works for any non-negative integer.
     """
+    logger.debug(">>> Entering ordinal(value=%s)", value)
     try:
         value = int(value)
+        logger.debug("ordinal(value=%s): value → %s", value, value)
     except (TypeError, ValueError):
+        logger.error("Exception in ordinal(value=%s)", value, exc_info=True)
         return value
     if value < 0:
         return str(value)
@@ -66,6 +71,7 @@ def ordinal(value):
         )
         value = templates[value % 10].format(value)
     # Mark value safe so i18n does not break with <sup> or <sub> see #19988
+    logger.debug("<<< Exiting ordinal(value=%s)", value)
     return mark_safe(value)
 
 
@@ -76,22 +82,29 @@ def intcomma(value, use_l10n=True):
     string containing commas every three digits. Format localization is
     respected. For example, 3000 becomes '3,000' and 45000 becomes '45,000'.
     """
+    logger.debug(">>> Entering intcomma(value=%s,use_l10n=%s)", value, use_l10n)
     if use_l10n:
         try:
             if not isinstance(value, (float, Decimal)):
                 value = Decimal(value)
+                logger.debug("intcomma(value=%s,use_l10n=%s): value → %s", value, use_l10n, value)
         except (TypeError, ValueError, InvalidOperation):
+            logger.error("Exception in intcomma(value=%s,use_l10n=%s)", value, use_l10n, exc_info=True)
             return intcomma(value, False)
         else:
             return number_format(value, use_l10n=True, force_grouping=True)
     result = str(value)
     match = re.match(r"-?\d+", result)
+    logger.debug("intcomma(value=%s,use_l10n=%s): match → %s", value, use_l10n, match)
     if match:
         prefix = match[0]
+        logger.debug("intcomma(value=%s,use_l10n=%s): prefix → %s", value, use_l10n, prefix)
         prefix_with_commas = re.sub(r"\d{3}", r"\g<0>,", prefix[::-1])[::-1]
+        logger.debug("intcomma(value=%s,use_l10n=%s): prefix_with_commas → %s", value, use_l10n, prefix_with_commas)
         # Remove a leading comma, if needed.
         prefix_with_commas = re.sub(r"^(-?),", r"\1", prefix_with_commas)
         result = prefix_with_commas + result[len(prefix) :]
+    logger.debug("<<< Exiting intcomma(value=%s,use_l10n=%s)", value, use_l10n)
     return result
 
 
@@ -134,23 +147,31 @@ def intword(value):
     for numbers over 1 million. For example, 1000000 becomes '1.0 million',
     1200000 becomes '1.2 million' and '1200000000' becomes '1.2 billion'.
     """
+    logger.debug(">>> Entering intword(value=%s)", value)
     try:
         value = int(value)
+        logger.debug("intword(value=%s): value → %s", value, value)
     except (TypeError, ValueError):
+        logger.error("Exception in intword(value=%s)", value, exc_info=True)
         return value
 
     abs_value = abs(value)
+    logger.debug("intword(value=%s): abs_value → %s", value, abs_value)
     if abs_value < 1000000:
         return value
 
     for exponent, converter in intword_converters:
         large_number = 10**exponent
+        logger.debug("intword(value=%s): large_number → %s", value, large_number)
         if abs_value < large_number * 1000:
             new_value = value / large_number
+            logger.debug("intword(value=%s): new_value → %s", value, new_value)
             rounded_value = round_away_from_one(new_value)
+            logger.debug("intword(value=%s): rounded_value → %s", value, rounded_value)
             return converter(abs(rounded_value)) % {
                 "value": defaultfilters.floatformat(new_value, 1),
             }
+    logger.debug("<<< Exiting intword(value=%s)", value)
     return value
 
 
@@ -160,11 +181,15 @@ def apnumber(value):
     For numbers 1-9, return the number spelled out. Otherwise, return the
     number. This follows Associated Press style.
     """
+    logger.debug(">>> Entering apnumber(value=%s)", value)
     try:
         value = int(value)
+        logger.debug("apnumber(value=%s): value → %s", value, value)
     except (TypeError, ValueError):
+        logger.error("Exception in apnumber(value=%s)", value, exc_info=True)
         return value
     if not 0 < value < 10:
+        logger.debug("<<< Exiting apnumber(value=%s)", value)
         return value
     return (
         _("one"),
@@ -188,20 +213,27 @@ def naturalday(value, arg=None):
     present day return representing string. Otherwise, return a string
     formatted according to settings.DATE_FORMAT.
     """
+    logger.debug(">>> Entering naturalday(value=%s,arg=%s)", value, arg)
     tzinfo = getattr(value, "tzinfo", None)
+    logger.debug("naturalday(value=%s,arg=%s): tzinfo → %s", value, arg, tzinfo)
     try:
         value = date(value.year, value.month, value.day)
+        logger.debug("naturalday(value=%s,arg=%s): value → %s", value, arg, value)
     except AttributeError:
+        logger.error("Exception in naturalday(value=%s,arg=%s)", value, arg, exc_info=True)
         # Passed value wasn't a date object
         return value
     today = datetime.now(tzinfo).date()
+    logger.debug("naturalday(value=%s,arg=%s): today → %s", value, arg, today)
     delta = value - today
+    logger.debug("naturalday(value=%s,arg=%s): delta → %s", value, arg, delta)
     if delta.days == 0:
         return _("today")
     elif delta.days == 1:
         return _("tomorrow")
     elif delta.days == -1:
         return _("yesterday")
+    logger.debug("<<< Exiting naturalday(value=%s,arg=%s)", value, arg)
     return defaultfilters.date(value, arg)
 
 
@@ -213,6 +245,8 @@ def naturaltime(value):
     For date and time values show how many seconds, minutes, or hours ago
     compared to current timestamp return representing string.
     """
+    logger.debug(">>> Entering naturaltime(value=%s)", value)
+    logger.debug("<<< Exiting naturaltime(value=%s)", value)
     return NaturalTimeFormatter.string_for(value)
 
 
@@ -304,12 +338,15 @@ class NaturalTimeFormatter:
 
     @classmethod
     def string_for(cls, value):
+        logger.debug(">>> Entering string_for(value=%s)", value)
         if not isinstance(value, date):  # datetime is a subclass of date
             return value
 
         now = datetime.now(UTC if is_aware(value) else None)
+        logger.debug("string_for(cls=%s,value=%s): now → %s", cls, value, now)
         if value < now:
             delta = now - value
+            logger.debug("string_for(cls=%s,value=%s): delta → %s", cls, value, delta)
             if delta.days != 0:
                 return cls.time_strings["past-day"] % {
                     "delta": defaultfilters.timesince(
@@ -322,6 +359,7 @@ class NaturalTimeFormatter:
                 return cls.time_strings["past-second"] % {"count": delta.seconds}
             elif delta.seconds // 60 < 60:
                 count = delta.seconds // 60
+                logger.debug("string_for(cls=%s,value=%s): count → %s", cls, value, count)
                 return cls.time_strings["past-minute"] % {"count": count}
             else:
                 count = delta.seconds // 60 // 60
@@ -343,4 +381,5 @@ class NaturalTimeFormatter:
                 return cls.time_strings["future-minute"] % {"count": count}
             else:
                 count = delta.seconds // 60 // 60
+                logger.debug("<<< Exiting string_for(value=%s)", value)
                 return cls.time_strings["future-hour"] % {"count": count}

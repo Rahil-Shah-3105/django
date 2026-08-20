@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.utils.inspect import signature
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 W003 = Warning(
     "You don't appear to be using Django's built-in "
@@ -21,33 +23,46 @@ W016 = Warning(
 
 
 def _csrf_middleware():
+    logger.debug(">>> Entering _csrf_middleware()")
+    logger.debug("<<< Exiting _csrf_middleware()")
     return "django.middleware.csrf.CsrfViewMiddleware" in settings.MIDDLEWARE
 
 
 @register(Tags.security, deploy=True)
 def check_csrf_middleware(app_configs, **kwargs):
+    logger.debug(">>> Entering check_csrf_middleware(app_configs=%s)", app_configs)
     passed_check = _csrf_middleware()
+    logger.debug("check_csrf_middleware(app_configs=%s): passed_check → %s", app_configs, passed_check)
+    logger.debug("<<< Exiting check_csrf_middleware(app_configs=%s)", app_configs)
+    logger.debug("check_csrf_cookie_secure(app_configs=%s): passed_check → %s", app_configs, passed_check)
     return [] if passed_check else [W003]
 
 
 @register(Tags.security, deploy=True)
 def check_csrf_cookie_secure(app_configs, **kwargs):
+    logger.debug(">>> Entering check_csrf_cookie_secure(app_configs=%s)", app_configs)
     passed_check = (
         settings.CSRF_USE_SESSIONS
         or not _csrf_middleware()
         or settings.CSRF_COOKIE_SECURE is True
     )
+    logger.debug("<<< Exiting check_csrf_cookie_secure(app_configs=%s)", app_configs)
     return [] if passed_check else [W016]
 
 
 @register(Tags.security)
 def check_csrf_failure_view(app_configs, **kwargs):
+    logger.debug(">>> Entering check_csrf_failure_view(app_configs=%s)", app_configs)
     from django.middleware.csrf import _get_failure_view
 
+    logger.debug("check_csrf_failure_view(app_configs=%s): msg → %s", app_configs, msg)
     errors = []
+    logger.debug("check_csrf_failure_view(app_configs=%s): errors → %s", app_configs, errors)
     try:
         view = _get_failure_view()
+        logger.debug("check_csrf_failure_view(app_configs=%s): view → %s", app_configs, view)
     except ImportError:
+        logger.error("Exception in check_csrf_failure_view(app_configs=%s)", app_configs, exc_info=True)
         msg = (
             "The CSRF failure view '%s' could not be imported."
             % settings.CSRF_FAILURE_VIEW
@@ -62,4 +77,5 @@ def check_csrf_failure_view(app_configs, **kwargs):
                 "arguments." % settings.CSRF_FAILURE_VIEW
             )
             errors.append(Error(msg, id="security.E101"))
+    logger.debug("<<< Exiting check_csrf_failure_view(app_configs=%s)", app_configs)
     return errors

@@ -2,6 +2,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.forms import ModelForm, modelformset_factory
 from django.forms.models import BaseModelFormSet
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseGenericInlineFormSet(BaseModelFormSet):
@@ -47,13 +49,17 @@ class BaseGenericInlineFormSet(BaseModelFormSet):
         super().__init__(queryset=qs, data=data, files=files, prefix=prefix, **kwargs)
 
     def initial_form_count(self):
+        logger.debug(">>> Entering initial_form_count()")
         if self.save_as_new:
             return 0
         return super().initial_form_count()
 
     @classmethod
     def get_default_prefix(cls):
+        logger.debug(">>> Entering get_default_prefix()")
         opts = cls.model._meta
+        logger.debug("get_default_prefix(cls=%s): opts → %s", cls, opts)
+        logger.debug("<<< Exiting get_default_prefix()")
         return (
             opts.app_label
             + "-"
@@ -71,6 +77,7 @@ class BaseGenericInlineFormSet(BaseModelFormSet):
             ContentType.objects.get_for_model(self.instance).pk,
         )
         setattr(form.instance, self.ct_fk_field.attname, self.instance.pk)
+        logger.debug("<<< Exiting save_new(form=%s,commit=%s)", form, commit)
         return form.save(commit=commit)
 
 

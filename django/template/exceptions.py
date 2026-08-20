@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 This module contains generic exceptions used by template backends. Although,
 due to historical reasons, the Django template language also internally uses
@@ -26,15 +28,20 @@ class TemplateDoesNotExist(Exception):
     """
 
     def __init__(self, msg, tried=None, backend=None, chain=None):
+        logger.debug(">>> Entering __init__(msg=%s,tried=%s,backend=%s,chain=%s)", msg, tried, backend, chain)
         self.backend = backend
+        logger.debug("__init__(self=%s,msg=%s,tried=%s,backend=%s,chain=%s): self.backend → %s", self, msg, tried, backend, chain, self.backend)
         if tried is None:
             tried = []
         self.tried = tried
+        logger.debug("__init__(self=%s,msg=%s,tried=%s,backend=%s,chain=%s): self.tried → %s", self, msg, tried, backend, chain, self.tried)
         if chain is None:
             chain = []
         self.chain = chain
         super().__init__(msg)
+        logger.debug("__init__(self=%s,msg=%s,tried=%s,backend=%s,chain=%s): self.chain → %s", self, msg, tried, backend, chain, self.chain)
 
+        logger.debug("<<< Exiting __init__(msg=%s,tried=%s,backend=%s,chain=%s)", msg, tried, backend, chain)
 
 class TemplateSyntaxError(Exception):
     """

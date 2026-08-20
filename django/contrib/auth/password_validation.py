@@ -15,19 +15,28 @@ from django.utils.html import format_html, format_html_join
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @functools.cache
 def get_default_password_validators():
+    logger.debug(">>> Entering get_default_password_validators()")
+    logger.debug("<<< Exiting get_default_password_validators()")
     return get_password_validators(settings.AUTH_PASSWORD_VALIDATORS)
 
 
 def get_password_validators(validator_config):
+    logger.debug(">>> Entering get_password_validators(validator_config=%s)", validator_config)
+    logger.debug("get_password_validators(validator_config=%s): msg → %s", validator_config, msg)
     validators = []
+    logger.debug("get_password_validators(validator_config=%s): validators → %s", validator_config, validators)
     for validator in validator_config:
         try:
             klass = import_string(validator["NAME"])
+            logger.debug("get_password_validators(validator_config=%s): klass → %s", validator_config, klass)
         except ImportError:
+            logger.error("Exception in get_password_validators(validator_config=%s)", validator_config, exc_info=True)
             msg = (
                 "The module in NAME could not be imported: %s. Check your "
                 "AUTH_PASSWORD_VALIDATORS setting."
@@ -42,6 +51,7 @@ def get_password_validators(validator_config):
                 raise ImproperlyConfigured(msg % validator["NAME"])
         validators.append(klass(**validator.get("OPTIONS", {})))
 
+    logger.debug("<<< Exiting get_password_validators(validator_config=%s)", validator_config)
     return validators
 
 
@@ -52,16 +62,21 @@ def validate_password(password, user=None, password_validators=None):
     If the password is valid, return ``None``.
     If the password is invalid, raise ValidationError with all error messages.
     """
+    logger.debug(">>> Entering validate_password(password=<redacted>,user=%s,password_validators=<redacted>)", user)
     errors = []
+    logger.debug("validate_password(password=<redacted>,user=%s,password_validators=<redacted>): errors → %s", user, errors)
     if password_validators is None:
         password_validators = get_default_password_validators()
+        logger.debug("validate_password(password=<redacted>,user=%s,password_validators=<redacted>): password_validators → <redacted>", user)
     for validator in password_validators:
         try:
             validator.validate(password, user)
         except ValidationError as error:
+            logger.error("Exception in validate_password(password=<redacted>,user=%s,password_validators=<redacted>): %s", user, str(error), exc_info=True)
             errors.append(error)
     if errors:
         raise ValidationError(errors)
+        logger.debug("<<< Exiting validate_password(password=<redacted>,user=%s,password_validators=<redacted>)", user)
 
 
 def password_changed(password, user=None, password_validators=None):
@@ -69,22 +84,31 @@ def password_changed(password, user=None, password_validators=None):
     Inform all validators that have implemented a password_changed() method
     that the password has been changed.
     """
+    logger.debug(">>> Entering password_changed(password=<redacted>,user=%s,password_validators=<redacted>)", user)
     if password_validators is None:
         password_validators = get_default_password_validators()
+        logger.debug("password_changed(password=<redacted>,user=%s,password_validators=<redacted>): password_validators → <redacted>", user)
+        logger.debug("password_changed(password=<redacted>,user=%s,password_validators=<redacted>): password_changed → <redacted>", user)
+        logger.debug("password_changed(password=<redacted>,user=%s,password_validators=<redacted>): password_changed → %s", user, password_changed)
     for validator in password_validators:
         password_changed = getattr(validator, "password_changed", lambda *a: None)
         password_changed(password, user)
+        logger.debug("<<< Exiting password_changed(password=<redacted>,user=%s,password_validators=<redacted>)", user)
 
 
 def password_validators_help_texts(password_validators=None):
     """
     Return a list of all help texts of all configured validators.
     """
+    logger.debug(">>> Entering password_validators_help_texts(password_validators=<redacted>)")
     help_texts = []
+    logger.debug("password_validators_help_texts(password_validators=<redacted>): help_texts → %s", help_texts)
     if password_validators is None:
         password_validators = get_default_password_validators()
+        logger.debug("password_validators_help_texts(password_validators=<redacted>): password_validators → <redacted>")
     for validator in password_validators:
         help_texts.append(validator.get_help_text())
+    logger.debug("<<< Exiting password_validators_help_texts(password_validators=<redacted>)")
     return help_texts
 
 
@@ -93,10 +117,13 @@ def _password_validators_help_text_html(password_validators=None):
     Return an HTML string with all help texts of all configured validators
     in an <ul>.
     """
+    logger.debug(">>> Entering _password_validators_help_text_html(password_validators=<redacted>)")
     help_texts = password_validators_help_texts(password_validators)
+    logger.debug("_password_validators_help_text_html(password_validators=<redacted>): help_texts → %s", help_texts)
     help_items = format_html_join(
         "", "<li>{}</li>", ((help_text,) for help_text in help_texts)
     )
+    logger.debug("<<< Exiting _password_validators_help_text_html(password_validators=<redacted>)")
     return format_html("<ul>{}</ul>", help_items) if help_items else ""
 
 
@@ -109,7 +136,14 @@ class MinimumLengthValidator:
     """
 
     def __init__(self, min_length=8):
+        logger.debug(">>> Entering __init__(min_length=%s)", min_length)
         self.min_length = min_length
+        logger.debug("__init__(self=%s,min_length=%s): self.min_length → %s", self, min_length, self.min_length)
+        logger.debug("<<< Exiting __init__(min_length=%s)", min_length)
+        logger.debug(">>> Entering __init__(user_attributes=%s,max_similarity=%s)", user_attributes, max_similarity)
+        logger.debug("__init__(self=%s,user_attributes=%s,max_similarity=%s): self.user_attributes → %s", self, user_attributes, max_similarity, self.user_attributes)
+        logger.debug("<<< Exiting __init__(user_attributes=%s,max_similarity=%s)", user_attributes, max_similarity)
+        logger.debug("__init__(self=%s,user_attributes=%s,max_similarity=%s): self.max_similarity → %s", self, user_attributes, max_similarity, self.max_similarity)
 
     def validate(self, password, user=None):
         if len(password) < self.min_length:
@@ -118,8 +152,19 @@ class MinimumLengthValidator:
                 code="password_too_short",
                 params={"min_length": self.min_length},
             )
+            logger.debug(">>> Entering validate(password=<redacted>,user=%s)", user)
+            logger.debug("<<< Exiting validate(password=<redacted>,user=%s)", user)
+            logger.debug("validate(self=%s,password=<redacted>,user=%s): value → %s", self, user, value)
+            logger.debug("validate(self=%s,password=<redacted>,user=%s): value_lower → %s", self, user, value_lower)
+            logger.debug("validate(self=%s,password=<redacted>,user=%s): value_parts → %s", self, user, value_parts)
+            logger.debug("validate(self=%s,password=<redacted>,user=%s): params → %s", self, user, params)
+            logger.debug("validate(self=%s,password=<redacted>,user=%s): verbose_name → %s", self, user, verbose_name)
+            logger.debug("validate(self=%s,password=<redacted>,user=%s): code → %s", self, user, code)
+            logger.error("Exception in validate(password=<redacted>,user=%s)", user, exc_info=True)
 
     def get_error_message(self):
+        logger.debug(">>> Entering get_error_message()")
+        logger.debug("<<< Exiting get_error_message()")
         return (
             ngettext(
                 "This password is too short. It must contain at least %d character.",
@@ -161,9 +206,15 @@ def exceeds_maximum_length_ratio(password, max_similarity, value):
     calculated via 2 / length_ratio. As a result we avoid the potentially
     expensive sequence matching.
     """
+    logger.debug(">>> Entering exceeds_maximum_length_ratio(password=<redacted>,max_similarity=%s,value=%s)", max_similarity, value)
     pwd_len = len(password)
+    logger.debug("exceeds_maximum_length_ratio(password=<redacted>,max_similarity=%s,value=%s): pwd_len → %s", max_similarity, value, pwd_len)
+    logger.debug("exceeds_maximum_length_ratio(password=<redacted>,max_similarity=%s,value=%s): pwd_len → <redacted>", max_similarity, value)
     length_bound_similarity = max_similarity / 2 * pwd_len
+    logger.debug("exceeds_maximum_length_ratio(password=<redacted>,max_similarity=%s,value=%s): length_bound_similarity → %s", max_similarity, value, length_bound_similarity)
     value_len = len(value)
+    logger.debug("exceeds_maximum_length_ratio(password=<redacted>,max_similarity=%s,value=%s): value_len → %s", max_similarity, value, value_len)
+    logger.debug("<<< Exiting exceeds_maximum_length_ratio(password=<redacted>,max_similarity=%s,value=%s)", max_similarity, value)
     return pwd_len >= 10 * value_len and value_len < length_bound_similarity
 
 
@@ -185,9 +236,14 @@ class UserAttributeSimilarityValidator:
         self.user_attributes = user_attributes
         if max_similarity < 0.1:
             raise ValueError("max_similarity must be at least 0.1")
+            logger.debug("<<< Exiting __init__(user_attributes=%s,max_similarity=%s)", user_attributes, max_similarity)
         self.max_similarity = max_similarity
+        logger.debug(">>> Entering __init__(password_list_path=<redacted>)")
+        logger.error("Exception in __init__(password_list_path=<redacted>)", exc_info=True)
+        logger.debug("__init__(password_list_path=<redacted>): self.passwords → <redacted>")
 
     def validate(self, password, user=None):
+        logger.debug(">>> Entering validate(password=<redacted>,user=%s)", user)
         if not user:
             return
 
@@ -212,6 +268,7 @@ class UserAttributeSimilarityValidator:
                             user._meta.get_field(attribute_name).verbose_name
                         )
                     except FieldDoesNotExist:
+                        logger.error("Exception in validate(password=<redacted>,user=%s)", user, exc_info=True)
                         verbose_name = attribute_name
                     raise ValidationError(
                         self.get_error_message(),
@@ -242,6 +299,8 @@ class CommonPasswordValidator:
 
     @cached_property
     def DEFAULT_PASSWORD_LIST_PATH(self):
+        logger.debug(">>> Entering DEFAULT_PASSWORD_LIST_PATH()")
+        logger.debug("<<< Exiting DEFAULT_PASSWORD_LIST_PATH()")
         return Path(__file__).resolve().parent / "common-passwords.txt.gz"
 
     def __init__(self, password_list_path=DEFAULT_PASSWORD_LIST_PATH):
@@ -249,6 +308,7 @@ class CommonPasswordValidator:
             password_list_path = self.DEFAULT_PASSWORD_LIST_PATH
         try:
             with gzip.open(password_list_path, "rt", encoding="utf-8") as f:
+                logger.error("Exception in __init__(password_list_path=<redacted>)", exc_info=True)
                 self.passwords = {x.strip() for x in f}
         except OSError:
             with open(password_list_path) as f:

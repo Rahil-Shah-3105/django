@@ -8,6 +8,8 @@ from django.utils.functional import cached_property
 from django.utils.version import PY314
 
 from .base import Database
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -64,10 +66,13 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def supports_uuid7_function(self):
+        logger.debug(">>> Entering supports_uuid7_function()")
+        logger.debug("<<< Exiting supports_uuid7_function()")
         return PY314
 
     @cached_property
     def django_test_skips(self):
+        logger.debug(">>> Entering django_test_skips()")
         skips = {
             "SQLite stores values rounded to 15 significant digits.": {
                 "model_fields.test_decimalfield.DecimalFieldTests."
@@ -95,6 +100,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                 "backends.base.test_base.ExecuteWrapperTests.test_wrapper_debug",
             },
         }
+        logger.debug("django_test_skips(self=%s): skips → %s", self, skips)
         if self.connection.is_in_memory_db():
             skips.update(
                 {
@@ -137,10 +143,12 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     },
                 }
             )
+        logger.debug("<<< Exiting django_test_skips()")
         return skips
 
     @cached_property
     def introspected_field_types(self):
+        logger.debug(">>> Entering introspected_field_types()")
         return {
             **super().introspected_field_types,
             "BigAutoField": "AutoField",
@@ -148,6 +156,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
             "GenericIPAddressField": "CharField",
             "SmallAutoField": "AutoField",
         }
+        logger.debug("<<< Exiting introspected_field_types()")
 
     @property
     def max_query_params(self):
@@ -157,17 +166,22 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         32766) or lowered per connection at run-time with
         setlimit(SQLITE_LIMIT_VARIABLE_NUMBER, N).
         """
+        logger.debug(">>> Entering max_query_params()")
         self.connection.ensure_connection()
+        logger.debug("<<< Exiting max_query_params()")
         return self.connection.connection.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
 
     @cached_property
     def supports_json_field(self):
+        logger.debug(">>> Entering supports_json_field()")
         with self.connection.cursor() as cursor:
+            logger.error("Exception in supports_json_field()", exc_info=True)
             try:
                 with transaction.atomic(self.connection.alias):
                     cursor.execute('SELECT JSON(\'{"a": "b"}\')')
             except OperationalError:
                 return False
+        logger.debug("<<< Exiting supports_json_field()")
         return True
 
     can_introspect_json_field = property(operator.attrgetter("supports_json_field"))
