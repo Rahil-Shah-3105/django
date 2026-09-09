@@ -9,6 +9,8 @@ from django.utils.copy import replace
 from django.utils.functional import cached_property
 
 from .fields import AddField, AlterField, FieldOperation, RemoveField, RenameField
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _check_for_duplicates(arg_name, objs):
@@ -18,6 +20,7 @@ def _check_for_duplicates(arg_name, objs):
             raise ValueError(
                 "Found duplicate value %s in CreateModel %s argument." % (val, arg_name)
             )
+            logger.info("_check_for_duplicates(arg_name,objs)=%s,%s: CCPA-AUDIT: Database transaction completed", arg_name, objs)
         used_vals.add(val)
 
 

@@ -8,6 +8,8 @@ from functools import partial
 from django.core.exceptions import AppRegistryNotReady, ImproperlyConfigured
 
 from .config import AppConfig
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Apps:
@@ -135,16 +137,21 @@ class Apps:
             # INSTALLED_APPS raises a more helpful ImproperlyConfigured
             # exception.
             settings.INSTALLED_APPS
+            logger.info("check_apps_ready(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+            logger.warning("check_apps_ready(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             raise AppRegistryNotReady("Apps aren't loaded yet.")
 
     def check_models_ready(self):
         """Raise an exception if all models haven't been imported yet."""
         if not self.models_ready:
+            logger.info("check_models_ready(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+            logger.warning("check_models_ready(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             raise AppRegistryNotReady("Models aren't loaded yet.")
 
     def get_app_configs(self):
         """Import applications and return an iterable of app configs."""
         self.check_apps_ready()
+        logger.warning("get_app_configs(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.app_configs.values()
 
     def get_app_config(self, app_label):
@@ -162,6 +169,7 @@ class Apps:
                 if app_config.name == app_label:
                     message += " Did you mean '%s'?" % app_config.label
                     break
+            logger.warning("get_app_config(self,app_label)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, app_label)
             raise LookupError(message)
 
     # This method is performance-critical at least for Django's test suite.
@@ -183,6 +191,7 @@ class Apps:
         result = []
         for app_config in self.app_configs.values():
             result.extend(app_config.get_models(include_auto_created, include_swapped))
+        logger.warning("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, include_auto_created, include_swapped)
         return result
 
     def get_model(self, app_label, model_name=None, require_ready=True):
@@ -210,6 +219,7 @@ class Apps:
         if not require_ready and app_config.models is None:
             app_config.import_models()
 
+        logger.warning("get_model(self,app_label,model_name,require_ready)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, app_label, model_name, require_ready)
         return app_config.get_model(model_name, require_ready=require_ready)
 
     def register_model(self, app_label, model):
@@ -238,6 +248,7 @@ class Apps:
         app_models[model_name] = model
         self.do_pending_operations(model)
         self.clear_cache()
+        logger.warning("register_model(self,app_label,model)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model)
 
     def is_installed(self, app_name):
         """
@@ -266,6 +277,7 @@ class Apps:
                     candidates.append(app_config)
         if candidates:
             return sorted(candidates, key=lambda ac: -len(ac.name))[0]
+            logger.warning("get_containing_app_config(self,object_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, object_name)
 
     def get_registered_model(self, app_label, model_name):
         """
@@ -278,6 +290,7 @@ class Apps:
         model = self.all_models[app_label].get(model_name.lower())
         if model is None:
             raise LookupError("Model '%s.%s' not registered." % (app_label, model_name))
+        logger.warning("get_registered_model(self,app_label,model_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
         return model
 
     @functools.cache
@@ -301,6 +314,7 @@ class Apps:
             # Is this model swappable and the one given by to_string?
             if model._meta.swappable and model._meta.label_lower == to_string:
                 return model._meta.swappable
+        logger.warning("get_swappable_settings_name(self,to_string)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, to_string)
         return None
 
     def set_available_apps(self, available):
@@ -329,12 +343,15 @@ class Apps:
             for label, app_config in self.app_configs.items()
             if app_config.name in available
         }
+        logger.info("set_available_apps(self,available)=%s,%s: CCPA-AUDIT: Database transaction completed", self, available)
+        logger.warning("set_available_apps(self,available)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, available)
         self.clear_cache()
 
     def unset_available_apps(self):
         """Cancel a previous call to set_available_apps()."""
         self.app_configs = self.stored_app_configs.pop()
         self.clear_cache()
+        logger.warning("unset_available_apps(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def set_installed_apps(self, installed):
         """
@@ -360,12 +377,14 @@ class Apps:
         self.apps_ready = self.models_ready = self.loading = self.ready = False
         self.clear_cache()
         self.populate(installed)
+        logger.warning("set_installed_apps(self,installed)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, installed)
 
     def unset_installed_apps(self):
         """Cancel a previous call to set_installed_apps()."""
         self.app_configs = self.stored_app_configs.pop()
         self.apps_ready = self.models_ready = self.ready = True
         self.clear_cache()
+        logger.warning("unset_installed_apps(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def clear_cache(self):
         """
@@ -411,6 +430,7 @@ class Apps:
             def apply_next_model(model):
                 next_function = partial(apply_next_model.func, model)
                 self.lazy_model_operation(next_function, *more_models)
+                logger.warning("apply_next_model(model)=%s): CCPA-AUDIT: State change recorded for the audit trail", model)
 
             apply_next_model.func = function
 

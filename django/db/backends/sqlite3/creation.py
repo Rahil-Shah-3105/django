@@ -7,6 +7,8 @@ from pathlib import Path
 
 from django.db import NotSupportedError
 from django.db.backends.base.creation import BaseDatabaseCreation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseCreation(BaseDatabaseCreation):
@@ -70,6 +72,7 @@ class DatabaseCreation(BaseDatabaseCreation):
         raise NotSupportedError(
             f"Cloning with start method {start_method!r} is not supported."
         )
+        logger.warning("get_test_db_clone_settings(self,suffix)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, suffix)
 
     def _clone_test_db(self, suffix, verbosity, keepdb=False):
         source_database_name = self.connection.settings_dict["NAME"]
@@ -156,3 +159,4 @@ class DatabaseCreation(BaseDatabaseCreation):
             # connection.
             self.connection.connect()
             target_db.close()
+            logger.warning("setup_worker_connection(self,_worker_id)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, _worker_id, _worker_id)

@@ -1,5 +1,7 @@
 import os
 import subprocess
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseDatabaseClient:
@@ -22,6 +24,7 @@ class BaseDatabaseClient:
             "subclasses of BaseDatabaseClient must provide a "
             "settings_to_cmd_args_env() method or override a runshell()."
         )
+        logger.warning("settings_to_cmd_args_env(cls,settings_dict,parameters)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, settings_dict, parameters)
 
     def runshell(self, parameters):
         args, env = self.settings_to_cmd_args_env(
@@ -29,3 +32,4 @@ class BaseDatabaseClient:
         )
         env = {**os.environ, **env} if env else None
         subprocess.run(args, env=env, check=True)
+        logger.warning("runshell(self,parameters)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, parameters)

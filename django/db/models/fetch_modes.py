@@ -1,4 +1,6 @@
 from django.core.exceptions import FieldFetchBlocked
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FetchMode:
@@ -37,6 +39,7 @@ class FetchPeers(FetchMode):
         if len(instances) > 1:
             fetcher.fetch_many(instances)
         else:
+            logger.warning("fetch(self,fetcher,instance)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, fetcher, instance)
             fetcher.fetch_one(instance)
 
     def __reduce__(self):

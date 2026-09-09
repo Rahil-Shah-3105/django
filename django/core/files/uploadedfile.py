@@ -9,6 +9,8 @@ from django.conf import settings
 from django.core.files import temp as tempfile
 from django.core.files.base import File
 from django.core.files.utils import validate_file_name
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "UploadedFile",
@@ -67,6 +69,7 @@ class UploadedFile(File):
             name = validate_file_name(name)
 
         self._name = name
+        logger.info("_set_name(self,name)=%s,%s: CCPA-AUDIT: Database transaction completed", self, name)
 
     name = property(_get_name, _set_name)
 

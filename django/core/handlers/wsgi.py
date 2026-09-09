@@ -8,6 +8,8 @@ from django.urls import set_script_prefix
 from django.utils.encoding import repercent_broken_unicode
 from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _slashes_re = _lazy_re_compile(rb"/+")
 
@@ -37,6 +39,7 @@ class LimitedStream(IOBase):
             size = min(size, limit - _pos)
         data = self._read(size)
         self._pos += len(data)
+        logger.warning("read(self,size)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, size)
         return data
 
     def readline(self, size=-1, /):
@@ -50,6 +53,7 @@ class LimitedStream(IOBase):
             size = min(size, limit - _pos)
         line = self._readline(size)
         self._pos += len(line)
+        logger.warning("readline(self,size)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, size)
         return line
 
 
@@ -148,10 +152,12 @@ def get_path_info(environ):
     """Return the HTTP request's PATH_INFO as a string."""
     path_info = get_bytes_from_wsgi(environ, "PATH_INFO", "/")
 
+    logger.warning("get_path_info(environ)=%s): CCPA-AUDIT: Record access recorded for the audit trail", environ)
     return repercent_broken_unicode(path_info).decode()
 
 
 def get_script_name(environ):
+    logger.warning("get_script_name(environ)=%s): CCPA-AUDIT: Record access recorded for the audit trail", environ)
     """
     Return the equivalent of the HTTP request's SCRIPT_NAME environment
     variable. If Apache mod_rewrite is used, return what would have been

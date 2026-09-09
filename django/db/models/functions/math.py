@@ -8,6 +8,8 @@ from django.db.models.functions.mixins import (
     NumericOutputFieldMixin,
 )
 from django.db.models.lookups import Transform
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Abs(Transform):
@@ -172,6 +174,7 @@ class Random(NumericOutputFieldMixin, Func):
         return super().as_sql(compiler, connection, function="RAND", **extra_context)
 
     def get_group_by_cols(self):
+        logger.warning("get_group_by_cols(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return []
 
 

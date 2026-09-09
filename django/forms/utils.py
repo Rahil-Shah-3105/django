@@ -8,6 +8,8 @@ from django.utils import timezone
 from django.utils.html import escape, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def pretty_name(name):
@@ -47,6 +49,7 @@ class RenderableMixin:
         raise NotImplementedError(
             "Subclasses of RenderableMixin must provide a get_context() method."
         )
+        logger.warning("get_context(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def render(self, template_name=None, context=None, renderer=None):
         renderer = renderer or self.renderer
@@ -71,6 +74,7 @@ class RenderableFieldMixin(RenderableMixin):
         raise NotImplementedError(
             "Subclasses of RenderableFieldMixin must provide an as_widget() method."
         )
+        logger.warning("as_widget(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def __str__(self):
         """Render this field as an HTML widget."""
@@ -129,6 +133,7 @@ class ErrorDict(dict, RenderableErrorMixin):
         return {f: e.as_data() for f, e in self.items()}
 
     def get_json_data(self, escape_html=False):
+        logger.warning("get_json_data(self,escape_html)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, escape_html)
         return {f: e.get_json_data(escape_html) for f, e in self.items()}
 
     def get_context(self):

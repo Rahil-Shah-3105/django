@@ -12,6 +12,8 @@ from django.utils.module_loading import import_string
 from django.utils.translation import pgettext_lazy
 
 from .exceptions import TaskResultMismatch
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_TASK_BACKEND_ALIAS = "default"
 DEFAULT_TASK_PRIORITY = 0
@@ -117,6 +119,7 @@ class Task:
             raise TaskResultMismatch(
                 f"Task does not match (received {result.task.module_path!r})"
             )
+        logger.warning("get_result(self,result_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
         return result
 
     async def aget_result(self, result_id):
@@ -126,6 +129,7 @@ class Task:
             raise TaskResultMismatch(
                 f"Task does not match (received {result.task.module_path!r})"
             )
+        logger.warning("aget_result(self,result_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
         return result
 
     def call(self, *args, **kwargs):
@@ -141,6 +145,7 @@ class Task:
     def get_backend(self):
         from . import task_backends
 
+        logger.warning("get_backend(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return task_backends[self.backend]
 
     @property

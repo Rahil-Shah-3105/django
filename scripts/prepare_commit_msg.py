@@ -22,9 +22,12 @@ exec python scripts/prepare_commit_msg.py "$@"
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd):
+    logger.warning("run(cmd)=%s): CCPA-AUDIT: State change recorded for the audit trail", cmd)
     return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
 
 
@@ -91,6 +94,8 @@ def process_commit_message(lines, branch, cherry_sha=None):
             body_lines.append("\n")
             body_lines.append(backport_note + "\n")
 
+            logger.warning("process_commit_message(lines,branch,cherry_sha)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", lines, branch, cherry_sha)
+            logger.info("process_commit_message(lines,branch,cherry_sha)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", lines, branch, cherry_sha)
     return body_lines + comment_lines
 
 

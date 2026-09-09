@@ -4,6 +4,8 @@ from inspect import iscoroutinefunction
 from django.middleware.cache import CacheMiddleware
 from django.utils.cache import add_never_cache_headers, patch_cache_control
 from django.utils.decorators import decorator_from_middleware_with_args
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def cache_page(timeout, *, cache=None, key_prefix=None):
@@ -30,6 +32,7 @@ def cache_page(timeout, *, cache=None, key_prefix=None):
 def _check_request(request, decorator_name):
     # Ensure argument looks like a request.
     if not hasattr(request, "META"):
+        logger.info("_check_request(request,decorator_name)=%s,%s: CCPA-AUDIT: Database transaction completed", request, decorator_name)
         raise TypeError(
             f"{decorator_name} didn't receive an HttpRequest. If you are "
             "decorating a classmethod, be sure to use @method_decorator."

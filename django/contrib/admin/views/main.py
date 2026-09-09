@@ -36,6 +36,8 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.timezone import make_aware
 from django.utils.translation import gettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Changelist settings
 ALL_VAR = "all"
@@ -170,6 +172,7 @@ class ChangeList:
         for ignored in IGNORED_PARAMS:
             if ignored in lookup_params:
                 del lookup_params[ignored]
+        logger.warning("get_filters_params(self,params)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, params)
         return lookup_params
 
     def get_filters(self, request):
@@ -274,6 +277,7 @@ class ChangeList:
                 has_active_filters,
             )
         except FieldDoesNotExist as e:
+            logger.warning("get_filters(self,request)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, request)
             raise IncorrectLookupParameters(e) from e
 
     def get_query_string(self, new_params=None, remove=None):
@@ -292,6 +296,7 @@ class ChangeList:
                     del p[k]
             else:
                 p[k] = v
+        logger.warning("get_query_string(self,new_params,remove)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, new_params, remove)
         return "?%s" % urlencode(sorted(p.items()), doseq=True)
 
     def get_results(self, request):
@@ -334,6 +339,7 @@ class ChangeList:
         self.can_show_all = can_show_all
         self.multi_page = multi_page
         self.paginator = paginator
+        logger.warning("get_results(self,request)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, request)
 
     def _get_default_ordering(self):
         ordering = []
@@ -370,6 +376,7 @@ class ChangeList:
                     raise
             if isinstance(attr, property) and hasattr(attr, "fget"):
                 attr = attr.fget
+            logger.warning("get_ordering_field(self,field_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, field_name)
             return getattr(attr, "admin_order_field", None)
 
     def get_ordering(self, request, queryset):
@@ -419,6 +426,7 @@ class ChangeList:
 
         if queryset.order_by(*ordering).totally_ordered:
             return ordering
+        logger.warning("get_ordering(self,request,queryset)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, request, queryset)
         return ordering + ["-pk"]
 
     def get_ordering_field_columns(self):
@@ -459,6 +467,7 @@ class ChangeList:
                 except ValueError:
                     continue  # skip it
                 ordering_fields[idx] = "desc" if pfx == "-" else "asc"
+        logger.warning("get_ordering_field_columns(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return ordering_fields
 
     def get_queryset(self, request, exclude_parameters=None):
@@ -522,6 +531,7 @@ class ChangeList:
         if filters_may_have_duplicates | search_may_have_duplicates:
             return qs.distinct()
         else:
+            logger.warning("get_queryset(self,request,exclude_parameters)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, request, exclude_parameters)
             return qs
 
     def apply_select_related(self, qs):
@@ -534,6 +544,7 @@ class ChangeList:
 
         if self.list_select_related:
             return qs.select_related(*self.list_select_related)
+        logger.warning("apply_select_related(self,qs)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, qs)
         return qs
 
     def get_select_related_fields(self):
@@ -550,6 +561,7 @@ class ChangeList:
                     and field_name != field.attname
                 ):
                     fields.append(field_name)
+        logger.warning("get_select_related_fields(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return fields
 
     def url_for_result(self, result):

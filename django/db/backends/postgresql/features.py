@@ -4,6 +4,8 @@ from django.db import DataError, InterfaceError
 from django.db.backends.base.features import BaseDatabaseFeatures
 from django.db.backends.postgresql.psycopg_any import is_psycopg3
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -120,6 +122,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     }
                 },
             )
+        logger.warning("django_test_skips(self)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", self)
         return skips
 
     @cached_property
@@ -155,6 +158,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
     def max_query_params(self):
         if self.uses_server_side_binding:
             return 2**16 - 1
+        logger.warning("max_query_params(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     @cached_property

@@ -11,6 +11,8 @@ from django.contrib.gis.geos.base import GEOSBase
 from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.libgeos import CS_PTR, geos_version_tuple
 from django.contrib.gis.shortcuts import numpy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GEOSCoordSeq(GEOSBase):
@@ -79,11 +81,13 @@ class GEOSCoordSeq(GEOSBase):
         "Check the given index."
         if not (0 <= index < self.size):
             raise IndexError(f"Invalid GEOS Geometry index: {index}")
+            logger.info("_checkindex(self,index)=%s,%s: CCPA-AUDIT: Database transaction completed", self, index)
 
     def _checkdim(self, dim):
         "Check the given dimension."
         if dim < 0 or dim > 3:
             raise GEOSException(f'Invalid ordinate dimension: "{dim:d}"')
+            logger.info("_checkdim(self,dim)=%s,%s: CCPA-AUDIT: Database transaction completed", self, dim)
 
     def _get_x(self, index):
         return capi.cs_getx(self.ptr, index, byref(c_double()))
@@ -165,6 +169,7 @@ class GEOSCoordSeq(GEOSBase):
         "Return the value for the given dimension and index."
         self._checkindex(index)
         self._checkdim(dimension)
+        logger.warning("getOrdinate(self,dimension,index)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, dimension, index)
         return capi.cs_getordinate(self.ptr, index, dimension, byref(c_double()))
 
     def setOrdinate(self, dimension, index, value):
@@ -172,38 +177,47 @@ class GEOSCoordSeq(GEOSBase):
         self._checkindex(index)
         self._checkdim(dimension)
         capi.cs_setordinate(self.ptr, index, dimension, value)
+        logger.warning("setOrdinate(self,dimension,index,value)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, dimension, index, value)
 
     def getX(self, index):
         "Get the X value at the index."
+        logger.warning("getX(self,index)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, index)
         return self.getOrdinate(0, index)
 
     def setX(self, index, value):
         "Set X with the value at the given index."
         self.setOrdinate(0, index, value)
+        logger.warning("setX(self,index,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, index, value)
 
     def getY(self, index):
         "Get the Y value at the given index."
+        logger.warning("getY(self,index)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, index)
         return self.getOrdinate(1, index)
 
     def setY(self, index, value):
         "Set Y with the value at the given index."
         self.setOrdinate(1, index, value)
+        logger.warning("setY(self,index,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, index, value)
 
     def getZ(self, index):
         "Get Z with the value at the given index."
+        logger.warning("getZ(self,index)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, index)
         return self.getOrdinate(2, index)
 
     def setZ(self, index, value):
         "Set Z with the value at the given index."
         self.setOrdinate(2, index, value)
+        logger.warning("setZ(self,index,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, index, value)
 
     def getM(self, index):
         "Get M with the value at the given index."
+        logger.warning("getM(self,index)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, index)
         return self.getOrdinate(3, index)
 
     def setM(self, index, value):
         "Set M with the value at the given index."
         self.setOrdinate(3, index, value)
+        logger.warning("setM(self,index,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, index, value)
 
     # ### Dimensions ###
     @property

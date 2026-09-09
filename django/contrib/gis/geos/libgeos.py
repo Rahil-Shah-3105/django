@@ -71,6 +71,7 @@ def load_geos():
     _lgeos.GEOSContext_setNoticeHandler_r.argtypes = [CONTEXT_PTR, NOTICEFUNC]
     # Set restype for compatibility across 32 and 64-bit platforms.
     _lgeos.GEOSversion.restype = c_char_p
+    logger.warning("load_geos()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return _lgeos
 
 

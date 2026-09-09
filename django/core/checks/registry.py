@@ -3,6 +3,8 @@ from itertools import chain
 
 from django.db import connections
 from django.utils.inspect import func_accepts_kwargs
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Tags:
@@ -119,6 +121,8 @@ class CheckRegistry:
         checks = list(self.registered_checks)
         if include_deployment_checks:
             checks.extend(self.deployment_checks)
+            logger.warning("get_checks(self,include_deployment_checks)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, include_deployment_checks)
+            logger.info("get_checks(self,include_deployment_checks)=%s,%s: CCPA-AUDIT: Database transaction completed", self, include_deployment_checks)
         return checks
 
 

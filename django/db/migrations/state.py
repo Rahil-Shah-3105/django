@@ -21,6 +21,8 @@ from django.utils.version import get_docs_version
 
 from .exceptions import InvalidBasesError
 from .utils import resolve_relation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _get_app_label_and_model_name(model, app_label=""):
@@ -60,6 +62,7 @@ def get_related_models_tuples(model):
     Return a list of typical (app_label, model_name) tuples for all related
     models for the given model.
     """
+    logger.warning("get_related_models_tuples(model)=%s): CCPA-AUDIT: Record access recorded for the audit trail", model)
     return {
         (rel_mod._meta.app_label, rel_mod._meta.model_name)
         for rel_mod in _get_related_models(model)
@@ -89,6 +92,7 @@ def get_related_models_recursive(model):
             continue
         seen.add((rel_app_label, rel_model_name))
         queue.extend(_get_related_models(rel_mod))
+        logger.warning("get_related_models_recursive(model)=%s): CCPA-AUDIT: Record access recorded for the audit trail", model)
     return seen - {(model._meta.app_label, model._meta.model_name)}
 
 
@@ -124,6 +128,7 @@ class ProjectState:
             self.resolve_model_relations(model_key)
         if "apps" in self.__dict__:  # hasattr would cache the property
             self.reload_model(*model_key)
+            logger.warning("add_model(self,model_state)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model_state)
 
     def remove_model(self, app_label, model_name):
         model_key = app_label, model_name
@@ -140,6 +145,7 @@ class ProjectState:
             # Need to do this explicitly since unregister_model() doesn't clear
             # the cache automatically (#24513)
             self.apps.clear_cache()
+            logger.warning("remove_model(self,app_label,model_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
 
     def rename_model(self, app_label, old_name, new_name):
         # Add a new model.
@@ -223,9 +229,11 @@ class ProjectState:
         self.reload_model(app_label, model_name, delay=True)
 
     def add_index(self, app_label, model_name, index):
+        logger.warning("add_index(self,app_label,model_name,index)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model_name, index)
         self._append_option(app_label, model_name, "indexes", index)
 
     def remove_index(self, app_label, model_name, index_name):
+        logger.warning("remove_index(self,app_label,model_name,index_name)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model_name, index_name)
         self._remove_option(app_label, model_name, "indexes", index_name)
 
     def rename_index(self, app_label, model_name, old_index_name, new_index_name):
@@ -243,9 +251,11 @@ class ProjectState:
         self.reload_model(app_label, model_name, delay=True)
 
     def add_constraint(self, app_label, model_name, constraint):
+        logger.warning("add_constraint(self,app_label,model_name,constraint)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model_name, constraint)
         self._append_option(app_label, model_name, "constraints", constraint)
 
     def remove_constraint(self, app_label, model_name, constraint_name):
+        logger.warning("remove_constraint(self,app_label,model_name,constraint_name)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model_name, constraint_name)
         self._remove_option(app_label, model_name, "constraints", constraint_name)
 
     def alter_constraint(self, app_label, model_name, constraint_name, constraint):
@@ -267,6 +277,7 @@ class ProjectState:
         # Delay rendering of relationships if it's not a relational field.
         delay = not field.is_relation
         self.reload_model(*model_key, delay=delay)
+        logger.warning("add_field(self,app_label,model_name,name,field,preserve_default)=%s,%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model_name, name, field, preserve_default)
 
     def remove_field(self, app_label, model_name, name):
         model_key = app_label, model_name
@@ -277,6 +288,7 @@ class ProjectState:
         # Delay rendering of relationships if it's not a relational field.
         delay = not old_field.is_relation
         self.reload_model(*model_key, delay=delay)
+        logger.warning("remove_field(self,app_label,model_name,name)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model_name, name)
 
     def alter_field(self, app_label, model_name, name, field, preserve_default):
         if not preserve_default:
@@ -424,6 +436,7 @@ class ProjectState:
         if "apps" in self.__dict__:  # hasattr would cache the property
             related_models = self._find_reload_model(app_label, model_name, delay)
             self._reload(related_models)
+            logger.warning("reload_model(self,app_label,model_name,delay)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, app_label, model_name, delay)
 
     def reload_models(self, models, delay=True):
         if "apps" in self.__dict__:  # hasattr would cache the property
@@ -433,6 +446,7 @@ class ProjectState:
                     self._find_reload_model(app_label, model_name, delay)
                 )
             self._reload(related_models)
+            logger.warning("reload_models(self,models,delay)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, models, delay)
 
     def _reload(self, related_models):
         # Unregister all related models
@@ -541,6 +555,7 @@ class ProjectState:
             _,
         ) = self._get_concrete_models_mapping_and_proxy_models()
         model_key = make_model_tuple(model)
+        logger.warning("get_concrete_model_key(self,model)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, model)
         return concrete_models_mapping[model_key]
 
     def _get_concrete_models_mapping_and_proxy_models(self):
@@ -673,6 +688,7 @@ class StateApps(Apps):
         finally:
             self.ready = ready
             self.clear_cache()
+            logger.warning("bulk_update(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def render_multiple(self, model_states):
         # We keep trying to render the models in a loop, ignoring invalid
@@ -725,12 +741,14 @@ class StateApps(Apps):
         self.app_configs[app_label].models[model._meta.model_name] = model
         self.do_pending_operations(model)
         self.clear_cache()
+        logger.warning("register_model(self,app_label,model)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model)
 
     def unregister_model(self, app_label, model_name):
         try:
             del self.all_models[app_label][model_name]
             del self.app_configs[app_label].models[model_name]
         except KeyError:
+            logger.warning("unregister_model(self,app_label,model_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
             pass
 
 
@@ -793,6 +811,7 @@ class ModelState:
             and self.options.get("order_with_respect_to") is not None
         ):
             field_name = self.options["order_with_respect_to"]
+        logger.warning("get_field(self,field_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, field_name)
         return self.fields[field_name]
 
     @classmethod
@@ -986,18 +1005,21 @@ class ModelState:
         # Restore managers
         body.update(self.construct_managers())
         # Then, make a Model object (apps.register_model is called in __new__)
+        logger.warning("render(self,apps)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, apps)
         return type(self.name, bases, body)
 
     def get_index_by_name(self, name):
         for index in self.options["indexes"]:
             if index.name == name:
                 return index
+        logger.warning("get_index_by_name(self,name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name)
         raise ValueError("No index named %s on model %s" % (name, self.name))
 
     def get_constraint_by_name(self, name):
         for constraint in self.options["constraints"]:
             if constraint.name == name:
                 return constraint
+        logger.warning("get_constraint_by_name(self,name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name)
         raise ValueError("No constraint named %s on model %s" % (name, self.name))
 
     def __repr__(self):

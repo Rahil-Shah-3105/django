@@ -2,6 +2,8 @@ import warnings
 
 from django.apps import apps as global_apps
 from django.db import DEFAULT_DB_ALIAS, IntegrityError, migrations, router, transaction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RenameContentType(migrations.RunPython):
@@ -43,6 +45,7 @@ class RenameContentType(migrations.RunPython):
                 # Clear the cache as the `get_by_natural_key()` call will cache
                 # the renamed ContentType instance by its old model name.
                 ContentType.objects.clear_cache()
+                logger.info("_rename(self,apps,schema_editor,old_model,new_model)=%s,%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, apps, schema_editor, old_model, new_model)
 
     def rename_forward(self, apps, schema_editor):
         self._rename(apps, schema_editor, self.old_model, self.new_model)

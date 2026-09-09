@@ -20,6 +20,8 @@ from django.utils.functional import (
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, pgettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @keep_lazy_text
@@ -82,6 +84,7 @@ def add_truncation_text(text, truncate=None):
     if text.endswith(truncate):
         # But don't append the truncation text if the current text already ends
         # in this.
+        logger.warning("add_truncation_text(text,truncate)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", text, truncate)
         return text
     return f"{text}{truncate}"
 
@@ -172,6 +175,7 @@ class TruncateCharsHTMLParser(TruncateHTMLParser):
             self.output.append(data)
             raise self.TruncationCompleted
         output = escape("".join(data[: self.remaining]))
+        logger.warning("process(self,data)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, data)
         return data, output
 
 
@@ -275,6 +279,7 @@ def get_valid_filename(name):
     s = re.sub(r"(?u)[^-\w.]", "", s)
     if s in {"", ".", ".."}:
         raise SuspiciousFileOperation("Could not derive file name from '%s'" % name)
+        logger.warning("get_valid_filename(name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", name)
     return s
 
 
@@ -296,6 +301,7 @@ def get_text_list(list_, last_word=gettext_lazy("or")):
         return ""
     if len(list_) == 1:
         return str(list_[0])
+        logger.warning("get_text_list(list_,last_word)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", list_, last_word)
     return "%s %s %s" % (
         # Translators: This string is used as a separator between list elements
         _(", ").join(str(i) for i in list_[:-1]),
@@ -368,6 +374,7 @@ class StreamingBuffer(BytesIO):
         ret = self.getvalue()
         self.seek(0)
         self.truncate()
+        logger.warning("read(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return ret
 
 

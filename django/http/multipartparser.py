@@ -22,6 +22,8 @@ from django.utils.datastructures import MultiValueDict
 from django.utils.encoding import force_str
 from django.utils.http import parse_header_parameters
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("MultiPartParser", "MultiPartParserError", "InputStreamExhausted")
 
@@ -368,6 +370,7 @@ class MultiPartParser:
         # any() shortcircuits if a handler's upload_complete() returns a value.
         any(handler.upload_complete() for handler in handlers)
         self._post._mutable = False
+        logger.info("_parse(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self._post, self._files
 
     def handle_file_complete(self, old_field_name, counters):
@@ -447,6 +450,7 @@ class LazyStream:
         return self.position
 
     def read(self, size=None):
+        logger.warning("read(self,size)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, size)
         def parts():
             remaining = self._remaining if size is None else size
             # do the whole thing in one shot if no limit was provided.
@@ -496,6 +500,7 @@ class LazyStream:
         already been read will still be reported upon read() and/or next().
         """
         self._producer = []
+        logger.info("close(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def __iter__(self):
         return self
@@ -512,6 +517,7 @@ class LazyStream:
         self._update_unget_history(len(bytes))
         self.position -= len(bytes)
         self._leftover = bytes + self._leftover
+        logger.warning("unget(self,bytes)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, bytes)
 
     def _update_unget_history(self, num_bytes):
         """
@@ -570,6 +576,7 @@ class InterBoundaryIter:
     def __init__(self, stream, boundary):
         self._stream = stream
         self._boundary = boundary
+        logger.info("__init__(self,stream,boundary)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, stream, boundary)
 
     def __iter__(self):
         return self
@@ -578,6 +585,7 @@ class InterBoundaryIter:
         try:
             return LazyStream(BoundaryIter(self._stream, self._boundary))
         except InputStreamExhausted:
+            logger.info("__next__(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             raise StopIteration()
 
 

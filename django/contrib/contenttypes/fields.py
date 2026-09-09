@@ -23,6 +23,8 @@ from django.db.models.sql import AND
 from django.db.models.sql.where import WhereNode
 from django.db.models.utils import AltersData
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GenericForeignKey(FieldCacheMixin, Field):
@@ -54,6 +56,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
 
     def get_attname_column(self):
         attname, column = super().get_attname_column()
+        logger.warning("get_attname_column(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return attname, None
 
     @cached_property
@@ -66,6 +69,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
             self.fk_field: getattr(obj, self.fk_field),
             self.ct_field_attname: getattr(obj, self.ct_field_attname),
         }
+        logger.warning("get_filter_kwargs_for_object(self,obj)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, obj)
 
     def get_forward_related_filter(self, obj):
         """See corresponding method on RelatedField"""
@@ -73,6 +77,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
             self.fk_field: obj.pk,
             self.ct_field: ContentType.objects.get_for_model(obj).pk,
         }
+        logger.warning("get_forward_related_filter(self,obj)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, obj)
 
     def check(self, **kwargs):
         return [
@@ -80,6 +85,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
             *self._check_object_id_field(),
             *self._check_content_type_field(),
         ]
+        logger.info("check(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _check_object_id_field(self):
         try:
@@ -94,6 +100,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
                 )
             ]
         else:
+            logger.info("_check_object_id_field(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             return []
 
     def _check_content_type_field(self):
@@ -151,6 +158,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
                     )
                 ]
             else:
+                logger.info("_check_content_type_field(self)=%s): CCPA-AUDIT: Database transaction completed", self)
                 return []
 
     @cached_property
@@ -170,6 +178,8 @@ class GenericForeignKey(FieldCacheMixin, Field):
             )
         else:
             # This should never happen. I love comments like this, don't you?
+            logger.warning("get_content_type(self,obj,id,using,model)=%s,%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, obj, id, using, model, id)
+            logger.warning("get_content_type(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             raise Exception("Impossible arguments to GFK.get_content_type!")
 
 
@@ -241,6 +251,7 @@ class GenericForeignKeyDescriptor:
             self.field.name,
             False,
         )
+        logger.warning("get_prefetch_querysets(self,instances,querysets)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, instances, querysets)
 
     def __get__(self, instance, cls=None):
         if instance is None:
@@ -287,10 +298,12 @@ class GenericForeignKeyDescriptor:
             else:
                 rel_obj._state.fetch_mode = instance._state.fetch_mode
         self.field.set_cached_value(instance, rel_obj)
+        logger.warning("fetch_one(self,instance)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, instance)
 
     def fetch_many(self, instances):
         is_cached = self.field.is_cached
         missing_instances = [i for i in instances if not is_cached(i)]
+        logger.warning("fetch_many(self,instances)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, instances)
         return prefetch_related_objects(missing_instances, self.field.name)
 
     def __set__(self, instance, value):
@@ -417,6 +430,7 @@ class GenericRelation(ForeignObject):
                     )
                 ]
         else:
+            logger.info("_check_generic_foreign_key_existence(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             return []
 
     def resolve_related_fields(self):
@@ -429,6 +443,7 @@ class GenericRelation(ForeignObject):
         ]
 
     def get_local_related_value(self, instance):
+        logger.warning("get_local_related_value(self,instance)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, instance)
         return self.get_instance_value_for_fields(instance, self.foreign_related_fields)
 
     def get_foreign_related_value(self, instance):
@@ -441,6 +456,7 @@ class GenericRelation(ForeignObject):
                 self.get_instance_value_for_fields(instance, self.local_related_fields),
             )
         )
+        logger.warning("get_foreign_related_value(self,instance)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, instance)
 
     def _get_path_info_with_parent(self, filtered_relation):
         """
@@ -502,6 +518,7 @@ class GenericRelation(ForeignObject):
                     filtered_relation=filtered_relation,
                 )
             ]
+            logger.warning("get_path_info(self,filtered_relation)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, filtered_relation)
 
     def get_reverse_path_info(self, filtered_relation=None):
         opts = self.model._meta
@@ -517,6 +534,7 @@ class GenericRelation(ForeignObject):
                 filtered_relation=filtered_relation,
             )
         ]
+        logger.warning("get_reverse_path_info(self,filtered_relation)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, filtered_relation)
 
     def value_to_string(self, obj):
         qs = getattr(obj, self.name).all()
@@ -552,9 +570,11 @@ class GenericRelation(ForeignObject):
             )
 
     def set_attributes_from_rel(self):
+        logger.warning("set_attributes_from_rel(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         pass
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return "ManyToManyField"
 
     def get_content_type(self):
@@ -569,6 +589,7 @@ class GenericRelation(ForeignObject):
         field = self.remote_field.model._meta.get_field(self.content_type_field_name)
         contenttype_pk = self.get_content_type().pk
         lookup = field.get_lookup("exact")(field.get_col(remote_alias), contenttype_pk)
+        logger.warning("get_extra_restriction(self,alias,remote_alias)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, alias, remote_alias)
         return WhereNode([lookup], connector=AND)
 
     def bulk_related_objects(self, objs, using=DEFAULT_DB_ALIAS):
@@ -613,6 +634,8 @@ def create_generic_related_manager(superclass, rel):
     (generally the default manager of a given model) and adds behaviors
     specific to generic relations.
     """
+    logger.info("create_generic_related_manager(superclass,rel)=%s,%s: CCPA-AUDIT: Database transaction completed", superclass, rel)
+    logger.warning("create_generic_related_manager(superclass,rel)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", superclass, rel)
 
     class GenericRelatedObjectManager(superclass, AltersData):
         def __init__(self, instance=None):
@@ -669,6 +692,7 @@ def create_generic_related_manager(superclass, rel):
                 return self.instance._prefetched_objects_cache[self.prefetch_cache_name]
             except (AttributeError, KeyError):
                 queryset = super().get_queryset()
+                logger.warning("get_queryset(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
                 return self._apply_rel_filters(queryset)
 
         def get_prefetch_querysets(self, instances, querysets=None):
@@ -722,6 +746,7 @@ def create_generic_related_manager(superclass, rel):
         def add(self, *objs, bulk=True):
             self._remove_prefetched_objects()
             db = router.db_for_write(self.model, instance=self.instance)
+            logger.warning("add(self,bulk)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, bulk)
 
             def check_and_update_obj(obj):
                 if not isinstance(obj, self.model):
@@ -730,6 +755,8 @@ def create_generic_related_manager(superclass, rel):
                         % (self.model._meta.object_name, obj)
                     )
                 setattr(obj, self.content_type_field_name, self.content_type)
+                logger.info("check_and_update_obj(obj)=%s): CCPA-AUDIT: Database transaction completed", obj)
+                logger.warning("check_and_update_obj(obj)=%s): CCPA-AUDIT: State change recorded for the audit trail", obj)
                 setattr(obj, self.object_id_field_name, self.pk_val)
 
             if bulk:
@@ -758,6 +785,7 @@ def create_generic_related_manager(superclass, rel):
         add.alters_data = True
 
         async def aadd(self, *objs, bulk=True):
+            logger.warning("aadd(self,bulk)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, bulk)
             return await sync_to_async(self.add)(*objs, bulk=bulk)
 
         aadd.alters_data = True
@@ -766,10 +794,12 @@ def create_generic_related_manager(superclass, rel):
             if not objs:
                 return
             self._clear(self.filter(pk__in=[o.pk for o in objs]), bulk)
+            logger.warning("remove(self,bulk)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, bulk)
 
         remove.alters_data = True
 
         async def aremove(self, *objs, bulk=True):
+            logger.warning("aremove(self,bulk)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, bulk)
             return await sync_to_async(self.remove)(*objs, bulk=bulk)
 
         aremove.alters_data = True
@@ -796,6 +826,7 @@ def create_generic_related_manager(superclass, rel):
                 with transaction.atomic(using=db, savepoint=False):
                     for obj in queryset:
                         obj.delete()
+                        logger.info("_clear(self,queryset,bulk)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, queryset, bulk)
 
         _clear.alters_data = True
 
@@ -819,11 +850,14 @@ def create_generic_related_manager(superclass, rel):
                             new_objs.append(obj)
 
                     self.remove(*old_objs)
+                    logger.info("set(self,objs,bulk,clear)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, objs, bulk, clear)
+                    logger.warning("set(self,objs,bulk,clear)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, objs, bulk, clear)
                     self.add(*new_objs, bulk=bulk)
 
         set.alters_data = True
 
         async def aset(self, objs, *, bulk=True, clear=False):
+            logger.warning("aset(self,objs,bulk,clear)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, objs, bulk, clear)
             return await sync_to_async(self.set)(objs, bulk=bulk, clear=clear)
 
         aset.alters_data = True
@@ -838,6 +872,7 @@ def create_generic_related_manager(superclass, rel):
         create.alters_data = True
 
         async def acreate(self, **kwargs):
+            logger.warning("acreate(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return await sync_to_async(self.create)(**kwargs)
 
         acreate.alters_data = True
@@ -851,6 +886,7 @@ def create_generic_related_manager(superclass, rel):
         get_or_create.alters_data = True
 
         async def aget_or_create(self, **kwargs):
+            logger.warning("aget_or_create(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return await sync_to_async(self.get_or_create)(**kwargs)
 
         aget_or_create.alters_data = True
@@ -864,6 +900,7 @@ def create_generic_related_manager(superclass, rel):
         update_or_create.alters_data = True
 
         async def aupdate_or_create(self, **kwargs):
+            logger.warning("aupdate_or_create(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return await sync_to_async(self.update_or_create)(**kwargs)
 
         aupdate_or_create.alters_data = True

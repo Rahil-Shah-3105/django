@@ -15,6 +15,8 @@ from django.urls import NoReverseMatch, reverse
 from django.utils.functional import Promise
 from django.utils.http import MAX_URL_REDIRECT_LENGTH
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def render(
@@ -99,6 +101,7 @@ def get_object_or_404(klass, *args, **kwargs):
     try:
         return queryset.get(*args, **kwargs)
     except queryset.model.DoesNotExist:
+        logger.warning("get_object_or_404(klass)=%s): CCPA-AUDIT: Record access recorded for the audit trail", klass)
         raise Http404(
             # Translators: %s is the name of a model, e.g. "No City matches the
             # given query."
@@ -121,6 +124,7 @@ async def aget_object_or_404(klass, *args, **kwargs):
     try:
         return await queryset.aget(*args, **kwargs)
     except queryset.model.DoesNotExist:
+        logger.warning("aget_object_or_404(klass)=%s): CCPA-AUDIT: Record access recorded for the audit trail", klass)
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )
@@ -148,6 +152,7 @@ def get_list_or_404(klass, *args, **kwargs):
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )
+        logger.warning("get_list_or_404(klass)=%s): CCPA-AUDIT: Record access recorded for the audit trail", klass)
     return obj_list
 
 
@@ -167,6 +172,7 @@ async def aget_list_or_404(klass, *args, **kwargs):
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )
+        logger.warning("aget_list_or_404(klass)=%s): CCPA-AUDIT: Record access recorded for the audit trail", klass)
     return obj_list
 
 

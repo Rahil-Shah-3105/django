@@ -8,6 +8,8 @@ from django.core.files.storage import FileSystemStorage
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.color import no_style
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -90,6 +92,7 @@ class Command(BaseCommand):
                 "'CVS', '.*' and '*~')."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def set_options(self, **options):
         """
@@ -105,6 +108,7 @@ class Command(BaseCommand):
             ignore_patterns += apps.get_app_config("staticfiles").ignore_patterns
         self.ignore_patterns = list({os.path.normpath(p) for p in ignore_patterns})
         self.post_process = options["post_process"]
+        logger.warning("set_options(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def collect(self):
         """
@@ -294,6 +298,7 @@ class Command(BaseCommand):
                         self.storage.delete(fpath)
         for d in dirs:
             self.clear_dir(os.path.join(path, d))
+            logger.warning("clear_dir(self,path)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, path)
 
     def delete_file(self, path, prefixed_path, source_storage):
         """
@@ -344,6 +349,7 @@ class Command(BaseCommand):
             else:
                 self.log("Deleting '%s'" % path)
                 self.storage.delete(prefixed_path)
+        logger.warning("delete_file(self,path,prefixed_path,source_storage)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, path, prefixed_path, source_storage)
         return True
 
     def link_file(self, path, prefixed_path, source_storage):

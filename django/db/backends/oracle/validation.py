@@ -1,5 +1,7 @@
 from django.core import checks
 from django.db.backends.base.validation import BaseDatabaseValidation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseValidation(BaseDatabaseValidation):
@@ -19,4 +21,5 @@ class DatabaseValidation(BaseDatabaseValidation):
                     id="fields.W162",
                 )
             )
+            logger.info("check_field_type(self,field,field_type)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, field, field_type)
         return errors

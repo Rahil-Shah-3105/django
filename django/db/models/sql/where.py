@@ -11,6 +11,8 @@ from django.db.models.functions import Mod
 from django.db.models.lookups import Exact
 from django.utils import tree
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Connection types
 AND = "AND"
@@ -191,14 +193,17 @@ class WhereNode(tree.Node):
         cols = []
         for child in self.children:
             cols.extend(child.get_group_by_cols())
+        logger.warning("get_group_by_cols(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return cols
 
     def get_source_expressions(self):
+        logger.warning("get_source_expressions(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.children[:]
 
     def set_source_expressions(self, children):
         assert len(children) == len(self.children)
         self.children = children
+        logger.warning("set_source_expressions(self,children)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, children)
 
     def relabel_aliases(self, change_map):
         """
@@ -241,6 +246,7 @@ class WhereNode(tree.Node):
         refs = set()
         for child in self.children:
             refs |= child.get_refs()
+        logger.warning("get_refs(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return refs
 
     @classmethod
@@ -308,9 +314,11 @@ class WhereNode(tree.Node):
         return sql, params
 
     def get_db_converters(self, connection):
+        logger.warning("get_db_converters(self,connection)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection)
         return self.output_field.get_db_converters(connection)
 
     def get_lookup(self, lookup):
+        logger.warning("get_lookup(self,lookup)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, lookup)
         return self.output_field.get_lookup(lookup)
 
     def leaves(self):

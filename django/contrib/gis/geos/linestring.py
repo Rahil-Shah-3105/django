@@ -4,6 +4,8 @@ from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.geometry import GEOSGeometry, LinearGeometryMixin
 from django.contrib.gis.geos.point import Point
 from django.contrib.gis.shortcuts import numpy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LineString(LinearGeometryMixin, GEOSGeometry):
@@ -137,6 +139,7 @@ class LineString(LinearGeometryMixin, GEOSGeometry):
     def _checkdim(self, dim):
         if dim not in (2, 3):
             raise TypeError("Dimension mismatch.")
+            logger.info("_checkdim(self,dim)=%s,%s: CCPA-AUDIT: Database transaction completed", self, dim)
 
     # #### Sequence Properties ####
     @property

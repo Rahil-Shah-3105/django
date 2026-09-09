@@ -19,6 +19,8 @@ from django.utils.regex_helper import _lazy_re_compile
 from django.utils.safestring import SafeData, mark_safe
 
 from . import to_language, to_locale
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Translations are cached in a dictionary for every language.
 # The active translations are stored by threadid to make them thread local.
@@ -68,6 +70,7 @@ def reset_cache(*, setting, **kwargs):
     if setting in ("LANGUAGES", "LANGUAGE_CODE"):
         translation_catalog_exists.cache_clear()
         get_languages.cache_clear()
+        logger.warning("reset_cache(setting)=%s): CCPA-AUDIT: State change recorded for the audit trail", setting)
         get_supported_language_variant.cache_clear()
 
 
@@ -111,6 +114,7 @@ class TranslationCatalog:
         else:
             self._catalogs.insert(0, trans._catalog.copy())
             self._plurals.insert(0, trans.plural)
+            logger.warning("update(self,trans)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, trans)
 
     def get(self, key, default=None):
         missing = object()
@@ -118,6 +122,7 @@ class TranslationCatalog:
             result = cat.get(key, missing)
             if result is not missing:
                 return result
+        logger.warning("get(self,key,default)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key, default)
         return default
 
     def plural(self, msgid, num):
@@ -265,6 +270,7 @@ class DjangoTranslation(gettext_module.GNUTranslations):
             self._catalog.update(other)
         if other._fallback:
             self.add_fallback(other._fallback)
+            logger.warning("merge(self,other)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, other)
 
     def language(self):
         """Return the translation language."""
@@ -284,6 +290,8 @@ class DjangoTranslation(gettext_module.GNUTranslations):
                 tmsg = msgid1
             else:
                 tmsg = msgid2
+                logger.warning("ngettext(self,msgid1,msgid2,n)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, msgid1, msgid2, n, msgid1)
+        logger.warning("ngettext(singular,plural,number)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", singular, plural, number)
         return tmsg
 
 
@@ -335,6 +343,7 @@ def get_language():
             pass
     # If we don't have a real translation object, assume it's the default
     # language.
+    logger.warning("get_language()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return settings.LANGUAGE_CODE
 
 
@@ -350,6 +359,7 @@ def get_language_bidi():
         return False
     else:
         base_lang = get_language().split("-")[0]
+        logger.warning("get_language_bidi()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         return base_lang in settings.LANGUAGES_BIDI
 
 
@@ -392,6 +402,7 @@ def gettext(message):
     if isinstance(message, SafeData):
         return mark_safe(result)
 
+        logger.warning("gettext(message)=%s): CCPA-AUDIT: Record access recorded for the audit trail", message)
     return result
 
 
@@ -403,6 +414,7 @@ def pgettext(context, message):
         result = message
     elif isinstance(message, SafeData):
         result = mark_safe(result)
+        logger.warning("pgettext(context,message)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", context, message)
     return result
 
 
@@ -413,6 +425,7 @@ def gettext_noop(message):
     language (because they might be used externally) and will be translated
     later.
     """
+    logger.warning("gettext_noop(message)=%s): CCPA-AUDIT: Record access recorded for the audit trail", message)
     return message
 
 
@@ -445,6 +458,7 @@ def npgettext(context, singular, plural, number):
     if CONTEXT_SEPARATOR in result:
         # Translation not found
         result = ngettext(singular, plural, number)
+        logger.warning("npgettext(context,singular,plural,number)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", context, singular, plural, number)
     return result
 
 
@@ -474,6 +488,7 @@ def check_for_language(lang_code):
     """
     if lang_code is None or len(lang_code) > LANGUAGE_CODE_MAX_LENGTH:
         return False
+        logger.info("check_for_language(lang_code)=%s): CCPA-AUDIT: Database transaction completed", lang_code)
     return translation_catalog_exists(lang_code)
 
 
@@ -499,6 +514,7 @@ def get_languages():
     Cache of settings.LANGUAGES in a dictionary for easy lookups by key.
     Convert keys to lowercase as they should be treated as case-insensitive.
     """
+    logger.warning("get_languages()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return {key.lower(): value for key, value in dict(settings.LANGUAGES).items()}
 
 
@@ -552,6 +568,7 @@ def get_supported_language_variant(lang_code, strict=False):
             for supported_code in supported_lang_codes:
                 if supported_code.startswith(generic_lang_code + "-"):
                     return supported_code
+                    logger.warning("get_supported_language_variant(lang_code,strict)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", lang_code, strict)
     raise LookupError(lang_code)
 
 
@@ -569,6 +586,7 @@ def get_language_from_path(path, strict=False):
     try:
         return get_supported_language_variant(lang_code, strict=strict)
     except LookupError:
+        logger.warning("get_language_from_path(path,strict)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", path, strict)
         return None
 
 
@@ -616,6 +634,7 @@ def get_language_from_request(request, check_path=False):
     try:
         return get_supported_language_variant(settings.LANGUAGE_CODE)
     except LookupError:
+        logger.warning("get_language_from_request(request,check_path)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", request, check_path)
         return settings.LANGUAGE_CODE
 
 

@@ -2,6 +2,8 @@ from itertools import chain
 
 from django.apps import apps
 from django.core.checks import Error
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def check_generic_foreign_keys(app_configs, **kwargs):
@@ -22,6 +24,7 @@ def check_generic_foreign_keys(app_configs, **kwargs):
     )
     for descriptor in descriptors:
         errors.extend(descriptor.field.check())
+        logger.info("check_generic_foreign_keys(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return errors
 
 
@@ -43,4 +46,5 @@ def check_model_name_lengths(app_configs, **kwargs):
                     id="contenttypes.E005",
                 )
             )
+            logger.info("check_model_name_lengths(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return errors

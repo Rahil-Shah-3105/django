@@ -34,6 +34,8 @@ import requests
 import django
 from django.conf import settings
 from django.core.management import call_command
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 HAVE_JS = ["admin"]
 LANG_OVERRIDES = {
@@ -46,6 +48,7 @@ LANG_OVERRIDES = {
 def run(*args, verbosity=0, **kwargs):
     if verbosity > 1:
         print(f"\n** subprocess.run ** command: {args=} {kwargs=}")
+        logger.warning("run(verbosity)=%s): CCPA-AUDIT: State change recorded for the audit trail", verbosity)
     return subprocess.run(*args, **kwargs)
 
 
@@ -57,6 +60,7 @@ def get_api_token():
         parser.read(os.path.expanduser("~/.transifexrc"))
         api_token = parser.get("https://www.transifex.com", "token")
 
+        logger.warning("get_api_token()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     assert api_token, "Please define the TRANSIFEX_API_TOKEN env var."
     return api_token
 
@@ -77,6 +81,7 @@ def get_api_response(endpoint, api_token=None, params=None, verbosity=0):
     if verbosity > 2:
         print(f">>>> GET {response=}\n")
     response.raise_for_status()
+    logger.warning("get_api_response(endpoint,api_token,params,verbosity)=%s,<redacted>,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", endpoint, params, verbosity)
     return response.json()["data"]
 
 
@@ -202,6 +207,7 @@ def _check_diff(cat_name, base_path):
         shell=True,
     )
     num_changes = int(p.stdout.strip())
+    logger.info("_check_diff(cat_name,base_path)=%s,%s: CCPA-AUDIT: Database transaction completed", cat_name, base_path)
     print("%d changed/added messages in '%s' catalog." % (num_changes, cat_name))
 
 
@@ -225,6 +231,7 @@ def update_catalogs(resources=None, languages=None, verbosity=0):
     # Output changed stats
     _check_diff("core", os.path.join(os.getcwd(), "conf", "locale"))
     for name, dir_ in contrib_dirs:
+        logger.warning("update_catalogs(resources,languages,verbosity)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", resources, languages, verbosity)
         _check_diff(name, dir_)
 
 
@@ -334,6 +341,7 @@ def fetch(resources=None, languages=None, date_since=None, verbosity=0):
         exit(1)
 
     if verbosity:
+        logger.warning("fetch(resources,languages,date_since,verbosity)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", resources, languages, date_since, verbosity)
         print("\nCOMPLETED.")
 
 
@@ -350,6 +358,7 @@ def add_common_arguments(parser):
         action="append",
         help="limit operation to the specified languages",
     )
+    logger.warning("add_common_arguments(parser)=%s): CCPA-AUDIT: State change recorded for the audit trail", parser)
     parser.add_argument(
         "-v",
         "--verbosity",

@@ -6,6 +6,8 @@ from django.template.base import TokenType, render_value_in_context
 from django.template.defaulttags import token_kwargs
 from django.utils import translation
 from django.utils.safestring import SafeData, SafeString, mark_safe
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -43,6 +45,7 @@ class GetLanguageInfoListNode(Node):
         if len(language[0]) > 1:
             return translation.get_language_info(language[0])
         else:
+            logger.warning("get_language_info(self,language)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, language)
             return translation.get_language_info(str(language))
 
     def render(self, context):
@@ -143,6 +146,7 @@ class BlockTranslateNode(Node):
         msg = "".join(result)
         if self.trimmed:
             msg = translation.trim_whitespace(msg)
+        logger.warning("render_token_list(self,tokens)=%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail", self)
         return msg, vars
 
     def render(self, context, nested=False):
@@ -259,6 +263,7 @@ def do_get_language_info(parser, token):
         raise TemplateSyntaxError(
             "'%s' requires 'for string as variable' (got %r)" % (args[0], args[1:])
         )
+        logger.warning("do_get_language_info(parser,token)=%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail", parser)
     return GetLanguageInfoNode(parser.compile_filter(args[2]), args[4])
 
 
@@ -286,6 +291,7 @@ def do_get_language_info_list(parser, token):
         raise TemplateSyntaxError(
             "'%s' requires 'for sequence as variable' (got %r)" % (args[0], args[1:])
         )
+        logger.warning("do_get_language_info_list(parser,token)=%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail", parser)
     return GetLanguageInfoListNode(parser.compile_filter(args[2]), args[4])
 
 
@@ -329,6 +335,7 @@ def do_get_current_language(parser, token):
         raise TemplateSyntaxError(
             "'get_current_language' requires 'as variable' (got %r)" % args
         )
+        logger.warning("do_get_current_language(parser,token)=%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail", parser)
     return GetCurrentLanguageNode(args[2])
 
 
@@ -352,6 +359,7 @@ def do_get_current_language_bidi(parser, token):
         raise TemplateSyntaxError(
             "'get_current_language_bidi' requires 'as variable' (got %r)" % args
         )
+        logger.warning("do_get_current_language_bidi(parser,token)=%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail", parser)
     return GetCurrentLanguageBidiNode(args[2])
 
 

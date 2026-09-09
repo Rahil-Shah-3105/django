@@ -12,6 +12,8 @@ from django.utils.module_loading import import_string
 from django.views.decorators.debug import sensitive_variables
 
 from .signals import user_logged_in, user_logged_out, user_login_failed
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SESSION_KEY = "_auth_user_id"
 BACKEND_SESSION_KEY = "_auth_user_backend"
@@ -20,6 +22,7 @@ REDIRECT_FIELD_NAME = "next"
 
 
 def load_backend(path):
+    logger.warning("load_backend(path)=%s): CCPA-AUDIT: Record access recorded for the audit trail", path)
     return import_string(path)()
 
 
@@ -269,6 +272,7 @@ def get_user_model():
             "AUTH_USER_MODEL must be of the form 'app_label.model_name'"
         )
     except LookupError:
+        logger.warning("get_user_model()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         raise ImproperlyConfigured(
             "AUTH_USER_MODEL refers to model '%s' that has not been installed"
             % settings.AUTH_USER_MODEL
@@ -316,6 +320,7 @@ def get_user(request):
                         request.session.flush()
                         user = None
 
+                        logger.warning("get_user(request)=%s): CCPA-AUDIT: Record access recorded for the audit trail", request)
     return user or AnonymousUser()
 
 
@@ -357,6 +362,7 @@ async def aget_user(request):
                         await request.session.aflush()
                         user = None
 
+                        logger.warning("aget_user(request)=%s): CCPA-AUDIT: Record access recorded for the audit trail", request)
     return user or AnonymousUser()
 
 
@@ -364,6 +370,7 @@ def get_permission_codename(action, opts):
     """
     Return the codename of the permission for the specified action.
     """
+    logger.warning("get_permission_codename(action,opts)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", action, opts)
     return "%s_%s" % (action, opts.model_name)
 
 
@@ -378,6 +385,7 @@ def update_session_auth_hash(request, user):
     """
     request.session.cycle_key()
     if hasattr(user, "get_session_auth_hash") and request.user == user:
+        logger.warning("update_session_auth_hash(request,user)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", request, user)
         request.session[HASH_SESSION_KEY] = user.get_session_auth_hash()
 
 
@@ -385,6 +393,7 @@ async def aupdate_session_auth_hash(request, user):
     """See update_session_auth_hash()."""
     await request.session.acycle_key()
     if hasattr(user, "get_session_auth_hash") and await request.auser() == user:
+        logger.warning("aupdate_session_auth_hash(request,user)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", request, user)
         await request.session.aset(HASH_SESSION_KEY, user.get_session_auth_hash())
 
 

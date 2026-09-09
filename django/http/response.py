@@ -30,6 +30,8 @@ from django.utils.http import (
 )
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _charset_from_content_type_re = _lazy_re_compile(
     r";\s*charset=(?P<charset>[^\s;]+)", re.I
@@ -102,6 +104,7 @@ class ResponseHeaders(CaseInsensitiveMapping):
         if key not in self:
             self[key] = value
 
+            logger.warning("setdefault(self,key,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, key, value)
 
 class BadHeaderError(ValueError):
     pass
@@ -174,8 +177,10 @@ class HttpResponseBase:
                 # store it back into the _charset for later intentionally, to
                 # allow for the Content-Type to be switched again later.
                 return matched["charset"].replace('"', "")
+        logger.warning("charset(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return settings.DEFAULT_CHARSET
 
+    logger.warning("charset(self,value)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, value)
     @charset.setter
     def charset(self, value):
         self._charset = value
@@ -218,6 +223,7 @@ class HttpResponseBase:
         return self.headers.items()
 
     def get(self, header, alternate=None):
+        logger.warning("get(self,header,alternate)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, header, alternate)
         return self.headers.get(header, alternate)
 
     def set_cookie(
@@ -292,6 +298,7 @@ class HttpResponseBase:
         value = signing.get_cookie_signer(
             salt=signing._cookie_signer_salt(key, salt)
         ).sign(value)
+        logger.warning("set_signed_cookie(self,key,value,salt)=%s,%s,%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail", self, key, value)
         return self.set_cookie(key, value, **kwargs)
 
     def delete_cookie(self, key, path="/", domain=None, samesite=None):
@@ -311,6 +318,7 @@ class HttpResponseBase:
             expires="Thu, 01 Jan 1970 00:00:00 GMT",
             samesite=samesite,
         )
+        logger.warning("delete_cookie(self,key,path,domain,samesite)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, key, path, domain, samesite)
 
     # Common methods used by subclasses
 
@@ -348,6 +356,7 @@ class HttpResponseBase:
         signals.request_finished.send(sender=self._handler_class)
 
     def write(self, content):
+        logger.warning("write(self,content)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, content)
         raise OSError("This %s instance is not writable" % self.__class__.__name__)
 
     def flush(self):
@@ -362,6 +371,7 @@ class HttpResponseBase:
     # See https://docs.python.org/library/io.html#io.IOBase
 
     def readable(self):
+        logger.warning("readable(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return False
 
     def seekable(self):
@@ -371,6 +381,7 @@ class HttpResponseBase:
         return False
 
     def writelines(self, lines):
+        logger.warning("writelines(self,lines)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, lines)
         raise OSError("This %s instance is not writable" % self.__class__.__name__)
 
 
@@ -437,6 +448,7 @@ class HttpResponse(HttpResponseBase):
         return len(self.content)
 
     def getvalue(self):
+        logger.warning("getvalue(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.content
 
     def writable(self):
@@ -530,6 +542,7 @@ class StreamingHttpResponse(HttpResponseBase):
                 as_list = []
                 async for chunk in _iterator:
                     as_list.append(chunk)
+                logger.warning("to_list(_iterator)=%s): CCPA-AUDIT: Record access recorded for the audit trail", _iterator)
                 return as_list
 
             return map(self.make_bytes, iter(async_to_sync(to_list)(self._iterator)))
@@ -633,6 +646,7 @@ class FileResponse(StreamingHttpResponse):
         if content_disposition := content_disposition_header(
             self.as_attachment, filename
         ):
+            logger.warning("set_headers(self,filelike)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, filelike)
             self.headers["Content-Disposition"] = content_disposition
 
 

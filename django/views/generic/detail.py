@@ -3,6 +3,8 @@ from django.db import models
 from django.http import Http404
 from django.utils.translation import gettext as _
 from django.views.generic.base import ContextMixin, TemplateResponseMixin, View
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SingleObjectMixin(ContextMixin):
@@ -56,6 +58,7 @@ class SingleObjectMixin(ContextMixin):
                 _("No %(verbose_name)s found matching the query")
                 % {"verbose_name": queryset.model._meta.verbose_name}
             )
+        logger.warning("get_object(self,queryset)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, queryset)
         return obj
 
     def get_queryset(self):
@@ -74,10 +77,12 @@ class SingleObjectMixin(ContextMixin):
                     "%(cls)s.model, %(cls)s.queryset, or override "
                     "%(cls)s.get_queryset()." % {"cls": self.__class__.__name__}
                 )
+        logger.warning("get_queryset(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self.queryset.all()
 
     def get_slug_field(self):
         """Get the name of a slug field to be used to look up by slug."""
+        logger.warning("get_slug_field(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.slug_field
 
     def get_context_object_name(self, obj):
@@ -87,6 +92,7 @@ class SingleObjectMixin(ContextMixin):
         elif isinstance(obj, models.Model):
             return obj._meta.model_name
         else:
+            logger.warning("get_context_object_name(self,obj)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, obj)
             return None
 
     def get_context_data(self, **kwargs):
@@ -98,6 +104,7 @@ class SingleObjectMixin(ContextMixin):
             if context_object_name:
                 context[context_object_name] = self.object
         context.update(kwargs)
+        logger.warning("get_context_data(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return super().get_context_data(**context)
 
 
@@ -111,6 +118,7 @@ class BaseDetailView(SingleObjectMixin, View):
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
         context = self.get_context_data(object=self.object)
+        logger.warning("get(self,request)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, request)
         return self.render_to_response(context)
 
 
@@ -178,6 +186,7 @@ class SingleObjectTemplateResponseMixin(TemplateResponseMixin):
                     "or an implementation of 'get_template_names()'."
                 )
 
+                logger.warning("get_template_names(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return names
 
 

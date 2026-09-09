@@ -22,6 +22,8 @@ from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.text import get_text_list
 from django.utils.translation import templatize
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 plural_forms_re = _lazy_re_compile(
     r'^(?P<value>"Plural-Forms.+?\\n")\s*$', re.MULTILINE | re.DOTALL
@@ -33,6 +35,7 @@ NO_LOCALE_DIR = object()
 def check_programs(*programs):
     for program in programs:
         if find_command(program) is None:
+            logger.info("check_programs()=null): CCPA-AUDIT: Database transaction completed")
             raise CommandError(
                 f"Can't find {program}. Make sure you have GNU gettext tools "
                 "0.19 or newer installed."
@@ -115,6 +118,7 @@ class BuildFile:
 
         with open(self.work_path, "w", encoding="utf-8") as fp:
             fp.write(content)
+            logger.warning("preprocess(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def postprocess_messages(self, msgs):
         """
@@ -141,6 +145,7 @@ class BuildFile:
             msgs,
             flags=re.MULTILINE,
         )
+        logger.warning("postprocess_messages(self,msgs)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, msgs)
 
     def cleanup(self):
         """
@@ -193,6 +198,7 @@ def write_pot_file(potfile, msgs):
     # Force newlines of POT files to '\n' to work around
     # https://savannah.gnu.org/bugs/index.php?52395
     with open(potfile, "a", encoding="utf-8", newline="\n") as fp:
+        logger.warning("write_pot_file(potfile,msgs)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", potfile, msgs)
         fp.write(msgs)
 
 
@@ -314,6 +320,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Keep .pot file after making messages. Useful when debugging.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, *args, **options):
         locale = options["locale"]
@@ -483,6 +490,7 @@ class Command(BaseCommand):
         if m:
             return tuple(int(d) for d in m.groups() if d is not None)
         else:
+            logger.warning("gettext_version(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             raise CommandError("Unable to get gettext version. Is it installed?")
 
     @cached_property
@@ -493,6 +501,7 @@ class Command(BaseCommand):
             if self.verbosity > 1:
                 self.stderr.write("Running without configured settings.")
             return False
+        logger.warning("settings_available(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return True
 
     def build_potfiles(self):
@@ -527,6 +536,7 @@ class Command(BaseCommand):
             pot_path = os.path.join(path, "%s.pot" % self.domain)
             if os.path.exists(pot_path):
                 os.unlink(pot_path)
+                logger.warning("remove_potfiles(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def find_files(self, root):
         """
@@ -581,6 +591,7 @@ class Command(BaseCommand):
                     all_files.append(
                         self.translatable_file_class(dirpath, filename, locale_dir)
                     )
+        logger.warning("find_files(self,root)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, root)
         return sorted(all_files)
 
     def process_files(self, file_list):
@@ -594,6 +605,7 @@ class Command(BaseCommand):
             file_group.append(translatable)
         for locale_dir, files in file_groups.items():
             self.process_locale_dir(locale_dir, files)
+            logger.warning("process_files(self,file_list)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, file_list)
 
     def process_locale_dir(self, locale_dir, files):
         """
@@ -699,6 +711,7 @@ class Command(BaseCommand):
 
         for build_file in build_files:
             build_file.cleanup()
+            logger.warning("process_locale_dir(self,locale_dir,files)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, locale_dir, files)
 
     def write_po_file(self, potfile, locale):
         """
@@ -744,6 +757,7 @@ class Command(BaseCommand):
                     )
                 elif self.verbosity > 0:
                     self.stdout.write(errors)
+                    logger.warning("write_po_file(self,potfile,locale)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, potfile, locale)
 
     def copy_plural_forms(self, msgs, locale):
         """

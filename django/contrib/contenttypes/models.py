@@ -4,6 +4,8 @@ from django.apps import apps
 from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ContentTypeManager(models.Manager):
@@ -21,6 +23,7 @@ class ContentTypeManager(models.Manager):
         except KeyError:
             ct = self.get(app_label=app_label, model=model)
             self._add_to_cache(self.db, ct)
+        logger.warning("get_by_natural_key(self,app_label,model)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, app_label, model)
         return ct
 
     def _get_opts(self, model, for_concrete_model):
@@ -58,6 +61,7 @@ class ContentTypeManager(models.Manager):
                 model=opts.model_name,
             )
         self._add_to_cache(self.db, ct)
+        logger.warning("get_for_model(self,model,for_concrete_model)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, model, for_concrete_model)
         return ct
 
     def get_for_models(self, *models, for_concrete_models=True):
@@ -113,6 +117,7 @@ class ContentTypeManager(models.Manager):
             # make sure that only correct ctypes get stored in the cache dict.
             ct = self.get(pk=id)
             self._add_to_cache(self.db, ct)
+        logger.warning("get_for_id(self,id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, id, id)
         return ct
 
     def clear_cache(self):
@@ -176,12 +181,14 @@ class ContentType(models.Model):
         method. The ObjectNotExist exception, if thrown, will not be caught,
         so code that calls this method should catch it.
         """
+        logger.warning("get_object_for_this_type(self,using)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, using)
         return self.model_class()._base_manager.using(using).get(**kwargs)
 
     def get_all_objects_for_this_type(self, **kwargs):
         """
         Return all objects of this type for the keyword arguments given.
         """
+        logger.warning("get_all_objects_for_this_type(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.model_class()._base_manager.filter(**kwargs)
 
     def natural_key(self):

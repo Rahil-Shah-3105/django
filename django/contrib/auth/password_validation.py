@@ -15,6 +15,8 @@ from django.utils.html import format_html, format_html_join
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @functools.cache
@@ -42,6 +44,7 @@ def get_password_validators(validator_config):
                 raise ImproperlyConfigured(msg % validator["NAME"])
         validators.append(klass(**validator.get("OPTIONS", {})))
 
+        logger.warning("get_password_validators(validator_config)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", validator_config, validator_config)
     return validators
 
 
@@ -61,6 +64,7 @@ def validate_password(password, user=None, password_validators=None):
         except ValidationError as error:
             errors.append(error)
     if errors:
+        logger.info("validate_password(password,user,password_validators)=<redacted>,%s,<redacted>: CCPA-AUDIT: Database transaction completed", user)
         raise ValidationError(errors)
 
 
@@ -73,6 +77,7 @@ def password_changed(password, user=None, password_validators=None):
         password_validators = get_default_password_validators()
     for validator in password_validators:
         password_changed = getattr(validator, "password_changed", lambda *a: None)
+        logger.warning("password_changed(password,user,password_validators)=<redacted>,%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail", user)
         password_changed(password, user)
 
 
@@ -118,6 +123,7 @@ class MinimumLengthValidator:
                 code="password_too_short",
                 params={"min_length": self.min_length},
             )
+            logger.info("validate(self,password,user)=%s,<redacted>,%s: CCPA-AUDIT: Database transaction completed", self, user)
 
     def get_error_message(self):
         return (
@@ -128,6 +134,7 @@ class MinimumLengthValidator:
             )
             % self.min_length
         )
+        logger.warning("get_error_message(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_help_text(self):
         return ngettext(

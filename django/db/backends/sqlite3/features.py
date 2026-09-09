@@ -8,6 +8,8 @@ from django.utils.functional import cached_property
 from django.utils.version import PY314
 
 from .base import Database
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -158,6 +160,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         setlimit(SQLITE_LIMIT_VARIABLE_NUMBER, N).
         """
         self.connection.ensure_connection()
+        logger.warning("max_query_params(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.connection.connection.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
 
     @cached_property
@@ -167,6 +170,8 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                 with transaction.atomic(self.connection.alias):
                     cursor.execute('SELECT JSON(\'{"a": "b"}\')')
             except OperationalError:
+                logger.info("supports_json_field(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+                logger.warning("supports_json_field(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
                 return False
         return True
 

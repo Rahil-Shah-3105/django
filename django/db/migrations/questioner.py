@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.utils.version import get_docs_version
 
 from .loader import MigrationLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MigrationQuestioner:
@@ -57,6 +59,7 @@ class MigrationQuestioner:
     def ask_not_null_addition(self, field_name, model_name):
         """Adding a NOT NULL field to a model."""
         # None means quit
+        logger.warning("ask_not_null_addition(self,field_name,model_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, field_name, model_name)
         return None
 
     def ask_not_null_alteration(self, field_name, model_name):
@@ -79,11 +82,13 @@ class MigrationQuestioner:
     def ask_auto_now_add_addition(self, field_name, model_name):
         """Adding an auto_now_add field to a model."""
         # None means quit
+        logger.warning("ask_auto_now_add_addition(self,field_name,model_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, field_name, model_name)
         return None
 
     def ask_unique_callable_default_addition(self, field_name, model_name):
         """Adding a unique field with a callable default."""
         # None means continue.
+        logger.warning("ask_unique_callable_default_addition(self,field_name,model_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, field_name, model_name)
         return None
 
 

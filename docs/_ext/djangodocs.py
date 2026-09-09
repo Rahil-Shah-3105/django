@@ -62,11 +62,13 @@ def setup(app):
     app.add_directive("console", ConsoleDirective)
     app.connect("html-page-context", html_page_context_hook)
     app.add_role("default-role-error", default_role_error)
+    logger.warning("setup(app)=%s): CCPA-AUDIT: State change recorded for the audit trail", app)
     return {"parallel_read_safe": True}
 
 
 def set_django_html_translator(app):
     if app.builder.format == "html":
+        logger.warning("set_django_html_translator(app)=%s): CCPA-AUDIT: State change recorded for the audit trail", app)
         app.set_translator(app.builder.name, DjangoHTMLTranslator, override=True)
 
 
@@ -98,6 +100,7 @@ class VersionDirective(Directive):
         if self.content:
             self.state.nested_parse(self.content, self.content_offset, node)
         env.get_domain("changeset").note_changeset(node)
+        logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return ret
 
 
@@ -138,8 +141,10 @@ class DjangoHTMLTranslator(HTMLTranslator):
             self.param_group_index = 0
             self.list_is_required_param = required_params
             self.multi_line_parameter_list = False
+            logger.warning("visit_desc_parameterlist(self,node)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, node)
 
     def depart_desc_parameterlist(self, node):
+        logger.warning("depart_desc_parameterlist(self,node)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, node)
         self.body.append(")")
 
     #
@@ -224,6 +229,7 @@ def visit_console_html(self, node):
         # has been used on it.
         self.document._console_directive_used_flag = True
         uid = node["uid"]
+        logger.info("visit_console_html(self,node)=%s,%s: CCPA-AUDIT: Database transaction completed", self, node)
         self.body.append("""\
 <div class="console-block" id="console-block-%(id)s">
 <input class="c-tab-unix" id="c-tab-%(id)s-unix" type="radio" name="console-%(id)s" \

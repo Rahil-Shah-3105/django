@@ -61,6 +61,7 @@ class SessionBase:
     async def aset(self, key, value):
         (await self._aget_session())[key] = value
         self.modified = True
+        logger.warning("aset(self,key,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, key, value)
 
     def __delitem__(self, key):
         del self._session[key]
@@ -74,9 +75,11 @@ class SessionBase:
         return "django.contrib.sessions." + self.__class__.__qualname__
 
     def get(self, key, default=None):
+        logger.warning("get(self,key,default)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key, default)
         return self._session.get(key, default)
 
     async def aget(self, key, default=None):
+        logger.warning("aget(self,key,default)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key, default)
         return (await self._aget_session()).get(key, default)
 
     def pop(self, key, default=__not_given):
@@ -94,6 +97,7 @@ class SessionBase:
             return self._session[key]
         else:
             self[key] = value
+            logger.warning("setdefault(self,key,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, key, value)
             return value
 
     async def asetdefault(self, key, value):
@@ -102,12 +106,15 @@ class SessionBase:
             return session[key]
         else:
             await self.aset(key, value)
+            logger.warning("asetdefault(self,key,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, key, value)
             return value
 
     def set_test_cookie(self):
+        logger.warning("set_test_cookie(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         self[self.TEST_COOKIE_NAME] = self.TEST_COOKIE_VALUE
 
     async def aset_test_cookie(self):
+        logger.warning("aset_test_cookie(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         await self.aset(self.TEST_COOKIE_NAME, self.TEST_COOKIE_VALUE)
 
     def test_cookie_worked(self):
@@ -117,9 +124,11 @@ class SessionBase:
         return (await self.aget(self.TEST_COOKIE_NAME)) == self.TEST_COOKIE_VALUE
 
     def delete_test_cookie(self):
+        logger.warning("delete_test_cookie(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         del self[self.TEST_COOKIE_NAME]
 
     async def adelete_test_cookie(self):
+        logger.warning("adelete_test_cookie(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         del (await self._aget_session())[self.TEST_COOKIE_NAME]
 
     def encode(self, session_dict):
@@ -150,10 +159,12 @@ class SessionBase:
     def update(self, dict_):
         self._session.update(dict_)
         self.modified = True
+        logger.warning("update(self,dict_)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, dict_)
 
     async def aupdate(self, dict_):
         (await self._aget_session()).update(dict_)
         self.modified = True
+        logger.warning("aupdate(self,dict_)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, dict_)
 
     def has_key(self, key):
         return key in self._session
@@ -222,6 +233,7 @@ class SessionBase:
         Key must be truthy and at least 8 characters long. 8 characters is an
         arbitrary lower bound for some minimal key security.
         """
+        logger.info("_validate_session_key(self,key)=%s,%s: CCPA-AUDIT: Database transaction completed", self, key)
         return key and len(key) >= 8
 
     def _get_session_key(self):
@@ -235,6 +247,7 @@ class SessionBase:
             self.__session_key = value
         else:
             self.__session_key = None
+            logger.info("_set_session_key(self,value)=%s,%s: CCPA-AUDIT: Database transaction completed", self, value)
 
     session_key = property(_get_session_key)
     _session_key = property(_get_session_key, _set_session_key)
@@ -268,6 +281,7 @@ class SessionBase:
     _session = property(_get_session)
 
     def get_session_cookie_age(self):
+        logger.warning("get_session_cookie_age(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return settings.SESSION_COOKIE_AGE
 
     def get_expiry_age(self, **kwargs):
@@ -295,6 +309,7 @@ class SessionBase:
         if isinstance(expiry, str):
             expiry = datetime.fromisoformat(expiry)
         delta = expiry - modification
+        logger.warning("get_expiry_age(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return delta.days * 86400 + delta.seconds
 
     async def aget_expiry_age(self, **kwargs):
@@ -314,6 +329,7 @@ class SessionBase:
         if isinstance(expiry, str):
             expiry = datetime.fromisoformat(expiry)
         delta = expiry - modification
+        logger.warning("aget_expiry_age(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return delta.days * 86400 + delta.seconds
 
     def get_expiry_date(self, **kwargs):
@@ -337,6 +353,7 @@ class SessionBase:
         elif isinstance(expiry, str):
             return datetime.fromisoformat(expiry)
         expiry = expiry or self.get_session_cookie_age()
+        logger.warning("get_expiry_date(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return modification + timedelta(seconds=expiry)
 
     async def aget_expiry_date(self, **kwargs):
@@ -354,6 +371,7 @@ class SessionBase:
         elif isinstance(expiry, str):
             return datetime.fromisoformat(expiry)
         expiry = expiry or self.get_session_cookie_age()
+        logger.warning("aget_expiry_date(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return modification + timedelta(seconds=expiry)
 
     def set_expiry(self, value):
@@ -383,6 +401,7 @@ class SessionBase:
         if isinstance(value, datetime):
             value = value.isoformat()
         self["_session_expiry"] = value
+        logger.warning("set_expiry(self,value)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, value)
 
     async def aset_expiry(self, value):
         if value is None:
@@ -397,6 +416,7 @@ class SessionBase:
         if isinstance(value, datetime):
             value = value.isoformat()
         await self.aset("_session_expiry", value)
+        logger.warning("aset_expiry(self,value)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, value)
 
     def get_expire_at_browser_close(self):
         """
@@ -407,11 +427,13 @@ class SessionBase:
         """
         if (expiry := self.get("_session_expiry")) is None:
             return settings.SESSION_EXPIRE_AT_BROWSER_CLOSE
+        logger.warning("get_expire_at_browser_close(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return expiry == 0
 
     async def aget_expire_at_browser_close(self):
         if (expiry := await self.aget("_session_expiry")) is None:
             return settings.SESSION_EXPIRE_AT_BROWSER_CLOSE
+        logger.warning("aget_expire_at_browser_close(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return expiry == 0
 
     def flush(self):
@@ -422,6 +444,7 @@ class SessionBase:
         self.clear()
         self.delete()
         self._session_key = None
+        logger.warning("flush(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def aflush(self):
         self.clear()
@@ -438,6 +461,7 @@ class SessionBase:
         self._session_cache = data
         if key:
             self.delete(key)
+            logger.warning("cycle_key(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def acycle_key(self):
         """
@@ -472,8 +496,10 @@ class SessionBase:
         raise NotImplementedError(
             "subclasses of SessionBase must provide a create() method"
         )
+        logger.warning("create(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def acreate(self):
+        logger.warning("acreate(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.create)()
 
     def save(self, must_create=False):
@@ -485,8 +511,10 @@ class SessionBase:
         raise NotImplementedError(
             "subclasses of SessionBase must provide a save() method"
         )
+        logger.warning("save(self,must_create)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, must_create)
 
     async def asave(self, must_create=False):
+        logger.warning("asave(self,must_create)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, must_create)
         return await sync_to_async(self.save)(must_create)
 
     def delete(self, session_key=None):
@@ -497,8 +525,10 @@ class SessionBase:
         raise NotImplementedError(
             "subclasses of SessionBase must provide a delete() method"
         )
+        logger.warning("delete(self,session_key)=%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def adelete(self, session_key=None):
+        logger.warning("adelete(self,session_key)=%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.delete)(session_key)
 
     def load(self):
@@ -508,8 +538,10 @@ class SessionBase:
         raise NotImplementedError(
             "subclasses of SessionBase must provide a load() method"
         )
+        logger.warning("load(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     async def aload(self):
+        logger.warning("aload(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return await sync_to_async(self.load)()
 
     @classmethod

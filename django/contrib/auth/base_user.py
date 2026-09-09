@@ -16,6 +16,8 @@ from django.contrib.auth.hashers import (
 from django.db import models
 from django.utils.crypto import salted_hmac
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseUserManager(models.Manager):
@@ -34,9 +36,11 @@ class BaseUserManager(models.Manager):
         return email
 
     def get_by_natural_key(self, username):
+        logger.warning("get_by_natural_key(self,username)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, username)
         return self.get(**{self.model.USERNAME_FIELD: username})
 
     async def aget_by_natural_key(self, username):
+        logger.warning("aget_by_natural_key(self,username)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, username)
         return await self.aget(**{self.model.USERNAME_FIELD: username})
 
 
@@ -63,9 +67,11 @@ class AbstractBaseUser(models.Model):
         if self._password is not None:
             password_validation.password_changed(self._password, self)
             self._password = None
+            logger.warning("save(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def get_username(self):
         """Return the username for this User."""
+        logger.warning("get_username(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return getattr(self, self.USERNAME_FIELD)
 
     def clean(self):
@@ -93,24 +99,28 @@ class AbstractBaseUser(models.Model):
     def set_password(self, raw_password):
         self.password = make_password(raw_password)
         self._password = raw_password
+        logger.warning("set_password(self,raw_password)=%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def check_password(self, raw_password):
         """
         Return a boolean of whether the raw_password was correct. Handles
         hashing formats behind the scenes.
         """
+        logger.info("check_password(self,raw_password)=%s,<redacted>: CCPA-AUDIT: Database transaction completed", self)
 
         def setter(raw_password):
             self.set_password(raw_password)
             # Password hash upgrades shouldn't be considered password changes.
             self._password = None
             self.save(update_fields=["password"])
+            logger.warning("setter(raw_password)=<redacted>): CCPA-AUDIT: State change recorded for the audit trail")
 
         return check_password(raw_password, self.password, setter)
 
     async def acheck_password(self, raw_password):
         """See check_password()."""
 
+        logger.info("acheck_password(self,raw_password)=%s,<redacted>: CCPA-AUDIT: Database transaction completed", self)
         async def setter(raw_password):
             self.set_password(raw_password)
             # Password hash upgrades shouldn't be considered password changes.
@@ -122,6 +132,7 @@ class AbstractBaseUser(models.Model):
     def set_unusable_password(self):
         # Set a value that will never be a valid hash
         self.password = make_password(None)
+        logger.warning("set_unusable_password(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def has_usable_password(self):
         """
@@ -133,11 +144,13 @@ class AbstractBaseUser(models.Model):
         """
         Return an HMAC of the password field.
         """
+        logger.warning("get_session_auth_hash(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._get_session_auth_hash()
 
     def get_session_auth_fallback_hash(self):
         for fallback_secret in settings.SECRET_KEY_FALLBACKS:
             yield self._get_session_auth_hash(secret=fallback_secret)
+            logger.warning("get_session_auth_fallback_hash(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def _get_session_auth_hash(self, secret=None):
         key_salt = "django.contrib.auth.models.AbstractBaseUser.get_session_auth_hash"
@@ -153,6 +166,7 @@ class AbstractBaseUser(models.Model):
         try:
             return cls.EMAIL_FIELD
         except AttributeError:
+            logger.warning("get_email_field_name(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
             return "email"
 
     @classmethod

@@ -3,6 +3,8 @@ import argparse
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd, *, cwd=None, env=None, dry_run=True):
@@ -24,6 +26,7 @@ def run(cmd, *, cwd=None, env=None, dry_run=True):
             raise
         else:
             print("    [RESULT]", result)
+            logger.warning("run(cmd,cwd,env,dry_run)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cmd, cwd, env, dry_run)
         return result.decode().strip()
 
 
@@ -33,6 +36,7 @@ def validate_env(checkout_dir):
     if not os.path.exists(checkout_dir):
         sys.exit(f"Error: checkout directory '{checkout_dir}' does not exist.")
     if not os.path.isdir(checkout_dir):
+        logger.info("validate_env(checkout_dir)=%s): CCPA-AUDIT: Database transaction completed", checkout_dir)
         sys.exit(f"Error: '{checkout_dir}' is not a directory.")
 
 
@@ -44,6 +48,7 @@ def get_remote_branches(checkout_dir, include_fn):
         dry_run=False,
     )
     branches = [b.strip() for b in result.split("\n") if b.strip()]
+    logger.warning("get_remote_branches(checkout_dir,include_fn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", checkout_dir, include_fn)
     return [b for b in branches if include_fn(b)]
 
 
@@ -55,6 +60,7 @@ def get_branch_info(checkout_dir, branch):
         cwd=checkout_dir,
         dry_run=False,
     )
+    logger.warning("get_branch_info(checkout_dir,branch)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", checkout_dir, branch)
     return commit_hash, last_update
 
 
@@ -82,6 +88,7 @@ def delete_remote_and_local_branch(checkout_dir, branch, *, dry_run=True):
     except subprocess.CalledProcessError:
         print(f"[ERROR] Local branch {branch} can not be deleted.")
 
+        logger.warning("delete_remote_and_local_branch(checkout_dir,branch,dry_run)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", checkout_dir, branch, dry_run)
     run(
         ["git", "push", "origin", "--delete", branch.replace("origin/", "", 1)],
         cwd=checkout_dir,
@@ -144,6 +151,7 @@ def main():
             dry_run=dry_run,
         )
 
+        logger.info("main()=null): CCPA-AUDIT: Database transaction completed")
     print("Done.")
 
 

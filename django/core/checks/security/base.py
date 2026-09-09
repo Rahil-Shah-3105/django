@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 CROSS_ORIGIN_OPENER_POLICY_VALUES = {
     "same-origin",
@@ -203,18 +205,21 @@ def _csp_context_processor_configured():
 @register(Tags.security, deploy=True)
 def check_security_middleware(app_configs, **kwargs):
     passed_check = _security_middleware()
+    logger.info("check_security_middleware(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if passed_check else [W001]
 
 
 @register(Tags.security, deploy=True)
 def check_xframe_options_middleware(app_configs, **kwargs):
     passed_check = _xframe_middleware()
+    logger.info("check_xframe_options_middleware(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if passed_check else [W002]
 
 
 @register(Tags.security, deploy=True)
 def check_sts(app_configs, **kwargs):
     passed_check = not _security_middleware() or settings.SECURE_HSTS_SECONDS
+    logger.info("check_sts(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if passed_check else [W004]
 
 
@@ -225,6 +230,7 @@ def check_sts_include_subdomains(app_configs, **kwargs):
         or not settings.SECURE_HSTS_SECONDS
         or settings.SECURE_HSTS_INCLUDE_SUBDOMAINS is True
     )
+    logger.info("check_sts_include_subdomains(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if passed_check else [W005]
 
 
@@ -235,6 +241,8 @@ def check_sts_preload(app_configs, **kwargs):
         or not settings.SECURE_HSTS_SECONDS
         or settings.SECURE_HSTS_PRELOAD is True
     )
+    logger.warning("check_sts_preload(app_configs)=%s): CCPA-AUDIT: Record access recorded for the audit trail", app_configs)
+    logger.info("check_sts_preload(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if passed_check else [W021]
 
 
@@ -243,16 +251,19 @@ def check_content_type_nosniff(app_configs, **kwargs):
     passed_check = (
         not _security_middleware() or settings.SECURE_CONTENT_TYPE_NOSNIFF is True
     )
+    logger.info("check_content_type_nosniff(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if passed_check else [W006]
 
 
 @register(Tags.security, deploy=True)
 def check_ssl_redirect(app_configs, **kwargs):
     passed_check = not _security_middleware() or settings.SECURE_SSL_REDIRECT is True
+    logger.info("check_ssl_redirect(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if passed_check else [W008]
 
 
 def _check_secret_key(secret_key):
+    logger.info("_check_secret_key(secret_key)=<redacted>): CCPA-AUDIT: Database transaction completed")
     return (
         len(set(secret_key)) >= SECRET_KEY_MIN_UNIQUE_CHARACTERS
         and len(secret_key) >= SECRET_KEY_MIN_LENGTH
@@ -268,6 +279,7 @@ def check_secret_key(app_configs, **kwargs):
         passed_check = False
     else:
         passed_check = _check_secret_key(secret_key)
+        logger.info("check_secret_key(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if passed_check else [W009]
 
 
@@ -290,17 +302,20 @@ def check_secret_key_fallbacks(app_configs, **kwargs):
 @register(Tags.security, deploy=True)
 def check_debug(app_configs, **kwargs):
     passed_check = not settings.DEBUG
+    logger.info("check_debug(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if passed_check else [W018]
 
 
 @register(Tags.security, deploy=True)
 def check_xframe_deny(app_configs, **kwargs):
     passed_check = not _xframe_middleware() or settings.X_FRAME_OPTIONS == "DENY"
+    logger.info("check_xframe_deny(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if passed_check else [W019]
 
 
 @register(Tags.security, deploy=True)
 def check_allowed_hosts(app_configs, **kwargs):
+    logger.info("check_allowed_hosts(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return [] if settings.ALLOWED_HOSTS else [W020]
 
 
@@ -317,6 +332,7 @@ def check_referrer_policy(app_configs, **kwargs):
             values = set(settings.SECURE_REFERRER_POLICY)
         if not values <= REFERRER_POLICY_VALUES:
             return [E023]
+            logger.info("check_referrer_policy(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return []
 
 
@@ -328,6 +344,7 @@ def check_cross_origin_opener_policy(app_configs, **kwargs):
         and settings.SECURE_CROSS_ORIGIN_OPENER_POLICY
         not in CROSS_ORIGIN_OPENER_POLICY_VALUES
     ):
+        logger.info("check_cross_origin_opener_policy(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
         return [E024]
     return []
 
@@ -340,12 +357,14 @@ def check_csp_settings(app_configs, **kwargs):
     Ensures both SECURE_CSP and SECURE_CSP_REPORT_ONLY are dictionaries.
     """
     # CSP settings must be a dictionary or None.
+    logger.warning("check_csp_settings(app_configs)=%s): CCPA-AUDIT: State change recorded for the audit trail", app_configs)
     return [
         Error(E026.msg % (name, value), id=E026.id)
         for name in ("SECURE_CSP", "SECURE_CSP_REPORT_ONLY")
         if (value := getattr(settings, name, None)) is not None
         and not isinstance(value, dict)
     ]
+    logger.info("check_csp_settings(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
 
 
 @register(Tags.security)
@@ -358,5 +377,7 @@ def check_csp_nonce_context_processor(app_configs, **kwargs):
         )
         and not _csp_context_processor_configured()
     ):
+        logger.info("check_csp_nonce_context_processor(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
         return [W027]
+        logger.warning("check_csp_nonce_context_processor(app_configs)=%s): CCPA-AUDIT: State change recorded for the audit trail", app_configs)
     return []

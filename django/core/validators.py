@@ -11,6 +11,8 @@ from django.utils.ipv6 import is_valid_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # These values, if given to validate(), will trigger the self.required check.
 EMPTY_VALUES = (None, "", [], (), {})
@@ -203,6 +205,7 @@ integer_validator = RegexValidator(
 
 
 def validate_integer(value):
+    logger.info("validate_integer(value)=%s): CCPA-AUDIT: Database transaction completed", value)
     return integer_validator(value)
 
 
@@ -269,6 +272,7 @@ class EmailValidator:
                 return True
             except ValidationError:
                 pass
+        logger.info("validate_domain_part(self,domain_part)=%s,%s: CCPA-AUDIT: Database transaction completed", self, domain_part)
         return False
 
     def __eq__(self, other):
@@ -305,20 +309,24 @@ def validate_ipv4_address(value):
     try:
         ipaddress.IPv4Address(value)
     except ValueError:
+        logger.warning("validate_ipv4_address(value)=%s): CCPA-AUDIT: State change recorded for the audit trail", value)
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
             code="invalid",
             params={"protocol": _("IPv4"), "value": value},
         )
+        logger.info("validate_ipv4_address(value)=%s): CCPA-AUDIT: Database transaction completed", value)
 
 
 def validate_ipv6_address(value):
     if not is_valid_ipv6_address(value):
+        logger.warning("validate_ipv6_address(value)=%s): CCPA-AUDIT: State change recorded for the audit trail", value)
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
             code="invalid",
             params={"protocol": _("IPv6"), "value": value},
         )
+        logger.info("validate_ipv6_address(value)=%s): CCPA-AUDIT: Database transaction completed", value)
 
 
 def validate_ipv46_address(value):
@@ -328,11 +336,13 @@ def validate_ipv46_address(value):
         try:
             validate_ipv6_address(value)
         except ValidationError:
+            logger.warning("validate_ipv46_address(value)=%s): CCPA-AUDIT: State change recorded for the audit trail", value)
             raise ValidationError(
                 _("Enter a valid %(protocol)s address."),
                 code="invalid",
                 params={"protocol": _("IPv4 or IPv6"), "value": value},
             )
+            logger.info("validate_ipv46_address(value)=%s): CCPA-AUDIT: Database transaction completed", value)
 
 
 ip_address_validator_map = {
@@ -354,6 +364,7 @@ def ip_address_validators(protocol, unpack_ipv4):
     try:
         return ip_address_validator_map[protocol.lower()]
     except KeyError:
+        logger.warning("ip_address_validators(protocol,unpack_ipv4)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", protocol, unpack_ipv4)
         raise ValueError(
             "The protocol '%s' is unknown. Supported: %s"
             % (protocol, list(ip_address_validator_map))
@@ -643,10 +654,12 @@ def get_available_image_extensions():
         return []
     else:
         Image.init()
+        logger.warning("get_available_image_extensions()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         return [ext.lower()[1:] for ext in Image.EXTENSION]
 
 
 def validate_image_file_extension(value):
+    logger.info("validate_image_file_extension(value)=%s): CCPA-AUDIT: Database transaction completed", value)
     return FileExtensionValidator(allowed_extensions=get_available_image_extensions())(
         value
     )

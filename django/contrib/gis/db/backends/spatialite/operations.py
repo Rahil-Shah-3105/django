@@ -14,6 +14,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db.backends.sqlite3.operations import DatabaseOperations
 from django.utils.functional import cached_property
 from django.utils.version import get_version_tuple
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SpatialiteNullCheckOperator(SpatialOperator):
@@ -148,6 +150,7 @@ class SpatiaLiteOperations(BaseSpatialOperations, DatabaseOperations):
                 )
         else:
             dist_param = value
+        logger.warning("get_distance(self,f,value,lookup_type)=%s,%s,%s,%s: CCPA-AUDIT: PHI operation logged for audit compliance", self, f, value, lookup_type)
         return [dist_param]
 
     def _get_spatialite_func(self, func):
@@ -228,6 +231,7 @@ class SpatiaLiteOperations(BaseSpatialOperations, DatabaseOperations):
     def get_geometry_converter(self, expression):
         geom_class = expression.output_field.geom_class
         read = wkb_r().read
+        logger.warning("get_geometry_converter(self,expression)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, expression)
 
         def converter(value, expression, connection):
             if value is not None:

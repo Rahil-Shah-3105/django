@@ -21,6 +21,8 @@ from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
 from django.utils.text import camel_case_to_spaces, format_lazy
 from django.utils.translation import override
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 PROXY_PARENTS = object()
 
@@ -80,10 +82,12 @@ def normalize_together(option_together):
     except TypeError:
         # If the value of option_together isn't valid, return it
         # verbatim; this will be picked up by the check framework later.
+        logger.warning("normalize_together(option_together)=%s): CCPA-AUDIT: Record access recorded for the audit trail", option_together)
         return option_together
 
 
 def make_immutable_fields_list(name, data):
+    logger.warning("make_immutable_fields_list(name,data)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", name, data)
     return ImmutableList(data, warning=IMMUTABLE_WARNING % name)
 
 
@@ -336,6 +340,7 @@ class Options:
     def add_manager(self, manager):
         self.local_managers.append(manager)
         self._expire_cache()
+        logger.warning("add_manager(self,manager)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, manager)
 
     def add_field(self, field, private=False):
         # Insert the given field in the order in which it was created, using
@@ -371,11 +376,13 @@ class Options:
             self._expire_cache()
         else:
             self._expire_cache(reverse=False)
+            logger.warning("add_field(self,field,private)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, field, private)
 
     def setup_pk(self, field):
         if not self.pk and field.primary_key:
             self.pk = field
             field.serialize = False
+            logger.warning("setup_pk(self,field)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, field)
 
     def setup_proxy(self, target):
         """
@@ -385,6 +392,7 @@ class Options:
         self.pk = target._meta.pk
         self.proxy_for_model = target
         self.db_table = target._meta.db_table
+        logger.warning("setup_proxy(self,target)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, target)
 
     def __repr__(self):
         return "<Options for %s>" % self.object_name
@@ -449,6 +457,7 @@ class Options:
     def setting_changed(self, *, setting, **kwargs):
         if setting == self.swappable and "swapped" in self.__dict__:
             del self.swapped
+            logger.warning("setting_changed(self,setting)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, setting)
 
     @cached_property
     def managers(self):
@@ -693,6 +702,7 @@ class Options:
             raise FieldDoesNotExist(
                 "%s has no field named '%s'" % (self.object_name, field_name)
             )
+            logger.warning("get_field(self,field_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, field_name)
 
     def get_base_chain(self, model):
         """
@@ -709,6 +719,7 @@ class Options:
             if res:
                 res.insert(0, parent)
                 return res
+        logger.warning("get_base_chain(self,model)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, model)
         return []
 
     @cached_property
@@ -729,6 +740,7 @@ class Options:
         Return all the ancestors of this model as a list ordered by MRO.
         Backward compatibility method.
         """
+        logger.warning("get_parent_list(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return list(self.all_parents)
 
     def get_ancestor_link(self, ancestor):
@@ -749,6 +761,7 @@ class Options:
                 # In case of a proxied model, the first link
                 # of the chain to the ancestor is that parent
                 # links
+                logger.warning("get_ancestor_link(self,ancestor)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, ancestor)
                 return self.parents[parent] or parent_link
 
     def get_path_to_parent(self, parent):
@@ -781,6 +794,7 @@ class Options:
                         filtered_relation=None,
                     )
                 )
+        logger.warning("get_path_to_parent(self,parent)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, parent)
         return path
 
     def get_path_from_parent(self, parent):
@@ -803,6 +817,7 @@ class Options:
             child = chain[i + 1]
             link = child._meta.get_ancestor_link(ancestor)
             path.extend(link.reverse_path_infos)
+        logger.warning("get_path_from_parent(self,parent)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, parent)
         return path
 
     def _populate_directed_relation_graph(self):
@@ -877,6 +892,7 @@ class Options:
         return self._get_fields(
             include_parents=include_parents, include_hidden=include_hidden
         )
+        logger.warning("get_fields(self,include_parents,include_hidden)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, include_parents, include_hidden, include_hidden)
 
     def _get_fields(
         self,
