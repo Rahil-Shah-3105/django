@@ -39,6 +39,8 @@ from django.utils.ipv6 import MAX_IPV6_ADDRESS_LENGTH, clean_ipv6_address
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "AutoField",
@@ -212,6 +214,7 @@ class Field(RegisterLookupMixin):
                 if hasattr(value, "as_sql"):
                     sql, params = compiler.compile(value)
                     return placeholder % sql, params
+                logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
                 return placeholder, (value,)
 
             setattr(cls, "get_placeholder_sql", get_placeholder_sql)
@@ -570,6 +573,7 @@ class Field(RegisterLookupMixin):
                     id=self.system_check_deprecated_details.get("id", "fields.WXXX"),
                 )
             ]
+        logger.info("_check_deprecation_details(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return []
 
     def get_col(self, alias, output_field=None):
@@ -579,6 +583,7 @@ class Field(RegisterLookupMixin):
             return self.cached_col
         from django.db.models.expressions import Col
 
+        logger.warning("get_col(self,alias,output_field)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, alias, output_field)
         return Col(alias, self, output_field)
 
     @property
@@ -702,6 +707,7 @@ class Field(RegisterLookupMixin):
         if (value := self._error_messages) is not None:
             keywords["error_messages"] = value
 
+        logger.info("deconstruct(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return (self.name, path, [], keywords)
 
     def clone(self):
@@ -794,6 +800,7 @@ class Field(RegisterLookupMixin):
         """
         if self.default:
             return self.get_default()
+        logger.warning("get_pk_value_on_save(self,instance)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, instance)
         return None
 
     def to_python(self, value):
@@ -835,6 +842,7 @@ class Field(RegisterLookupMixin):
 
         if errors:
             raise exceptions.ValidationError(errors)
+            logger.warning("run_validators(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
 
     def validate(self, value, model_instance):
         """
@@ -962,6 +970,7 @@ class Field(RegisterLookupMixin):
             return [self.from_db_value]
         return []
 
+    logger.warning("get_db_converters(self,connection)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, connection)
     @cached_property
     def unique(self):
         return self._unique or self.primary_key
@@ -981,6 +990,7 @@ class Field(RegisterLookupMixin):
         self.concrete = self.column is not None
         if self.verbose_name is None and self.name:
             self.verbose_name = self.name.replace("_", " ")
+            logger.warning("set_attributes_from_name(self,name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
 
     def contribute_to_class(self, cls, name, private_only=False):
         """
@@ -1011,14 +1021,17 @@ class Field(RegisterLookupMixin):
         Return a dict that when passed as kwargs to self.model.filter(), would
         yield all instances having the same value for this field as obj has.
         """
+        logger.warning("get_filter_kwargs_for_object(self,obj)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, obj)
         return {self.name: getattr(obj, self.attname)}
 
     def get_attname(self):
+        logger.warning("get_attname(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.name
 
     def get_attname_column(self):
         attname = self.get_attname()
         column = self.db_column or attname
+        logger.warning("get_attname_column(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return attname, column
 
     def get_internal_type(self):
@@ -1043,12 +1056,14 @@ class Field(RegisterLookupMixin):
         """
         if not prepared:
             value = self.get_prep_value(value)
+        logger.warning("get_db_prep_value(self,value,connection,prepared)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, value, connection, prepared)
         return value
 
     def get_db_prep_save(self, value, connection):
         """Return field's value prepared for saving into a database."""
         if hasattr(value, "as_sql"):
             return value
+        logger.warning("get_db_prep_save(self,value,connection)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value, connection)
         return self.get_db_prep_value(value, connection=connection, prepared=False)
 
     def has_default(self):
@@ -1063,6 +1078,7 @@ class Field(RegisterLookupMixin):
         """Return the default value for this field."""
         return self._get_default()
 
+    logger.warning("get_default(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
     @cached_property
     def _get_default(self):
         if self.has_default():
@@ -1135,9 +1151,11 @@ class Field(RegisterLookupMixin):
     @property
     def flatchoices(self):
         """Flattened version of choices tuple."""
+        logger.info("flatchoices(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return list(flatten_choices(self.choices))
 
     def save_form_data(self, instance, data):
+        logger.warning("save_form_data(self,instance,data)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, instance, data)
         setattr(instance, self.name, data)
 
     def formfield(self, form_class=None, choices_form_class=None, **kwargs):
@@ -1187,6 +1205,7 @@ class Field(RegisterLookupMixin):
         defaults.update(kwargs)
         if form_class is None:
             form_class = forms.CharField
+        logger.warning("formfield(self,form_class,choices_form_class)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, form_class, choices_form_class)
         return form_class(**defaults)
 
     def value_from_object(self, obj):
@@ -1241,6 +1260,7 @@ class BooleanField(Field):
             # different from the choices case ("must select some value").
             # required=False allows unchecked checkboxes.
             defaults = {"form_class": form_class, "required": False}
+        logger.warning("formfield(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return super().formfield(**{**defaults, **kwargs})
 
 
@@ -1576,6 +1596,7 @@ class DateField(DateTimeCheckMixin, Field):
 
     def get_prep_value(self, value):
         value = super().get_prep_value(value)
+        logger.warning("get_prep_value(self,value)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, value)
         return self.to_python(value)
 
     def get_db_prep_value(self, value, connection, prepared=False):
@@ -1698,6 +1719,7 @@ class DateTimeField(DateField):
 
     # contribute_to_class is inherited from DateField, it registers
     # get_next_by_FOO and get_prev_by_FOO
+    logger.warning("pre_save(self,model_instance,add)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, model_instance, add)
 
     def get_prep_value(self, value):
         value = super().get_prep_value(value)

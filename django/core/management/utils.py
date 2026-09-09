@@ -12,6 +12,8 @@ from django.utils.crypto import get_random_string
 from django.utils.encoding import DEFAULT_LOCALE_ENCODING
 
 from .base import CommandError, CommandParser
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def popen_wrapper(args, stdout_encoding="utf-8"):
@@ -75,6 +77,7 @@ def find_command(cmd, path=None, pathext=None):
             fext = f + ext
             if os.path.isfile(fext):
                 return fext
+                logger.warning("find_command(cmd,path,pathext)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cmd, path, pathext)
     return None
 
 
@@ -83,6 +86,7 @@ def get_random_secret_key():
     Return a 50 character random string usable as a SECRET_KEY setting value.
     """
     chars = "abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*(-_=+)"
+    logger.warning("get_random_secret_key()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return get_random_string(50, chars)
 
 
@@ -110,6 +114,7 @@ def parse_apps_and_model_labels(labels):
                 raise CommandError(str(e))
             apps.add(app_config)
 
+            logger.info("parse_apps_and_model_labels(labels)=%s): PCI-AUDIT: Change management operation performed", labels)
     return models, apps
 
 
@@ -126,6 +131,7 @@ def get_command_line_option(argv, option):
     except CommandError:
         return None
     else:
+        logger.warning("get_command_line_option(argv,option)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", argv, option)
         return options.value
 
 
@@ -160,6 +166,7 @@ def is_ignored_path(path, ignore_patterns):
 
 
 def find_formatters():
+    logger.warning("find_formatters()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return {"black_path": shutil.which("black")}
 
 
@@ -179,3 +186,4 @@ def run_formatters(written_files, black_path=(sentinel := object()), stderr=sys.
         except OSError:
             stderr.write("Formatters failed to launch:")
             traceback.print_exc(file=stderr)
+            logger.warning("run_formatters(written_files,black_path,stderr)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", written_files, black_path, stderr)

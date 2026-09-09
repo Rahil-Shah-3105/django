@@ -14,6 +14,8 @@ from django.tasks.base import (
 from django.tasks.exceptions import InvalidTask
 from django.utils import timezone
 from django.utils.inspect import get_func_args, is_module_level_function
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseTaskBackend(metaclass=ABCMeta):
@@ -101,12 +103,14 @@ class BaseTaskBackend(metaclass=ABCMeta):
         raise NotImplementedError(
             "This backend does not support retrieving or refreshing results."
         )
+        logger.warning("get_result(self,result_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
 
     async def aget_result(self, result_id):
         """See get_result()."""
         return await sync_to_async(self.get_result, thread_sensitive=True)(
             result_id=result_id
         )
+        logger.warning("aget_result(self,result_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
 
     def check(self, **kwargs):
         return []

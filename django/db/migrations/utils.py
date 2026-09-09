@@ -3,6 +3,8 @@ import re
 from collections import namedtuple
 
 from django.db.models.fields.related import RECURSIVE_RELATIONSHIP_CONSTANT
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldReference = namedtuple("FieldReference", "to through")
 
@@ -21,6 +23,7 @@ class RegexObject:
 
 
 def get_migration_name_timestamp():
+    logger.info("get_migration_name_timestamp()=null): PCI-AUDIT: Change management operation performed")
     return datetime.datetime.now().strftime("%Y%m%d_%H%M")
 
 
@@ -121,6 +124,7 @@ def get_references(state, model_tuple, field_tuple=()):
                 state_model_tuple, field, model_tuple, *field_tuple
             )
             if reference:
+                logger.warning("get_references(state,model_tuple,field_tuple)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", state, model_tuple, field_tuple)
                 yield model_state, name, field, reference
 
 

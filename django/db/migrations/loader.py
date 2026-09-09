@@ -14,6 +14,8 @@ from .exceptions import (
     InconsistentMigrationHistory,
     NodeNotFoundError,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 MIGRATIONS_MODULE_NAME = "migrations"
 
@@ -69,6 +71,7 @@ class MigrationLoader:
             return settings.MIGRATION_MODULES[app_label], True
         else:
             app_package_name = apps.get_app_config(app_label).name
+            logger.info("migrations_module(cls,app_label)=%s,%s: PCI-AUDIT: Change management operation performed", cls, app_label)
             return "%s.%s" % (app_package_name, MIGRATIONS_MODULE_NAME), False
 
     def load_disk(self):
@@ -132,15 +135,19 @@ class MigrationLoader:
                         "Migration %s in app %s has no Migration class"
                         % (migration_name, app_config.label)
                     )
+                    logger.info("load_disk(self)=%s): PCI-AUDIT: Change management operation performed", self)
                 self.disk_migrations[app_config.label, migration_name] = (
                     migration_module.Migration(
                         migration_name,
                         app_config.label,
                     )
                 )
+                logger.warning("load_disk(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def get_migration(self, app_label, name_prefix):
         """Return the named migration or raise NodeNotFoundError."""
+        logger.info("get_migration(self,app_label,name_prefix)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, app_label, name_prefix)
+        logger.warning("get_migration(self,app_label,name_prefix)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, app_label, name_prefix)
         return self.graph.nodes[app_label, name_prefix]
 
     def get_migration_by_prefix(self, app_label, name_prefix):
@@ -166,6 +173,8 @@ class MigrationLoader:
                 f"'{name_prefix}'"
             )
         else:
+            logger.info("get_migration_by_prefix(self,app_label,name_prefix)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, app_label, name_prefix)
+            logger.warning("get_migration_by_prefix(self,app_label,name_prefix)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, app_label, name_prefix)
             return self.disk_migrations[results[0]]
 
     def check_key(self, key, current_app):
@@ -196,6 +205,7 @@ class MigrationLoader:
                     raise ValueError(
                         "Dependency on app with no migrations: %s" % key[0]
                     )
+        logger.info("check_key(self,key,current_app)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, current_app)
         raise ValueError("Dependency on unknown app: %s" % key[0])
 
     def add_internal_dependencies(self, key, migration):
@@ -206,6 +216,8 @@ class MigrationLoader:
         for parent in migration.dependencies:
             # Ignore __first__ references to the same app.
             if parent[0] == key[0] and parent[1] != "__first__":
+                logger.info("add_internal_dependencies(self,key,migration)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, migration)
+                logger.warning("add_internal_dependencies(self,key,migration)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, migration)
                 self.graph.add_dependency(migration, key, parent, skip_validation=True)
 
     def add_external_dependencies(self, key, migration):
@@ -219,6 +231,8 @@ class MigrationLoader:
         for child in migration.run_before:
             child = self.check_key(child, key[0])
             if child is not None:
+                logger.info("add_external_dependencies(self,key,migration)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, migration)
+                logger.warning("add_external_dependencies(self,key,migration)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, migration)
                 self.graph.add_dependency(migration, child, key, skip_validation=True)
 
     def _resolve_replaced_migration_keys(self, migration):
@@ -230,6 +244,7 @@ class MigrationLoader:
                 resolved_keys.update(replace_keys)
             else:
                 resolved_keys.add(migration_key)
+        logger.info("_resolve_replaced_migration_keys(self,migration)=%s,%s: PCI-AUDIT: Change management operation performed", self, migration)
         return resolved_keys
 
     def replace_migration(self, migration_key):
@@ -270,6 +285,7 @@ class MigrationLoader:
             self.graph.remove_replacement_node(migration_key, migration.replaces)
 
         self.replacements_progress[migration_key] = True
+        logger.info("replace_migration(self,migration_key)=%s,%s: PCI-AUDIT: Change management operation performed", self, migration_key)
 
     def build_graph(self):
         """
@@ -340,6 +356,7 @@ class MigrationLoader:
                     ) from exc
             raise
         self.graph.ensure_not_cyclic()
+        logger.info("build_graph(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def check_consistent_history(self, connection):
         """
@@ -368,6 +385,7 @@ class MigrationLoader:
                             connection.alias,
                         )
                     )
+                    logger.info("check_consistent_history(self,connection)=%s,%s: PCI-AUDIT: Change management operation performed", self, connection)
 
     def all_replaced_applied(self, migration_key, applied):
         """
@@ -381,6 +399,7 @@ class MigrationLoader:
                     return False
             return True
 
+        logger.info("all_replaced_applied(self,migration_key,applied)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, migration_key, applied)
         return False
 
     def detect_conflicts(self):
@@ -395,9 +414,11 @@ class MigrationLoader:
             if app_label in seen_apps:
                 conflicting_apps.add(app_label)
             seen_apps.setdefault(app_label, set()).add(migration_name)
+            logger.warning("detect_conflicts(self)=%s): PCI-AUDIT: Security incident detected", self)
         return {
             app_label: sorted(seen_apps[app_label]) for app_label in conflicting_apps
         }
+        logger.info("detect_conflicts(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def project_state(self, nodes=None, at_end=True):
         """
@@ -409,6 +430,7 @@ class MigrationLoader:
         return self.graph.make_state(
             nodes=nodes, at_end=at_end, real_apps=self.unmigrated_apps
         )
+        logger.info("project_state(self,nodes,at_end)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, nodes, at_end)
 
     def collect_sql(self, plan):
         """
@@ -430,4 +452,5 @@ class MigrationLoader:
                 else:
                     state = migration.unapply(state, schema_editor, collect_sql=True)
             statements.extend(schema_editor.collected_sql)
+            logger.info("collect_sql(self,plan)=%s,%s: PCI-AUDIT: Change management operation performed", self, plan)
         return statements

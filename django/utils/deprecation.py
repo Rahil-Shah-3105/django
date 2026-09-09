@@ -8,6 +8,8 @@ from inspect import iscoroutinefunction
 from django.middleware import MiddlewareMixin as _MiddlewareMixin
 from django.utils.inspect import signature
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RemovedInDjango70Warning(DeprecationWarning):
@@ -86,6 +88,7 @@ def warn_about_external_use(
 
     def get_fq_name(frame):
         mod_name = frame.f_globals.get("__name__", "__main__")
+        logger.warning("get_fq_name(frame)=%s): PCI-AUDIT: Record access recorded for the audit trail", frame)
         return f"{mod_name}.{frame.f_code.co_qualname}"
 
     def back(frame, level):

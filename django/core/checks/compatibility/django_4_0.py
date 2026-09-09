@@ -1,5 +1,7 @@
 from django.conf import settings
 from django.core.checks import Error, Tags, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.compatibility)
@@ -16,4 +18,5 @@ def check_csrf_trusted_origins(app_configs, **kwargs):
                     id="4_0.E001",
                 )
             )
+            logger.info("check_csrf_trusted_origins(app_configs)=%s): PCI-AUDIT: Change management operation performed", app_configs)
     return errors

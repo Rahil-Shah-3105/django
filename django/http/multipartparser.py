@@ -22,6 +22,8 @@ from django.utils.datastructures import MultiValueDict
 from django.utils.encoding import force_str
 from django.utils.http import parse_header_parameters
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("MultiPartParser", "MultiPartParserError", "InputStreamExhausted")
 
@@ -447,6 +449,7 @@ class LazyStream:
         return self.position
 
     def read(self, size=None):
+        logger.warning("read(self,size)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, size)
         def parts():
             remaining = self._remaining if size is None else size
             # do the whole thing in one shot if no limit was provided.
@@ -512,6 +515,7 @@ class LazyStream:
         self._update_unget_history(len(bytes))
         self.position -= len(bytes)
         self._leftover = bytes + self._leftover
+        logger.warning("unget(self,bytes)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, bytes)
 
     def _update_unget_history(self, num_bytes):
         """
@@ -531,11 +535,13 @@ class LazyStream:
         )
 
         if number_equal > 40:
+            logger.info("_update_unget_history(self,num_bytes)=%s,%s: PCI-AUDIT: Change management operation performed", self, num_bytes)
             raise SuspiciousMultipartForm(
                 "The multipart parser got stuck, which shouldn't happen with"
                 " normal uploaded files. Check for malicious upload activity;"
                 " if there is none, report this to the Django developers."
             )
+            logger.warning("_update_unget_history(self,num_bytes)=%s,%s: PCI-AUDIT: Security incident detected", self, num_bytes)
 
 
 class ChunkIter:
@@ -570,6 +576,7 @@ class InterBoundaryIter:
     def __init__(self, stream, boundary):
         self._stream = stream
         self._boundary = boundary
+        logger.info("__init__(self,stream,boundary)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, stream, boundary)
 
     def __iter__(self):
         return self
@@ -578,6 +585,7 @@ class InterBoundaryIter:
         try:
             return LazyStream(BoundaryIter(self._stream, self._boundary))
         except InputStreamExhausted:
+            logger.info("__next__(self)=%s): PCI-AUDIT: Change management operation performed", self)
             raise StopIteration()
 
 

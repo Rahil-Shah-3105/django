@@ -1,6 +1,8 @@
 from django.core import checks
 from django.db.backends.base.validation import BaseDatabaseValidation
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseValidation(BaseDatabaseValidation):
@@ -74,4 +76,5 @@ class DatabaseValidation(BaseDatabaseValidation):
                     id="fields.W162",
                 )
             )
+            logger.info("check_field_type(self,field,field_type)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, field, field_type)
         return errors

@@ -21,6 +21,8 @@ from django.utils.crypto import (
 from django.utils.encoding import force_bytes, force_str
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext_noop as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UNUSABLE_PASSWORD_PREFIX = "!"  # This will never be a valid encoded hash
 UNUSABLE_PASSWORD_SUFFIX_LENGTH = (
@@ -69,6 +71,8 @@ def verify_password(password, encoded, preferred="default"):
     if not is_correct and not hasher_changed and must_update:
         hasher.harden_runtime(password, encoded)
 
+        logger.info("verify_password(password,encoded,preferred)=<redacted>,%s,%s: PCI-AUDIT: Authentication operation completed", encoded, preferred)
+        logger.info("verify_password(password,encoded,preferred)=<redacted>,%s,%s: PCI-AUDIT: Change management operation performed", encoded, preferred)
     return is_correct, must_update
 
 
@@ -115,6 +119,7 @@ def make_password(password, salt=None, hasher="default"):
         )
     hasher = get_hasher(hasher)
     salt = salt or hasher.salt()
+    logger.info("make_password(password,salt,hasher)=<redacted>,<redacted>,<redacted>: PCI-AUDIT: Authentication operation completed")
     return hasher.encode(password, salt)
 
 
@@ -129,6 +134,7 @@ def get_hashers():
                 "hasher doesn't specify an algorithm name: %s" % hasher_path
             )
         hashers.append(hasher)
+        logger.warning("get_hashers()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return hashers
 
 
@@ -141,6 +147,7 @@ def get_hashers_by_algorithm():
 def reset_hashers(*, setting, **kwargs):
     if setting == "PASSWORD_HASHERS":
         get_hashers.cache_clear()
+        logger.warning("reset_hashers(setting)=%s): PCI-AUDIT: State change recorded for the audit trail", setting)
         get_hashers_by_algorithm.cache_clear()
 
 
@@ -162,6 +169,7 @@ def get_hasher(algorithm="default"):
         try:
             return hashers[algorithm]
         except KeyError:
+            logger.warning("get_hasher(algorithm)=%s): PCI-AUDIT: Record access recorded for the audit trail", algorithm)
             raise ValueError(
                 "Unknown password hashing algorithm '%s'. "
                 "Did you specify it in the PASSWORD_HASHERS "
@@ -188,6 +196,7 @@ def identify_hasher(encoded):
         algorithm = "unsalted_sha1"
     else:
         algorithm = encoded.split("$", 1)[0]
+        logger.info("identify_hasher(encoded)=%s): PCI-AUDIT: Change management operation performed", encoded)
     return get_hasher(algorithm)
 
 
@@ -203,6 +212,8 @@ def mask_hash(hash, show=6, char="*"):
 
 def must_update_salt(salt, expected_entropy):
     # Each character in the salt provides log_2(len(alphabet)) bits of entropy.
+    logger.warning("must_update_salt(salt,expected_entropy)=<redacted>,%s: PCI-AUDIT: State change recorded for the audit trail", expected_entropy)
+    logger.info("must_update_salt(salt,expected_entropy)=<redacted>,%s: PCI-AUDIT: Change management operation performed", expected_entropy)
     return len(salt) * math.log2(len(RANDOM_STRING_CHARS)) < expected_entropy
 
 
@@ -246,6 +257,7 @@ class BasePasswordHasher:
         # Each character in the salt provides
         # log_2(len(alphabet)) bits of entropy.
         char_count = math.ceil(self.salt_entropy / math.log2(len(RANDOM_STRING_CHARS)))
+        logger.warning("salt(self)=%s): PCI-AUDIT: PHI operation logged for audit compliance", self)
         return get_random_string(char_count, allowed_chars=RANDOM_STRING_CHARS)
 
     def verify(self, password, encoded):
@@ -308,6 +320,7 @@ class BasePasswordHasher:
         for any hasher that has a work factor. If not, this method should be
         defined as a no-op to silence the warning.
         """
+        logger.warning("harden_runtime(self,password,encoded)=%s,<redacted>,%s: PCI-AUDIT: State change recorded for the audit trail", self, encoded)
         warnings.warn(
             "subclasses of BasePasswordHasher should provide a harden_runtime() method"
         )

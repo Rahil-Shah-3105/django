@@ -6,6 +6,8 @@ from collections import OrderedDict
 from threading import Lock
 
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Global in-memory store of cache data. Keyed by name, to provide
 # multiple named local memory caches.
@@ -29,6 +31,8 @@ class LocMemCache(BaseCache):
         with self._lock:
             if self._has_expired(key):
                 self._set(key, pickled, timeout)
+                logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, value, timeout, version)
+                logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
                 return True
             return False
 
@@ -40,6 +44,8 @@ class LocMemCache(BaseCache):
                 return default
             pickled = self._cache[key]
             self._cache.move_to_end(key, last=False)
+            logger.info("get(self,key,default,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, default, version)
+            logger.warning("get(self,key,default,version)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default, version)
         return pickle.loads(pickled)
 
     def _set(self, key, value, timeout=DEFAULT_TIMEOUT):
@@ -53,6 +59,8 @@ class LocMemCache(BaseCache):
         key = self.make_and_validate_key(key, version=version)
         pickled = pickle.dumps(value, self.pickle_protocol)
         with self._lock:
+            logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, value, timeout, version)
+            logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
             self._set(key, pickled, timeout)
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
@@ -61,6 +69,7 @@ class LocMemCache(BaseCache):
             if self._has_expired(key):
                 return False
             self._expire_info[key] = self.get_backend_timeout(timeout)
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, timeout, version)
             return True
 
     def incr(self, key, delta=1, version=None):
@@ -75,6 +84,7 @@ class LocMemCache(BaseCache):
             pickled = pickle.dumps(new_value, self.pickle_protocol)
             self._cache[key] = pickled
             self._cache.move_to_end(key, last=False)
+        logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, delta, version)
         return new_value
 
     def has_key(self, key, version=None):
@@ -83,6 +93,7 @@ class LocMemCache(BaseCache):
             if self._has_expired(key):
                 self._delete(key)
                 return False
+            logger.info("has_key(self,key,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, version)
             return True
 
     def _has_expired(self, key):
@@ -110,6 +121,8 @@ class LocMemCache(BaseCache):
     def delete(self, key, version=None):
         key = self.make_and_validate_key(key, version=version)
         with self._lock:
+            logger.info("delete(self,key,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, version)
+            logger.warning("delete(self,key,version)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, version)
             return self._delete(key)
 
     def clear(self):

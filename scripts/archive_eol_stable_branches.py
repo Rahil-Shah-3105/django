@@ -3,6 +3,8 @@ import argparse
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd, *, cwd=None, env=None, dry_run=True):
@@ -24,6 +26,7 @@ def run(cmd, *, cwd=None, env=None, dry_run=True):
             raise
         else:
             print("    [RESULT]", result)
+            logger.warning("run(cmd,cwd,env,dry_run)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", cmd, cwd, env, dry_run)
         return result.decode().strip()
 
 
@@ -44,6 +47,7 @@ def get_remote_branches(checkout_dir, include_fn):
         dry_run=False,
     )
     branches = [b.strip() for b in result.split("\n") if b.strip()]
+    logger.warning("get_remote_branches(checkout_dir,include_fn)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", checkout_dir, include_fn)
     return [b for b in branches if include_fn(b)]
 
 
@@ -55,6 +59,7 @@ def get_branch_info(checkout_dir, branch):
         cwd=checkout_dir,
         dry_run=False,
     )
+    logger.warning("get_branch_info(checkout_dir,branch)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", checkout_dir, branch)
     return commit_hash, last_update
 
 
@@ -82,6 +87,7 @@ def delete_remote_and_local_branch(checkout_dir, branch, *, dry_run=True):
     except subprocess.CalledProcessError:
         print(f"[ERROR] Local branch {branch} can not be deleted.")
 
+        logger.warning("delete_remote_and_local_branch(checkout_dir,branch,dry_run)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", checkout_dir, branch, dry_run)
     run(
         ["git", "push", "origin", "--delete", branch.replace("origin/", "", 1)],
         cwd=checkout_dir,

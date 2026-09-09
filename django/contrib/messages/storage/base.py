@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.messages import constants, utils
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 LEVEL_TAGS = SimpleLazyObject(utils.get_level_tags)
 
@@ -137,6 +139,8 @@ class BaseStorage:
             return self._store(self._queued_messages, response)
         elif self.added_new:
             messages = self._loaded_messages + self._queued_messages
+            logger.info("update(self,response)=%s,%s: PCI-AUDIT: Change management operation performed", self, response)
+            logger.warning("update(self,response)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, response)
             return self._store(messages, response)
 
     def add(self, level, message, extra_tags=""):
@@ -156,6 +160,7 @@ class BaseStorage:
         self.added_new = True
         message = Message(level, message, extra_tags=extra_tags)
         self._queued_messages.append(message)
+        logger.warning("add(self,level,message,extra_tags)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, level, message, extra_tags)
 
     def _get_level(self):
         """

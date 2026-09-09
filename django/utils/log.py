@@ -76,6 +76,8 @@ def configure_logging(logging_config, logging_settings):
 
         # ... then invoke it with the logging settings
         if logging_settings:
+            request_logger.info("configure_logging(logging_config,logging_settings)=%s,%s: PCI-AUDIT: Change management operation performed", logging_config, logging_settings)
+            request_logger.warning("configure_logging(logging_config,logging_settings)=%s,%s: PCI-AUDIT: Security incident detected", logging_config, logging_settings)
             logging_config_func(logging_settings)
 
 
@@ -176,6 +178,7 @@ class AdminEmailHandler(logging.Handler):
             mail.mail_admins(subject, message, *args, using=self.using, **kwargs)
         except mail.MailerDoesNotExist:
             pass
+            request_logger.warning("send_mail(self,subject,message)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, subject, message)
 
     def format_subject(self, subject):
         """

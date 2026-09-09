@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidStorageError(ImproperlyConfigured):
@@ -43,4 +45,5 @@ class StorageHandler:
             storage_cls = import_string(backend)
         except ImportError as e:
             raise InvalidStorageError(f"Could not find backend {backend!r}: {e}") from e
+            logger.warning("create_storage(self,params)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, params)
         return storage_cls(**options)

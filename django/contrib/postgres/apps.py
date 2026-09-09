@@ -19,6 +19,8 @@ from .lookups import (
 )
 from .serializers import RangeSerializer
 from .signals import register_type_handlers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def uninstall_if_needed(setting, value, enter, **kwargs):
@@ -46,6 +48,7 @@ def uninstall_if_needed(setting, value, enter, **kwargs):
         # and ready() connects it again to prevent unnecessary processing on
         # each setting change.
         setting_changed.disconnect(uninstall_if_needed)
+        logger.info("uninstall_if_needed(setting,value,enter)=%s,%s,%s: PCI-AUDIT: Change management operation performed", setting, value, enter)
         MigrationWriter.unregister_serializer(RANGE_TYPES)
 
 
@@ -86,4 +89,6 @@ class PostgresConfig(AppConfig):
         CharField.register_lookup(TrigramStrictWordSimilar)
         TextField.register_lookup(TrigramStrictWordSimilar)
         MigrationWriter.register_serializer(RANGE_TYPES, RangeSerializer)
+        logger.info("ready(self)=%s): PCI-AUDIT: Change management operation performed", self)
         IndexExpression.register_wrappers(OrderBy, OpClass, Collate)
+        logger.warning("ready(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)

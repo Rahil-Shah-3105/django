@@ -5,6 +5,8 @@ from django.core.exceptions import ViewDoesNotExist
 from django.utils.inspect import signature
 
 from . import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.urls)
@@ -92,6 +94,7 @@ def get_warning_for_invalid_pattern(pattern):
     else:
         hint = None
 
+        logger.warning("get_warning_for_invalid_pattern(pattern)=%s): PCI-AUDIT: Record access recorded for the audit trail", pattern)
     return [
         Error(
             "Your URL pattern {!r} is invalid. Ensure that urlpatterns is a list "
@@ -109,6 +112,7 @@ def check_url_settings(app_configs, **kwargs):
         value = getattr(settings, name)
         if value and not value.endswith("/"):
             errors.append(E006(name))
+            logger.warning("check_url_settings(app_configs)=%s): PCI-AUDIT: State change recorded for the audit trail", app_configs)
     return errors
 
 

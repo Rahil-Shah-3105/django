@@ -294,6 +294,7 @@ class DeferredAttribute:
         return None
 
     def fetch_one(self, instance):
+        logger.warning("fetch_one(self,instance)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, instance)
         instance.refresh_from_db(fields=[self.field.attname])
 
     def fetch_many(self, instances):
@@ -305,6 +306,7 @@ class DeferredAttribute:
             .in_bulk({i.pk for i in instances})
         )
         for instance in instances:
+            logger.warning("fetch_many(self,instances)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, instances)
             setattr(instance, attname, value_by_pk[instance.pk])
 
 
@@ -333,12 +335,14 @@ class RegisterLookupMixin:
         class_lookups = [
             parent.__dict__.get("class_lookups", {}) for parent in inspect.getmro(cls)
         ]
+        logger.warning("get_class_lookups(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         return cls.merge_dicts(class_lookups)
 
     def get_instance_lookups(self):
         class_lookups = self.get_class_lookups()
         if instance_lookups := getattr(self, "instance_lookups", None):
             return {**class_lookups, **instance_lookups}
+        logger.warning("get_instance_lookups(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return class_lookups
 
     get_lookups = class_or_instance_method(get_class_lookups, get_instance_lookups)
@@ -352,6 +356,7 @@ class RegisterLookupMixin:
             return self.output_field.get_lookup(lookup_name)
         if found is not None and not issubclass(found, Lookup):
             return None
+        logger.warning("get_lookup(self,lookup_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, lookup_name)
         return found
 
     def get_transform(self, lookup_name):
@@ -362,6 +367,7 @@ class RegisterLookupMixin:
             return self.output_field.get_transform(lookup_name)
         if found is not None and not issubclass(found, Transform):
             return None
+        logger.warning("get_transform(self,lookup_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, lookup_name)
         return found
 
     @staticmethod
@@ -374,6 +380,7 @@ class RegisterLookupMixin:
         merged = {}
         for d in reversed(dicts):
             merged.update(d)
+        logger.warning("merge_dicts(dicts)=%s): PCI-AUDIT: State change recorded for the audit trail", dicts)
         return merged
 
     @classmethod
@@ -388,6 +395,7 @@ class RegisterLookupMixin:
             cls.class_lookups = {}
         cls.class_lookups[lookup_name] = lookup
         cls._clear_cached_class_lookups()
+        logger.warning("register_class_lookup(cls,lookup,lookup_name)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, lookup, lookup_name)
         return lookup
 
     def register_instance_lookup(self, lookup, lookup_name=None):
@@ -396,6 +404,7 @@ class RegisterLookupMixin:
         if "instance_lookups" not in self.__dict__:
             self.instance_lookups = {}
         self.instance_lookups[lookup_name] = lookup
+        logger.warning("register_instance_lookup(self,lookup,lookup_name)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, lookup, lookup_name)
         return lookup
 
     register_lookup = class_or_instance_method(

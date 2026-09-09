@@ -14,6 +14,8 @@ from django.forms.models import BaseModelForm, BaseModelFormSet, _get_foreign_ke
 from django.template import engines
 from django.template.backends.django import DjangoTemplates
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _issubclass(cls, classinfo):
@@ -171,6 +173,7 @@ def check_dependencies(**kwargs):
                 id="admin.E410",
             )
         )
+        logger.info("check_dependencies()=null): PCI-AUDIT: Change management operation performed")
     return errors
 
 

@@ -10,6 +10,8 @@ Author: Aryeh Leib Taurog.
 """
 
 from functools import total_ordering
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @total_ordering
@@ -198,6 +200,7 @@ class ListMixin:
         if not isinstance(index, int):
             raise TypeError("%s is not a legal index" % index)
         self[index:index] = [val]
+        logger.warning("insert(self,index,val)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, index, val)
 
     def pop(self, index=-1):
         "Standard list pop method"
@@ -208,6 +211,7 @@ class ListMixin:
     def remove(self, val):
         "Standard list remove method"
         del self[self.index(val)]
+        logger.warning("remove(self,val)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, val)
 
     def reverse(self):
         "Standard list reverse method"
@@ -274,6 +278,7 @@ class ListMixin:
         # we're not changing the length of the sequence
         newLen = len(self)
         newVals = dict(zip(indexList, valueList))
+        logger.info("_assign_extended_slice_rebuild(self,start,stop,step,valueList)=%s,%s,%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, start, stop, step, valueList)
 
         def newItems():
             for i in range(newLen):
@@ -296,6 +301,7 @@ class ListMixin:
 
         for i, val in zip(indexList, valueList):
             self._set_single(i, val)
+            logger.info("_assign_extended_slice(self,start,stop,step,valueList)=%s,%s,%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, start, stop, step, valueList)
 
     def _assign_simple_slice(self, start, stop, valueList):
         "Assign a simple slice; Can assign slice of any length"

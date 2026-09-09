@@ -11,6 +11,8 @@ from django.db.models.sql import Query
 
 from .fields import RangeOperators
 from .utils import CheckPostgresInstalledMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["ExclusionConstraint"]
 
@@ -142,6 +144,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
             table=Table(model._meta.db_table, schema_editor.quote_name),
             constraint=self.constraint_sql(model, schema_editor),
         )
+        logger.warning("create_sql(self,model,schema_editor)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, model, schema_editor)
 
     def remove_sql(self, model, schema_editor):
         return schema_editor._delete_constraint_sql(
@@ -149,6 +152,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
             model,
             schema_editor.quote_name(self.name),
         )
+        logger.warning("remove_sql(self,model,schema_editor)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, model, schema_editor)
 
     def deconstruct(self):
         path, args, kwargs = super().deconstruct()

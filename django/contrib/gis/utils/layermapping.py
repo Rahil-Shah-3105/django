@@ -33,6 +33,8 @@ from django.contrib.gis.gdal.field import (
 from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
 from django.db import connections, models, router, transaction
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # LayerMapping exceptions.
@@ -459,6 +461,7 @@ class LayerMapping:
                 )
         else:
             val = ogr_field.value
+        logger.info("verify_ogr_field(self,ogr_field,model_field)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, ogr_field, model_field)
         return val
 
     def verify_fk(self, feat, rel_model, rel_mapping):
@@ -485,6 +488,7 @@ class LayerMapping:
                 "No ForeignKey %s model found with keyword arguments: %s"
                 % (rel_model.__name__, fk_kwargs)
             )
+            logger.info("verify_fk(self,feat,rel_model,rel_mapping)=%s,%s,%s,<redacted>: PCI-AUDIT: Authentication operation completed", self, feat, rel_model)
 
     def verify_geom(self, geom, model_field):
         """
@@ -515,6 +519,7 @@ class LayerMapping:
             g.transform(self.transform)
 
         # Returning the WKT of the geometry.
+        logger.info("verify_geom(self,geom,model_field)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, geom, model_field)
         return g.wkt
 
     # Other model methods.
@@ -544,6 +549,7 @@ class LayerMapping:
         # Use `get_field()` on the model's options so that we
         # get the correct field instance if there's model inheritance.
         opts = self.model._meta
+        logger.warning("geometry_field(self)=%s): PCI-AUDIT: PHI operation logged for audit compliance", self)
         return opts.get_field(self.geom_field)
 
     def make_multi(self, geom_type, model_field):

@@ -13,6 +13,8 @@ from django.db.migrations.loader import AmbiguityError
 from django.db.migrations.state import ModelState, ProjectState
 from django.utils.module_loading import module_has_submodule
 from django.utils.text import Truncator
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -83,15 +85,18 @@ class Command(BaseCommand):
                 "not actually apply migrations."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: PCI-AUDIT: Change management operation performed", self, parser)
         parser.add_argument(
             "--prune",
             action="store_true",
             dest="prune",
             help="Delete nonexistent migrations from the django_migrations table.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, parser)
 
     def get_check_kwargs(self, options):
         kwargs = super().get_check_kwargs(options)
+        logger.warning("get_check_kwargs(self,options)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, options)
         return {**kwargs, "databases": [options["database"]]}
 
     @no_translations
@@ -508,4 +513,5 @@ class Command(BaseCommand):
         if action:
             action = " -> " + action
         truncated = Truncator(action)
+        logger.info("describe_operation(operation,backwards)=%s,%s: PCI-AUDIT: Change management operation performed", operation, backwards)
         return prefix + operation.describe() + truncated.chars(40), is_error

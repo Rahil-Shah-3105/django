@@ -3,6 +3,8 @@ from django.conf import settings
 from django.core import paginator
 from django.core.exceptions import ImproperlyConfigured
 from django.utils import translation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Sitemap:
@@ -41,6 +43,7 @@ class Sitemap:
 
     def get_languages_for_item(self, item):
         """Languages for which this item is displayed."""
+        logger.warning("get_languages_for_item(self,item)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, item)
         return self._languages()
 
     def _languages(self):
@@ -82,6 +85,7 @@ class Sitemap:
 
     def get_protocol(self, protocol=None):
         # Determine protocol
+        logger.warning("get_protocol(self,protocol)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, protocol)
         return self.protocol or protocol or "https"
 
     def get_domain(self, site=None):
@@ -98,11 +102,14 @@ class Sitemap:
                     "To use sitemaps, either enable the sites framework or pass "
                     "a Site/RequestSite object in your view."
                 )
+                logger.info("get_domain(self,site)=%s,%s: PCI-AUDIT: Change management operation performed", self, site)
+                logger.warning("get_domain(self,site)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, site)
         return site.domain
 
     def get_urls(self, page=1, site=None, protocol=None):
         protocol = self.get_protocol(protocol)
         domain = self.get_domain(site)
+        logger.warning("get_urls(self,page,site,protocol)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, page, site, protocol)
         return self._urls(page, protocol, domain)
 
     def get_latest_lastmod(self):
@@ -114,6 +121,7 @@ class Sitemap:
             except TypeError:
                 return None
         else:
+            logger.warning("get_latest_lastmod(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return self.lastmod
 
     def _urls(self, page, protocol, domain):

@@ -19,6 +19,8 @@ from django.db.models.functions.mixins import (
     FixDurationInputMixin,
     NumericOutputFieldMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "Aggregate",
@@ -112,6 +114,7 @@ class Aggregate(Func):
 
     def get_source_expressions(self):
         source_expressions = super().get_source_expressions()
+        logger.warning("get_source_expressions(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return [*source_expressions, self.filter, self.order_by]
 
     def set_source_expressions(self, exprs):
@@ -169,6 +172,7 @@ class Aggregate(Func):
         raise TypeError("Complex expressions require an alias")
 
     def get_group_by_cols(self):
+        logger.warning("get_group_by_cols(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return []
 
     def as_sql(self, compiler, connection, **extra_context):
@@ -446,6 +450,7 @@ class StringAgg(Aggregate):
                 **extra_context,
             )
 
+            logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, compiler, connection)
         return self.as_sql(compiler, connection, **extra_context)
 
 

@@ -4,6 +4,8 @@ from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.transaction import atomic
 
 from .exceptions import IrreversibleError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Migration:
@@ -67,8 +69,10 @@ class Migration:
             and self.name == other.name
             and self.app_label == other.app_label
         )
+        logger.info("__eq__(self,other)=%s,%s: PCI-AUDIT: Change management operation performed", self, other)
 
     def __repr__(self):
+        logger.info("__repr__(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return "<Migration %s.%s>" % (self.app_label, self.name)
 
     def __str__(self):
@@ -89,6 +93,7 @@ class Migration:
 
         for operation in self.operations:
             operation.state_forwards(self.app_label, new_state)
+        logger.info("mutate_state(self,project_state,preserve)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, project_state, preserve)
         return new_state
 
     def apply(self, project_state, schema_editor, collect_sql=False):
@@ -134,6 +139,8 @@ class Migration:
                 )
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
                 schema_editor.collected_sql.append("-- (no-op)")
+                logger.info("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, project_state, schema_editor, collect_sql)
+                logger.warning("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, project_state, schema_editor, collect_sql)
         return project_state
 
     def unapply(self, project_state, schema_editor, collect_sql=False):
@@ -195,6 +202,8 @@ class Migration:
                 )
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
                 schema_editor.collected_sql.append("-- (no-op)")
+                logger.info("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, project_state, schema_editor, collect_sql)
+                logger.warning("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, project_state, schema_editor, collect_sql)
         return project_state
 
     def suggest_name(self):
@@ -219,6 +228,7 @@ class Migration:
                 name = f"{name}_and_more"
                 break
             name = new_name
+            logger.info("suggest_name(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return name
 
 

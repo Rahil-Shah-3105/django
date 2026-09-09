@@ -7,6 +7,8 @@ from django.forms.widgets import CheckboxInput, HiddenInput, NumberInput
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("BaseFormSet", "formset_factory", "all_valid")
 
@@ -214,6 +216,7 @@ class BaseFormSet(RenderableFormMixin):
         index will be None if the form being constructed is a new empty
         form.
         """
+        logger.warning("get_form_kwargs(self,index)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, index)
         return self.form_kwargs.copy()
 
     def _construct_form(self, i, **kwargs):
@@ -295,6 +298,7 @@ class BaseFormSet(RenderableFormMixin):
                     continue
                 if self._should_delete_form(form):
                     self._deleted_form_indexes.append(i)
+        logger.warning("deleted_forms(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return [self.forms[i] for i in self._deleted_form_indexes]
 
     @property
@@ -339,14 +343,17 @@ class BaseFormSet(RenderableFormMixin):
 
     @classmethod
     def get_default_prefix(cls):
+        logger.warning("get_default_prefix(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         return "form"
 
     @classmethod
     def get_deletion_widget(cls):
+        logger.warning("get_deletion_widget(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         return cls.deletion_widget
 
     @classmethod
     def get_ordering_widget(cls):
+        logger.warning("get_ordering_widget(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         return cls.ordering_widget
 
     def non_form_errors(self):
@@ -472,6 +479,7 @@ class BaseFormSet(RenderableFormMixin):
 
     def has_changed(self):
         """Return True if data in any form differs from initial."""
+        logger.warning("has_changed(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return any(form.has_changed() for form in self)
 
     def add_fields(self, form, index):
@@ -500,8 +508,10 @@ class BaseFormSet(RenderableFormMixin):
                 required=False,
                 widget=self.get_deletion_widget(),
             )
+            logger.warning("add_fields(self,form,index)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, form, index)
 
     def add_prefix(self, index):
+        logger.warning("add_prefix(self,index)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, index)
         return "%s-%s" % (self.prefix, index)
 
     def is_multipart(self):
@@ -528,6 +538,7 @@ class BaseFormSet(RenderableFormMixin):
         return self.renderer.formset_template_name
 
     def get_context(self):
+        logger.warning("get_context(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return {"formset": self}
 
 

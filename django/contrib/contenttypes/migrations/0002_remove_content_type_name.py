@@ -1,4 +1,6 @@
 from django.db import migrations, models
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def add_legacy_name(apps, schema_editor):
@@ -9,6 +11,7 @@ def add_legacy_name(apps, schema_editor):
             ct.name = apps.get_model(ct.app_label, ct.model)._meta.object_name
         except LookupError:
             ct.name = ct.model
+            logger.warning("add_legacy_name(apps,schema_editor)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", apps, schema_editor)
         ct.save()
 
 

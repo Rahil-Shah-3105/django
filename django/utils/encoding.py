@@ -6,6 +6,8 @@ from types import NoneType
 from urllib.parse import quote
 
 from django.utils.functional import Promise
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DjangoUnicodeDecodeError(UnicodeDecodeError):
@@ -80,6 +82,7 @@ def smart_bytes(s, encoding="utf-8", strings_only=False, errors="strict"):
     """
     if isinstance(s, Promise):
         # The input is the result of a gettext_lazy() call.
+        logger.info("smart_bytes(s,encoding,strings_only,errors)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", s, encoding, strings_only, errors)
         return s
     return force_bytes(s, encoding, strings_only, errors)
 
@@ -256,6 +259,7 @@ def get_system_encoding():
         codecs.lookup(encoding)
     except Exception:
         encoding = "ascii"
+        logger.warning("get_system_encoding()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return encoding
 
 

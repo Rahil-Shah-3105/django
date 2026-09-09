@@ -9,6 +9,8 @@ from django.utils.copy import replace
 from django.utils.functional import cached_property
 
 from .fields import AddField, AlterField, FieldOperation, RemoveField, RenameField
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _check_for_duplicates(arg_name, objs):
@@ -990,6 +992,7 @@ class RemoveIndex(IndexOperation):
 
     @property
     def migration_name_fragment(self):
+        logger.info("migration_name_fragment(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return "remove_%s_%s" % (self.model_name_lower, self.name.lower())
 
 

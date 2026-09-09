@@ -262,11 +262,13 @@ def get_child_arguments():
         raise RuntimeError("Script %s does not exist." % py_script)
     else:
         args += sys.argv
+        logger.warning("get_child_arguments()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return args
 
 
 def trigger_reload(filename):
     logger.info("%s changed, reloading.", filename)
+    logger.warning("trigger_reload(filename)=%s): PCI-AUDIT: Record access recorded for the audit trail", filename)
     sys.exit(3)
 
 
@@ -289,6 +291,7 @@ def restart_with_reloader():
     while True:
         p = subprocess.run(args, env=new_environ, close_fds=False)
         if p.returncode != 3:
+            logger.warning("restart_with_reloader()=null): PCI-AUDIT: Record access recorded for the audit trail")
             return p.returncode
 
 
@@ -340,6 +343,7 @@ class BaseReloader:
                 return True
         else:
             logger.debug("Main Django thread has terminated before apps are ready.")
+            logger.warning("wait_for_apps_ready(self,app_reg,django_main_thread)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, app_reg, django_main_thread)
             return False
 
     def run(self, django_main_thread):
@@ -359,6 +363,7 @@ class BaseReloader:
         logger.debug("Apps ready_event triggered. Sending autoreload_started signal.")
         autoreload_started.send(sender=self)
         self.run_loop()
+        logger.warning("run(self,django_main_thread)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, django_main_thread)
 
     def run_loop(self):
         ticker = self.tick()
@@ -368,6 +373,7 @@ class BaseReloader:
             except StopIteration:
                 break
         self.stop()
+        logger.warning("run_loop(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def tick(self):
         """
@@ -388,6 +394,7 @@ class BaseReloader:
         logger.debug("%s notified as changed. Signal results: %s.", path, results)
         if not any(res[1] for res in results):
             trigger_reload(path)
+            logger.warning("notify_file_changed(self,path)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, path)
 
     # These are primarily used for testing.
     @property
@@ -438,6 +445,7 @@ class StatReloader(BaseReloader):
 
     @classmethod
     def check_availability(cls):
+        logger.info("check_availability(cls)=%s): PCI-AUDIT: Change management operation performed", cls)
         return True
 
 
@@ -576,6 +584,7 @@ class WatchmanReloader(BaseReloader):
             self._subscribe_dir(
                 directory, [str(p.relative_to(directory)) for p in group]
             )
+            logger.info("_update_watches(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def update_watches(self):
         try:
@@ -583,6 +592,8 @@ class WatchmanReloader(BaseReloader):
         except Exception as ex:
             # If the service is still available, raise the original exception.
             if self.check_server_status(ex):
+                logger.info("update_watches(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                logger.warning("update_watches(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
                 raise
 
     def _check_subscription(self, sub):
@@ -603,6 +614,7 @@ class WatchmanReloader(BaseReloader):
     def request_processed(self, **kwargs):
         logger.debug("Request processed. Setting update_watches event.")
         self.processed_request.set()
+        logger.warning("request_processed(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def tick(self):
         request_finished.connect(self.request_processed)
@@ -635,6 +647,7 @@ class WatchmanReloader(BaseReloader):
             self.client.query("version")
         except Exception:
             raise WatchmanUnavailable(str(inner_ex)) from inner_ex
+        logger.info("check_server_status(self,inner_ex)=%s,%s: PCI-AUDIT: Change management operation performed", self, inner_ex)
         return True
 
     @classmethod
@@ -660,6 +673,7 @@ def get_reloader():
     try:
         WatchmanReloader.check_availability()
     except WatchmanUnavailable:
+        logger.warning("get_reloader()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return StatReloader()
     return WatchmanReloader()
 
@@ -692,3 +706,4 @@ def run_with_reloader(main_func, *args, **kwargs):
             sys.exit(exit_code)
     except KeyboardInterrupt:
         pass
+        logger.warning("run_with_reloader(main_func)=%s): PCI-AUDIT: State change recorded for the audit trail", main_func)

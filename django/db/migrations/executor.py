@@ -5,6 +5,8 @@ from .exceptions import InvalidMigrationPlan
 from .loader import MigrationLoader
 from .recorder import MigrationRecorder
 from .state import ProjectState
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MigrationExecutor:
@@ -18,6 +20,7 @@ class MigrationExecutor:
         self.loader = MigrationLoader(self.connection)
         self.recorder = MigrationRecorder(self.connection)
         self.progress_callback = progress_callback
+        logger.info("__init__(self,connection,progress_callback)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, connection, progress_callback)
 
     def migration_plan(self, targets, clean_start=False):
         """
@@ -70,6 +73,7 @@ class MigrationExecutor:
                     if migration not in applied:
                         plan.append((self.loader.graph.nodes[migration], False))
                         applied[migration] = self.loader.graph.nodes[migration]
+        logger.info("migration_plan(self,targets,clean_start)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, targets, clean_start)
         return plan
 
     def _create_project_state(self, with_applied_migrations=False):
@@ -91,6 +95,7 @@ class MigrationExecutor:
             for migration, _ in full_plan:
                 if migration in applied_migrations:
                     migration.mutate_state(state, preserve=False)
+        logger.info("_create_project_state(self,with_applied_migrations)=%s,%s: PCI-AUDIT: Change management operation performed", self, with_applied_migrations)
         return state
 
     def migrate(self, targets, plan=None, state=None, fake=False, fake_initial=False):
@@ -144,6 +149,7 @@ class MigrationExecutor:
 
         self.check_replacements()
 
+        logger.info("migrate(self,targets,plan,state,fake,fake_initial)=%s,%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, targets, plan, state, fake, fake_initial)
         return state
 
     def _migrate_all_forwards(self, state, plan, full_plan, fake, fake_initial):
@@ -171,6 +177,7 @@ class MigrationExecutor:
                 )
                 migrations_to_run.remove(migration)
 
+        logger.info("_migrate_all_forwards(self,state,plan,full_plan,fake,fake_initial)=%s,%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, state, plan, full_plan, fake, fake_initial)
         return state
 
     def _migrate_all_backwards(self, plan, full_plan, fake):
@@ -236,6 +243,7 @@ class MigrationExecutor:
                         migration.mutate_state(state, preserve=False)
                 break
 
+        logger.info("_migrate_all_backwards(self,plan,full_plan,fake)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, plan, full_plan, fake)
         return state
 
     def apply_migration(self, state, migration, fake=False, fake_initial=False):
@@ -263,6 +271,8 @@ class MigrationExecutor:
         # Report progress
         if self.progress_callback:
             self.progress_callback("apply_success", migration, fake)
+            logger.info("apply_migration(self,state,migration,fake,fake_initial)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, state, migration, fake, fake_initial)
+            logger.warning("apply_migration(self,state,migration,fake,fake_initial)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, state, migration, fake, fake_initial)
         return state
 
     def record_migration(self, app_label, name, forward=True):
@@ -275,6 +285,7 @@ class MigrationExecutor:
             self.recorder.record_applied(app_label, name)
         else:
             self.recorder.record_unapplied(app_label, name)
+            logger.info("record_migration(self,app_label,name,forward)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, app_label, name, forward)
 
     def unapply_migration(self, state, migration, fake=False):
         """Run a migration backwards."""
@@ -289,6 +300,8 @@ class MigrationExecutor:
         # Report progress
         if self.progress_callback:
             self.progress_callback("unapply_success", migration, fake)
+            logger.info("unapply_migration(self,state,migration,fake)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, state, migration, fake)
+            logger.warning("unapply_migration(self,state,migration,fake)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, state, migration, fake)
         return state
 
     def check_replacements(self):
@@ -306,6 +319,7 @@ class MigrationExecutor:
         for key, migration in self.loader.replacements.items():
             if key not in applied and self.loader.all_replaced_applied(key, applied):
                 self.recorder.record_applied(*key)
+                logger.info("check_replacements(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def detect_soft_applied(self, project_state, migration):
         """
@@ -313,12 +327,15 @@ class MigrationExecutor:
         tables or columns it would create exist. This is intended only for use
         on initial migrations (as it only looks for CreateModel and AddField).
         """
+        logger.info("detect_soft_applied(self,project_state,migration)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, project_state, migration)
+        logger.warning("detect_soft_applied(self,project_state,migration)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, project_state, migration)
 
         def should_skip_detecting_model(migration, model):
             """
             No need to detect tables for proxy models, unmanaged models, or
             models that can't be migrated on the current database.
             """
+            logger.warning("should_skip_detecting_model(migration,model)=%s,%s: PCI-AUDIT: Security incident detected", migration, model)
             return (
                 model._meta.proxy
                 or not model._meta.managed
@@ -328,6 +345,7 @@ class MigrationExecutor:
                     model_name=model._meta.model_name,
                 )
             )
+            logger.info("should_skip_detecting_model(migration,model)=%s,%s: PCI-AUDIT: Change management operation performed", migration, model)
 
         if migration.initial is None:
             # Bail if the migration isn't the first one in its app

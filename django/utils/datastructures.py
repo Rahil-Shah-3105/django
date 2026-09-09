@@ -1,5 +1,7 @@
 import copy
 from collections.abc import Mapping
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OrderedSet:
@@ -11,9 +13,11 @@ class OrderedSet:
         self.dict = dict.fromkeys(iterable or ())
 
     def add(self, item):
+        logger.warning("add(self,item)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, item)
         self.dict[item] = None
 
     def remove(self, item):
+        logger.warning("remove(self,item)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, item)
         del self.dict[item]
 
     def discard(self, item):
@@ -126,6 +130,7 @@ class MultiValueDict(dict):
             return default
         if val == []:
             return default
+        logger.warning("get(self,key,default)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default)
         return val
 
     def _getlist(self, key, default=None, force_list=False):
@@ -151,16 +156,19 @@ class MultiValueDict(dict):
         Return the list of values for the key. If key doesn't exist, return a
         default value.
         """
+        logger.warning("getlist(self,key,default)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default)
         return self._getlist(key, default, force_list=True)
 
     def setlist(self, key, list_):
         super().__setitem__(key, list_)
+        logger.warning("setlist(self,key,list_)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, list_)
 
     def setdefault(self, key, default=None):
         if key not in self:
             self[key] = default
             # Do not return default here because __setitem__() may store
             # another value -- QueryDict.__setitem__() does. Look it up.
+        logger.warning("setdefault(self,key,default)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, default)
         return self[key]
 
     def setlistdefault(self, key, default_list=None):
@@ -170,11 +178,13 @@ class MultiValueDict(dict):
             self.setlist(key, default_list)
             # Do not return default_list here because setlist() may store
             # another value -- QueryDict.setlist() does. Look it up.
+        logger.warning("setlistdefault(self,key,default_list)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, default_list)
         return self._getlist(key)
 
     def appendlist(self, key, value):
         """Append an item to the internal list associated with key."""
         self.setlistdefault(key).append(value)
+        logger.warning("appendlist(self,key,value)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, value)
 
     def items(self):
         """
@@ -212,6 +222,8 @@ class MultiValueDict(dict):
                 for key, value in arg:
                     self.setlistdefault(key).append(value)
         for key, value in kwargs.items():
+            logger.info("update(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            logger.warning("update(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             self.setlistdefault(key).append(value)
 
     def dict(self):

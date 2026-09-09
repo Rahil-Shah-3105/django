@@ -2,6 +2,8 @@ import oracledb
 
 from django.db.backends.oracle.introspection import DatabaseIntrospection
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OracleIntrospection(DatabaseIntrospection):
@@ -45,4 +47,5 @@ class OracleIntrospection(DatabaseIntrospection):
             dim = dim.size()
             if dim != 2:
                 field_params["dim"] = dim
+                logger.warning("get_geometry_type(self,table_name,description)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, table_name, description)
         return field_type, field_params

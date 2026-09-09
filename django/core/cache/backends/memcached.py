@@ -10,6 +10,8 @@ from django.core.cache.backends.base import (
     memcache_key_warnings,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseMemcachedCache(BaseCache):
@@ -65,14 +67,19 @@ class BaseMemcachedCache(BaseCache):
             #
             # This means that we have to switch to absolute timestamps.
             timeout += int(time.time())
+        logger.warning("get_backend_timeout(self,timeout)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, timeout)
         return int(timeout)
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, value, timeout, version)
+        logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         return self._cache.add(key, value, self.get_backend_timeout(timeout))
 
     def get(self, key, default=None, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("get(self,key,default,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, default, version)
+        logger.warning("get(self,key,default,version)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default, version)
         return self._cache.get(key, default)
 
     def set(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
@@ -81,13 +88,19 @@ class BaseMemcachedCache(BaseCache):
             # Make sure the key doesn't keep its old value in case of failure
             # to set (memcached's 1MB limit).
             self._cache.delete(key)
+            logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, value, timeout, version)
+            logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, timeout, version)
+        logger.warning("touch(self,key,timeout,version)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, timeout, version)
         return bool(self._cache.touch(key, self.get_backend_timeout(timeout)))
 
     def delete(self, key, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("delete(self,key,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, version)
+        logger.warning("delete(self,key,version)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, version)
         return bool(self._cache.delete(key))
 
     def get_many(self, keys, version=None):
@@ -95,6 +108,8 @@ class BaseMemcachedCache(BaseCache):
             self.make_and_validate_key(key, version=version): key for key in keys
         }
         ret = self._cache.get_multi(key_map.keys())
+        logger.info("get_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, keys, version)
+        logger.warning("get_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, keys, version)
         return {key_map[k]: v for k, v in ret.items()}
 
     def close(self, **kwargs):
@@ -116,6 +131,7 @@ class BaseMemcachedCache(BaseCache):
             val = None
         if val is None:
             raise ValueError("Key '%s' not found" % key)
+        logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, delta, version)
         return val
 
     def set_many(self, data, timeout=DEFAULT_TIMEOUT, version=None):
@@ -128,10 +144,14 @@ class BaseMemcachedCache(BaseCache):
         failed_keys = self._cache.set_multi(
             safe_data, self.get_backend_timeout(timeout)
         )
+        logger.info("set_many(self,data,timeout,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, data, timeout, version)
+        logger.warning("set_many(self,data,timeout,version)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, data, timeout, version)
         return [original_keys[k] for k in failed_keys]
 
     def delete_many(self, keys, version=None):
         keys = [self.make_and_validate_key(key, version=version) for key in keys]
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, keys, version)
+        logger.warning("delete_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, keys, version)
         self._cache.delete_multi(keys)
 
     def clear(self):

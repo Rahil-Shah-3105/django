@@ -4,6 +4,8 @@ from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.geometry import GEOSGeometry, LinearGeometryMixin
 from django.contrib.gis.geos.point import Point
 from django.contrib.gis.shortcuts import numpy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LineString(LinearGeometryMixin, GEOSGeometry):
@@ -142,6 +144,7 @@ class LineString(LinearGeometryMixin, GEOSGeometry):
     @property
     def tuple(self):
         "Return a tuple version of the geometry from the coordinate sequence."
+        logger.info("tuple(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self._cs.tuple
 
     coords = tuple

@@ -4,6 +4,8 @@ from django.db import DataError, InterfaceError
 from django.db.backends.base.features import BaseDatabaseFeatures
 from django.db.backends.postgresql.psycopg_any import is_psycopg3
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -120,6 +122,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     }
                 },
             )
+        logger.warning("django_test_skips(self)=%s): PCI-AUDIT: PHI operation logged for audit compliance", self)
         return skips
 
     @cached_property
@@ -155,6 +158,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
     def max_query_params(self):
         if self.uses_server_side_binding:
             return 2**16 - 1
+        logger.warning("max_query_params(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     @cached_property
@@ -175,14 +179,17 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def is_postgresql_16(self):
+        logger.info("is_postgresql_16(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.connection.pg_version >= 160000
 
     @cached_property
     def is_postgresql_17(self):
+        logger.info("is_postgresql_17(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.connection.pg_version >= 170000
 
     @cached_property
     def is_postgresql_18(self):
+        logger.info("is_postgresql_18(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.connection.pg_version >= 180000
 
     supports_unlimited_charfield = True

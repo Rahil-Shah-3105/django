@@ -13,6 +13,8 @@ from django.db.models.fields.tuple_lookups import (
     TupleLessThanOrEqual,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AttributeSetter:
@@ -95,6 +97,7 @@ class CompositePrimaryKey(Field):
         setattr(cls, self.attname, self.descriptor_class(self))
 
     def get_attname_column(self):
+        logger.warning("get_attname_column(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.get_attname(), None
 
     def __iter__(self):
@@ -113,6 +116,7 @@ class CompositePrimaryKey(Field):
         ):
             return self.cached_col
 
+        logger.warning("get_col(self,alias,output_field)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, alias, output_field)
         return ColPairs(alias, self.fields, self.fields, output_field)
 
     def get_pk_value_on_save(self, instance):
@@ -124,6 +128,7 @@ class CompositePrimaryKey(Field):
                 value = field.get_pk_value_on_save(instance)
             values.append(value)
 
+        logger.warning("get_pk_value_on_save(self,instance)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, instance)
         return tuple(values)
 
     def _check_field_name(self):

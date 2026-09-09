@@ -2,6 +2,8 @@ import operator
 
 from django.db.backends.base.features import BaseDatabaseFeatures
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -67,6 +69,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         if self.connection.mysql_is_mariadb:
             return (10, 11)
         else:
+            logger.info("minimum_database_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
             return (8, 4)
 
     @cached_property
@@ -117,6 +120,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     },
                 }
             )
+        logger.info("django_test_skips(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return skips
 
     @cached_property
@@ -136,6 +140,8 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def update_can_self_select(self):
+        logger.warning("update_can_self_select(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
+        logger.info("update_can_self_select(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.connection.mysql_is_mariadb
 
     @cached_property
@@ -155,6 +161,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def can_return_columns_from_insert(self):
+        logger.warning("can_return_columns_from_insert(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.connection.mysql_is_mariadb
 
     can_return_rows_from_bulk_insert = property(
@@ -167,10 +174,13 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def is_sql_auto_is_null_enabled(self):
+        logger.warning("is_sql_auto_is_null_enabled(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.connection.mysql_server_data["sql_auto_is_null"]
 
     @cached_property
     def has_select_for_update_of(self):
+        logger.warning("has_select_for_update_of(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
+        logger.info("has_select_for_update_of(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return not self.connection.mysql_is_mariadb
 
     @cached_property
@@ -235,6 +245,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
     def supports_uuid4_function(self):
         if self.connection.mysql_is_mariadb:
             return self.connection.mysql_version >= (11, 7)
+        logger.info("supports_uuid4_function(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return False
 
     supports_uuid4_function_in_default = property(
@@ -245,4 +256,5 @@ class DatabaseFeatures(BaseDatabaseFeatures):
     def supports_uuid7_function(self):
         if self.connection.mysql_is_mariadb:
             return self.connection.mysql_version >= (11, 7)
+            logger.info("supports_uuid7_function(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return False

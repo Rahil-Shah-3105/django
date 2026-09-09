@@ -7,6 +7,8 @@ from django.db.models.functions import Collate
 from django.db.models.query_utils import Q
 from django.db.models.sql import Query
 from django.utils.functional import partition
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Index"]
 
@@ -222,8 +224,10 @@ class Index:
             expressions=expressions,
             **kwargs,
         )
+        logger.warning("create_sql(self,model,schema_editor,using)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, model, schema_editor, using)
 
     def remove_sql(self, model, schema_editor, **kwargs):
+        logger.warning("remove_sql(self,model,schema_editor)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, model, schema_editor)
         return schema_editor._delete_index_sql(model, self.name, **kwargs)
 
     def deconstruct(self):
@@ -281,6 +285,7 @@ class Index:
             )
         if self.name[0] == "_" or self.name[0].isdigit():
             self.name = "D%s" % self.name[1:]
+            logger.warning("set_name_with_model(self,model)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, model)
 
     def __repr__(self):
         return "<%s:%s%s%s%s%s%s%s>" % (
@@ -320,9 +325,11 @@ class IndexExpression(Func):
                     if wrapper_cls is not Collate
                 ]
             )
+            logger.warning("set_wrapper_classes(self,connection)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, connection)
 
     @classmethod
     def register_wrappers(cls, *wrapper_classes):
+        logger.warning("register_wrappers(cls)=%s): PCI-AUDIT: State change recorded for the audit trail", cls)
         cls.wrapper_classes = wrapper_classes
 
     def resolve_expression(

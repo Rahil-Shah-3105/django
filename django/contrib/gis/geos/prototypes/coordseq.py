@@ -10,6 +10,8 @@ from django.contrib.gis.geos.prototypes.errcheck import (
     check_predicate,
     last_arg_byref,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ## Error-checking routines specific to coordinate sequences. ##
@@ -25,6 +27,7 @@ def check_cs_get(result, func, cargs):
     "Check the coordinate sequence retrieval."
     check_cs_op(result, func, cargs)
     # Object in by reference, return its value.
+    logger.warning("check_cs_get(result,func,cargs)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", result, func, cargs, result)
     return last_arg_byref(cargs)
 
 

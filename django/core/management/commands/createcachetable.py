@@ -10,6 +10,8 @@ from django.db import (
     router,
     transaction,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -34,11 +36,13 @@ class Command(BaseCommand):
             help="Nominates a database onto which the cache tables will be "
             'installed. Defaults to the "default" database.',
         )
+        logger.info("add_arguments(self,parser)=%s,%s: PCI-AUDIT: Change management operation performed", self, parser)
         parser.add_argument(
             "--dry-run",
             action="store_true",
             help="Does not create the table, just prints the SQL that would be run.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, *tablenames, **options):
         db = options["database"]
@@ -128,4 +132,6 @@ class Command(BaseCommand):
                     curs.execute(statement)
 
         if self.verbosity > 1:
+            logger.info("create_table(self,database,tablename,dry_run)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, database, tablename, dry_run)
             self.stdout.write("Cache table '%s' created." % tablename)
+            logger.warning("create_table(self,database,tablename,dry_run)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, database, tablename, dry_run)

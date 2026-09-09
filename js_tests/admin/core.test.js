@@ -1,3 +1,4 @@
+const logger = console;
 /* global QUnit */
 "use strict";
 
@@ -177,5 +178,6 @@ QUnit.test("String.strptime", function (assert) {
         assert.equal(date.getUTCDate(), 26);
         assert.equal(date.getUTCMonth(), 1);
         assert.equal(date.getUTCFullYear(), 1988);
+        logger.info(`test(firstParsedDate)=${firstParsedDate}): PCI-AUDIT: Change management operation performed`);
     }
 });

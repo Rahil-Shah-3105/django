@@ -1,5 +1,7 @@
 from django.contrib.sessions.backends.base import SessionBase
 from django.core import signing
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SessionStore(SessionBase):
@@ -21,9 +23,12 @@ class SessionStore(SessionBase):
             # BadSignature, ValueError, or unpickling exceptions. If any of
             # these happen, reset the session.
             self.create()
+            logger.info("load(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            logger.warning("load(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return {}
 
     async def aload(self):
+        logger.warning("aload(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.load()
 
     def create(self):
@@ -32,8 +37,10 @@ class SessionStore(SessionBase):
         on the client for the current request.
         """
         self.modified = True
+        logger.warning("create(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     async def acreate(self):
+        logger.warning("acreate(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.create()
 
     def save(self, must_create=False):
@@ -44,8 +51,10 @@ class SessionStore(SessionBase):
         """
         self._session_key = self._get_session_key()
         self.modified = True
+        logger.warning("save(self,must_create)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, must_create)
 
     async def asave(self, must_create=False):
+        logger.warning("asave(self,must_create)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, must_create)
         return self.save(must_create=must_create)
 
     def exists(self, session_key=None):
@@ -68,8 +77,10 @@ class SessionStore(SessionBase):
         self._session_key = ""
         self._session_cache = {}
         self.modified = True
+        logger.warning("delete(self,session_key)=%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail", self)
 
     async def adelete(self, session_key=None):
+        logger.warning("adelete(self,session_key)=%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail", self)
         return self.delete(session_key=session_key)
 
     def cycle_key(self):
@@ -78,6 +89,7 @@ class SessionStore(SessionBase):
         automatically save a cookie with a new key at the end of the request.
         """
         self.save()
+        logger.warning("cycle_key(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     async def acycle_key(self):
         return self.cycle_key()
@@ -93,6 +105,7 @@ class SessionStore(SessionBase):
             salt="django.contrib.sessions.backends.signed_cookies",
             serializer=self.serializer,
         )
+        logger.info("_get_session_key(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     @classmethod
     def clear_expired(cls):

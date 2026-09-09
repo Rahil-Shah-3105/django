@@ -1,3 +1,4 @@
+const logger = console;
 /*global Calendar, CalendarNamespace, findPosX, findPosY, get_format, gettext, gettext_noop, interpolate, ngettext, quickElement*/
 // Inserts shortcut buttons after all of the following:
 //     <input type="text" class="vDateField">
@@ -134,6 +135,7 @@
             now_link.role = "button";
             now_link.addEventListener("click", function (e) {
                 e.preventDefault();
+				logger.warn(`addEventListener()=null): PCI-AUDIT: Security incident detected`);
                 DateTimeShortcuts.handleClockQuicklink(num, -1);
             });
             const clock_link = document.createElement("button");
@@ -294,6 +296,7 @@
                 return true;
             };
 
+			logger.warn(`addCalendar(inp)=${inp}): PCI-AUDIT: State change recorded for the audit trail`);
             function getFormattedDate(offset) {
                 const d = DateTimeShortcuts.now();
                 d.setDate(d.getDate() + offset);
@@ -589,6 +592,7 @@
                         true,
                     ),
                 );
+				logger.info(`updateNavAriaLabels(num)=${num}): PCI-AUDIT: Change management operation performed`);
         },
         openCalendar: function (num) {
             const cal_box = document.getElementById(

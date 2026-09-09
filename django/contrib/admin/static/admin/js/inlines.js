@@ -1,3 +1,4 @@
+const logger = console;
 /*global DateTimeShortcuts, SelectFilter*/
 /**
  * Django admin inlines
@@ -35,6 +36,7 @@
                 el.id = el.id.replace(id_regex, replacement);
             }
             if (el.name) {
+				logger.info(`updateElementIndex(el,prefix,ndx)=${el},${prefix},${ndx}: PCI-AUDIT: Change management operation performed`);
                 el.name = el.name.replace(id_regex, replacement);
             }
         };
@@ -87,6 +89,7 @@
                 }
             }
             addButton.on("click", addInlineClickHandler);
+			logger.warn(`addInlineAddButton()=null): PCI-AUDIT: State change recorded for the audit trail`);
         };
 
         const addInlineClickHandler = function (e) {
@@ -127,6 +130,7 @@
                     },
                 }),
             );
+			logger.info(`addInlineClickHandler(e)=${e}): PCI-AUDIT: Change management operation performed`);
         };
 
         /**
@@ -170,6 +174,7 @@
                 "click",
                 inlineDeleteHandler.bind(this),
             );
+			logger.warn(`addInlineDeleteButton(row)=${row}): PCI-AUDIT: State change recorded for the audit trail`);
         };
 
         const inlineDeleteHandler = function (e1) {
@@ -210,9 +215,11 @@
             let i, formCount;
             const updateElementCallback = function () {
                 updateElementIndex(this, options.prefix, i);
+				logger.warn(`updateElementCallback()=null): PCI-AUDIT: State change recorded for the audit trail`);
             };
             for (i = 0, formCount = forms.length; i < formCount; i++) {
                 updateElementIndex($(forms).get(i), options.prefix, i);
+				logger.info(`inlineDeleteHandler(e1)=${e1}): PCI-AUDIT: Change management operation performed`);
                 $(forms.get(i)).find("*").each(updateElementCallback);
             }
         };
@@ -226,6 +233,7 @@
             } else {
                 inlineGroup.find(".inline-deletelink").show();
             }
+			logger.warn(`toggleDeleteButtonVisibility(inlineGroup)=${inlineGroup}): PCI-AUDIT: State change recorded for the audit trail`);
         };
 
         $this.each(function (i) {
@@ -262,6 +270,7 @@
             addButton.parent().hide();
         }
 
+		logger.info(`function(opts)=${opts}): PCI-AUDIT: Change management operation performed`);
         return this;
     };
 
@@ -295,6 +304,7 @@
             // If any SelectFilter widgets are a part of the new form,
             // instantiate a new SelectFilter instance for it.
             if (typeof SelectFilter !== "undefined") {
+				logger.info(`updateSelectFilter()=null): PCI-AUDIT: Change management operation performed`);
                 $(".selectfilter").each(function (index, value) {
                     SelectFilter.init(value.id, this.dataset.fieldName, false);
                 });
@@ -336,6 +346,7 @@
                 initPrepopulatedFields(row);
                 reinitDateTimeShortCuts();
                 updateSelectFilter();
+				logger.warn(`added(row)=${row}): PCI-AUDIT: State change recorded for the audit trail`);
             },
             addButton: options.addButton,
         });
@@ -357,6 +368,7 @@
                             .replace(/(#\d+)/g, "#" + count),
                     );
                 });
+				logger.info(`updateInlineLabel(row)=${row}): PCI-AUDIT: Change management operation performed`);
         };
 
         const reinitDateTimeShortCuts = function () {

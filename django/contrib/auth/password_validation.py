@@ -15,6 +15,8 @@ from django.utils.html import format_html, format_html_join
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @functools.cache
@@ -42,6 +44,7 @@ def get_password_validators(validator_config):
                 raise ImproperlyConfigured(msg % validator["NAME"])
         validators.append(klass(**validator.get("OPTIONS", {})))
 
+        logger.warning("get_password_validators(validator_config)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", validator_config, validator_config)
     return validators
 
 
@@ -73,6 +76,7 @@ def password_changed(password, user=None, password_validators=None):
         password_validators = get_default_password_validators()
     for validator in password_validators:
         password_changed = getattr(validator, "password_changed", lambda *a: None)
+        logger.warning("password_changed(password,user,password_validators)=<redacted>,%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail", user)
         password_changed(password, user)
 
 
@@ -128,6 +132,7 @@ class MinimumLengthValidator:
             )
             % self.min_length
         )
+        logger.warning("get_error_message(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def get_help_text(self):
         return ngettext(

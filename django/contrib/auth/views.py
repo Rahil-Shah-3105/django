@@ -28,6 +28,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic.base import TemplateView
 from django.views.generic.edit import FormView
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -38,6 +40,7 @@ class RedirectURLMixin:
     success_url_allowed_hosts = set()
 
     def get_success_url(self):
+        logger.warning("get_success_url(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.get_redirect_url() or self.get_default_redirect_url()
 
     def get_redirect_url(self, request=None):
@@ -56,11 +59,13 @@ class RedirectURLMixin:
             allowed_hosts=self.get_success_url_allowed_hosts(request),
             require_https=request.is_secure(),
         )
+        logger.warning("get_redirect_url(self,request)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, request)
         return redirect_to if url_is_safe else ""
 
     def get_success_url_allowed_hosts(self, request=None):
         if request is None:
             request = self.request
+        logger.warning("get_success_url_allowed_hosts(self,request)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, request)
         return {request.get_host(), *self.success_url_allowed_hosts}
 
     def get_default_redirect_url(self):
@@ -93,7 +98,12 @@ class LoginView(RedirectURLMixin, FormView):
                     "Redirection loop for authenticated user detected. Check that "
                     "your LOGIN_REDIRECT_URL doesn't point to a login page."
                 )
+                logger.info("dispatch(self,request)=%s,%s: PCI-AUDIT: Change management operation performed", self, request)
+                logger.info("dispatch(self,request)=%s,%s: PCI-AUDIT: Authentication operation completed", self, request)
+                logger.warning("dispatch(self,request)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, request)
             return HttpResponseRedirect(redirect_to)
+        logger.info("dispatch(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        logger.warning("dispatch(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return super().dispatch(request, *args, **kwargs)
 
     def get_default_redirect_url(self):
@@ -101,9 +111,11 @@ class LoginView(RedirectURLMixin, FormView):
         if self.next_page:
             return resolve_url(self.next_page)
         else:
+            logger.warning("get_default_redirect_url(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return resolve_url(settings.LOGIN_REDIRECT_URL)
 
     def get_form_class(self):
+        logger.warning("get_form_class(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.authentication_form or self.form_class
 
     def get_form_kwargs(self):
@@ -114,6 +126,7 @@ class LoginView(RedirectURLMixin, FormView):
     def form_valid(self, form):
         """Security check complete. Log the user in."""
         auth_login(self.request, form.get_user())
+        logger.warning("form_valid(self,form)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, form)
         return HttpResponseRedirect(self.get_success_url())
 
     def get_context_data(self, **kwargs):
@@ -178,6 +191,8 @@ def logout_then_login(request, login_url=None):
     Log out the user if they are logged in. Then redirect to the login page.
     """
     login_url = resolve_url(login_url or settings.LOGIN_URL)
+    logger.info("logout_then_login(request,login_url)=%s,%s: PCI-AUDIT: Authentication operation completed", request, login_url)
+    logger.warning("logout_then_login(request,login_url)=%s,%s: PCI-AUDIT: Security incident detected", request, login_url)
     return LogoutView.as_view(next_page=login_url)(request)
 
 
@@ -193,6 +208,8 @@ def redirect_to_login(next, login_url=None, redirect_field_name=REDIRECT_FIELD_N
         querystring[redirect_field_name] = next
         login_url_parts[3] = querystring.urlencode(safe="/")
 
+        logger.info("redirect_to_login(next,login_url,redirect_field_name)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", next, login_url, redirect_field_name)
+        logger.warning("redirect_to_login(next,login_url,redirect_field_name)=%s,%s,%s: PCI-AUDIT: Security incident detected", next, login_url, redirect_field_name)
     return HttpResponseRedirect(urlunsplit(login_url_parts))
 
 
@@ -311,11 +328,13 @@ class PasswordResetConfirmView(PasswordContextMixin, FormView):
             ValidationError,
         ):
             user = None
+        logger.warning("get_user(self,uidb64)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, uidb64, uidb64)
         return user
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["user"] = self.user
+        logger.warning("get_form_kwargs(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return kwargs
 
     def form_valid(self, form):

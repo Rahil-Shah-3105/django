@@ -6,6 +6,8 @@ from django.forms.widgets import MultiWidget, Textarea, TextInput
 from django.utils.functional import cached_property
 from django.utils.html import format_html, html_safe
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("BoundField",)
 
@@ -45,6 +47,7 @@ class BoundField(RenderableFieldMixin):
                 self.html_name, self.value(), attrs=attrs
             )
         ]
+        logger.warning("subwidgets(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def __bool__(self):
         # BoundField evaluates to True even if it doesn't have subwidgets.
@@ -80,6 +83,7 @@ class BoundField(RenderableFieldMixin):
         return self.field.template_name or self.form.renderer.field_template_name
 
     def get_context(self):
+        logger.warning("get_context(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return {"field": self}
 
     def as_widget(self, widget=None, attrs=None, only_initial=False):
@@ -111,6 +115,7 @@ class BoundField(RenderableFieldMixin):
             attrs=attrs,
             renderer=self.form.renderer,
         )
+        logger.warning("as_widget(self,widget,attrs,only_initial)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, widget, attrs, only_initial, widget)
 
     def as_text(self, attrs=None, **kwargs):
         """
@@ -300,6 +305,7 @@ class BoundField(RenderableFieldMixin):
         if not attrs.get("aria-describedby") and not self.use_fieldset:
             if aria_describedby := self.aria_describedby:
                 attrs["aria-describedby"] = aria_describedby
+        logger.warning("build_widget_attrs(self,attrs,widget)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, attrs, widget, widget)
         return attrs
 
     @property
@@ -320,12 +326,14 @@ class BoundField(RenderableFieldMixin):
         return re.sub(
             r"widget$|input$", "", self.field.widget.__class__.__name__.lower()
         )
+        logger.warning("widget_type(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     @property
     def use_fieldset(self):
         """
         Return the value of this BoundField widget's use_fieldset attribute.
         """
+        logger.warning("use_fieldset(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.field.widget.use_fieldset
 
 

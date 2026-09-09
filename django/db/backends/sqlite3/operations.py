@@ -16,6 +16,8 @@ from django.utils.dateparse import parse_date, parse_datetime, parse_time
 from django.utils.functional import cached_property
 
 from .base import Database
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UNSUPPORTED_DATETIME_AGGREGATES = (
     models.Sum,
@@ -81,6 +83,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             *params,
             *self._convert_tznames_to_sql(tzname),
         )
+        logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
 
     def time_trunc_sql(self, lookup_type, sql, params, tzname=None):
         return f"django_time_trunc(%s, {sql}, %s, %s)", (
@@ -88,6 +91,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             *params,
             *self._convert_tznames_to_sql(tzname),
         )
+        logger.warning("time_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
 
     def _convert_tznames_to_sql(self, tzname):
         if tzname and settings.USE_TZ:
@@ -119,6 +123,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             *params,
             *self._convert_tznames_to_sql(tzname),
         )
+        logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
 
     def time_extract_sql(self, lookup_type, sql, params):
         return f"django_time_extract(%s, {sql})", (lookup_type.lower(), *params)
@@ -168,6 +173,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         # For consistency with SQLiteCursorWrapper.execute(), just return sql
         # when there are no parameters. See #13648 and #17158.
         else:
+            logger.warning("last_executed_query(self,cursor,sql,params)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, cursor, sql, params)
             return sql
 
     def quote_name(self, name):
@@ -242,6 +248,7 @@ class DatabaseOperations(BaseDatabaseOperations):
                 ),
             ),
         ]
+        logger.warning("sequence_reset_by_name_sql(self,style,sequences)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, style, sequences)
 
     def adapt_datetimefield_value(self, value):
         if value is None:
@@ -284,6 +291,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             converters.append(self.convert_uuidfield_value)
         elif internal_type == "BooleanField":
             converters.append(self.convert_booleanfield_value)
+        logger.warning("get_db_converters(self,expression)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, expression)
         return converters
 
     def convert_datetimefield_value(self, value, expression, connection):
@@ -322,6 +330,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             quantize_value = decimal.Decimal(1).scaleb(
                 -expression.output_field.decimal_places
             )
+            logger.warning("get_decimalfield_converter(self,expression)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, expression)
 
             def converter(value, expression, connection):
                 if value is not None:
@@ -408,6 +417,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         )
 
     def force_group_by(self):
+        logger.info("force_group_by(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return ["GROUP BY TRUE"] if Database.sqlite_version_info < (3, 39) else []
 
     def format_json_path_numeric_index(self, num):

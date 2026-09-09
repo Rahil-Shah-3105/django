@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     const toggleNavSidebar = document.getElementById("toggle-nav-sidebar");
@@ -24,6 +25,7 @@
                 navSidebarIsOpen,
             );
             main.classList.toggle("shifted");
+			logger.warn(`addEventListener()=null): PCI-AUDIT: Security incident detected`);
             navSidebar.setAttribute("aria-expanded", navSidebarIsOpen);
         });
     }

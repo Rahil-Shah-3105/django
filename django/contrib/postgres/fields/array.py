@@ -14,6 +14,8 @@ from django.db.models.lookups import Exact, In
 from django.utils.translation import gettext_lazy as _
 
 from .utils import AttributeSetter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["ArrayField"]
 
@@ -106,6 +108,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
     def set_attributes_from_name(self, name):
         super().set_attributes_from_name(name)
         self.base_field.set_attributes_from_name(name)
+        logger.warning("set_attributes_from_name(self,name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
 
     @property
     def description(self):
@@ -129,6 +132,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
         if hasattr(value, "as_sql"):
             sql, params = compiler.compile(value)
             return f"{sql}::{db_type}", params
+        logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
         return f"%s::{db_type}", (value,)
 
     def get_db_prep_value(self, value, connection, prepared=False):
@@ -137,11 +141,13 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
                 self.base_field.get_db_prep_value(i, connection, prepared=False)
                 for i in value
             ]
+        logger.warning("get_db_prep_value(self,value,connection,prepared)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, value, connection, prepared)
         return value
 
     def get_db_prep_save(self, value, connection):
         if isinstance(value, (list, tuple)):
             return [self.base_field.get_db_prep_save(i, connection) for i in value]
+        logger.warning("get_db_prep_save(self,value,connection)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value, connection)
         return value
 
     def deconstruct(self):
@@ -200,6 +206,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
         except ValueError:
             pass
         else:
+            logger.warning("get_transform(self,name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, name)
             return SliceTransformFactory(start, end)
 
     def validate(self, value, model_instance):
@@ -233,6 +240,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
                     code="item_invalid",
                     params={"nth": index + 1},
                 )
+                logger.warning("run_validators(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
 
     def formfield(self, **kwargs):
         return super().formfield(
@@ -272,6 +280,7 @@ class ArrayRHSMixin:
     def process_rhs(self, compiler, connection):
         rhs, rhs_params = super().process_rhs(compiler, connection)
         cast_type = self.lhs.output_field.cast_db_type(connection)
+        logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return "%s::%s" % (rhs, cast_type), rhs_params
 
     def _rhs_not_none_values(self, rhs):
@@ -330,6 +339,7 @@ class ArrayInLookup(In):
                 prepared_values.append(value)
             else:
                 prepared_values.append(tuple(value))
+                logger.warning("get_prep_lookup(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return prepared_values
 
 

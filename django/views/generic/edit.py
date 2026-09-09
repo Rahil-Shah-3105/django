@@ -8,6 +8,8 @@ from django.views.generic.detail import (
     SingleObjectMixin,
     SingleObjectTemplateResponseMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FormMixin(ContextMixin):
@@ -20,20 +22,24 @@ class FormMixin(ContextMixin):
 
     def get_initial(self):
         """Return the initial data to use for forms on this view."""
+        logger.warning("get_initial(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.initial.copy()
 
     def get_prefix(self):
         """Return the prefix to use for forms."""
+        logger.warning("get_prefix(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.prefix
 
     def get_form_class(self):
         """Return the form class to use."""
+        logger.warning("get_form_class(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.form_class
 
     def get_form(self, form_class=None):
         """Return an instance of the form to be used in this view."""
         if form_class is None:
             form_class = self.get_form_class()
+        logger.warning("get_form(self,form_class)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, form_class)
         return form_class(**self.get_form_kwargs())
 
     def get_form_kwargs(self):
@@ -50,16 +56,19 @@ class FormMixin(ContextMixin):
                     "files": self.request.FILES,
                 }
             )
+        logger.warning("get_form_kwargs(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return kwargs
 
     def get_success_url(self):
         """Return the URL to redirect to after processing a valid form."""
         if not self.success_url:
             raise ImproperlyConfigured("No URL to redirect to. Provide a success_url.")
+        logger.warning("get_success_url(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return str(self.success_url)  # success_url may be lazy
 
     def form_valid(self, form):
         """If the form is valid, redirect to the supplied URL."""
+        logger.warning("form_valid(self,form)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, form)
         return HttpResponseRedirect(self.get_success_url())
 
     def form_invalid(self, form):
@@ -139,6 +148,8 @@ class ProcessFormView(View):
 
     def get(self, request, *args, **kwargs):
         """Handle GET requests: instantiate a blank version of the form."""
+        logger.info("get(self,request)=%s,%s: PCI-AUDIT: Change management operation performed", self, request)
+        logger.warning("get(self,request)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, request)
         return self.render_to_response(self.get_context_data())
 
     def post(self, request, *args, **kwargs):
@@ -225,6 +236,7 @@ class DeletionMixin:
         self.object = self.get_object()
         success_url = self.get_success_url()
         self.object.delete()
+        logger.warning("delete(self,request)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, request)
         return HttpResponseRedirect(success_url)
 
     # Add support for browsers which only accept GET and POST for now.

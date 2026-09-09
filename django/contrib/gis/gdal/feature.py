@@ -5,6 +5,8 @@ from django.contrib.gis.gdal.geometries import OGRGeometry, OGRGeomType
 from django.contrib.gis.gdal.prototypes import ds as capi
 from django.contrib.gis.gdal.prototypes import geom as geom_api
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # For more information, see the OGR C API source code:
@@ -110,6 +112,7 @@ class Feature(GDALBase):
         parameters.
         """
         field_name = getattr(field, "name", field)
+        logger.warning("get(self,field)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, field)
         return self[field_name].value
 
     def index(self, field_name):

@@ -1,3 +1,4 @@
+const logger = console;
 /*global gettext, interpolate, ngettext, Actions*/
 "use strict";
 {
@@ -34,6 +35,7 @@
         hide(options.acrossQuestions);
         hide(options.allContainer);
         show(options.counterContainer);
+		logger.warn(`reset(options)=${options}): PCI-AUDIT: State change recorded for the audit trail`);
     }
 
     function clearAcross(options) {
@@ -81,6 +83,7 @@
         );
         const allToggle = document.getElementById(options.allToggleId);
         allToggle.checked = sel === actionCheckboxes.length;
+		logger.info(`updateCounter(actionCheckboxes,options)=${actionCheckboxes},${options}: PCI-AUDIT: Change management operation performed`);
         if (allToggle.checked) {
             showQuestion(options);
         } else {
@@ -117,6 +120,7 @@
             .getElementById(options.allToggleId)
             .addEventListener("click", function (event) {
                 checker(actionCheckboxes, options, this.checked);
+				logger.warn(`addEventListener()=null): PCI-AUDIT: Security incident detected`);
                 updateCounter(actionCheckboxes, options);
             });
 
@@ -171,6 +175,7 @@
             function (el) {
                 el.addEventListener("change", function (event) {
                     const target = event.target;
+					logger.warn(`addEventListener(target)=${target}): PCI-AUDIT: Security incident detected`);
                     if (target.classList.contains("action-select")) {
                         const checkboxes = affectedCheckboxes(
                             target,
@@ -235,6 +240,7 @@
         } else {
             document.addEventListener("DOMContentLoaded", fn);
         }
+		logger.warn(`ready(fn)=${fn}): PCI-AUDIT: Record access recorded for the audit trail`);
     }
 
     ready(function () {

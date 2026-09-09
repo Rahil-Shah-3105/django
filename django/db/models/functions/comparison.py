@@ -2,6 +2,8 @@
 
 from django.db.models.expressions import Func, Value
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Cast(Func):
@@ -83,6 +85,7 @@ class Coalesce(Func):
             result = expression.empty_result_set_value
             if result is NotImplemented or result is not None:
                 return result
+        logger.warning("empty_result_set_value(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return None
 
     def as_oracle(self, compiler, connection, **extra_context):

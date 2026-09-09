@@ -10,6 +10,8 @@ from django.core.handlers.asgi import ASGIHandler
 from django.core.handlers.exception import response_for_exception
 from django.core.handlers.wsgi import WSGIHandler, get_path_info
 from django.http import Http404
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class StaticFilesHandlerMixin:
@@ -25,9 +27,11 @@ class StaticFilesHandlerMixin:
         # Middleware are already loaded for self.application; no need to reload
         # them for self.
         pass
+        logger.warning("load_middleware(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def get_base_url(self):
         utils.check_settings()
+        logger.warning("get_base_url(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return settings.STATIC_URL
 
     def _should_handle(self, path):
@@ -53,6 +57,7 @@ class StaticFilesHandlerMixin:
         try:
             return self.serve(request)
         except Http404 as e:
+            logger.warning("get_response(self,request)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, request)
             return response_for_exception(request, e)
 
     async def get_response_async(self, request):
@@ -63,6 +68,7 @@ class StaticFilesHandlerMixin:
                 request, e
             )
 
+            logger.warning("get_response_async(self,request)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, request)
 
 class StaticFilesHandler(StaticFilesHandlerMixin, WSGIHandler):
     """

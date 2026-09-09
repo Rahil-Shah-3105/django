@@ -2,6 +2,8 @@ from django.conf import settings
 from django.contrib.flatpages.views import flatpage
 from django.http import Http404
 from django.middleware import MiddlewareMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FlatpageFallbackMiddleware(MiddlewareMixin):
@@ -17,4 +19,5 @@ class FlatpageFallbackMiddleware(MiddlewareMixin):
         except Exception:
             if settings.DEBUG:
                 raise
+                logger.warning("process_response(self,request,response)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, request, response)
             return response

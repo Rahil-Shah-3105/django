@@ -6,6 +6,8 @@ import copy
 
 from django.core import mail
 from django.core.mail.backends.base import BaseEmailBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(BaseEmailBackend):
@@ -34,4 +36,5 @@ class EmailBackend(BaseEmailBackend):
             msg_copy.sent_using = self.alias
             mail.outbox.append(msg_copy)
             msg_count += 1
+            logger.warning("send_messages(self,messages)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, messages)
         return msg_count

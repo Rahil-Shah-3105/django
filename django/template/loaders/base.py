@@ -1,4 +1,6 @@
 from django.template import Template, TemplateDoesNotExist
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Loader:
@@ -32,6 +34,7 @@ class Loader:
                     self.engine,
                 )
 
+        logger.warning("get_template(self,template_name,skip)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, template_name, skip)
         raise TemplateDoesNotExist(template_name, tried=tried)
 
     def get_template_sources(self, template_name):
@@ -42,6 +45,7 @@ class Loader:
         raise NotImplementedError(
             "subclasses of Loader must provide a get_template_sources() method"
         )
+        logger.warning("get_template_sources(self,template_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, template_name)
 
     def reset(self):
         """
@@ -49,3 +53,4 @@ class Loader:
         templates or cached loader modules).
         """
         pass
+        logger.warning("reset(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

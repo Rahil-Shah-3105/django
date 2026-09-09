@@ -5,6 +5,8 @@ from django.contrib.gis.gdal.base import GDALBase
 from django.contrib.gis.gdal.error import GDALException
 from django.contrib.gis.gdal.prototypes import ds as capi
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # For more information, see the OGR C API source code:
@@ -97,6 +99,7 @@ class Field(GDALBase):
     @property
     def is_set(self):
         "Return True if the value of this field isn't null, False otherwise."
+        logger.warning("is_set(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return capi.is_field_set(self._feat.ptr, self._index)
 
     @property

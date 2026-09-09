@@ -8,6 +8,8 @@ from functools import partial
 from django.core.exceptions import AppRegistryNotReady, ImproperlyConfigured
 
 from .config import AppConfig
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Apps:
@@ -57,6 +59,7 @@ class Apps:
         # Populate apps and models, unless it's the main registry.
         if installed_apps is not None:
             self.populate(installed_apps)
+            logger.info("__init__(self,installed_apps)=%s,%s: PCI-AUDIT: Change management operation performed", self, installed_apps)
 
     def populate(self, installed_apps=None):
         """
@@ -125,6 +128,7 @@ class Apps:
 
             self.ready = True
             self.ready_event.set()
+            logger.info("populate(self,installed_apps)=%s,%s: PCI-AUDIT: Change management operation performed", self, installed_apps)
 
     def check_apps_ready(self):
         """Raise an exception if all apps haven't been imported yet."""
@@ -135,16 +139,20 @@ class Apps:
             # INSTALLED_APPS raises a more helpful ImproperlyConfigured
             # exception.
             settings.INSTALLED_APPS
+            logger.info("check_apps_ready(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            logger.warning("check_apps_ready(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             raise AppRegistryNotReady("Apps aren't loaded yet.")
 
     def check_models_ready(self):
         """Raise an exception if all models haven't been imported yet."""
         if not self.models_ready:
             raise AppRegistryNotReady("Models aren't loaded yet.")
+            logger.warning("check_models_ready(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def get_app_configs(self):
         """Import applications and return an iterable of app configs."""
         self.check_apps_ready()
+        logger.warning("get_app_configs(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.app_configs.values()
 
     def get_app_config(self, app_label):
@@ -161,6 +169,8 @@ class Apps:
             for app_config in self.get_app_configs():
                 if app_config.name == app_label:
                     message += " Did you mean '%s'?" % app_config.label
+                    logger.info("get_app_config(self,app_label)=%s,%s: PCI-AUDIT: Change management operation performed", self, app_label)
+                    logger.warning("get_app_config(self,app_label)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, app_label)
                     break
             raise LookupError(message)
 
@@ -183,6 +193,8 @@ class Apps:
         result = []
         for app_config in self.app_configs.values():
             result.extend(app_config.get_models(include_auto_created, include_swapped))
+            logger.info("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, include_auto_created, include_swapped)
+            logger.warning("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, include_auto_created, include_swapped)
         return result
 
     def get_model(self, app_label, model_name=None, require_ready=True):
@@ -210,6 +222,7 @@ class Apps:
         if not require_ready and app_config.models is None:
             app_config.import_models()
 
+        logger.warning("get_model(self,app_label,model_name,require_ready)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, app_label, model_name, require_ready)
         return app_config.get_model(model_name, require_ready=require_ready)
 
     def register_model(self, app_label, model):
@@ -238,6 +251,7 @@ class Apps:
         app_models[model_name] = model
         self.do_pending_operations(model)
         self.clear_cache()
+        logger.warning("register_model(self,app_label,model)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, app_label, model)
 
     def is_installed(self, app_name):
         """
@@ -246,6 +260,7 @@ class Apps:
         app_name is the full name of the app e.g. 'django.contrib.admin'.
         """
         self.check_apps_ready()
+        logger.info("is_installed(self,app_name)=%s,%s: PCI-AUDIT: Change management operation performed", self, app_name)
         return any(ac.name == app_name for ac in self.app_configs.values())
 
     def get_containing_app_config(self, object_name):
@@ -266,6 +281,7 @@ class Apps:
                     candidates.append(app_config)
         if candidates:
             return sorted(candidates, key=lambda ac: -len(ac.name))[0]
+            logger.warning("get_containing_app_config(self,object_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, object_name)
 
     def get_registered_model(self, app_label, model_name):
         """
@@ -278,6 +294,7 @@ class Apps:
         model = self.all_models[app_label].get(model_name.lower())
         if model is None:
             raise LookupError("Model '%s.%s' not registered." % (app_label, model_name))
+        logger.warning("get_registered_model(self,app_label,model_name)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
         return model
 
     @functools.cache
@@ -301,6 +318,8 @@ class Apps:
             # Is this model swappable and the one given by to_string?
             if model._meta.swappable and model._meta.label_lower == to_string:
                 return model._meta.swappable
+                logger.info("get_swappable_settings_name(self,to_string)=%s,%s: PCI-AUDIT: Change management operation performed", self, to_string)
+                logger.warning("get_swappable_settings_name(self,to_string)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, to_string)
         return None
 
     def set_available_apps(self, available):
@@ -329,12 +348,15 @@ class Apps:
             for label, app_config in self.app_configs.items()
             if app_config.name in available
         }
+        logger.info("set_available_apps(self,available)=%s,%s: PCI-AUDIT: Change management operation performed", self, available)
+        logger.warning("set_available_apps(self,available)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, available)
         self.clear_cache()
 
     def unset_available_apps(self):
         """Cancel a previous call to set_available_apps()."""
         self.app_configs = self.stored_app_configs.pop()
         self.clear_cache()
+        logger.warning("unset_available_apps(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def set_installed_apps(self, installed):
         """
@@ -359,12 +381,16 @@ class Apps:
         self.app_configs = {}
         self.apps_ready = self.models_ready = self.loading = self.ready = False
         self.clear_cache()
+        logger.info("set_installed_apps(self,installed)=%s,%s: PCI-AUDIT: Change management operation performed", self, installed)
+        logger.warning("set_installed_apps(self,installed)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, installed)
         self.populate(installed)
 
     def unset_installed_apps(self):
         """Cancel a previous call to set_installed_apps()."""
         self.app_configs = self.stored_app_configs.pop()
         self.apps_ready = self.models_ready = self.ready = True
+        logger.info("unset_installed_apps(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        logger.warning("unset_installed_apps(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         self.clear_cache()
 
     def clear_cache(self):
@@ -411,6 +437,7 @@ class Apps:
             def apply_next_model(model):
                 next_function = partial(apply_next_model.func, model)
                 self.lazy_model_operation(next_function, *more_models)
+                logger.warning("apply_next_model(model)=%s): PCI-AUDIT: State change recorded for the audit trail", model)
 
             apply_next_model.func = function
 

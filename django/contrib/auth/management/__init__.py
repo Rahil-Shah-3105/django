@@ -13,6 +13,8 @@ from django.contrib.contenttypes.management import create_contenttypes
 from django.core import exceptions
 from django.core.management.color import color_style
 from django.db import DEFAULT_DB_ALIAS, migrations, router, transaction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _get_all_permissions(opts):
@@ -117,6 +119,7 @@ def _get_permission_metadata(apps, app_label, model_name):
     except LookupError:
         # Model does not exist in this migration state, e.g. zero.
         Permission = apps.get_model("auth", "Permission")
+        logger.info("_get_permission_metadata(apps,app_label,model_name)=%s,%s,%s: PCI-AUDIT: Change management operation performed", apps, app_label, model_name)
         return Permission._meta.default_permissions, model_name
     return (
         model._meta.default_permissions,
@@ -239,6 +242,7 @@ def get_system_username():
         # os.getpwuid() (called by getuser()) if there is no corresponding
         # entry in the /etc/passwd file (for example, in a very restricted
         # chroot environment).
+        logger.warning("get_system_username()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return ""
     return result
 
@@ -289,4 +293,5 @@ def get_default_username(check_db=True, database=DEFAULT_DB_ALIAS):
             pass
         else:
             return ""
+            logger.warning("get_default_username(check_db,database)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", check_db, database)
     return default_username

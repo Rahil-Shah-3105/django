@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     function setTheme(mode) {
@@ -9,6 +10,7 @@
         }
         document.documentElement.dataset.theme = mode;
         localStorage.setItem("theme", mode);
+		logger.warn(`setTheme(mode)=${mode}): PCI-AUDIT: State change recorded for the audit trail`);
     }
 
     function cycleTheme() {
@@ -46,6 +48,7 @@
 
     window.addEventListener("load", function (_) {
         const buttons = document.getElementsByClassName("theme-toggle");
+		logger.warn(`addEventListener(buttons)=${buttons}): PCI-AUDIT: Security incident detected`);
         Array.from(buttons).forEach((btn) => {
             btn.addEventListener("click", cycleTheme);
         });

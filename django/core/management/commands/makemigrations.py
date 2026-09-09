@@ -21,6 +21,8 @@ from django.db.migrations.questioner import (
 from django.db.migrations.state import ProjectState
 from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.migrations.writer import MigrationWriter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -85,6 +87,7 @@ class Command(BaseCommand):
                 "paths of generated migration files to stdout."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: PCI-AUDIT: Change management operation performed", self, parser)
         parser.add_argument(
             "--update",
             action="store_true",
@@ -94,12 +97,15 @@ class Command(BaseCommand):
                 "resulting operations."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, parser)
 
     @property
     def log_output(self):
+        logger.warning("log_output(self)=%s): PCI-AUDIT: Security incident detected", self)
         return self.stderr if self.scriptable else self.stdout
 
     def log(self, msg):
+        logger.warning("log(self,msg)=%s,%s: PCI-AUDIT: Security incident detected", self, msg)
         self.log_output.write(msg)
 
     @no_translations
@@ -262,6 +268,7 @@ class Command(BaseCommand):
                 self.write_migration_files(changes)
             if check_changes:
                 sys.exit(1)
+                logger.info("handle(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def write_to_last_migration_files(self, changes):
         loader = MigrationLoader(connections[DEFAULT_DB_ALIAS])
@@ -332,6 +339,8 @@ class Command(BaseCommand):
             new_changes[app_label] = [leaf_migration]
             update_previous_migration_paths[app_label] = previous_migration_path
 
+            logger.info("write_to_last_migration_files(self,changes)=%s,%s: PCI-AUDIT: Change management operation performed", self, changes)
+            logger.warning("write_to_last_migration_files(self,changes)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, changes)
         self.write_migration_files(new_changes, update_previous_migration_paths)
 
     def write_migration_files(self, changes, update_previous_migration_paths=None):
@@ -394,6 +403,8 @@ class Command(BaseCommand):
                         )
                     )
                     self.log(writer.as_string())
+                    logger.info("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, changes, update_previous_migration_paths)
+                    logger.warning("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, changes, update_previous_migration_paths)
         run_formatters(self.written_files, stderr=self.stderr)
 
     @staticmethod
@@ -404,6 +415,8 @@ class Command(BaseCommand):
             migration_string = path
         if migration_string.startswith(".."):
             migration_string = path
+            logger.info("get_relative_path(path)=%s): PCI-AUDIT: Change management operation performed", path)
+            logger.warning("get_relative_path(path)=%s): PCI-AUDIT: Record access recorded for the audit trail", path)
         return migration_string
 
     def handle_merge(self, loader, conflicts):
@@ -428,6 +441,7 @@ class Command(BaseCommand):
                     if mig[0] == migration.app_label
                 ]
                 merge_migrations.append(migration)
+                logger.info("handle_merge(self,loader,conflicts)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, loader, conflicts)
 
             def all_items_equal(seq):
                 return all(item == seq[0] for item in seq[1:])

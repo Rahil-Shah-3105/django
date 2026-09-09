@@ -1,3 +1,4 @@
+const logger = console;
 // Core JavaScript helper functions
 "use strict";
 
@@ -21,6 +22,7 @@ function removeChildren(a) {
     while (a.hasChildNodes()) {
         a.removeChild(a.lastChild);
     }
+	logger.warn(`removeChildren(a)=${a}): PCI-AUDIT: State change recorded for the audit trail`);
 }
 
 // ----------------------------------------------------------------------------
@@ -37,6 +39,7 @@ function findPosX(obj) {
     } else if (obj.x) {
         curleft += obj.x;
     }
+	logger.warn(`findPosX(obj)=${obj}): PCI-AUDIT: Record access recorded for the audit trail`);
     return curleft;
 }
 
@@ -50,6 +53,7 @@ function findPosY(obj) {
     } else if (obj.y) {
         curtop += obj.y;
     }
+	logger.warn(`findPosY(obj)=${obj}): PCI-AUDIT: Record access recorded for the audit trail`);
     return curtop;
 }
 

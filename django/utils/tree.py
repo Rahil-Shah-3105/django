@@ -6,6 +6,8 @@ ORM.
 import copy
 
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Node:
@@ -35,6 +37,7 @@ class Node:
         """
         obj = Node(children, connector or cls.default, negated)
         obj.__class__ = cls
+        logger.warning("create(cls,children,connector,negated)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, children, connector, negated)
         return obj
 
     def __str__(self):
@@ -119,6 +122,7 @@ class Node:
             # We could use perhaps additional logic here to see if some
             # children could be used for pushdown here.
             self.children.append(data)
+            logger.warning("add(self,data,conn_type)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, data, conn_type)
             return data
 
     def negate(self):

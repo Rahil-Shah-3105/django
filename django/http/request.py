@@ -30,6 +30,8 @@ from django.utils.encoding import escape_uri_path, iri_to_uri
 from django.utils.functional import cached_property
 from django.utils.http import is_same_domain, parse_header_parameters
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 RAISE_ERROR = object()
 host_validation_re = _lazy_re_compile(
@@ -147,6 +149,7 @@ class HttpRequest:
             return None
 
         # Of the desired media types, select the one which is preferred.
+        logger.warning("get_preferred_type(self,media_types)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, media_types)
         return min(desired_types, key=lambda t: self.accepted_types.index(t[0]))[1]
 
     def accepts(self, media_type):
@@ -207,6 +210,7 @@ class HttpRequest:
                 msg += (
                     " The domain name provided is not valid according to RFC 1034/1035."
                 )
+            logger.warning("get_host(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             raise DisallowedHost(msg)
 
     def get_port(self):
@@ -215,12 +219,15 @@ class HttpRequest:
             port = self.META["HTTP_X_FORWARDED_PORT"]
         else:
             port = self.META["SERVER_PORT"]
+        logger.warning("get_port(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return str(port)
 
     def get_full_path(self, force_append_slash=False):
+        logger.warning("get_full_path(self,force_append_slash)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, force_append_slash)
         return self._get_full_path(self.path, force_append_slash)
 
     def get_full_path_info(self, force_append_slash=False):
+        logger.warning("get_full_path_info(self,force_append_slash)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, force_append_slash)
         return self._get_full_path(self.path_info, force_append_slash)
 
     def _get_full_path(self, path, force_append_slash):
@@ -257,6 +264,8 @@ class HttpRequest:
             if default is not RAISE_ERROR:
                 return default
             else:
+                logger.info("get_signed_cookie(self,key,default,salt,max_age)=%s,%s,%s,<redacted>,%s: PCI-AUDIT: Authentication operation completed", self, key, default, max_age)
+                logger.warning("get_signed_cookie(self,key,default,salt,max_age)=%s,%s,%s,<redacted>,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default, max_age)
                 raise
         return value
 

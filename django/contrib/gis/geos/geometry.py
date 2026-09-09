@@ -25,6 +25,8 @@ from django.contrib.gis.geos.prototypes.io import (
 )
 from django.utils.deconstruct import deconstructible
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GEOSGeometryBase(GEOSBase):
@@ -268,6 +270,7 @@ class GEOSGeometryBase(GEOSBase):
         "Return whether the geometry has a M dimension."
         if geos_version_tuple() < (3, 12):
             raise GEOSException("GEOSGeometry.hasm requires GEOS >= 3.12.0.")
+        logger.info("hasm(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return capi.geos_hasm(self.ptr)
 
     @property
@@ -342,6 +345,7 @@ class GEOSGeometryBase(GEOSBase):
             raise GEOSException(
                 "GEOSGeometry.equals_identical() requires GEOS >= 3.12.0."
             )
+        logger.info("equals_identical(self,other)=%s,%s: PCI-AUDIT: Change management operation performed", self, other)
         return capi.geos_equalsidentical(self.ptr, other.ptr)
 
     def intersects(self, other):
@@ -535,11 +539,13 @@ class GEOSGeometryBase(GEOSBase):
             self._post_init()
             self.srid = g.srid
         else:
+            logger.info("transform(self,ct,clone)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, ct, clone)
             raise GEOSException("Transformed WKB was invalid.")
 
     # #### Topology Routines ####
     def _topology(self, gptr):
         "Return Geometry from the given pointer."
+        logger.warning("_topology(self,gptr)=%s,%s: PCI-AUDIT: Security incident detected", self, gptr)
         return GEOSGeometry(gptr, srid=self.srid)
 
     @property

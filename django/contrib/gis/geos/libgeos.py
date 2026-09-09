@@ -71,6 +71,8 @@ def load_geos():
     _lgeos.GEOSContext_setNoticeHandler_r.argtypes = [CONTEXT_PTR, NOTICEFUNC]
     # Set restype for compatibility across 32 and 64-bit platforms.
     _lgeos.GEOSversion.restype = c_char_p
+    logger.warning("load_geos()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    logger.info("load_geos()=null): PCI-AUDIT: Change management operation performed")
     return _lgeos
 
 
@@ -170,9 +172,11 @@ class GEOSFuncFactory:
 
 def geos_version():
     """Return the string version of the GEOS library."""
+    logger.info("geos_version()=null): PCI-AUDIT: Change management operation performed")
     return lgeos.GEOSversion()
 
 
 def geos_version_tuple():
     """Return the GEOS version as a tuple (major, minor, subminor)."""
+    logger.info("geos_version_tuple()=null): PCI-AUDIT: Change management operation performed")
     return get_version_tuple(geos_version().decode())

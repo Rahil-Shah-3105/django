@@ -62,11 +62,14 @@ def setup(app):
     app.add_directive("console", ConsoleDirective)
     app.connect("html-page-context", html_page_context_hook)
     app.add_role("default-role-error", default_role_error)
+    logger.warning("setup(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
+    logger.info("setup(app)=%s): PCI-AUDIT: Change management operation performed", app)
     return {"parallel_read_safe": True}
 
 
 def set_django_html_translator(app):
     if app.builder.format == "html":
+        logger.warning("set_django_html_translator(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
         app.set_translator(app.builder.name, DjangoHTMLTranslator, override=True)
 
 
@@ -98,6 +101,8 @@ class VersionDirective(Directive):
         if self.content:
             self.state.nested_parse(self.content, self.content_offset, node)
         env.get_domain("changeset").note_changeset(node)
+        logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
+        logger.info("run(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return ret
 
 
@@ -137,9 +142,12 @@ class DjangoHTMLTranslator(HTMLTranslator):
             self.params_left_at_level = 0
             self.param_group_index = 0
             self.list_is_required_param = required_params
+            logger.info("visit_desc_parameterlist(self,node)=%s,%s: PCI-AUDIT: Change management operation performed", self, node)
+            logger.warning("visit_desc_parameterlist(self,node)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, node)
             self.multi_line_parameter_list = False
 
     def depart_desc_parameterlist(self, node):
+        logger.warning("depart_desc_parameterlist(self,node)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, node)
         self.body.append(")")
 
     #
@@ -162,8 +170,10 @@ class DjangoHTMLTranslator(HTMLTranslator):
         if version_text:
             title = "%s%s" % (version_text % node["version"], ":" if len(node) else ".")
             self.body.append('<span class="title">%s</span> ' % title)
+            logger.info("visit_versionmodified(self,node)=%s,%s: PCI-AUDIT: Change management operation performed", self, node)
 
     def depart_versionmodified(self, node):
+        logger.info("depart_versionmodified(self,node)=%s,%s: PCI-AUDIT: Change management operation performed", self, node)
         self.body.append("</div>\n")
 
     # Give each section a unique ID -- nice for custom CSS hooks
