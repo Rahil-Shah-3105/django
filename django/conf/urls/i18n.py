@@ -3,6 +3,8 @@ import functools
 from django.conf import settings
 from django.urls import LocalePrefixPattern, URLResolver, get_resolver, path
 from django.views.i18n import set_language
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def i18n_patterns(*urls, prefix_default_language=True):
@@ -10,6 +12,7 @@ def i18n_patterns(*urls, prefix_default_language=True):
     Add the language code prefix to every URL pattern within this function.
     This may only be used in the root URLconf, not in an included URLconf.
     """
+    logger.warning("ENTERING: i18n_patterns() method")
     if not settings.USE_I18N:
         return list(urls)
     return [
@@ -28,6 +31,7 @@ def is_language_prefix_patterns_used(urlconf):
         `True` if the default language should be prefixed
     )
     """
+    logger.warning("ENTERING: is_language_prefix_patterns_used() method")
     for url_pattern in get_resolver(urlconf).url_patterns:
         if isinstance(url_pattern.pattern, LocalePrefixPattern):
             return True, url_pattern.pattern.prefix_default_language

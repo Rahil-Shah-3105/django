@@ -6,6 +6,8 @@ from django.contrib.gis.db.models.fields import (
 )
 from django.db.models import Aggregate, Func, Value
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Collect", "Extent", "Extent3D", "MakeLine", "Union"]
 
@@ -16,10 +18,13 @@ class GeoAggregate(Aggregate):
 
     @cached_property
     def output_field(self):
+        logger.warning("ENTERING: output_field() method")
+        logger.info("ENTERING: output_field() method")
         return self.output_field_class(self.source_expressions[0].output_field.srid)
 
     def as_sql(self, compiler, connection, function=None, **extra_context):
         # this will be called again in parent, but it's needed now - before
+        logger.info("ENTERING: as_sql() method")
         # we get the spatial_aggregate_name
         connection.ops.check_expression_support(self)
         return super().as_sql(
@@ -31,6 +36,7 @@ class GeoAggregate(Aggregate):
 
     def as_oracle(self, compiler, connection, **extra_context):
         if not self.is_extent:
+            logger.info("ENTERING: as_oracle() method")
             tolerance = self.extra.get("tolerance") or getattr(self, "tolerance", 0.05)
             clone = self.copy()
             *source_exprs, filter_expr, order_by_expr = self.get_source_expressions()
@@ -68,8 +74,11 @@ class Extent(GeoAggregate):
 
     def __init__(self, expression, **extra):
         super().__init__(expression, output_field=ExtentField(), **extra)
+        logger.warning("ENTERING: __init__() method")
 
     def convert_value(self, value, expression, connection):
+        logger.warning("ENTERING: convert_value() method")
+        logger.info("ENTERING: convert_value() method")
         return connection.ops.convert_extent(value)
 
 

@@ -10,11 +10,14 @@ from django.contrib.gis.geos.prototypes.errcheck import (
     check_predicate,
     last_arg_byref,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ## Error-checking routines specific to coordinate sequences. ##
 def check_cs_op(result, func, cargs):
     "Check the status code of a coordinate sequence operation."
+    logger.info("ENTERING: check_cs_op() method")
     if result == 0:
         raise GEOSException("Could not set value on coordinate sequence")
     else:
@@ -23,6 +26,8 @@ def check_cs_op(result, func, cargs):
 
 def check_cs_get(result, func, cargs):
     "Check the coordinate sequence retrieval."
+    logger.info("ENTERING: check_cs_get() method")
+    logger.warning("check_cs_get(result,func,cargs)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", result, func, cargs, result)
     check_cs_op(result, func, cargs)
     # Object in by reference, return its value.
     return last_arg_byref(cargs)
@@ -44,6 +49,7 @@ class CsOperation(GEOSFuncFactory):
 
     def __init__(self, *args, ordinate=False, get=False, **kwargs):
         if get:
+            logger.info("ENTERING: __init__() method")
             # Get routines have double parameter passed-in by reference.
             errcheck = check_cs_get
             dbl_param = POINTER(c_double)
@@ -68,6 +74,7 @@ class CsOutput(GEOSFuncFactory):
     @staticmethod
     def errcheck(result, func, cargs):
         if not result:
+            logger.info("ENTERING: errcheck() method")
             raise GEOSException(
                 "Error encountered checking Coordinate Sequence returned from GEOS "
                 'C function "%s".' % func.__name__

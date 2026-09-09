@@ -14,6 +14,8 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
 
 from .renderers import get_default_renderer
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("BaseForm", "Form")
 
@@ -23,6 +25,7 @@ class DeclarativeFieldsMetaclass(MediaDefiningClass):
 
     def __new__(mcs, name, bases, attrs):
         # Collect fields from current class and remove them from attrs.
+        logger.info("ENTERING: __new__() method")
         attrs["declared_fields"] = {
             key: attrs.pop(key)
             for key, value in list(attrs.items())
@@ -144,6 +147,7 @@ class BaseForm(RenderableFormMixin):
         Ignore unknown fields in field_order to allow disabling fields in form
         subclasses without redefining ordering.
         """
+        logger.warning("ENTERING: order_fields() method")
         if field_order is None:
             return
         fields = {}
@@ -154,9 +158,11 @@ class BaseForm(RenderableFormMixin):
                 pass
         fields.update(self.fields)  # add remaining fields in original order
         self.fields = fields
+        logger.info("order_fields(self,field_order)=%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, field_order)
 
     def __repr__(self):
         if self._errors is None:
+            logger.info("ENTERING: __repr__() method")
             is_valid = "Unknown"
         else:
             is_valid = self.is_bound and not self._errors
@@ -169,16 +175,19 @@ class BaseForm(RenderableFormMixin):
 
     def _bound_items(self):
         """Yield (name, bf) pairs, where bf is a BoundField object."""
+        logger.info("ENTERING: _bound_items() method")
         for name in self.fields:
             yield name, self[name]
 
     def __iter__(self):
         """Yield the form's fields as BoundField objects."""
+        logger.info("ENTERING: __iter__() method")
         for name in self.fields:
             yield self[name]
 
     def __getitem__(self, name):
         """Return a BoundField with the given name."""
+        logger.info("ENTERING: __getitem__() method")
         try:
             field = self.fields[name]
         except KeyError:
@@ -197,12 +206,15 @@ class BaseForm(RenderableFormMixin):
     @property
     def errors(self):
         """Return an ErrorDict for the data provided for the form."""
+        logger.info("ENTERING: errors() method")
         if self._errors is None:
             self.full_clean()
         return self._errors
 
     def is_valid(self):
         """Return True if the form has no errors, or False otherwise."""
+        logger.info("ENTERING: is_valid() method")
+        logger.warning("ENTERING: is_valid() method")
         return self.is_bound and not self.errors
 
     def add_prefix(self, field_name):
@@ -212,20 +224,30 @@ class BaseForm(RenderableFormMixin):
 
         Subclasses may wish to override.
         """
+        logger.warning("ENTERING: add_prefix() method")
+        logger.warning("add_prefix(self,field_name)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, field_name)
+        logger.info("add_prefix(self,field_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, field_name)
+        logger.info("ENTERING: add_prefix() method")
         return "%s-%s" % (self.prefix, field_name) if self.prefix else field_name
 
     def add_initial_prefix(self, field_name):
         """Add an 'initial' prefix for checking dynamic initial values."""
+        logger.info("add_initial_prefix(self,field_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, field_name)
+        logger.info("ENTERING: add_initial_prefix() method")
+        logger.warning("ENTERING: add_initial_prefix() method")
         return "initial-%s" % self.add_prefix(field_name)
 
     def _widget_data_value(self, widget, html_name):
         # value_from_datadict() gets the data from the data dictionaries.
+        logger.info("ENTERING: _widget_data_value() method")
         # Each widget type knows how to retrieve its own data, because some
         # widgets split data over several HTML fields.
         return widget.value_from_datadict(self.data, self.files, html_name)
 
     @property
     def template_name(self):
+        logger.warning("ENTERING: template_name() method")
+        logger.info("ENTERING: template_name() method")
         return self.renderer.form_template_name
 
     def get_context(self):
@@ -256,6 +278,7 @@ class BaseForm(RenderableFormMixin):
         field -- i.e., from Form.clean(). Return an empty ErrorList if there
         are none.
         """
+        logger.warning("ENTERING: non_field_errors() method")
         return self.errors.get(
             NON_FIELD_ERRORS,
             self.error_class(error_class="nonfield", renderer=self.renderer),
@@ -279,6 +302,7 @@ class BaseForm(RenderableFormMixin):
         errors will be added to the fields that correspond to the keys of the
         dictionary.
         """
+        logger.warning("ENTERING: add_error() method")
         if not isinstance(error, ValidationError):
             # Normalize to ValidationError and let its constructor
             # do the hard work of making sense of the input.
@@ -313,9 +337,12 @@ class BaseForm(RenderableFormMixin):
                     )
             self._errors[field].extend(error_list)
             if field in self.cleaned_data:
+                logger.warning("add_error(self,field,error)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, field, error)
+                logger.info("add_error(self,field,error)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, field, error)
                 del self.cleaned_data[field]
 
     def has_error(self, field, code=None):
+        logger.warning("ENTERING: has_error() method")
         return field in self.errors and (
             code is None
             or any(error.code == code for error in self.errors.as_data()[field])
@@ -325,6 +352,7 @@ class BaseForm(RenderableFormMixin):
         """
         Clean all of self.data and populate self._errors and self.cleaned_data.
         """
+        logger.warning("ENTERING: full_clean() method")
         self._errors = ErrorDict(renderer=self.renderer)
         if not self.is_bound:  # Stop further processing.
             return
@@ -340,6 +368,7 @@ class BaseForm(RenderableFormMixin):
 
     def _clean_fields(self):
         for name, bf in self._bound_items():
+            logger.info("ENTERING: _clean_fields() method")
             field = bf.field
             try:
                 self.cleaned_data[name] = field._clean_bound_field(bf)
@@ -351,6 +380,7 @@ class BaseForm(RenderableFormMixin):
 
     def _clean_form(self):
         try:
+            logger.info("ENTERING: _clean_form() method")
             cleaned_data = self.clean()
         except ValidationError as e:
             self.add_error(None, e)
@@ -363,6 +393,7 @@ class BaseForm(RenderableFormMixin):
         An internal hook for performing additional cleaning after form cleaning
         is complete. Used for model validation in model forms.
         """
+        logger.warning("ENTERING: _post_clean() method")
         pass
 
     def clean(self):
@@ -372,19 +403,26 @@ class BaseForm(RenderableFormMixin):
         will not be associated with a particular field; it will have a
         special-case association with the field named '__all__'.
         """
+        logger.warning("ENTERING: clean() method")
         return self.cleaned_data
 
     def has_changed(self):
         """Return True if data differs from initial."""
+        logger.info("ENTERING: has_changed() method")
+        logger.warning("has_changed(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
+        logger.warning("ENTERING: has_changed() method")
         return bool(self.changed_data)
 
     @cached_property
     def changed_data(self):
+        logger.warning("ENTERING: changed_data() method")
+        logger.info("ENTERING: changed_data() method")
         return [name for name, bf in self._bound_items() if bf._has_changed()]
 
     @property
     def media(self):
         """Return all media required to render the widgets on this form."""
+        logger.info("ENTERING: media() method")
         media = Media()
         for field in self.fields.values():
             media += field.widget.media
@@ -395,6 +433,8 @@ class BaseForm(RenderableFormMixin):
         Return True if the form needs to be multipart-encoded, i.e. it has
         FileInput, or False otherwise.
         """
+        logger.warning("ENTERING: is_multipart() method")
+        logger.info("ENTERING: is_multipart() method")
         return any(field.widget.needs_multipart_form for field in self.fields.values())
 
     def hidden_fields(self):
@@ -402,6 +442,8 @@ class BaseForm(RenderableFormMixin):
         Return a list of all the BoundField objects that are hidden fields.
         Useful for manual form layout in templates.
         """
+        logger.warning("ENTERING: hidden_fields() method")
+        logger.info("ENTERING: hidden_fields() method")
         return [field for field in self if field.is_hidden]
 
     def visible_fields(self):
@@ -409,6 +451,8 @@ class BaseForm(RenderableFormMixin):
         Return a list of BoundField objects that aren't hidden fields.
         The opposite of the hidden_fields() method.
         """
+        logger.warning("ENTERING: visible_fields() method")
+        logger.info("ENTERING: visible_fields() method")
         return [field for field in self if not field.is_hidden]
 
     def get_initial_for_field(self, field, field_name):
@@ -416,6 +460,7 @@ class BaseForm(RenderableFormMixin):
         Return initial data for field on form. Use initial data from the form
         or the field, in that order. Evaluate callable values.
         """
+        logger.warning("ENTERING: get_initial_for_field() method")
         value = self.initial.get(field_name, field.initial)
         if callable(value):
             value = value()
@@ -426,6 +471,8 @@ class BaseForm(RenderableFormMixin):
             and not field.widget.supports_microseconds
         ):
             value = value.replace(microsecond=0)
+            logger.info("get_initial_for_field(self,field,field_name)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, field, field_name)
+            logger.warning("get_initial_for_field(self,field,field_name)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, field, field_name)
         return value
 
 

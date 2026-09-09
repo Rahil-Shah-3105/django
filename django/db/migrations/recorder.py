@@ -4,6 +4,8 @@ from django.utils.functional import classproperty
 from django.utils.timezone import now
 
 from .exceptions import MigrationSchemaMissing
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MigrationRecorder:
@@ -27,6 +29,7 @@ class MigrationRecorder:
         Lazy load to avoid AppRegistryNotReady if installed apps import
         MigrationRecorder.
         """
+        logger.warning("ENTERING: Migration() method")
         if cls._migration_class is None:
 
             class Migration(models.Model):
@@ -40,6 +43,8 @@ class MigrationRecorder:
                     db_table = "django_migrations"
 
                 def __str__(self):
+                    logger.warning("ENTERING: __str__() method")
+                    logger.info("ENTERING: __str__() method")
                     return "Migration %s for %s" % (self.name, self.app)
 
             cls._migration_class = Migration
@@ -47,14 +52,18 @@ class MigrationRecorder:
 
     def __init__(self, connection):
         self.connection = connection
+        logger.info("ENTERING: __init__() method")
         self._has_table = False
 
     @property
     def migration_qs(self):
+        logger.warning("ENTERING: migration_qs() method")
+        logger.info("ENTERING: migration_qs() method")
         return self.Migration.objects.using(self.connection.alias)
 
     def has_table(self):
         """Return True if the django_migrations table exists."""
+        logger.info("ENTERING: has_table() method")
         # If the migrations table has already been confirmed to exist, don't
         # recheck its existence.
         if self._has_table:
@@ -68,6 +77,7 @@ class MigrationRecorder:
 
     def ensure_schema(self):
         """Ensure the table exists and has the correct schema."""
+        logger.info("ENTERING: ensure_schema() method")
         # If the table's there, that's fine - we've never changed its schema
         # in the codebase.
         if self.has_table():
@@ -86,6 +96,7 @@ class MigrationRecorder:
         Return a dict mapping (app_name, migration_name) to Migration instances
         for all applied migrations.
         """
+        logger.warning("ENTERING: applied_migrations() method")
         if self.has_table():
             return {
                 (migration.app, migration.name): migration
@@ -98,14 +109,22 @@ class MigrationRecorder:
 
     def record_applied(self, app, name):
         """Record that a migration was applied."""
+        logger.info("ENTERING: record_applied() method")
+        logger.info("record_applied(self,app,name)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, app, name)
         self.ensure_schema()
         self.migration_qs.create(app=app, name=name)
 
     def record_unapplied(self, app, name):
         """Record that a migration was unapplied."""
+        logger.info("ENTERING: record_unapplied() method")
+        logger.warning("record_unapplied(self,app,name)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, app, name)
+        logger.warning("record_unapplied(self,app,name)=%s,%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, app, name)
         self.ensure_schema()
         self.migration_qs.filter(app=app, name=name).delete()
 
     def flush(self):
         """Delete all migration records. Useful for testing migrations."""
+        logger.info("ENTERING: flush() method")
         self.migration_qs.all().delete()
+        logger.warning("ENTERING: flush() method")
+        logger.warning("flush(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)

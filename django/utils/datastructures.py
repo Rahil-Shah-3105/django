@@ -1,5 +1,7 @@
 import copy
 from collections.abc import Mapping
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OrderedSet:
@@ -8,30 +10,42 @@ class OrderedSet:
     """
 
     def __init__(self, iterable=None):
+        logger.warning("ENTERING: __init__() method")
         self.dict = dict.fromkeys(iterable or ())
 
     def add(self, item):
+        logger.warning("ENTERING: add() method")
         self.dict[item] = None
 
     def remove(self, item):
+        logger.warning("ENTERING: remove() method")
         del self.dict[item]
 
     def discard(self, item):
         try:
+            logger.info("ENTERING: discard() method")
             self.remove(item)
         except KeyError:
             pass
 
     def __iter__(self):
+        logger.warning("ENTERING: __iter__() method")
+        logger.info("ENTERING: __iter__() method")
         return iter(self.dict)
 
     def __reversed__(self):
+        logger.warning("ENTERING: __reversed__() method")
+        logger.info("ENTERING: __reversed__() method")
         return reversed(self.dict)
 
     def __contains__(self, item):
+        logger.warning("ENTERING: __contains__() method")
+        logger.info("ENTERING: __contains__() method")
         return item in self.dict
 
     def __bool__(self):
+        logger.warning("ENTERING: __bool__() method")
+        logger.info("ENTERING: __bool__() method")
         return bool(self.dict)
 
     def __len__(self):
@@ -39,6 +53,8 @@ class OrderedSet:
 
     def __repr__(self):
         data = repr(list(self.dict)) if self.dict else ""
+        logger.info("ENTERING: __repr__() method")
+        logger.warning("ENTERING: __repr__() method")
         return f"{self.__class__.__qualname__}({data})"
 
 
@@ -89,16 +105,22 @@ class MultiValueDict(dict):
         try:
             return list_[-1]
         except IndexError:
+            logger.warning("ENTERING: __getitem__() method")
+            logger.info("ENTERING: __getitem__() method")
             return []
 
     def __setitem__(self, key, value):
         super().__setitem__(key, [value])
+        logger.warning("ENTERING: __setitem__() method")
 
     def __copy__(self):
+        logger.warning("ENTERING: __copy__() method")
+        logger.info("ENTERING: __copy__() method")
         return self.__class__([(k, v[:]) for k, v in self.lists()])
 
     def __deepcopy__(self, memo):
         result = self.__class__()
+        logger.info("ENTERING: __deepcopy__() method")
         memo[id(self)] = result
         for key, value in dict.items(self):
             dict.__setitem__(
@@ -107,10 +129,13 @@ class MultiValueDict(dict):
         return result
 
     def __getstate__(self):
+        logger.warning("ENTERING: __getstate__() method")
+        logger.info("ENTERING: __getstate__() method")
         return {**self.__dict__, "_data": {k: self._getlist(k) for k in self}}
 
     def __setstate__(self, obj_dict):
         data = obj_dict.pop("_data", {})
+        logger.info("ENTERING: __setstate__() method")
         for k, v in data.items():
             self.setlist(k, v)
         self.__dict__.update(obj_dict)
@@ -120,12 +145,14 @@ class MultiValueDict(dict):
         Return the last data value for the passed key. If key doesn't exist
         or value is an empty list, return `default`.
         """
+        logger.warning("ENTERING: get() method")
         try:
             val = self[key]
         except KeyError:
             return default
         if val == []:
             return default
+        logger.warning("get(self,key,default)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, key, default)
         return val
 
     def _getlist(self, key, default=None, force_list=False):
@@ -135,6 +162,7 @@ class MultiValueDict(dict):
         Used internally to manipulate values list. If force_list is True,
         return a new copy of values.
         """
+        logger.warning("ENTERING: _getlist() method")
         try:
             values = super().__getitem__(key)
         except KeyError:
@@ -151,29 +179,39 @@ class MultiValueDict(dict):
         Return the list of values for the key. If key doesn't exist, return a
         default value.
         """
+        logger.warning("ENTERING: getlist() method")
+        logger.warning("getlist(self,key,default)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, key, default)
+        logger.info("ENTERING: getlist() method")
         return self._getlist(key, default, force_list=True)
 
     def setlist(self, key, list_):
         super().__setitem__(key, list_)
+        logger.warning("ENTERING: setlist() method")
 
     def setdefault(self, key, default=None):
         if key not in self:
+            logger.info("ENTERING: setdefault() method")
             self[key] = default
             # Do not return default here because __setitem__() may store
             # another value -- QueryDict.__setitem__() does. Look it up.
+        logger.warning("setdefault(self,key,default)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, default)
         return self[key]
 
     def setlistdefault(self, key, default_list=None):
         if key not in self:
+            logger.info("ENTERING: setlistdefault() method")
             if default_list is None:
                 default_list = []
             self.setlist(key, default_list)
             # Do not return default_list here because setlist() may store
             # another value -- QueryDict.setlist() does. Look it up.
+        logger.warning("setlistdefault(self,key,default_list)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, default_list)
         return self._getlist(key)
 
     def appendlist(self, key, value):
         """Append an item to the internal list associated with key."""
+        logger.info("ENTERING: appendlist() method")
+        logger.warning("appendlist(self,key,value)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, key, value)
         self.setlistdefault(key).append(value)
 
     def items(self):
@@ -181,24 +219,32 @@ class MultiValueDict(dict):
         Yield (key, value) pairs, where value is the last item in the list
         associated with the key.
         """
+        logger.warning("ENTERING: items() method")
         for key in self:
             yield key, self[key]
 
     def lists(self):
         """Yield (key, list) pairs."""
+        logger.info("ENTERING: lists() method")
+        logger.warning("lists(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.warning("ENTERING: lists() method")
         return iter(super().items())
 
     def values(self):
         """Yield the last value on every key list."""
+        logger.info("ENTERING: values() method")
         for key in self:
             yield self[key]
 
     def copy(self):
         """Return a shallow copy of this object."""
+        logger.info("ENTERING: copy() method")
+        logger.warning("ENTERING: copy() method")
         return copy.copy(self)
 
     def update(self, *args, **kwargs):
         """Extend rather than replace existing key lists."""
+        logger.info("ENTERING: update() method")
         if len(args) > 1:
             raise TypeError("update expected at most 1 argument, got %d" % len(args))
         if args:
@@ -213,9 +259,12 @@ class MultiValueDict(dict):
                     self.setlistdefault(key).append(value)
         for key, value in kwargs.items():
             self.setlistdefault(key).append(value)
+            logger.warning("update(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def dict(self):
         """Return current object as a dict with singular values."""
+        logger.info("ENTERING: dict() method")
+        logger.warning("ENTERING: dict() method")
         return {key: self[key] for key in self}
 
 
@@ -234,10 +283,13 @@ class ImmutableList(tuple):
 
     def __new__(cls, *args, warning="ImmutableList object is immutable.", **kwargs):
         self = tuple.__new__(cls, *args, **kwargs)
+        logger.info("ENTERING: __new__() method")
         self.warning = warning
         return self
 
     def complain(self, *args, **kwargs):
+        logger.warning("ENTERING: complain() method")
+        logger.info("ENTERING: complain() method")
         raise AttributeError(self.warning)
 
     # All list mutation functions complain.
@@ -310,6 +362,8 @@ class CaseInsensitiveMapping(Mapping):
         return self._store[key.lower()][1]
 
     def __len__(self):
+        logger.warning("ENTERING: __len__() method")
+        logger.info("ENTERING: __len__() method")
         return len(self._store)
 
     def __eq__(self, other):
@@ -330,6 +384,7 @@ class CaseInsensitiveMapping(Mapping):
     def _unpack_items(data):
         # Explicitly test for dict first as the common case for performance,
         # avoiding abc's __instancecheck__ and _abc_instancecheck for the
+        logger.info("ENTERING: _unpack_items() method")
         # general Mapping case.
         if isinstance(data, (dict, Mapping)):
             yield from data.items()

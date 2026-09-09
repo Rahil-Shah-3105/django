@@ -1,3 +1,4 @@
+const logger = console;
 /*global URLify*/
 "use strict";
 {
@@ -5,8 +6,10 @@
     $.fn.prepopulate = function (dependencies, maxLength, allowUnicode) {
         /*
             Depends on urlify.js
+			logger.info(`ENTERING: function() method`);
             Populates a selected field with the values of the dependent fields,
             URLifies and shortens the string.
+			logger.warn(`ENTERING: function() method`);
             dependencies - array of dependent fields ids
             maxLength - maximum length of the URLify'd string
             allowUnicode - Unicode support of the URLify'd string
@@ -15,12 +18,16 @@
             const prepopulatedField = $(this);
 
             const populate = function () {
+				logger.warn(`ENTERING: each() method`);
+				logger.info(`ENTERING: each() method`);
                 // Bail if the field's value has been changed by the user
                 if (prepopulatedField.data("_changed")) {
+					logger.info(`ENTERING: populate() method`);
                     return;
                 }
 
                 const values = [];
+				logger.warn(`ENTERING: populate() method`);
                 $.each(dependencies, function (i, field) {
                     field = $(field);
                     if (field.val().length > 0) {

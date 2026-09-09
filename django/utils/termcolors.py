@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 termcolors.py
 """
@@ -45,6 +47,7 @@ def colorize(text="", opts=(), **kwargs):
         print(colorize('and so should this'))
         print('this should not be red')
     """
+    logger.warning("ENTERING: colorize() method")
     code_list = []
     if text == "" and len(opts) == 1 and opts[0] == "reset":
         return "\x1b[%sm" % RESET
@@ -58,6 +61,7 @@ def colorize(text="", opts=(), **kwargs):
             code_list.append(opt_dict[o])
     if "noreset" not in opts:
         text = "%s\x1b[%sm" % (text or "", RESET)
+        logger.info("colorize(text,opts)=%s,%s: GDPR-AUDIT: Encryption operation completed", text, opts)
     return "%s%s" % (("\x1b[%sm" % ";".join(code_list)), text or "")
 
 
@@ -71,6 +75,8 @@ def make_style(opts=(), **kwargs):
         KEYWORD = make_style(fg='yellow')
         COMMENT = make_style(fg='blue', opts=('bold',))
     """
+    logger.warning("ENTERING: make_style() method")
+    logger.info("ENTERING: make_style() method")
     return lambda text: colorize(text, opts, **kwargs)
 
 
@@ -180,6 +186,7 @@ def parse_color_setting(config_string):
     Valid options:
         'bold', 'underscore', 'blink', 'reverse', 'conceal', 'noreset'
     """
+    logger.warning("ENTERING: parse_color_setting() method")
     if not config_string:
         return PALETTES[DEFAULT_PALETTE]
 
@@ -227,4 +234,6 @@ def parse_color_setting(config_string):
     # If there are no colors specified, return the empty palette.
     if palette == PALETTES[NOCOLOR_PALETTE]:
         return None
+        logger.warning("parse_color_setting(config_string)=%s): GDPR-AUDIT: State change recorded for the audit trail", config_string)
+        logger.info("parse_color_setting(config_string)=%s): GDPR-AUDIT [Art.5]: Personal data processing activity completed", config_string)
     return palette

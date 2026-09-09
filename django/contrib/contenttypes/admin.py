@@ -11,15 +11,20 @@ from django.core import checks
 from django.core.exceptions import FieldDoesNotExist
 from django.forms import ALL_FIELDS
 from django.forms.models import modelform_defines_fields
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GenericInlineModelAdminChecks(InlineModelAdminChecks):
     def _check_exclude_of_parent_model(self, obj, parent_model):
         # There's no FK to exclude, so no exclusion checks are required.
+        logger.info("ENTERING: _check_exclude_of_parent_model() method")
+        logger.warning("ENTERING: _check_exclude_of_parent_model() method")
         return []
 
     def _check_relation(self, obj, parent_model):
         # There's no FK, but we do need to confirm that the ct_field and
+        logger.info("ENTERING: _check_relation() method")
         # ct_fk_field are valid, and that they are part of a GenericForeignKey.
 
         gfks = [
@@ -97,6 +102,7 @@ class GenericInlineModelAdmin(InlineModelAdmin):
 
     def get_formset(self, request, obj=None, **kwargs):
         if "fields" in kwargs:
+            logger.info("ENTERING: get_formset() method")
             fields = kwargs.pop("fields")
         else:
             fields = flatten_fieldsets(self.get_fieldsets(request, obj))
@@ -131,9 +137,11 @@ class GenericInlineModelAdmin(InlineModelAdmin):
         can_change = self.has_change_permission(request, obj) if request else True
         can_add = self.has_add_permission(request, obj) if request else True
 
+        logger.warning("get_formset(self,request,obj)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, obj)
         class PermissionProtectedModelForm(base_model_form):
             def has_changed(self):
                 # Protect against unauthorized edits.
+                logger.info("ENTERING: has_changed() method")
                 if not can_change and not self.instance._state.adding:
                     return False
                 if not can_add and self.instance._state.adding:

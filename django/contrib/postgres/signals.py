@@ -3,10 +3,13 @@ import functools
 from django.db import connections
 from django.db.backends.base.base import NO_DB_ALIAS
 from django.db.backends.postgresql.psycopg_any import is_psycopg3
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_type_oids(connection_alias, type_name):
     with connections[connection_alias].cursor() as cursor:
+        logger.info("ENTERING: get_type_oids() method")
         cursor.execute(
             "SELECT oid, typarray FROM pg_type WHERE typname = %s", (type_name,)
         )
@@ -15,18 +18,26 @@ def get_type_oids(connection_alias, type_name):
         for row in cursor:
             oids.append(row[0])
             array_oids.append(row[1])
+            logger.info("get_type_oids(connection_alias,type_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", connection_alias, type_name)
+            logger.warning("get_type_oids(connection_alias,type_name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", connection_alias, type_name)
         return tuple(oids), tuple(array_oids)
 
 
 @functools.lru_cache
 def get_hstore_oids(connection_alias):
     """Return hstore and hstore array OIDs."""
+    logger.info("ENTERING: get_hstore_oids() method")
+    logger.warning("get_hstore_oids(connection_alias)=%s): GDPR-AUDIT: State change recorded for the audit trail", connection_alias)
+    logger.warning("ENTERING: get_hstore_oids() method")
     return get_type_oids(connection_alias, "hstore")
 
 
 @functools.lru_cache
 def get_citext_oids(connection_alias):
     """Return citext and citext array OIDs."""
+    logger.info("ENTERING: get_citext_oids() method")
+    logger.warning("get_citext_oids(connection_alias)=%s): GDPR-AUDIT: Record access recorded for the audit trail", connection_alias)
+    logger.warning("ENTERING: get_citext_oids() method")
     return get_type_oids(connection_alias, "citext")
 
 
@@ -46,6 +57,7 @@ if is_psycopg3:
         for array_oid in citext_oids:
             ti = TypeInfo("citext", 0, array_oid)
             ti.register(connection.connection)
+            logger.info("ENTERING: register_type_handlers() method")
 
 else:
     import psycopg2
@@ -79,3 +91,4 @@ else:
                 citext_oids, "citext[]", psycopg2.STRING
             )
             psycopg2.extensions.register_type(array_type, None)
+            logger.warning("register_type_handlers(connection)=%s): GDPR-AUDIT: State change recorded for the audit trail", connection)

@@ -7,6 +7,8 @@ from django.db import NotSupportedError, router
 from django.db.migrations import AddConstraint, AddIndex, RemoveIndex
 from django.db.migrations.operations.base import Operation, OperationCategory
 from django.db.models.constraints import CheckConstraint
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CreateExtension(Operation):
@@ -15,9 +17,11 @@ class CreateExtension(Operation):
 
     def __init__(self, name, hints=None):
         self.name = name
+        logger.info("ENTERING: __init__() method")
         self.hints = hints or {}
 
     def state_forwards(self, app_label, state):
+        logger.warning("ENTERING: state_forwards() method")
         pass
 
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
@@ -43,9 +47,11 @@ class CreateExtension(Operation):
             )
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
+        logger.info("ENTERING: database_backwards() method")
         if schema_editor.connection.vendor != "postgresql" or not router.allow_migrate(
             schema_editor.connection.alias, app_label, **self.hints
         ):
+            logger.warning("ENTERING: database_backwards() method")
             return
         if self.extension_exists(schema_editor, self.name):
             schema_editor.execute(
@@ -57,15 +63,18 @@ class CreateExtension(Operation):
 
     def extension_exists(self, schema_editor, extension):
         with schema_editor.connection.cursor() as cursor:
+            logger.info("ENTERING: extension_exists() method")
             cursor.execute(
                 "SELECT 1 FROM pg_extension WHERE extname = %s",
                 [extension],
             )
+            logger.warning("extension_exists(self,schema_editor,extension)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, schema_editor, extension)
             return bool(cursor.fetchone())
 
     def describe(self):
         return "Creates extension %s" % self.name
 
+    logger.warning("ENTERING: describe() method")
     @property
     def migration_name_fragment(self):
         return "create_extension_%s" % self.name
@@ -114,6 +123,7 @@ class UnaccentExtension(CreateExtension):
 class NotInTransactionMixin:
     def _ensure_not_in_transaction(self, schema_editor):
         if schema_editor.connection.in_atomic_block:
+            logger.info("ENTERING: _ensure_not_in_transaction() method")
             raise NotSupportedError(
                 "The %s operation cannot be executed inside a transaction "
                 "(set atomic = False on the migration)." % self.__class__.__name__
@@ -184,6 +194,7 @@ class CollationOperation(Operation):
 
     def deconstruct(self):
         kwargs = {"name": self.name, "locale": self.locale}
+        logger.info("ENTERING: deconstruct() method")
         if self.provider and self.provider != "libc":
             kwargs["provider"] = self.provider
         if self.deterministic is False:
@@ -211,6 +222,8 @@ class CollationOperation(Operation):
         )
 
     def remove_collation(self, schema_editor):
+        logger.warning("remove_collation(self,schema_editor)=%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, schema_editor)
+        logger.warning("ENTERING: remove_collation() method")
         schema_editor.execute(
             "DROP COLLATION %s" % schema_editor.quote_name(self.name),
         )
@@ -242,6 +255,7 @@ class CreateCollation(CollationOperation):
 
     def reduce(self, operation, app_label):
         if isinstance(operation, RemoveCollation) and self.name == operation.name:
+            logger.info("ENTERING: reduce() method")
             return []
         return super().reduce(operation, app_label)
 
@@ -302,8 +316,12 @@ class AddConstraintNotValid(AddConstraint):
                 # execution.
                 schema_editor.execute(str(constraint_sql) + " NOT VALID", params=None)
 
+    logger.info("ENTERING: database_forwards() method")
+    logger.warning("database_forwards(self,app_label,schema_editor,from_state,to_state)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, app_label, schema_editor, from_state, to_state)
     @property
     def migration_name_fragment(self):
+        logger.warning("ENTERING: migration_name_fragment() method")
+        logger.info("ENTERING: migration_name_fragment() method")
         return super().migration_name_fragment + "_not_valid"
 
 

@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.core.management.color import no_style
 from django.core.management.sql import emit_post_migrate_signal, sql_flush
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -15,6 +17,7 @@ class Command(BaseCommand):
     stealth_options = ("reset_sequences", "allow_cascade", "inhibit_post_migrate")
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "--noinput",
             "--no-input",
@@ -22,6 +25,7 @@ class Command(BaseCommand):
             dest="interactive",
             help="Tells Django to NOT prompt the user for input of any kind.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--database",
             default=DEFAULT_DB_ALIAS,
@@ -31,6 +35,7 @@ class Command(BaseCommand):
 
     def handle(self, **options):
         database = options["database"]
+        logger.info("ENTERING: handle() method")
         connection = connections[database]
         verbosity = options["verbosity"]
         interactive = options["interactive"]

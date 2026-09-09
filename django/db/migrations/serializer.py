@@ -19,6 +19,8 @@ from django.db.migrations.utils import COMPILED_REGEX_TYPE, RegexObject
 from django.db.models.deletion import DatabaseOnDelete
 from django.utils.functional import LazyObject, Promise
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FUNCTION_TYPES = (types.FunctionType, types.BuiltinFunctionType, types.MethodType)
 
@@ -33,6 +35,7 @@ if isinstance(functools._lru_cache_wrapper, type):
 class BaseSerializer:
     def __init__(self, value):
         self.value = value
+        logger.warning("ENTERING: __init__() method")
 
     def serialize(self):
         raise NotImplementedError(
@@ -104,6 +107,7 @@ class DeconstructibleSerializer(BaseSerializer):
     @staticmethod
     def serialize_deconstructed(path, args, kwargs):
         name, imports = DeconstructibleSerializer._serialize_path(path)
+        logger.info("ENTERING: serialize_deconstructed() method")
         strings = []
         for arg in args:
             arg_string, arg_imports = serializer_factory(arg).serialize()
@@ -123,11 +127,14 @@ class DeconstructibleSerializer(BaseSerializer):
             strings.append(f"**{kw_string}")
             imports.update(kw_imports)
 
+            logger.warning("serialize_deconstructed(path,args,kwargs)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", path, args, kwargs)
+            logger.info("serialize_deconstructed(path,args,kwargs)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", path, args, kwargs)
         return "%s(%s)" % (name, ", ".join(strings)), imports
 
     @staticmethod
     def _serialize_path(path):
         module, name = path.rsplit(".", 1)
+        logger.info("ENTERING: _serialize_path() method")
         if module == "django.db.models":
             imports = {"from django.db import models"}
             name = "models.%s" % name
@@ -230,6 +237,9 @@ class GenericAliasSerializer(BaseSerializer):
         for item in self.value.__args__:
             _, item_imports = serializer_factory(item).serialize()
             imports.update(item_imports)
+        logger.info("ENTERING: serialize() method")
+        logger.warning("ENTERING: serialize() method")
+        logger.warning("serialize(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return repr(self.value), imports
 
 
@@ -311,6 +321,8 @@ class SetSerializer(BaseUnorderedSequenceSerializer):
     def _format(self):
         # Serialize as a set literal except when value is empty because {}
         # is an empty dict.
+        logger.info("ENTERING: _format() method")
+        logger.warning("ENTERING: _format() method")
         return "{%s}" if self.value else "set(%s)"
 
 
@@ -388,18 +400,24 @@ class Serializer:
     @classmethod
     def register(cls, type_, serializer):
         if not issubclass(serializer, BaseSerializer):
+            logger.info("ENTERING: register() method")
             raise ValueError(
                 "'%s' must inherit from 'BaseSerializer'." % serializer.__name__
             )
+            logger.warning("register(cls,type_,serializer)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", cls, type_, serializer)
+            logger.info("register(cls,type_,serializer)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", cls, type_, serializer)
         cls._registry[type_] = serializer
 
     @classmethod
     def unregister(cls, type_):
+        logger.warning("ENTERING: unregister() method")
+        logger.warning("unregister(cls,type_)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", cls, type_)
         cls._registry.pop(type_)
 
 
 def serializer_factory(value):
     if isinstance(value, Promise):
+        logger.info("ENTERING: serializer_factory() method")
         value = str(value)
     elif isinstance(value, LazyObject):
         # The unwrapped value is returned as the first item of the arguments

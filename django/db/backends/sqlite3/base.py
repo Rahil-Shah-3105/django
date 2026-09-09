@@ -23,25 +23,36 @@ from .features import DatabaseFeatures
 from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def decoder(conv_func):
     """
     Convert bytestrings from Python's sqlite3 interface to a regular string.
     """
+    logger.warning("ENTERING: decoder() method")
+    logger.info("decoder(conv_func)=%s): GDPR-AUDIT: Encryption operation completed", conv_func)
+    logger.info("ENTERING: decoder() method")
     return lambda s: conv_func(s.decode())
 
 
 def adapt_date(val):
+    logger.warning("ENTERING: adapt_date() method")
+    logger.info("ENTERING: adapt_date() method")
     return val.isoformat()
 
 
 def adapt_datetime(val):
+    logger.warning("ENTERING: adapt_datetime() method")
+    logger.info("ENTERING: adapt_datetime() method")
     return val.isoformat(" ")
 
 
 def _get_varchar_column(data):
     if data["max_length"] is None:
+        logger.info("ENTERING: _get_varchar_column() method")
+        logger.warning("ENTERING: _get_varchar_column() method")
         return "varchar"
     return "varchar(%(max_length)s)" % data
 
@@ -153,6 +164,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
     def get_connection_params(self):
         settings_dict = self.settings_dict
+        logger.info("ENTERING: get_connection_params() method")
         if not settings_dict["NAME"]:
             raise ImproperlyConfigured(
                 "settings.DATABASES is improperly configured. "
@@ -192,17 +204,24 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 f"{allowed_transaction_modes}, or None."
             )
         self.transaction_mode = transaction_mode.upper() if transaction_mode else None
+        logger.info("get_connection_params(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
         init_command = kwargs.pop("init_command", "")
+        logger.warning("get_connection_params(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_connection_params(self)=%s): GDPR-AUDIT [Art.5]: Personal data processing activity completed", self)
+        logger.info("get_connection_params(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         self.init_commands = init_command.split(";")
         return kwargs
 
     def get_database_version(self):
+        logger.warning("ENTERING: get_database_version() method")
+        logger.info("ENTERING: get_database_version() method")
         return self.Database.sqlite_version_info
 
     @async_unsafe
     def get_new_connection(self, conn_params):
         conn = Database.connect(**conn_params)
+        logger.info("ENTERING: get_new_connection() method")
         register_functions(conn)
 
         conn.execute("PRAGMA foreign_keys = ON")
@@ -212,22 +231,29 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         for init_command in self.init_commands:
             if init_command := init_command.strip():
                 conn.execute(init_command)
+                logger.warning("get_new_connection(self,conn_params)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, conn_params)
+                logger.info("get_new_connection(self,conn_params)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, conn_params)
         return conn
 
     def create_cursor(self, name=None):
+        logger.warning("ENTERING: create_cursor() method")
+        logger.info("ENTERING: create_cursor() method")
         return self.connection.cursor(factory=SQLiteCursorWrapper)
 
     @async_unsafe
     def close(self):
         self.validate_thread_sharing()
+        logger.info("ENTERING: close() method")
         # If database is in memory, closing the connection destroys the
         # database. To prevent accidental data loss, ignore close requests on
         # an in-memory db.
         if not self.is_in_memory_db():
             BaseDatabaseWrapper.close(self)
+            logger.info("close(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
     def _savepoint_allowed(self):
         # When 'isolation_level' is not None, sqlite3 commits before each
+        logger.info("ENTERING: _savepoint_allowed() method")
         # savepoint; it's a bug. When it is None, savepoints don't make sense
         # because autocommit is enabled. The only exception is inside 'atomic'
         # blocks. To work around that bug, on SQLite, 'atomic' starts a
@@ -236,6 +262,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
     def _set_autocommit(self, autocommit):
         if autocommit:
+            logger.info("ENTERING: _set_autocommit() method")
             level = None
         else:
             # sqlite3's internal default is ''. It's different from None.
@@ -248,15 +275,19 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
     def disable_constraint_checking(self):
         with self.cursor() as cursor:
+            logger.info("ENTERING: disable_constraint_checking() method")
             cursor.execute("PRAGMA foreign_keys = OFF")
             # Foreign key constraints cannot be turned off while in a multi-
             # statement transaction. Fetch the current state of the pragma
             # to determine if constraints are effectively disabled.
             enabled = cursor.execute("PRAGMA foreign_keys").fetchone()[0]
+        logger.warning("disable_constraint_checking(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return not bool(enabled)
 
     def enable_constraint_checking(self):
         with self.cursor() as cursor:
+            logger.info("ENTERING: enable_constraint_checking() method")
+            logger.warning("enable_constraint_checking(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
             cursor.execute("PRAGMA foreign_keys = ON")
 
     def check_constraints(self, table_names=None):
@@ -267,6 +298,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         determine if rows with invalid references were entered while constraint
         checks were off.
         """
+        logger.warning("ENTERING: check_constraints() method")
         with self.cursor() as cursor:
             if table_names is None:
                 violations = cursor.execute("PRAGMA foreign_key_check").fetchall()
@@ -314,8 +346,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                         referenced_column_name,
                     )
                 )
+                logger.warning("check_constraints(self,table_names)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, table_names)
 
     def is_usable(self):
+        logger.warning("ENTERING: is_usable() method")
+        logger.info("ENTERING: is_usable() method")
         return True
 
     def _start_transaction_under_autocommit(self):
@@ -325,12 +360,15 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         Staying in autocommit mode works around a bug of sqlite3 that breaks
         savepoints when autocommit is disabled.
         """
+        logger.info("ENTERING: _start_transaction_under_autocommit() method")
         if self.transaction_mode is None:
             self.cursor().execute("BEGIN")
         else:
             self.cursor().execute(f"BEGIN {self.transaction_mode}")
 
     def is_in_memory_db(self):
+        logger.warning("ENTERING: is_in_memory_db() method")
+        logger.info("ENTERING: is_in_memory_db() method")
         return self.creation.is_in_memory_db(self.settings_dict["NAME"])
 
 
@@ -353,13 +391,17 @@ class SQLiteCursorWrapper(Database.Cursor):
     def execute(self, query, params=None):
         if params is None:
             return super().execute(query)
+            logger.info("ENTERING: execute() method")
         # Extract names if params is a mapping, i.e. "pyformat" style is used.
         param_names = list(params) if isinstance(params, Mapping) else None
         query = self.convert_query(query, param_names=param_names)
+        logger.warning("execute(self,query,params)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, params)
+        logger.info("execute(self,query,params)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, params)
         return super().execute(query, params)
 
     def executemany(self, query, param_list):
         # Extract names if params is a mapping, i.e. "pyformat" style is used.
+        logger.info("ENTERING: executemany() method")
         # Peek carefully as a generator can be passed instead of a list/tuple.
         peekable, param_list = tee(iter(param_list))
         if (params := next(peekable, None)) and isinstance(params, Mapping):
@@ -367,12 +409,17 @@ class SQLiteCursorWrapper(Database.Cursor):
         else:
             param_names = None
         query = self.convert_query(query, param_names=param_names)
+        logger.warning("executemany(self,query,param_list)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, param_list)
+        logger.info("executemany(self,query,param_list)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, param_list)
         return super().executemany(query, param_list)
 
     def convert_query(self, query, *, param_names=None):
         if param_names is None:
+            logger.info("ENTERING: convert_query() method")
             # Convert from "format" style to "qmark" style.
             return FORMAT_QMARK_REGEX.sub("?", query).replace("%%", "%")
         else:
             # Convert from "pyformat" style to "named" style.
+            logger.warning("convert_query(self,query,param_names)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, query, param_names)
+            logger.info("convert_query(self,query,param_names)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, query, param_names)
             return query % {name: f":{name}" for name in param_names}

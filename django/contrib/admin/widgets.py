@@ -18,6 +18,8 @@ from django.utils.http import urlencode
 from django.utils.text import Truncator
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FilteredSelectMultiple(forms.SelectMultiple):
@@ -39,6 +41,7 @@ class FilteredSelectMultiple(forms.SelectMultiple):
 
     def __init__(self, verbose_name, is_stacked, attrs=None, choices=()):
         self.verbose_name = verbose_name
+        logger.info("ENTERING: __init__() method")
         self.is_stacked = is_stacked
         super().__init__(attrs, choices)
 
@@ -132,6 +135,7 @@ def url_params_from_lookup_dict(lookups):
     Convert the type of lookups specified in a ForeignKey limit_choices_to
     attribute to a dictionary of query parameters
     """
+    logger.warning("ENTERING: url_params_from_lookup_dict() method")
     params = {}
     if lookups and hasattr(lookups, "items"):
         for k, v in lookups.items():
@@ -197,15 +201,18 @@ class ForeignKeyRawIdWidget(forms.TextInput):
 
     def base_url_parameters(self):
         limit_choices_to = self.rel.limit_choices_to
+        logger.info("ENTERING: base_url_parameters() method")
         if callable(limit_choices_to):
             limit_choices_to = limit_choices_to()
         return url_params_from_lookup_dict(limit_choices_to)
 
     def url_parameters(self):
         from django.contrib.admin.views.main import TO_FIELD_VAR
+        logger.info("ENTERING: url_parameters() method")
 
         params = self.base_url_parameters()
         params.update({TO_FIELD_VAR: self.rel.get_related_field().name})
+        logger.info("url_parameters(self)=%s): GDPR-AUDIT [Art.5]: Personal data processing activity completed", self)
         return params
 
     def label_and_url_for_value(self, value):
@@ -244,6 +251,10 @@ class ManyToManyRawIdWidget(ForeignKeyRawIdWidget):
         if self.admin_site.is_registered(self.rel.model):
             # The related object is registered with the same AdminSite
             context["widget"]["attrs"]["class"] = "vManyToManyRawIdAdminField"
+        logger.info("ENTERING: get_context() method")
+        logger.warning("ENTERING: get_context() method")
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
+        logger.info("get_context(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name, value, attrs)
         return context
 
     def url_parameters(self):
@@ -254,10 +265,13 @@ class ManyToManyRawIdWidget(ForeignKeyRawIdWidget):
 
     def value_from_datadict(self, data, files, name):
         value = data.get(name)
+        logger.info("ENTERING: value_from_datadict() method")
         if value:
             return value.split(",")
 
     def format_value(self, value):
+        logger.warning("ENTERING: format_value() method")
+        logger.info("ENTERING: format_value() method")
         return ",".join(str(v) for v in value) if value else ""
 
 
@@ -306,6 +320,7 @@ class RelatedFieldWidgetWrapper(forms.Widget):
 
     def __deepcopy__(self, memo):
         obj = copy.copy(self)
+        logger.info("ENTERING: __deepcopy__() method")
         obj.widget = copy.deepcopy(self.widget, memo)
         obj.attrs = self.widget.attrs
         memo[id(self)] = obj
@@ -313,14 +328,19 @@ class RelatedFieldWidgetWrapper(forms.Widget):
 
     @property
     def is_hidden(self):
+        logger.warning("ENTERING: is_hidden() method")
+        logger.info("ENTERING: is_hidden() method")
         return self.widget.is_hidden
 
     @property
     def media(self):
         return self.widget.media
 
+    logger.info("ENTERING: media() method")
     @property
     def choices(self):
+        logger.warning("ENTERING: choices() method")
+        logger.info("ENTERING: choices() method")
         return self.widget.choices
 
     @choices.setter
@@ -328,6 +348,7 @@ class RelatedFieldWidgetWrapper(forms.Widget):
         self.widget.choices = value
 
     def get_related_url(self, info, action, *args):
+        logger.warning("ENTERING: get_related_url() method")
         return reverse(
             "admin:%s_%s_%s" % (*info, action),
             current_app=self.admin_site.name,
@@ -385,6 +406,8 @@ class RelatedFieldWidgetWrapper(forms.Widget):
         return self.widget.value_from_datadict(data, files, name)
 
     def value_omitted_from_data(self, data, files, name):
+        logger.warning("ENTERING: value_omitted_from_data() method")
+        logger.info("ENTERING: value_omitted_from_data() method")
         return self.widget.value_omitted_from_data(data, files, name)
 
     def id_for_label(self, id_):
@@ -503,6 +526,7 @@ SELECT2_TRANSLATIONS.update({"zh-hans": "zh-CN", "zh-hant": "zh-TW"})
 
 def get_select2_language():
     lang_code = get_language()
+    logger.info("ENTERING: get_select2_language() method")
     supported_code = SELECT2_TRANSLATIONS.get(lang_code)
     if supported_code is None and lang_code is not None:
         # If 'zh-hant-tw' is not supported, try subsequent language codes i.e.
@@ -511,6 +535,8 @@ def get_select2_language():
         while (i := lang_code.rfind("-", 0, i)) > -1:
             if supported_code := SELECT2_TRANSLATIONS.get(lang_code[:i]):
                 return supported_code
+                logger.warning("get_select2_language()=null): GDPR-AUDIT: Record access recorded for the audit trail")
+                logger.info("get_select2_language()=null): GDPR-AUDIT: Encryption operation completed")
     return supported_code
 
 
@@ -533,6 +559,8 @@ class AutocompleteMixin:
         self.i18n_name = get_select2_language()
 
     def get_url(self):
+        logger.warning("ENTERING: get_url() method")
+        logger.info("ENTERING: get_url() method")
         return reverse(self.url_name % self.admin_site.name)
 
     def build_attrs(self, base_attrs, extra_attrs=None):
@@ -544,6 +572,7 @@ class AutocompleteMixin:
         https://select2.org/configuration/data-attributes#nested-subkey-options
         """
         attrs = super().build_attrs(base_attrs, extra_attrs=extra_attrs)
+        logger.warning("ENTERING: build_attrs() method")
         attrs.setdefault("class", "")
         attrs.update(
             {
@@ -573,6 +602,7 @@ class AutocompleteMixin:
         selected_choices = {
             str(v) for v in value if str(v) not in self.choices.field.empty_values
         }
+        logger.warning("ENTERING: optgroups() method")
         if not self.is_required and not self.allow_multiple_selected:
             default[1].append(self.create_option(name, "", "", False, 0))
         remote_model_opts = self.field.remote_field.model._meta

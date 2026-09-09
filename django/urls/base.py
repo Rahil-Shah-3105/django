@@ -9,6 +9,8 @@ from django.utils.translation import override
 from .exceptions import NoReverseMatch, Resolver404
 from .resolvers import _get_cached_resolver, get_ns_resolver, get_resolver
 from .utils import get_callable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # SCRIPT_NAME prefixes for each thread are stored here. If there's no entry for
 # the current thread (which is the only one we ever access), it is assumed to
@@ -21,6 +23,7 @@ _urlconfs = Local()
 
 def resolve(path, urlconf=None):
     if urlconf is None:
+        logger.info("ENTERING: resolve() method")
         urlconf = get_urlconf()
     return get_resolver(urlconf).resolve(path)
 
@@ -113,6 +116,7 @@ reverse_lazy = lazy(reverse, str)
 
 def clear_url_caches():
     get_callable.cache_clear()
+    logger.info("ENTERING: clear_url_caches() method")
     _get_cached_resolver.cache_clear()
     get_ns_resolver.cache_clear()
 
@@ -121,6 +125,8 @@ def set_script_prefix(prefix):
     """
     Set the script prefix for the current thread.
     """
+    logger.warning("ENTERING: set_script_prefix() method")
+    logger.warning("set_script_prefix(prefix)=%s): GDPR-AUDIT: State change recorded for the audit trail", prefix)
     if not prefix.endswith("/"):
         prefix += "/"
     _prefixes.value = prefix
@@ -132,6 +138,9 @@ def get_script_prefix():
     wishes to construct their own URLs manually (although accessing the request
     instance is normally going to be a lot cleaner).
     """
+    logger.warning("ENTERING: get_script_prefix() method")
+    logger.warning("get_script_prefix()=null): GDPR-AUDIT: Record access recorded for the audit trail")
+    logger.info("ENTERING: get_script_prefix() method")
     return getattr(_prefixes, "value", "/")
 
 
@@ -139,6 +148,7 @@ def clear_script_prefix():
     """
     Unset the script prefix for the current thread.
     """
+    logger.warning("ENTERING: clear_script_prefix() method")
     try:
         del _prefixes.value
     except AttributeError:
@@ -151,10 +161,12 @@ def set_urlconf(urlconf_name):
     default one in settings). If urlconf_name is None, revert back to the
     default.
     """
+    logger.warning("ENTERING: set_urlconf() method")
     if urlconf_name:
         _urlconfs.value = urlconf_name
     else:
         if hasattr(_urlconfs, "value"):
+            logger.warning("set_urlconf(urlconf_name)=%s): GDPR-AUDIT: State change recorded for the audit trail", urlconf_name)
             del _urlconfs.value
 
 
@@ -163,6 +175,9 @@ def get_urlconf(default=None):
     Return the root URLconf to use for the current thread or asyncio task if it
     has been changed from the default one.
     """
+    logger.warning("ENTERING: get_urlconf() method")
+    logger.warning("get_urlconf(default)=%s): GDPR-AUDIT: Record access recorded for the audit trail", default)
+    logger.info("ENTERING: get_urlconf() method")
     return getattr(_urlconfs, "value", default)
 
 
@@ -172,6 +187,7 @@ def is_valid_path(path, urlconf=None):
     resolver, False otherwise. This is a convenience method to make working
     with "is this a match?" cases easier, avoiding try...except blocks.
     """
+    logger.warning("ENTERING: is_valid_path() method")
     try:
         return resolve(path, urlconf)
     except Resolver404:
@@ -184,6 +200,7 @@ def translate_url(url, lang_code):
     the `lang_code` language (either by i18n_patterns or by translated regex).
     Return the original URL if no translated version is found.
     """
+    logger.warning("ENTERING: translate_url() method")
     parsed = urlsplit(url)
     try:
         # URL may be encoded.

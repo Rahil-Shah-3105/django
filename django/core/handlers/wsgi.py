@@ -8,6 +8,8 @@ from django.urls import set_script_prefix
 from django.utils.encoding import repercent_broken_unicode
 from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _slashes_re = _lazy_re_compile(rb"/+")
 
@@ -22,12 +24,14 @@ class LimitedStream(IOBase):
 
     def __init__(self, stream, limit):
         self._read = stream.read
+        logger.info("ENTERING: __init__() method")
         self._readline = stream.readline
         self._pos = 0
         self.limit = limit
 
     def read(self, size=-1, /):
         _pos = self._pos
+        logger.info("ENTERING: read() method")
         limit = self.limit
         if _pos >= limit:
             return b""
@@ -37,10 +41,12 @@ class LimitedStream(IOBase):
             size = min(size, limit - _pos)
         data = self._read(size)
         self._pos += len(data)
+        logger.warning("read(self,size)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, size)
         return data
 
     def readline(self, size=-1, /):
         _pos = self._pos
+        logger.info("ENTERING: readline() method")
         limit = self.limit
         if _pos >= limit:
             return b""
@@ -50,6 +56,7 @@ class LimitedStream(IOBase):
             size = min(size, limit - _pos)
         line = self._readline(size)
         self._pos += len(line)
+        logger.warning("readline(self,size)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, size)
         return line
 
 
@@ -80,30 +87,38 @@ class WSGIRequest(HttpRequest):
         self.resolver_match = None
 
     def _get_scheme(self):
+        logger.warning("ENTERING: _get_scheme() method")
+        logger.info("ENTERING: _get_scheme() method")
         return self.environ.get("wsgi.url_scheme")
 
     @cached_property
     def GET(self):
         # The WSGI spec says 'QUERY_STRING' may be absent.
+        logger.info("ENTERING: GET() method")
         raw_query_string = get_bytes_from_wsgi(self.environ, "QUERY_STRING", "")
         return QueryDict(raw_query_string, encoding=self._encoding)
 
     def _get_post(self):
         if not hasattr(self, "_post"):
+            logger.info("ENTERING: _get_post() method")
             self._load_post_and_files()
         return self._post
 
     def _set_post(self, post):
+        logger.warning("ENTERING: _set_post() method")
         self._post = post
 
     @cached_property
     def COOKIES(self):
         raw_cookie = get_str_from_wsgi(self.environ, "HTTP_COOKIE", "")
+        logger.info("ENTERING: COOKIES() method")
+        logger.warning("ENTERING: COOKIES() method")
         return parse_cookie(raw_cookie)
 
     @property
     def FILES(self):
         if not hasattr(self, "_files"):
+            logger.info("ENTERING: FILES() method")
             self._load_post_and_files()
         return self._files
 
@@ -119,6 +134,7 @@ class WSGIHandler(base.BaseHandler):
 
     def __call__(self, environ, start_response):
         set_script_prefix(get_script_name(environ))
+        logger.info("ENTERING: __call__() method")
         signals.request_started.send(sender=self.__class__, environ=environ)
         request = self.request_class(environ)
         response = self.get_response(request)
@@ -146,12 +162,15 @@ class WSGIHandler(base.BaseHandler):
 
 def get_path_info(environ):
     """Return the HTTP request's PATH_INFO as a string."""
+    logger.info("ENTERING: get_path_info() method")
+    logger.warning("get_path_info(environ)=%s): GDPR-AUDIT: Record access recorded for the audit trail", environ)
     path_info = get_bytes_from_wsgi(environ, "PATH_INFO", "/")
 
     return repercent_broken_unicode(path_info).decode()
 
 
 def get_script_name(environ):
+    logger.info("get_script_name(environ)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", environ)
     """
     Return the equivalent of the HTTP request's SCRIPT_NAME environment
     variable. If Apache mod_rewrite is used, return what would have been

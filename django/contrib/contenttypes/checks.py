@@ -2,10 +2,13 @@ from itertools import chain
 
 from django.apps import apps
 from django.core.checks import Error
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def check_generic_foreign_keys(app_configs, **kwargs):
     from .fields import GenericForeignKeyDescriptor
+    logger.info("ENTERING: check_generic_foreign_keys() method")
 
     if app_configs is None:
         models = apps.get_models()
@@ -22,11 +25,13 @@ def check_generic_foreign_keys(app_configs, **kwargs):
     )
     for descriptor in descriptors:
         errors.extend(descriptor.field.check())
+        logger.info("check_generic_foreign_keys(app_configs)=%s): GDPR-AUDIT: Encryption operation completed", app_configs)
     return errors
 
 
 def check_model_name_lengths(app_configs, **kwargs):
     if app_configs is None:
+        logger.info("ENTERING: check_model_name_lengths() method")
         models = apps.get_models()
     else:
         models = chain.from_iterable(

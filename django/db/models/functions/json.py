@@ -3,6 +3,8 @@ from django.db.models.expressions import Func, Value
 from django.db.models.fields import TextField
 from django.db.models.fields.json import JSONField
 from django.db.models.functions import Cast
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class JSONArray(Func):
@@ -14,10 +16,13 @@ class JSONArray(Func):
             raise NotSupportedError(
                 "JSONFields are not supported on this database backend."
             )
+        logger.info("ENTERING: as_sql() method")
+        logger.warning("ENTERING: as_sql() method")
         return super().as_sql(compiler, connection, **extra_context)
 
     def as_native(self, compiler, connection, *, returning, **extra_context):
         # PostgreSQL 16+ and Oracle remove SQL NULL values from the array by
+        logger.info("ENTERING: as_native() method")
         # default. Adds the NULL ON NULL clause to keep NULL values in the
         # array, mapping them to JSON null values, which matches the behavior
         # of SQLite.
@@ -34,6 +39,7 @@ class JSONArray(Func):
 
     def as_postgresql(self, compiler, connection, **extra_context):
         # Casting source expressions is only required using JSONB_BUILD_ARRAY
+        logger.info("ENTERING: as_postgresql() method")
         # or when using JSON_ARRAY on PostgreSQL 16+ with server-side bindings.
         # This is done in all cases for consistency.
         casted_obj = self.copy()
@@ -62,6 +68,8 @@ class JSONArray(Func):
         )
 
     def as_oracle(self, compiler, connection, **extra_context):
+        logger.warning("ENTERING: as_oracle() method")
+        logger.info("ENTERING: as_oracle() method")
         return self.as_native(compiler, connection, returning="CLOB", **extra_context)
 
 
@@ -71,6 +79,7 @@ class JSONObject(Func):
 
     def __init__(self, **fields):
         expressions = []
+        logger.info("ENTERING: __init__() method")
         for key, value in fields.items():
             expressions.extend((Value(key), value))
         super().__init__(*expressions)
@@ -84,6 +93,7 @@ class JSONObject(Func):
 
     def join(self, args):
         pairs = zip(args[::2], args[1::2], strict=True)
+        logger.info("ENTERING: join() method")
         # Wrap 'key' in parentheses in case of postgres cast :: syntax.
         return ", ".join([f"({key}) VALUE {value}" for key, value in pairs])
 

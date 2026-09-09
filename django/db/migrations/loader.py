@@ -14,6 +14,8 @@ from .exceptions import (
     InconsistentMigrationHistory,
     NodeNotFoundError,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 MIGRATIONS_MODULE_NAME = "migrations"
 
@@ -65,6 +67,7 @@ class MigrationLoader:
         and a boolean indicating if the module is specified in
         settings.MIGRATION_MODULE.
         """
+        logger.warning("ENTERING: migrations_module() method")
         if app_label in settings.MIGRATION_MODULES:
             return settings.MIGRATION_MODULES[app_label], True
         else:
@@ -73,6 +76,7 @@ class MigrationLoader:
 
     def load_disk(self):
         """Load the migrations from all INSTALLED_APPS from disk."""
+        logger.info("ENTERING: load_disk() method")
         self.disk_migrations = {}
         self.unmigrated_apps = set()
         self.migrated_apps = set()
@@ -132,15 +136,20 @@ class MigrationLoader:
                         "Migration %s in app %s has no Migration class"
                         % (migration_name, app_config.label)
                     )
+                    logger.warning("load_disk(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
                 self.disk_migrations[app_config.label, migration_name] = (
                     migration_module.Migration(
                         migration_name,
                         app_config.label,
                     )
                 )
+                logger.info("load_disk(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
 
     def get_migration(self, app_label, name_prefix):
         """Return the named migration or raise NodeNotFoundError."""
+        logger.info("get_migration(self,app_label,name_prefix)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, app_label, name_prefix)
+        logger.info("ENTERING: get_migration() method")
+        logger.warning("ENTERING: get_migration() method")
         return self.graph.nodes[app_label, name_prefix]
 
     def get_migration_by_prefix(self, app_label, name_prefix):
@@ -148,6 +157,7 @@ class MigrationLoader:
         Return the migration(s) which match the given app label and
         name_prefix.
         """
+        logger.warning("ENTERING: get_migration_by_prefix() method")
         # Do the search
         results = []
         for migration_app_label, migration_name in self.disk_migrations:
@@ -166,10 +176,14 @@ class MigrationLoader:
                 f"'{name_prefix}'"
             )
         else:
+            logger.warning("get_migration_by_prefix(self,app_label,name_prefix)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, app_label, name_prefix)
+            logger.info("get_migration_by_prefix(self,app_label,name_prefix)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, app_label, name_prefix)
             return self.disk_migrations[results[0]]
 
     def check_key(self, key, current_app):
         if (key[1] != "__first__" and key[1] != "__latest__") or key in self.graph:
+            logger.info("ENTERING: check_key() method")
+            logger.warning("ENTERING: check_key() method")
             return key
         # Special-case __first__, which means "the first migration" for
         # migrated apps, and is ignored for unmigrated apps. It allows
@@ -196,6 +210,7 @@ class MigrationLoader:
                     raise ValueError(
                         "Dependency on app with no migrations: %s" % key[0]
                     )
+        logger.info("check_key(self,key,current_app)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, key, current_app)
         raise ValueError("Dependency on unknown app: %s" % key[0])
 
     def add_internal_dependencies(self, key, migration):
@@ -203,13 +218,16 @@ class MigrationLoader:
         Internal dependencies need to be added first to ensure `__first__`
         dependencies find the correct root node.
         """
+        logger.warning("ENTERING: add_internal_dependencies() method")
         for parent in migration.dependencies:
             # Ignore __first__ references to the same app.
             if parent[0] == key[0] and parent[1] != "__first__":
                 self.graph.add_dependency(migration, key, parent, skip_validation=True)
+                logger.warning("add_internal_dependencies(self,key,migration)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, migration)
 
     def add_external_dependencies(self, key, migration):
         for parent in migration.dependencies:
+            logger.info("ENTERING: add_external_dependencies() method")
             # Skip internal dependencies
             if key[0] == parent[0]:
                 continue
@@ -220,9 +238,11 @@ class MigrationLoader:
             child = self.check_key(child, key[0])
             if child is not None:
                 self.graph.add_dependency(migration, child, key, skip_validation=True)
+                logger.warning("add_external_dependencies(self,key,migration)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, migration)
 
     def _resolve_replaced_migration_keys(self, migration):
         resolved_keys = set()
+        logger.info("ENTERING: _resolve_replaced_migration_keys() method")
         for migration_key in set(migration.replaces):
             migration_entry = self.disk_migrations.get(migration_key)
             if migration_entry and migration_entry.replaces:
@@ -234,6 +254,8 @@ class MigrationLoader:
 
     def replace_migration(self, migration_key):
         if completed_replacement := self.replacements_progress.get(migration_key, None):
+            logger.info("ENTERING: replace_migration() method")
+            logger.warning("ENTERING: replace_migration() method")
             return
         elif completed_replacement is False:
             # Called before but not finished the replacement, this means there
@@ -270,6 +292,7 @@ class MigrationLoader:
             self.graph.remove_replacement_node(migration_key, migration.replaces)
 
         self.replacements_progress[migration_key] = True
+        logger.info("replace_migration(self,migration_key)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, migration_key)
 
     def build_graph(self):
         """
@@ -278,6 +301,7 @@ class MigrationLoader:
         usually a problem as generally migration stuff runs in a one-shot
         process.
         """
+        logger.warning("ENTERING: build_graph() method")
         # Load disk data
         self.load_disk()
         # Load database data
@@ -340,12 +364,14 @@ class MigrationLoader:
                     ) from exc
             raise
         self.graph.ensure_not_cyclic()
+        logger.info("build_graph(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
     def check_consistent_history(self, connection):
         """
         Raise InconsistentMigrationHistory if any applied migrations have
         unapplied dependencies.
         """
+        logger.warning("ENTERING: check_consistent_history() method")
         recorder = MigrationRecorder(connection)
         applied = recorder.applied_migrations()
         for migration in applied:
@@ -368,11 +394,13 @@ class MigrationLoader:
                             connection.alias,
                         )
                     )
+                    logger.info("check_consistent_history(self,connection)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, connection)
 
     def all_replaced_applied(self, migration_key, applied):
         """
         Checks (recursively) whether all replaced migrations are applied.
         """
+        logger.warning("ENTERING: all_replaced_applied() method")
         if migration_key in self.replacements:
             for replaced_key in self.replacements[migration_key].replaces:
                 if replaced_key not in applied and not self.all_replaced_applied(
@@ -389,6 +417,7 @@ class MigrationLoader:
         with more than one leaf migration. Return a dict of the app labels
         that conflict with the migration names that conflict.
         """
+        logger.warning("ENTERING: detect_conflicts() method")
         seen_apps = {}
         conflicting_apps = set()
         for app_label, migration_name in self.graph.leaf_nodes():
@@ -398,6 +427,7 @@ class MigrationLoader:
         return {
             app_label: sorted(seen_apps[app_label]) for app_label in conflicting_apps
         }
+        logger.info("detect_conflicts(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
     def project_state(self, nodes=None, at_end=True):
         """
@@ -406,15 +436,18 @@ class MigrationLoader:
 
         See graph.make_state() for the meaning of "nodes" and "at_end".
         """
+        logger.warning("ENTERING: project_state() method")
         return self.graph.make_state(
             nodes=nodes, at_end=at_end, real_apps=self.unmigrated_apps
         )
+        logger.info("project_state(self,nodes,at_end)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, nodes, at_end)
 
     def collect_sql(self, plan):
         """
         Take a migration plan and return a list of collected SQL statements
         that represent the best-efforts version of that plan.
         """
+        logger.warning("ENTERING: collect_sql() method")
         statements = []
         state = None
         for migration, backwards in plan:

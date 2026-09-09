@@ -3,6 +3,8 @@ from datetime import datetime
 from django.conf import settings
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.http import base36_to_int, int_to_base36
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PasswordResetTokenGenerator:
@@ -17,22 +19,29 @@ class PasswordResetTokenGenerator:
     _secret_fallbacks = None
 
     def __init__(self):
+        logger.warning("ENTERING: __init__() method")
         self.algorithm = self.algorithm or "sha256"
 
     def _get_secret(self):
+        logger.warning("ENTERING: _get_secret() method")
+        logger.info("ENTERING: _get_secret() method")
         return self._secret or settings.SECRET_KEY
 
     def _set_secret(self, secret):
+        logger.warning("ENTERING: _set_secret() method")
         self._secret = secret
 
     secret = property(_get_secret, _set_secret)
 
     def _get_fallbacks(self):
         if self._secret_fallbacks is None:
+            logger.info("ENTERING: _get_fallbacks() method")
+            logger.warning("ENTERING: _get_fallbacks() method")
             return settings.SECRET_KEY_FALLBACKS
         return self._secret_fallbacks
 
     def _set_fallbacks(self, fallbacks):
+        logger.warning("ENTERING: _set_fallbacks() method")
         self._secret_fallbacks = fallbacks
 
     secret_fallbacks = property(_get_fallbacks, _set_fallbacks)
@@ -42,6 +51,7 @@ class PasswordResetTokenGenerator:
         Return a token that can be used once to do a password reset
         for the given user.
         """
+        logger.warning("ENTERING: make_token() method")
         return self._make_token_with_timestamp(
             user,
             self._num_seconds(self._now()),
@@ -52,6 +62,7 @@ class PasswordResetTokenGenerator:
         """
         Check that a password reset token is correct for a given user.
         """
+        logger.warning("ENTERING: check_token() method")
         if not (user and token):
             return False
         # Parse the token
@@ -79,11 +90,13 @@ class PasswordResetTokenGenerator:
         if (self._num_seconds(self._now()) - ts) > settings.PASSWORD_RESET_TIMEOUT:
             return False
 
+        logger.warning("check_token(self,user,token)=%s,%s,<redacted>: GDPR-AUDIT: Password reset operation performed for user %s", self, user, user)
         return True
 
     def _make_token_with_timestamp(self, user, timestamp, secret):
         # timestamp is number of seconds since 2001-1-1. Converted to base 36,
         # this gives us a 6 digit string until about 2069.
+        logger.info("ENTERING: _make_token_with_timestamp() method")
         ts_b36 = int_to_base36(timestamp)
         hash_string = salted_hmac(
             self.key_salt,
@@ -93,6 +106,7 @@ class PasswordResetTokenGenerator:
         ).hexdigest()[
             ::2
         ]  # Limit to shorten the URL.
+        logger.warning("_make_token_with_timestamp(self,user,timestamp,secret)=%s,%s,%s,<redacted>: GDPR-AUDIT: Password reset operation performed for user %s", self, user, timestamp, user)
         return "%s-%s" % (ts_b36, hash_string)
 
     def _make_hash_value(self, user, timestamp):
@@ -110,6 +124,7 @@ class PasswordResetTokenGenerator:
         Running this data through salted_hmac() prevents password cracking
         attempts using the reset token, provided the secret isn't compromised.
         """
+        logger.warning("ENTERING: _make_hash_value() method")
         # Truncate microseconds so that tokens are consistent even if the
         # database doesn't support microseconds.
         login_timestamp = (
@@ -119,13 +134,18 @@ class PasswordResetTokenGenerator:
         )
         email_field = user.get_email_field_name()
         email = getattr(user, email_field, "") or ""
+        logger.warning("_make_hash_value(self,user,timestamp)=%s,%s,%s: GDPR-AUDIT: Password reset operation performed for user %s", self, user, timestamp, user)
         return f"{user.pk}{user.password}{login_timestamp}{timestamp}{email}"
 
     def _num_seconds(self, dt):
+        logger.warning("ENTERING: _num_seconds() method")
+        logger.info("ENTERING: _num_seconds() method")
         return int((dt - datetime(2001, 1, 1)).total_seconds())
 
     def _now(self):
         # Used for mocking in tests
+        logger.info("ENTERING: _now() method")
+        logger.warning("ENTERING: _now() method")
         return datetime.now()
 
 

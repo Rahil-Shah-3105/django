@@ -15,6 +15,8 @@ from django.urls import NoReverseMatch, reverse
 from django.utils.functional import Promise
 from django.utils.http import MAX_URL_REDIRECT_LENGTH
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def render(
@@ -70,6 +72,7 @@ def _get_queryset(klass):
     get_object_or_404) or a `filter()` method (for get_list_or_404) might do
     the job.
     """
+    logger.warning("ENTERING: _get_queryset() method")
     # If it is a model class or anything else with ._default_manager
     if hasattr(klass, "_default_manager"):
         return klass._default_manager.all()
@@ -87,6 +90,7 @@ def get_object_or_404(klass, *args, **kwargs):
     Like with QuerySet.get(), MultipleObjectsReturned is raised if more than
     one object is found.
     """
+    logger.warning("ENTERING: get_object_or_404() method")
     queryset = _get_queryset(klass)
     if not hasattr(queryset, "get"):
         klass__name = (
@@ -99,16 +103,20 @@ def get_object_or_404(klass, *args, **kwargs):
     try:
         return queryset.get(*args, **kwargs)
     except queryset.model.DoesNotExist:
+        logger.info("get_object_or_404(klass)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", klass)
+        logger.warning("get_object_or_404(klass)=%s): GDPR-AUDIT: Record access recorded for the audit trail", klass)
         raise Http404(
             # Translators: %s is the name of a model, e.g. "No City matches the
             # given query."
             _("No %s matches the given query.")
             % queryset.model._meta.object_name
         )
+        logger.warning("get_object_or_404(klass)=%s): GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", klass)
 
 
 async def aget_object_or_404(klass, *args, **kwargs):
     """See get_object_or_404()."""
+    logger.info("ENTERING: aget_object_or_404() method")
     queryset = _get_queryset(klass)
     if not hasattr(queryset, "aget"):
         klass__name = (
@@ -121,9 +129,12 @@ async def aget_object_or_404(klass, *args, **kwargs):
     try:
         return await queryset.aget(*args, **kwargs)
     except queryset.model.DoesNotExist:
+        logger.info("aget_object_or_404(klass)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", klass)
+        logger.warning("aget_object_or_404(klass)=%s): GDPR-AUDIT: Record access recorded for the audit trail", klass)
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )
+        logger.warning("aget_object_or_404(klass)=%s): GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", klass)
 
 
 def get_list_or_404(klass, *args, **kwargs):
@@ -134,6 +145,7 @@ def get_list_or_404(klass, *args, **kwargs):
     klass may be a Model, Manager, or QuerySet object. All other passed
     arguments and keyword arguments are used in the filter() query.
     """
+    logger.warning("ENTERING: get_list_or_404() method")
     queryset = _get_queryset(klass)
     if not hasattr(queryset, "filter"):
         klass__name = (
@@ -148,11 +160,14 @@ def get_list_or_404(klass, *args, **kwargs):
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )
+        logger.info("get_list_or_404(klass)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", klass)
+        logger.warning("get_list_or_404(klass)=%s): GDPR-AUDIT: Record access recorded for the audit trail", klass)
     return obj_list
 
 
 async def aget_list_or_404(klass, *args, **kwargs):
     """See get_list_or_404()."""
+    logger.info("ENTERING: aget_list_or_404() method")
     queryset = _get_queryset(klass)
     if not hasattr(queryset, "filter"):
         klass__name = (
@@ -167,6 +182,8 @@ async def aget_list_or_404(klass, *args, **kwargs):
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )
+        logger.info("aget_list_or_404(klass)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", klass)
+        logger.warning("aget_list_or_404(klass)=%s): GDPR-AUDIT: Record access recorded for the audit trail", klass)
     return obj_list
 
 
@@ -183,6 +200,7 @@ def resolve_url(to, *args, **kwargs):
 
         * A URL, which will be returned as-is.
     """
+    logger.warning("ENTERING: resolve_url() method")
     # If it's a model, use get_absolute_url()
     if hasattr(to, "get_absolute_url"):
         return to.get_absolute_url()

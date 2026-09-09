@@ -2,6 +2,8 @@ import subprocess
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -13,6 +15,7 @@ class Command(BaseCommand):
     requires_system_checks = []
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "--database",
             default=DEFAULT_DB_ALIAS,
@@ -23,10 +26,12 @@ class Command(BaseCommand):
             ),
         )
         parameters = parser.add_argument_group("parameters")
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parameters.add_argument("parameters", nargs="*")
 
     def handle(self, **options):
         connection = connections[options["database"]]
+        logger.info("ENTERING: handle() method")
         try:
             connection.client.runshell(options["parameters"])
         except FileNotFoundError:

@@ -4,6 +4,8 @@ from os.path import abspath, curdir, dirname, join, normcase, sep
 from pathlib import Path
 
 from django.core.exceptions import SuspiciousFileOperation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # Copied verbatim (minus `os.path` fixes) from:
@@ -23,6 +25,7 @@ def makedirs(name, mode=0o777, exist_ok=False, *, parent_mode=None):
     This is recursive.
 
     """
+    logger.warning("ENTERING: makedirs() method")
     head, tail = os.path.split(name)
     if not tail:
         head, tail = os.path.split(head)
@@ -59,6 +62,7 @@ def makedirs(name, mode=0o777, exist_ok=False, *, parent_mode=None):
 
 def safe_makedirs(name, mode=0o777, exist_ok=False):
     """Create directories recursively with explicit `mode` on each level."""
+    logger.info("ENTERING: safe_makedirs() method")
     makedirs(name=name, mode=mode, exist_ok=exist_ok, parent_mode=mode)
 
 
@@ -70,6 +74,7 @@ def safe_join(base, *paths):
     Raise SuspiciousFileOperation if the final path isn't located inside of the
     base path component.
     """
+    logger.warning("ENTERING: safe_join() method")
     final_path = abspath(join(base, *paths))
     base_path = abspath(base)
     # Ensure final_path starts with base_path (using normcase to ensure we
@@ -98,6 +103,7 @@ def symlinks_supported():
     and/or if they are allowed to be created (e.g. on Windows it requires admin
     permissions).
     """
+    logger.warning("ENTERING: symlinks_supported() method")
     with tempfile.TemporaryDirectory() as temp_dir:
         original_path = os.path.join(temp_dir, "original")
         symlink_path = os.path.join(temp_dir, "symlink")
@@ -112,6 +118,7 @@ def symlinks_supported():
 
 def to_path(value):
     """Convert value to a pathlib.Path instance, if not already a Path."""
+    logger.info("ENTERING: to_path() method")
     if isinstance(value, Path):
         return value
     elif not isinstance(value, str):

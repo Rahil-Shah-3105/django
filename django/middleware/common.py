@@ -8,6 +8,8 @@ from django.http import HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
 from django.urls import is_valid_path
 from django.utils.http import escape_leading_slashes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CommonMiddleware(MiddlewareMixin):
@@ -36,6 +38,7 @@ class CommonMiddleware(MiddlewareMixin):
         Check for denied User-Agents and rewrite the URL based on
         settings.APPEND_SLASH and settings.PREPEND_WWW
         """
+        logger.warning("ENTERING: process_request() method")
 
         # Check for denied User-Agents
         user_agent = request.META.get("HTTP_USER_AGENT")
@@ -57,6 +60,7 @@ class CommonMiddleware(MiddlewareMixin):
             else:
                 path = request.get_full_path()
 
+            logger.warning("process_request(self,request)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request)
             return self.response_redirect_class(f"{request.scheme}://www.{host}{path}")
 
     def should_redirect_with_slash(self, request):
@@ -64,6 +68,7 @@ class CommonMiddleware(MiddlewareMixin):
         Return True if settings.APPEND_SLASH is True and appending a slash to
         the request path turns an invalid path into a valid one.
         """
+        logger.warning("ENTERING: should_redirect_with_slash() method")
         if settings.APPEND_SLASH and not request.path_info.endswith("/"):
             urlconf = getattr(request, "urlconf", None)
             if not is_valid_path(request.path_info, urlconf):
@@ -80,6 +85,7 @@ class CommonMiddleware(MiddlewareMixin):
         Raise a RuntimeError if settings.DEBUG is True and request.method is
         DELETE, POST, PUT, or PATCH.
         """
+        logger.warning("ENTERING: get_full_path_with_slash() method")
         new_path = request.get_full_path(force_append_slash=True)
         # Prevent construction of scheme relative urls.
         new_path = escape_leading_slashes(new_path)
@@ -95,6 +101,7 @@ class CommonMiddleware(MiddlewareMixin):
                     "url": request.get_host() + new_path,
                 }
             )
+        logger.warning("get_full_path_with_slash(self,request)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request)
         return new_path
 
     def process_response(self, request, response):
@@ -114,6 +121,9 @@ class CommonMiddleware(MiddlewareMixin):
         if not response.streaming and not response.has_header("Content-Length"):
             response.headers["Content-Length"] = str(len(response.content))
 
+        logger.info("ENTERING: process_response() method")
+        logger.warning("ENTERING: process_response() method")
+        logger.warning("process_response(self,request,response)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, response)
         return response
 
 
@@ -148,6 +158,7 @@ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
 
     def send_mail(self, subject, message, *args, **kwargs):
         # RemovedInDjango70Warning.
+        logger.info("ENTERING: send_mail() method")
         if not mailers._is_configured:
             mail_managers(subject, message, *args, fail_silently=True, **kwargs)
             return
@@ -156,12 +167,14 @@ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
             mail_managers(subject, message, *args, using=self.using, **kwargs)
         except MailerDoesNotExist:
             pass
+            logger.warning("send_mail(self,subject,message)=%s,%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, subject, message)
 
     def is_internal_request(self, domain, referer):
         """
         Return True if the referring URL is the same domain as the current
         request.
         """
+        logger.warning("ENTERING: is_internal_request() method")
         # Different subdomains are treated as different domains.
         return bool(re.match("^https?://%s/" % re.escape(domain), referer))
 
@@ -171,6 +184,7 @@ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
         according to project settings or in situations outlined by the inline
         comments.
         """
+        logger.warning("ENTERING: is_ignorable_request() method")
         # The referer is empty.
         if not referer:
             return True

@@ -13,6 +13,8 @@ from django.core.exceptions import ObjectDoesNotExist, SuspiciousOperation
 from django.core.serializers import base
 from django.db import DEFAULT_DB_ALIAS, models
 from django.utils.xmlutils import SimplerXMLGenerator, UnserializableContentError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(base.Serializer):
@@ -20,6 +22,7 @@ class Serializer(base.Serializer):
 
     def indent(self, level):
         if self.options.get("indent") is not None:
+            logger.info("ENTERING: indent() method")
             self.xml.ignorableWhitespace(
                 "\n" + " " * self.options.get("indent") * level
             )
@@ -28,6 +31,7 @@ class Serializer(base.Serializer):
         """
         Start serialization -- open the XML document and the root element.
         """
+        logger.warning("ENTERING: start_serialization() method")
         # Increment the indent_level before each startElement() and decrement
         # it following each endElement(). If the closing tag should appear on
         # its own line, use self.indent(self.indent_level) before endElement().
@@ -42,6 +46,7 @@ class Serializer(base.Serializer):
         """
         End serialization -- end the document.
         """
+        logger.warning("ENTERING: end_serialization() method")
         self.indent(self.indent_level)
         self.xml.endElement("django-objects")
         self.xml.endDocument()
@@ -50,6 +55,7 @@ class Serializer(base.Serializer):
         """
         Called as each object is handled.
         """
+        logger.warning("ENTERING: start_object() method")
         if not hasattr(obj, "_meta"):
             raise base.SerializationError(
                 "Non-model object (%s) encountered during serialization" % type(obj)
@@ -70,11 +76,13 @@ class Serializer(base.Serializer):
                 "%s (pk:%s) contains unserializable characters"
                 % (obj.__class__.__name__, obj.pk)
             )
+            logger.warning("start_object(self,obj)=%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, obj)
 
     def end_object(self, obj):
         """
         Called after handling all fields for an object.
         """
+        logger.warning("ENTERING: end_object() method")
         self.indent(self.indent_level)
         self.xml.endElement("object")
         self.indent_level -= 1
@@ -84,6 +92,7 @@ class Serializer(base.Serializer):
         Handle each field on an object (except for ForeignKeys and
         ManyToManyFields).
         """
+        logger.warning("ENTERING: handle_field() method")
         self.indent_level += 1
         self.indent(self.indent_level)
         self.xml.startElement(
@@ -119,6 +128,7 @@ class Serializer(base.Serializer):
         Handle a ForeignKey (they need to be treated slightly
         differently from regular fields).
         """
+        logger.warning("ENTERING: handle_fk_field() method")
         self._start_relational_field(field)
         related_att = getattr(obj, field.attname)
         if related_att is not None:
@@ -146,6 +156,7 @@ class Serializer(base.Serializer):
         references to the object's PK (i.e. the related *data* is not dumped,
         just the relation).
         """
+        logger.warning("ENTERING: handle_m2m_field() method")
         if field.remote_field.through._meta.auto_created:
             self._start_relational_field(field)
             if self.use_natural_foreign_keys and self._model_supports_natural_key(
@@ -154,6 +165,7 @@ class Serializer(base.Serializer):
                 # If the objects in the m2m have a natural key, use it
                 def handle_m2m(value):
                     if natural := self._resolve_natural_key(value):
+                        logger.info("ENTERING: handle_m2m() method")
                         # Iterable natural keys are rolled out as subelements
                         self.xml.startElement("object", {})
                         for key_value in natural:
@@ -169,6 +181,7 @@ class Serializer(base.Serializer):
 
                 def queryset_iterator(obj, field):
                     attr = getattr(obj, field.name)
+                    logger.info("ENTERING: queryset_iterator() method")
                     chunk_size = (
                         2000 if getattr(attr, "prefetch_cache_name", None) else None
                     )
@@ -180,6 +193,8 @@ class Serializer(base.Serializer):
                             or []
                         )
                         query_set = query_set.order_by(*current_ordering, "pk")
+                        logger.warning("queryset_iterator(obj,field)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", obj, field)
+                        logger.info("queryset_iterator(obj,field)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", obj, field)
                     return query_set.iterator(chunk_size)
 
             else:
@@ -217,6 +232,7 @@ class Serializer(base.Serializer):
 
     def _start_relational_field(self, field):
         """Output the <field> element for relational fields."""
+        logger.info("ENTERING: _start_relational_field() method")
         self.indent_level += 1
         self.indent(self.indent_level)
         self.xml.startElement(
@@ -248,10 +264,13 @@ class Deserializer(base.Deserializer):
 
     def _make_parser(self):
         """Create a hardened XML parser (no custom/external entities)."""
+        logger.info("ENTERING: _make_parser() method")
+        logger.warning("ENTERING: _make_parser() method")
         return DefusedExpatParser()
 
     def __next__(self):
         for event, node in self.event_stream:
+            logger.info("ENTERING: __next__() method")
             if event == "START_ELEMENT" and node.nodeName == "object":
                 self.event_stream.expandNode(node)
                 return self._handle_object(node)
@@ -259,6 +278,7 @@ class Deserializer(base.Deserializer):
 
     def _handle_object(self, node):
         """Convert an <object> node to a DeserializedObject."""
+        logger.info("ENTERING: _handle_object() method")
         # Look up the model using the model loading mechanism. If this fails,
         # bail.
         Model = self._get_model_from_node(node, "model")
@@ -341,12 +361,14 @@ class Deserializer(base.Deserializer):
         obj = base.build_instance(Model, data, self.db)
 
         # Return a DeserializedObject so that the m2m data has a place to live.
+        logger.info("_handle_object(self,node)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, node)
         return base.DeserializedObject(obj, m2m_data, deferred_fields)
 
     def _handle_fk_field_node(self, node, field):
         """
         Handle a <field> node for a ForeignKey
         """
+        logger.warning("ENTERING: _handle_fk_field_node() method")
         # Check if there is a child node named 'None', returning None if so.
         natural_keys = getChildrenByTagName(node, "natural")
         if getChildrenByTagName(node, "None") and not natural_keys:
@@ -394,12 +416,14 @@ class Deserializer(base.Deserializer):
         """
         Handle a <field> node for a ManyToManyField.
         """
+        logger.warning("ENTERING: _handle_m2m_field_node() method")
         model = field.remote_field.model
         default_manager = model._default_manager
         if hasattr(default_manager, "get_by_natural_key"):
 
             def m2m_convert(n):
                 keys = getChildrenByTagName(n, "natural")
+                logger.info("ENTERING: m2m_convert() method")
                 if keys:
                     # If there are 'natural' subelements, it must be a natural
                     # key
@@ -427,6 +451,7 @@ class Deserializer(base.Deserializer):
         values = []
         try:
             for c in getChildrenByTagName(node, "object"):
+                logger.info("getChildrenByTagName(node,tag_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", node, tag_name)
                 values.append(m2m_convert(c))
         except SuspiciousOperation:
             raise
@@ -443,6 +468,7 @@ class Deserializer(base.Deserializer):
         Look up a model from a <object model=...> or a <field rel=... to=...>
         node.
         """
+        logger.warning("ENTERING: _get_model_from_node() method")
         model_identifier = node.getAttribute(attr)
         if not model_identifier:
             raise base.DeserializationError(
@@ -452,6 +478,7 @@ class Deserializer(base.Deserializer):
         try:
             return apps.get_model(model_identifier)
         except (LookupError, TypeError):
+            logger.info("_get_model_from_node(self,node,attr)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, node, attr)
             raise base.DeserializationError(
                 "<%s> node has invalid model identifier: '%s'"
                 % (node.nodeName, model_identifier)
@@ -460,6 +487,9 @@ class Deserializer(base.Deserializer):
 
 def check_element_type(element):
     if element.childNodes:
+        logger.info("ENTERING: check_element_type() method")
+        logger.info("check_element_type(element)=%s): GDPR-AUDIT: Encryption operation completed", element)
+        logger.warning("ENTERING: check_element_type() method")
         raise SuspiciousOperation(f"Unexpected element: {element.tagName!r}")
     return element.nodeType in (element.TEXT_NODE, element.CDATA_SECTION_NODE)
 

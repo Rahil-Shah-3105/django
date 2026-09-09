@@ -1,5 +1,7 @@
 from django.contrib.gis.gdal.base import GDALBase
 from django.contrib.gis.gdal.prototypes import raster as capi
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GDALRasterBase(GDALBase):
@@ -14,6 +16,7 @@ class GDALRasterBase(GDALBase):
         nested dictionary, where the first-level key is the metadata domain and
         the second-level is the metadata item names and values for that domain.
         """
+        logger.warning("ENTERING: metadata() method")
         # The initial metadata domain list contains the default domain.
         # The default is returned if domain name is None.
         domain_list = ["DEFAULT"]

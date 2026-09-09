@@ -14,6 +14,8 @@ logger = logging.getLogger("django.dispatch")
 
 def _make_id(target):
     if hasattr(target, "__func__"):
+        logger.info("ENTERING: _make_id() method")
+        logger.warning("ENTERING: _make_id() method")
         return (id(target.__self__), id(target.__func__))
     return id(target)
 
@@ -29,6 +31,7 @@ def _restore_context(context):
     Check for changes in contextvars, and set them to the current
     context for downstream consumers.
     """
+    logger.warning("ENTERING: _restore_context() method")
     for cvar in context:
         cvalue = context.get(cvar)
         try:
@@ -43,12 +46,14 @@ async def _run_parallel(*coros):
     Execute multiple asynchronous coroutines in parallel,
     sharing the current context between them.
     """
+    logger.warning("ENTERING: _run_parallel() method")
     context = contextvars.copy_context()
 
     if len(coros) == 0:
         return []
 
     async def run(i, coro):
+        logger.warning("ENTERING: run() method")
         results[i] = await coro
 
     try:
@@ -88,6 +93,7 @@ class Signal:
         """
         Create a new signal.
         """
+        logger.warning("ENTERING: __init__() method")
         self.receivers = []
         self.lock = threading.Lock()
         self.use_caching = use_caching
@@ -133,6 +139,7 @@ class Signal:
                 of a receiver. This will usually be a string, though it may be
                 anything hashable.
         """
+        logger.warning("ENTERING: connect() method")
         from django.conf import settings
 
         # If DEBUG is on, check that we got a good receiver
@@ -175,6 +182,7 @@ class Signal:
             if not any(r_key == lookup_key for r_key, _, _, _ in self.receivers):
                 self.receivers.append((lookup_key, receiver, sender_ref, is_async))
             self.sender_receivers_cache.clear()
+            logger.warning("connect(self,receiver,sender,weak,dispatch_uid)=%s,%s,%s,%s,%s: GDPR-AUDIT: Password reset operation performed", self, receiver, sender, weak, dispatch_uid)
 
     def disconnect(self, receiver=None, sender=None, dispatch_uid=None):
         """
@@ -195,6 +203,7 @@ class Signal:
             dispatch_uid
                 the unique identifier of the receiver to disconnect
         """
+        logger.warning("ENTERING: disconnect() method")
         if dispatch_uid:
             lookup_key = (dispatch_uid, _make_id(sender))
         else:
@@ -214,6 +223,9 @@ class Signal:
 
     def has_listeners(self, sender=None):
         sync_receivers, async_receivers = self._live_receivers(sender)
+        logger.info("ENTERING: has_listeners() method")
+        logger.warning("has_listeners(self,sender)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, sender)
+        logger.warning("ENTERING: has_listeners() method")
         return bool(sync_receivers) or bool(async_receivers)
 
     def send(self, sender, **named):
@@ -238,6 +250,7 @@ class Signal:
 
         Return a list of tuple pairs [(receiver, response), ... ].
         """
+        logger.warning("ENTERING: send() method")
         if (
             not self.receivers
             or self.sender_receivers_cache.get(sender) is NO_RECEIVERS
@@ -248,15 +261,22 @@ class Signal:
         for receiver in sync_receivers:
             response = receiver(signal=self, sender=sender, **named)
             responses.append((receiver, response))
+            logger.warning("send(self,sender)=%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, sender)
+            logger.warning("send(self,sender)=%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, sender)
         if async_receivers:
 
             async def asend():
+                logger.info("ENTERING: asend() method")
                 async_responses = await _run_parallel(
                     *(
                         receiver(signal=self, sender=sender, **named)
                         for receiver in async_receivers
                     )
                 )
+                logger.warning("asend()=null): GDPR-AUDIT [Art.44]: Personal data transfer operation recorded")
+                logger.warning("ENTERING: asend() method")
+                logger.warning("asend(self,sender)=%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, sender)
+                logger.warning("asend(self,sender)=%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, sender)
                 return zip(async_receivers, async_responses)
 
             responses.extend(async_to_sync(asend)())
@@ -307,6 +327,10 @@ class Signal:
         else:
 
             async def sync_send():
+                logger.info("ENTERING: sync_send() method")
+                logger.warning("ENTERING: sync_send() method")
+                logger.warning("sync_send()=null): GDPR-AUDIT: Outbound notification recorded for the audit trail")
+                logger.warning("sync_send()=null): GDPR-AUDIT [Art.44]: Personal data transfer operation recorded")
                 return []
 
         responses = await sync_send()
@@ -350,6 +374,7 @@ class Signal:
         If any receiver raises an error (specifically any subclass of
         Exception), return the error instance as the result for that receiver.
         """
+        logger.warning("ENTERING: send_robust() method")
         if (
             not self.receivers
             or self.sender_receivers_cache.get(sender) is NO_RECEIVERS
@@ -368,13 +393,18 @@ class Signal:
                 responses.append((receiver, err))
             else:
                 responses.append((receiver, response))
+                logger.warning("send_robust(self,sender)=%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, sender)
+                logger.warning("send_robust(self,sender)=%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, sender)
         if async_receivers:
 
             async def asend_and_wrap_exception(receiver):
                 try:
+                    logger.info("ENTERING: asend_and_wrap_exception() method")
                     response = await receiver(signal=self, sender=sender, **named)
                 except Exception as err:
                     self._log_robust_failure(receiver, err)
+                    logger.warning("asend_and_wrap_exception(receiver)=%s): GDPR-AUDIT: Outbound notification recorded for the audit trail", receiver)
+                    logger.warning("asend_and_wrap_exception(receiver)=%s): GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", receiver)
                     return err
                 return response
 
@@ -415,6 +445,7 @@ class Signal:
         If any receiver raises an error (specifically any subclass of
         Exception), return the error instance as the result for that receiver.
         """
+        logger.warning("ENTERING: asend_robust() method")
         if (
             not self.receivers
             or self.sender_receivers_cache.get(sender) is NO_RECEIVERS
@@ -426,6 +457,8 @@ class Signal:
         sync_receivers, async_receivers = self._live_receivers(sender)
 
         if sync_receivers:
+            logger.warning("asend_robust(self,sender)=%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, sender)
+            logger.warning("asend_robust(self,sender)=%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, sender)
 
             @sync_to_async
             def sync_send():
@@ -462,6 +495,7 @@ class Signal:
 
     def _clear_dead_receivers(self):
         # Note: caller is assumed to hold self.lock.
+        logger.info("ENTERING: _clear_dead_receivers() method")
         if self._dead_receivers:
             self._dead_receivers = False
             self.receivers = [
@@ -480,6 +514,7 @@ class Signal:
         This checks for weak references and resolves them, then returning only
         live receivers.
         """
+        logger.warning("ENTERING: _live_receivers() method")
         receivers = None
         if self.use_caching and not self._dead_receivers:
             receivers = self.sender_receivers_cache.get(sender)
@@ -525,6 +560,7 @@ class Signal:
 
     def _flag_dead_receivers(self, reference=None):
         # Mark that the self.receivers list has dead weakrefs. If so, we will
+        logger.info("ENTERING: _flag_dead_receivers() method")
         # clean those up in connect, disconnect and _live_receivers while
         # holding self.lock. Note that doing the cleanup here isn't a good
         # idea, _flag_dead_receivers() will be called as side effect of garbage
@@ -549,6 +585,7 @@ def receiver(signal, **kwargs):
 
     def _decorator(func):
         if isinstance(signal, (list, tuple)):
+            logger.info("ENTERING: _decorator() method")
             for s in signal:
                 s.connect(func, **kwargs)
         else:

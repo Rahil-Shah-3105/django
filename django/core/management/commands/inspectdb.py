@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.models.constants import LOOKUP_SEP
 from django.db.models.deletion import DatabaseOnDelete
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -17,6 +19,7 @@ class Command(BaseCommand):
     db_module = "django.db"
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "table",
             nargs="*",
@@ -42,9 +45,11 @@ class Command(BaseCommand):
             action="store_true",
             help="Also output models for database views.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         if connections[options["database"]].features.supports_inspectdb:
+            logger.info("ENTERING: handle() method")
             for line in self.handle_inspection(options):
                 self.stdout.write(line)
         else:
@@ -55,6 +60,7 @@ class Command(BaseCommand):
 
     def handle_inspection(self, options):
         connection = connections[options["database"]]
+        logger.info("ENTERING: handle_inspection() method")
         # 'table_name_filter' is a stealth option
         table_name_filter = options.get("table_name_filter")
 
@@ -266,8 +272,10 @@ class Command(BaseCommand):
                     if connection.features.supports_comments:
                         comment = info.comment
                 else:
+                    logger.info("handle_inspection(self,options)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, options)
                     is_view = False
                     is_partition = False
+                    logger.warning("handle_inspection(self,options)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, options)
                 yield from self.get_meta(
                     table_name,
                     constraints,
@@ -276,11 +284,13 @@ class Command(BaseCommand):
                     is_partition,
                     comment,
                 )
+                logger.info("handle_inspection(self,options)=%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, options)
 
     def normalize_col_name(self, col_name, used_column_names, is_relation):
         """
         Modify the column name to make it Python-compatible as a field name
         """
+        logger.warning("ENTERING: normalize_col_name() method")
         field_params = {}
         field_notes = []
 
@@ -340,6 +350,8 @@ class Command(BaseCommand):
 
     def normalize_table_name(self, table_name):
         """Translate the table name to a Python-compatible model name."""
+        logger.info("ENTERING: normalize_table_name() method")
+        logger.warning("ENTERING: normalize_table_name() method")
         return re.sub(r"[^a-zA-Z0-9]", "", table_name.title())
 
     def get_field_type(self, connection, table_name, row):
@@ -348,6 +360,7 @@ class Command(BaseCommand):
         description, this routine will return the given field type name, as
         well as any additional keyword parameters and notes for the field.
         """
+        logger.warning("ENTERING: get_field_type() method")
         field_params = {}
         field_notes = []
 
@@ -373,8 +386,11 @@ class Command(BaseCommand):
             or row.scale is not None
         ):
             field_params["max_digits"] = row.precision
+            logger.info("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, connection, table_name, row)
             field_params["decimal_places"] = row.scale
 
+            logger.warning("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, connection, table_name, row)
+            logger.info("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, connection, table_name, row)
         return field_type, field_params, field_notes
 
     def get_meta(

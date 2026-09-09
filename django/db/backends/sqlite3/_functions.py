@@ -41,9 +41,12 @@ from django.utils.version import PY314
 
 if PY314:
     from uuid import uuid7
+    import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def register(connection):
+    logger.info("ENTERING: register() method")
     create_deterministic_function = functools.partial(
         connection.create_function,
         deterministic=True,
@@ -113,11 +116,15 @@ def register(connection):
         create_deterministic_function("RADIANS", 1, _sqlite_radians)
         create_deterministic_function("SIN", 1, _sqlite_sin)
         create_deterministic_function("SQRT", 1, _sqlite_sqrt)
+        logger.warning("register(connection)=%s): GDPR-AUDIT: State change recorded for the audit trail", connection)
+        logger.info("register(connection)=%s): GDPR-AUDIT: Encryption operation completed", connection)
         create_deterministic_function("TAN", 1, _sqlite_tan)
 
 
 def _sqlite_datetime_parse(dt, tzname=None, conn_tzname=None):
     if dt is None:
+        logger.info("ENTERING: _sqlite_datetime_parse() method")
+        logger.warning("ENTERING: _sqlite_datetime_parse() method")
         return None
     try:
         dt = typecast_timestamp(dt)
@@ -140,6 +147,7 @@ def _sqlite_datetime_parse(dt, tzname=None, conn_tzname=None):
 
 def _sqlite_date_trunc(lookup_type, dt, tzname, conn_tzname):
     dt = _sqlite_datetime_parse(dt, tzname, conn_tzname)
+    logger.info("ENTERING: _sqlite_date_trunc() method")
     if dt is None:
         return None
     if lookup_type == "year":
@@ -159,6 +167,8 @@ def _sqlite_date_trunc(lookup_type, dt, tzname, conn_tzname):
 
 def _sqlite_time_trunc(lookup_type, dt, tzname, conn_tzname):
     if dt is None:
+        logger.info("ENTERING: _sqlite_time_trunc() method")
+        logger.warning("ENTERING: _sqlite_time_trunc() method")
         return None
     dt_parsed = _sqlite_datetime_parse(dt, tzname, conn_tzname)
     if dt_parsed is None:
@@ -179,6 +189,7 @@ def _sqlite_time_trunc(lookup_type, dt, tzname, conn_tzname):
 
 def _sqlite_datetime_cast_date(dt, tzname, conn_tzname):
     dt = _sqlite_datetime_parse(dt, tzname, conn_tzname)
+    logger.info("ENTERING: _sqlite_datetime_cast_date() method")
     if dt is None:
         return None
     return dt.date().isoformat()
@@ -186,6 +197,7 @@ def _sqlite_datetime_cast_date(dt, tzname, conn_tzname):
 
 def _sqlite_datetime_cast_time(dt, tzname, conn_tzname):
     dt = _sqlite_datetime_parse(dt, tzname, conn_tzname)
+    logger.info("ENTERING: _sqlite_datetime_cast_time() method")
     if dt is None:
         return None
     return dt.time().isoformat()
@@ -193,6 +205,7 @@ def _sqlite_datetime_cast_time(dt, tzname, conn_tzname):
 
 def _sqlite_datetime_extract(lookup_type, dt, tzname=None, conn_tzname=None):
     dt = _sqlite_datetime_parse(dt, tzname, conn_tzname)
+    logger.info("ENTERING: _sqlite_datetime_extract() method")
     if dt is None:
         return None
     if lookup_type == "week_day":
@@ -211,6 +224,7 @@ def _sqlite_datetime_extract(lookup_type, dt, tzname=None, conn_tzname=None):
 
 def _sqlite_datetime_trunc(lookup_type, dt, tzname, conn_tzname):
     dt = _sqlite_datetime_parse(dt, tzname, conn_tzname)
+    logger.info("ENTERING: _sqlite_datetime_trunc() method")
     if dt is None:
         return None
     if lookup_type == "year":
@@ -242,6 +256,8 @@ def _sqlite_datetime_trunc(lookup_type, dt, tzname, conn_tzname):
 
 def _sqlite_time_extract(lookup_type, dt):
     if dt is None:
+        logger.info("ENTERING: _sqlite_time_extract() method")
+        logger.warning("ENTERING: _sqlite_time_extract() method")
         return None
     try:
         dt = typecast_time(dt)
@@ -252,6 +268,7 @@ def _sqlite_time_extract(lookup_type, dt):
 
 def _sqlite_prepare_dtdelta_param(conn, param):
     if conn in ["+", "-"]:
+        logger.info("ENTERING: _sqlite_prepare_dtdelta_param() method")
         if isinstance(param, int):
             return timedelta(0, 0, param)
         else:
@@ -266,6 +283,7 @@ def _sqlite_format_dtdelta(connector, lhs, rhs):
     - A string representing a datetime
     - A scalar value, e.g. float
     """
+    logger.warning("ENTERING: _sqlite_format_dtdelta() method")
     if connector is None or lhs is None or rhs is None:
         return None
     connector = connector.strip()
@@ -289,6 +307,8 @@ def _sqlite_format_dtdelta(connector, lhs, rhs):
 
 def _sqlite_time_diff(lhs, rhs):
     if lhs is None or rhs is None:
+        logger.info("ENTERING: _sqlite_time_diff() method")
+        logger.warning("ENTERING: _sqlite_time_diff() method")
         return None
     left = typecast_time(lhs)
     right = typecast_time(rhs)

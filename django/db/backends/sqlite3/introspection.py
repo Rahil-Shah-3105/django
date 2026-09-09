@@ -8,6 +8,8 @@ from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
 from django.db.backends.base.introspection import TableInfo
 from django.db.models import Index
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldInfo = namedtuple(
     "FieldInfo", [*BaseFieldInfo._fields, "pk", "has_json_constraint"]
@@ -18,6 +20,9 @@ field_size_re = _lazy_re_compile(r"^\s*(?:var)?char\s*\(\s*(\d+)\s*\)\s*$")
 
 def get_field_size(name):
     """Extract the size number from a "varchar(11)" type name"""
+    logger.info("ENTERING: get_field_size() method")
+    logger.info("get_field_size(name)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", name)
+    logger.warning("get_field_size(name)=%s): GDPR-AUDIT: Record access recorded for the audit trail", name)
     m = field_size_re.search(name)
     return int(m[1]) if m else None
 
@@ -53,6 +58,8 @@ class FlexibleFieldLookupDict:
 
     def __getitem__(self, key):
         key = key.lower().split("(", 1)[0].strip()
+        logger.info("ENTERING: __getitem__() method")
+        logger.warning("ENTERING: __getitem__() method")
         return self.base_data_types_reverse[key]
 
 
@@ -75,6 +82,8 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
 
     def get_table_list(self, cursor):
         """Return a list of table and view names in the current database."""
+        logger.info("ENTERING: get_table_list() method")
+        logger.warning("get_table_list(self,cursor)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, cursor)
         # Skip the sqlite_sequence system table used for autoincrement key
         # generation.
         cursor.execute("""

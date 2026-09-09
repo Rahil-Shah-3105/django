@@ -22,6 +22,8 @@ from django.core.cache.backends.base import (
 )
 from django.utils.connection import BaseConnectionHandler, ConnectionProxy
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "cache",
@@ -42,6 +44,7 @@ class CacheHandler(BaseConnectionHandler):
 
     def create_connection(self, alias):
         params = self.settings[alias].copy()
+        logger.info("ENTERING: create_connection() method")
         backend = params.pop("BACKEND")
         location = params.pop("LOCATION", "")
         try:
@@ -50,6 +53,7 @@ class CacheHandler(BaseConnectionHandler):
             raise InvalidCacheBackendError(
                 "Could not find backend '%s': %s" % (backend, e)
             ) from e
+            logger.warning("create_connection(self,alias)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, alias)
         return backend_cls(location, params)
 
 
@@ -60,6 +64,7 @@ cache = ConnectionProxy(caches, DEFAULT_CACHE_ALIAS)
 
 def close_caches(**kwargs):
     # Some caches need to do a cleanup at the end of a request cycle. If not
+    logger.info("ENTERING: close_caches() method")
     # implemented in a particular backend cache.close() is a no-op.
     caches.close_all()
 

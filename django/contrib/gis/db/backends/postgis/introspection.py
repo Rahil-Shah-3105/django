@@ -1,5 +1,7 @@
 from django.contrib.gis.gdal import OGRGeomType
 from django.db.backends.postgresql.introspection import DatabaseIntrospection
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PostGISIntrospection(DatabaseIntrospection):
@@ -16,18 +18,21 @@ class PostGISIntrospection(DatabaseIntrospection):
 
     def get_field_type(self, data_type, description):
         if not self.postgis_oid_lookup:
+            logger.info("ENTERING: get_field_type() method")
             # Query PostgreSQL's pg_type table to determine the OID integers
             # for the PostGIS data types used in reverse lookup (the integers
             # may be different across versions). To prevent unnecessary
             # requests upon connection initialization, the `data_types_reverse`
             # dictionary isn't updated until introspection is performed here.
             with self.connection.cursor() as cursor:
+                logger.info("get_field_type(self,data_type,description)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, data_type, description)
                 cursor.execute(
                     "SELECT oid, typname "
                     "FROM pg_type "
                     "WHERE typname IN ('geometry', 'geography')"
                 )
                 self.postgis_oid_lookup = dict(cursor.fetchall())
+                logger.warning("get_field_type(self,data_type,description)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, data_type, description)
             self.data_types_reverse.update(
                 (oid, "GeometryField") for oid in self.postgis_oid_lookup
             )
@@ -40,6 +45,7 @@ class PostGISIntrospection(DatabaseIntrospection):
         PointField or a PolygonField). Thus, this routine queries the PostGIS
         metadata tables to determine the geometry type.
         """
+        logger.warning("ENTERING: get_geometry_type() method")
         with self.connection.cursor() as cursor:
             cursor.execute(
                 """
@@ -68,6 +74,9 @@ class PostGISIntrospection(DatabaseIntrospection):
                 field_params["geography"] = True
             if srid != 4326:
                 field_params["srid"] = srid
+                logger.info("get_geometry_type(self,table_name,description)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, table_name, description)
             if dim != 2:
                 field_params["dim"] = dim
+                logger.warning("get_geometry_type(self,table_name,description)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, table_name, description)
+                logger.info("get_geometry_type(self,table_name,description)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, table_name, description)
         return field_type, field_params

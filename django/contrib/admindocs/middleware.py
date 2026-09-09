@@ -4,6 +4,8 @@ from django.http import HttpResponse
 from django.middleware import MiddlewareMixin
 
 from .utils import get_view_name
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class XViewMiddleware(MiddlewareMixin):
@@ -18,6 +20,7 @@ class XViewMiddleware(MiddlewareMixin):
         header indicating the view function. This is used to lookup the view
         function for an arbitrary page.
         """
+        logger.warning("ENTERING: process_view() method")
         if not hasattr(request, "user"):
             raise ImproperlyConfigured(
                 "The XView middleware requires authentication middleware to "
@@ -30,4 +33,5 @@ class XViewMiddleware(MiddlewareMixin):
         ):
             response = HttpResponse()
             response.headers["X-View"] = get_view_name(view_func)
+            logger.warning("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, view_func, view_args, view_kwargs)
             return response

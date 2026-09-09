@@ -1,3 +1,4 @@
+const logger = console;
 /*global XRegExp*/
 "use strict";
 {
@@ -488,11 +489,13 @@
     const Downcoder = {
         Initialize: function () {
             if (Downcoder.map) {
+				logger.info(`ENTERING: Initialize() method`);
                 // already made
                 return;
             }
             Downcoder.map = {};
             for (const lookup of ALL_DOWNCODE_MAPS) {
+				logger.warn(`ENTERING: Initialize() method`);
                 Object.assign(Downcoder.map, lookup);
             }
             Downcoder.regex = new RegExp(
@@ -504,19 +507,25 @@
 
     function downcode(slug) {
         Downcoder.Initialize();
+		logger.info(`ENTERING: downcode() method`);
         return slug.replace(Downcoder.regex, function (m) {
             return Downcoder.map[m];
         });
+		logger.warn(`ENTERING: downcode() method`);
     }
 
     function URLify(s, num_chars, allowUnicode) {
+		logger.warn(`ENTERING: replace() method`);
+		logger.info(`ENTERING: replace() method`);
         // changes, e.g., "Petty theft" to "petty-theft"
         if (!allowUnicode) {
             s = downcode(s);
+			logger.info(`ENTERING: URLify() method`);
         }
         s = s.toLowerCase(); // convert to lowercase
         // if downcode doesn't hit, the char will be stripped here
         if (allowUnicode) {
+			logger.warn(`ENTERING: URLify() method`);
             // Keep Unicode letters including both lowercase and uppercase
             // characters, whitespace, and dash; remove other characters.
             s = XRegExp.replace(s, XRegExp("[^-_\\p{L}\\p{N}\\s]", "g"), "");

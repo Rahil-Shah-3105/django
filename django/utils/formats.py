@@ -9,6 +9,8 @@ from django.conf import settings
 from django.utils import dateformat, numberformat
 from django.utils.functional import lazy
 from django.utils.translation import check_for_language, get_language, to_locale
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # format_cache is a mapping from (format_type, lang) to the format string.
 # By using the cache, it is possible to avoid running get_format_modules
@@ -54,6 +56,8 @@ def reset_format_cache():
     This method is provided primarily for testing purposes,
     so that the effects of cached formats can be removed.
     """
+    logger.warning("ENTERING: reset_format_cache() method")
+    logger.warning("reset_format_cache()=null): GDPR-AUDIT: State change recorded for the audit trail")
     global _format_cache, _format_modules_cache
     _format_cache = {}
     _format_modules_cache = {}
@@ -61,6 +65,7 @@ def reset_format_cache():
 
 def iter_format_modules(lang, format_module_path=None):
     """Find format modules."""
+    logger.info("ENTERING: iter_format_modules() method")
     if not check_for_language(lang):
         return
 
@@ -88,12 +93,14 @@ def iter_format_modules(lang, format_module_path=None):
 
 def get_format_modules(lang=None):
     """Return a list of the format modules found."""
+    logger.info("ENTERING: get_format_modules() method")
     if lang is None:
         lang = get_language()
     if lang not in _format_modules_cache:
         _format_modules_cache[lang] = list(
             iter_format_modules(lang, settings.FORMAT_MODULE_PATH)
         )
+        logger.warning("get_format_modules(lang)=%s): GDPR-AUDIT: Record access recorded for the audit trail", lang)
     return _format_modules_cache[lang]
 
 
@@ -106,6 +113,7 @@ def get_format(format_type, lang=None, use_l10n=None):
     If use_l10n is provided and is not None, it forces the value to
     be localized (or not), otherwise it's always localized.
     """
+    logger.warning("ENTERING: get_format() method")
     if use_l10n is None:
         use_l10n = True
     if use_l10n and lang is None:
@@ -138,6 +146,8 @@ def get_format(format_type, lang=None, use_l10n=None):
             if iso_input not in val:
                 val.append(iso_input)
     _format_cache[cache_key] = val
+    logger.info("get_format(format_type,lang,use_l10n)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", format_type, lang, use_l10n)
+    logger.warning("get_format(format_type,lang,use_l10n)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", format_type, lang, use_l10n)
     return val
 
 
@@ -152,6 +162,7 @@ def date_format(value, format=None, use_l10n=None):
     If use_l10n is provided and is not None, that will force the value to
     be localized (or not), otherwise it's always localized.
     """
+    logger.warning("ENTERING: date_format() method")
     return dateformat.format(
         value, get_format(format or "DATE_FORMAT", use_l10n=use_l10n)
     )
@@ -164,6 +175,7 @@ def time_format(value, format=None, use_l10n=None):
     If use_l10n is provided and is not None, it forces the value to
     be localized (or not), otherwise it's always localized.
     """
+    logger.warning("ENTERING: time_format() method")
     return dateformat.time_format(
         value, get_format(format or "TIME_FORMAT", use_l10n=use_l10n)
     )
@@ -176,6 +188,7 @@ def number_format(value, decimal_pos=None, use_l10n=None, force_grouping=False):
     If use_l10n is provided and is not None, it forces the value to
     be localized (or not), otherwise it's always localized.
     """
+    logger.warning("ENTERING: number_format() method")
     if use_l10n is None:
         use_l10n = True
     lang = get_language() if use_l10n else None
@@ -198,6 +211,7 @@ def localize(value, use_l10n=None):
     If use_l10n is provided and is not None, it forces the value to
     be localized (or not), otherwise it's always localized.
     """
+    logger.warning("ENTERING: localize() method")
     if isinstance(value, str):  # Handle strings first for performance reasons.
         return value
     elif isinstance(value, bool):  # Make sure booleans don't get treated as numbers
@@ -220,6 +234,7 @@ def localize_input(value, default=None):
     Check if an input value is a localizable type and return it
     formatted with the appropriate formatting string of the current locale.
     """
+    logger.warning("ENTERING: localize_input() method")
     if isinstance(value, str):  # Handle strings first for performance reasons.
         return value
     elif isinstance(value, bool):  # Don't treat booleans as numbers.
@@ -263,6 +278,7 @@ def sanitize_strftime_format(fmt):
 
     See https://bugs.python.org/issue13305 for more details.
     """
+    logger.warning("ENTERING: sanitize_strftime_format() method")
     if datetime.date(1, 1, 1).strftime("%Y") == "0001":
         return fmt
     mapping = {"C": 2, "F": 10, "G": 4, "Y": 4}
@@ -278,6 +294,7 @@ def sanitize_separators(value):
     Sanitize a value according to the current decimal and
     thousand separator setting. Used with form field input.
     """
+    logger.warning("ENTERING: sanitize_separators() method")
     if isinstance(value, str):
         parts = []
         decimal_separator = get_format("DECIMAL_SEPARATOR")

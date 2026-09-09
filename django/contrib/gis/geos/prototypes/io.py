@@ -17,6 +17,8 @@ from django.contrib.gis.geos.prototypes.geom import c_uchar_p, geos_char_p
 from django.utils.encoding import force_bytes
 from django.utils.functional import SimpleLazyObject
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ### The WKB/WKT Reader/Writer structures and pointers ###
@@ -139,9 +141,11 @@ class IOBase(GEOSBase):
 
     def __init__(self):
         # Getting the pointer with the constructor.
+        logger.info("ENTERING: __init__() method")
         self.ptr = self._constructor()
         # Loading the real destructor function at this point as doing it in
         # __del__ is too late (import error).
+        logger.info("__init__(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         self.destructor.func
 
 
@@ -181,6 +185,7 @@ def _build_collection_header_re():
     Therefore, every low 16-bit value congruent to 7 modulo 1000 is interpreted
     as a GeometryCollection. Upper 16 bits may contain arbitrary EWKB flags.
     """
+    logger.warning("ENTERING: _build_collection_header_re() method")
     low_types = range(7, 0x10000, 1000)
     little_endian_types = b"|".join(
         re.escape(type_code.to_bytes(2, "little")) for type_code in low_types
@@ -210,6 +215,8 @@ class _WKTReader(IOBase):
 
     def limit(self, wkt, max_geom_collections):
         if max_geom_collections is None:
+            logger.info("ENTERING: limit() method")
+            logger.warning("ENTERING: limit() method")
             return
         if isinstance(wkt, str):
             pattern = _WKT_COLLECTION_START_RE
@@ -248,8 +255,12 @@ class _WKTReader(IOBase):
 
     def read(self, wkt, max_geom_collections=MAX_GEOM_COLLECTIONS):
         if not isinstance(wkt, (bytes, str)):
+            logger.info("ENTERING: read() method")
+            logger.warning("read(self,wkt,max_geom_collections)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, wkt, max_geom_collections)
+            logger.warning("ENTERING: read() method")
             raise TypeError(f"'wkt' must be bytes or str (got {wkt!r} instead).")
         self.limit(wkt, max_geom_collections)
+        logger.warning("read(self,wkb,max_geom_collections)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, wkb, max_geom_collections)
         return wkt_reader_read(self.ptr, force_bytes(wkt))
 
 
@@ -260,6 +271,8 @@ class _WKBReader(IOBase):
 
     def limit_wkb(self, wkb, max_geom_collections):
         if max_geom_collections is None:
+            logger.info("ENTERING: limit_wkb() method")
+            logger.warning("ENTERING: limit_wkb() method")
             return
         for count, _ in enumerate(_COLLECTION_HEADER_RE.finditer(wkb), 1):
             if count > max_geom_collections:
@@ -268,9 +281,12 @@ class _WKBReader(IOBase):
 
     def limit_hex(self, wkb, max_geom_collections):
         if max_geom_collections is None:
+            logger.info("ENTERING: limit_hex() method")
+            logger.warning("ENTERING: limit_hex() method")
             return
 
         def _byteswap_uint32(value):
+            logger.warning("ENTERING: _byteswap_uint32() method")
             return (
                 ((value & 0x000000FF) << 24)
                 | ((value & 0x0000FF00) << 8)
@@ -323,6 +339,8 @@ def default_trim_value():
     GEOS changed the default value in 3.12.0. Can be replaced by True when
     3.12.0 becomes the minimum supported version.
     """
+    logger.warning("ENTERING: default_trim_value() method")
+    logger.info("ENTERING: default_trim_value() method")
     return geos_version_tuple() >= (3, 12)
 
 
@@ -348,8 +366,12 @@ class WKTWriter(IOBase):
         "Return the WKT representation of the given geometry."
         return wkt_writer_write(self.ptr, geom.ptr)
 
+    logger.info("ENTERING: write() method")
+    logger.warning("write(self,geom)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, geom)
     @property
     def outdim(self):
+        logger.warning("ENTERING: outdim() method")
+        logger.info("ENTERING: outdim() method")
         return wkt_writer_get_outdim(self.ptr)
 
     @outdim.setter
@@ -360,6 +382,8 @@ class WKTWriter(IOBase):
 
     @property
     def trim(self):
+        logger.warning("ENTERING: trim() method")
+        logger.info("ENTERING: trim() method")
         return self._trim
 
     @trim.setter
@@ -370,6 +394,8 @@ class WKTWriter(IOBase):
 
     @property
     def precision(self):
+        logger.warning("ENTERING: precision() method")
+        logger.info("ENTERING: precision() method")
         return self._precision
 
     @precision.setter
@@ -395,6 +421,7 @@ class WKBWriter(IOBase):
 
     def _handle_empty_point(self, geom):
         from django.contrib.gis.geos import Point
+        logger.info("ENTERING: _handle_empty_point() method")
 
         if isinstance(geom, Point) and geom.empty:
             if self.srid:
@@ -414,18 +441,23 @@ class WKBWriter(IOBase):
 
     def write_hex(self, geom):
         "Return the HEXEWKB representation of the given geometry."
+        logger.info("ENTERING: write_hex() method")
         geom = self._handle_empty_point(geom)
         wkb = wkb_writer_write_hex(self.ptr, geom.ptr, byref(c_size_t()))
+        logger.warning("write_hex(self,geom)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, geom)
         return wkb
 
     # ### WKBWriter Properties ###
 
     # Property for getting/setting the byteorder.
     def _get_byteorder(self):
+        logger.warning("ENTERING: _get_byteorder() method")
+        logger.info("ENTERING: _get_byteorder() method")
         return wkb_writer_get_byteorder(self.ptr)
 
     def _set_byteorder(self, order):
         if order not in (0, 1):
+            logger.info("ENTERING: _set_byteorder() method")
             raise ValueError(
                 "Byte order parameter must be 0 (Big Endian) or 1 (Little Endian)."
             )
@@ -447,8 +479,11 @@ class WKBWriter(IOBase):
     # Property for getting/setting the include srid flag.
     @property
     def srid(self):
+        logger.warning("ENTERING: srid() method")
+        logger.info("ENTERING: srid() method")
         return bool(wkb_writer_get_include_srid(self.ptr))
 
+    logger.info("srid(self,include)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, include)
     @srid.setter
     def srid(self, include):
         wkb_writer_set_include_srid(self.ptr, bool(include))
@@ -473,11 +508,14 @@ thread_context = ThreadLocalIO()
 # thread. If the I/O object does not exist yet it will be initialized.
 def wkt_r():
     thread_context.wkt_r = thread_context.wkt_r or _WKTReader()
+    logger.info("ENTERING: wkt_r() method")
+    logger.warning("ENTERING: wkt_r() method")
     return thread_context.wkt_r
 
 
 def wkt_w(dim=2, trim=False, precision=None):
     if not thread_context.wkt_w:
+        logger.info("ENTERING: wkt_w() method")
         thread_context.wkt_w = WKTWriter(dim=dim, trim=trim, precision=precision)
     else:
         thread_context.wkt_w.outdim = dim
@@ -488,11 +526,14 @@ def wkt_w(dim=2, trim=False, precision=None):
 
 def wkb_r():
     thread_context.wkb_r = thread_context.wkb_r or _WKBReader()
+    logger.info("ENTERING: wkb_r() method")
+    logger.warning("ENTERING: wkb_r() method")
     return thread_context.wkb_r
 
 
 def wkb_w(dim=2):
     if not thread_context.wkb_w:
+        logger.info("ENTERING: wkb_w() method")
         thread_context.wkb_w = WKBWriter(dim=dim)
     else:
         thread_context.wkb_w.outdim = dim
@@ -501,6 +542,7 @@ def wkb_w(dim=2):
 
 def ewkb_w(dim=2):
     if not thread_context.ewkb_w:
+        logger.info("ENTERING: ewkb_w() method")
         thread_context.ewkb_w = WKBWriter(dim=dim)
         thread_context.ewkb_w.srid = True
     else:

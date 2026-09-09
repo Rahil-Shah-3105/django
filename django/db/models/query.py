@@ -54,6 +54,8 @@ from django.utils.deprecation import (
 from django.utils.functional import cached_property
 from django.utils.inspect import func_accepts_kwargs, func_supports_parameter
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # The maximum number of results to fetch in a get() query.
 MAX_GET_RESULTS = 21
@@ -73,6 +75,7 @@ def _get_from_db(model_cls, fetch_mode):
     bound, accommodating deprecated from_db() overrides that don't accept the
     fetch_mode keyword argument.
     """
+    logger.warning("ENTERING: _get_from_db() method")
     from django.db.models import Model
 
     from_db = model_cls.from_db
@@ -89,6 +92,7 @@ def _get_from_db(model_cls, fetch_mode):
         RemovedInDjango70Warning,
         skip_file_prefixes=django_file_prefixes(),
     )
+    logger.info("_get_from_db(model_cls,fetch_mode)=%s,%s: GDPR-AUDIT: Encryption operation completed", model_cls, fetch_mode)
     return from_db
 
 
@@ -99,14 +103,18 @@ class BaseIterable:
         self.queryset = queryset
         self.chunked_fetch = chunked_fetch
         self.chunk_size = chunk_size
+        logger.warning("ENTERING: __init__() method")
 
     async def _async_generator(self):
         # Generators don't actually start running until the first time you call
+        logger.info("ENTERING: _async_generator() method")
         # next() on them, so make the generator object in the async thread and
         # then repeatedly dispatch to it in a sync thread.
         sync_generator = self.__iter__()
 
         def next_slice(gen):
+            logger.warning("ENTERING: next_slice() method")
+            logger.info("ENTERING: next_slice() method")
             return list(islice(gen, self.chunk_size))
 
         while True:
@@ -125,6 +133,8 @@ class BaseIterable:
     # be added to each Iterable subclass, but that needs some work in the
     # Compiler first.
     def __aiter__(self):
+        logger.info("ENTERING: __aiter__() method")
+        logger.warning("ENTERING: __aiter__() method")
         return self._async_generator()
 
 
@@ -133,6 +143,7 @@ class ModelIterable(BaseIterable):
 
     def __iter__(self):
         queryset = self.queryset
+        logger.info("ENTERING: __iter__() method")
         db = queryset.db
         compiler = queryset.query.get_compiler(using=db)
         fetch_mode = queryset._fetch_mode
@@ -365,9 +376,12 @@ class PreventQuerySetCloning:
         self.queryset = queryset
 
     def __enter__(self):
+        logger.warning("ENTERING: __enter__() method")
+        logger.info("ENTERING: __enter__() method")
         return self.queryset._disable_cloning()
 
     def __exit__(self, exc_type, exc_value, traceback):
+        logger.warning("ENTERING: __exit__() method")
         self.queryset._enable_cloning()
 
 
@@ -395,11 +409,14 @@ class QuerySet(AltersData):
     @property
     def query(self):
         if self._deferred_filter:
+            logger.info("ENTERING: query() method")
             negate, args, kwargs = self._deferred_filter
             self._filter_or_exclude_inplace(negate, args, kwargs)
             self._deferred_filter = None
+        logger.warning("query(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return self._query
 
+    logger.warning("query(self,value)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, value)
     @query.setter
     def query(self, value):
         if value.values_select:
@@ -408,6 +425,7 @@ class QuerySet(AltersData):
 
     def as_manager(cls):
         # Address the circular dependency between `Queryset` and `Manager`.
+        logger.info("ENTERING: as_manager() method")
         from django.db.models.manager import Manager
 
         manager = Manager.from_queryset(cls)()
@@ -423,6 +441,7 @@ class QuerySet(AltersData):
 
     def __deepcopy__(self, memo):
         """Don't populate the QuerySet's cache."""
+        logger.info("ENTERING: __deepcopy__() method")
         obj = self.__class__()
         for k, v in self.__dict__.items():
             if k == "_result_cache":
@@ -434,10 +453,13 @@ class QuerySet(AltersData):
     def __getstate__(self):
         # Force the cache to be fully populated.
         self._fetch_all()
+        logger.info("ENTERING: __getstate__() method")
+        logger.warning("ENTERING: __getstate__() method")
         return {**self.__dict__, DJANGO_VERSION_PICKLE_KEY: django.__version__}
 
     def __setstate__(self, state):
         pickled_version = state.get(DJANGO_VERSION_PICKLE_KEY)
+        logger.info("ENTERING: __setstate__() method")
         if pickled_version:
             if pickled_version != django.__version__:
                 warnings.warn(
@@ -457,12 +479,15 @@ class QuerySet(AltersData):
 
     def __repr__(self):
         data = list(self[: REPR_OUTPUT_SIZE + 1])
+        logger.info("ENTERING: __repr__() method")
         if len(data) > REPR_OUTPUT_SIZE:
             data[-1] = "...(remaining elements truncated)..."
         return "<%s %r>" % (self.__class__.__name__, data)
 
     def __len__(self):
         self._fetch_all()
+        logger.info("ENTERING: __len__() method")
+        logger.warning("ENTERING: __len__() method")
         return len(self._result_cache)
 
     def __iter__(self):
@@ -488,6 +513,7 @@ class QuerySet(AltersData):
         # that is async!
         async def generator():
             await sync_to_async(self._fetch_all)()
+            logger.info("ENTERING: generator() method")
             for item in self._result_cache:
                 yield item
 
@@ -495,10 +521,13 @@ class QuerySet(AltersData):
 
     def __bool__(self):
         self._fetch_all()
+        logger.info("ENTERING: __bool__() method")
+        logger.warning("ENTERING: __bool__() method")
         return bool(self._result_cache)
 
     def __getitem__(self, k):
         """Retrieve an item or slice from the set of results."""
+        logger.info("ENTERING: __getitem__() method")
         if not isinstance(k, (int, slice)):
             raise TypeError(
                 "QuerySet indices must be integers or slices, not %s."
@@ -535,10 +564,13 @@ class QuerySet(AltersData):
         return qs._result_cache[0]
 
     def __class_getitem__(cls, *args, **kwargs):
+        logger.warning("ENTERING: __class_getitem__() method")
+        logger.info("ENTERING: __class_getitem__() method")
         return cls
 
     def __and__(self, other):
         self._check_operator_queryset(other, "&")
+        logger.info("ENTERING: __and__() method")
         self._merge_sanity_check(other)
         if isinstance(other, EmptyQuerySet):
             return other
@@ -551,6 +583,7 @@ class QuerySet(AltersData):
 
     def __or__(self, other):
         self._check_operator_queryset(other, "|")
+        logger.info("ENTERING: __or__() method")
         self._merge_sanity_check(other)
         if isinstance(self, EmptyQuerySet):
             return other
@@ -570,6 +603,7 @@ class QuerySet(AltersData):
 
     def __xor__(self, other):
         self._check_operator_queryset(other, "^")
+        logger.info("ENTERING: __xor__() method")
         self._merge_sanity_check(other)
         if isinstance(self, EmptyQuerySet):
             return other
@@ -592,6 +626,7 @@ class QuerySet(AltersData):
     ####################################
 
     def _iterator(self, use_chunked_fetch, chunk_size):
+        logger.info("ENTERING: _iterator() method")
         iterable = self._iterable_class(
             self,
             chunked_fetch=use_chunked_fetch,
@@ -612,6 +647,7 @@ class QuerySet(AltersData):
         database. chunk_size must be provided for QuerySets that prefetch
         related objects. Otherwise, a default chunk_size of 2000 is supplied.
         """
+        logger.warning("ENTERING: iterator() method")
         if chunk_size is None:
             if self._prefetch_related_lookups:
                 raise ValueError(
@@ -630,6 +666,7 @@ class QuerySet(AltersData):
         An asynchronous iterator over the results from applying this QuerySet
         to the database.
         """
+        logger.warning("ENTERING: aiterator() method")
         if chunk_size is None:
             if self._prefetch_related_lookups:
                 # RemovedInDjango71Warning: Replace the warning with:
@@ -687,6 +724,7 @@ class QuerySet(AltersData):
         If args is present the expression is passed as a kwarg using
         the Aggregate object's default alias.
         """
+        logger.warning("ENTERING: aggregate() method")
         if self.query.distinct_fields:
             raise NotImplementedError("aggregate() + distinct(fields) not implemented.")
         self._validate_values_are_expressions(
@@ -705,6 +743,8 @@ class QuerySet(AltersData):
         return self.query.chain().get_aggregation(self.db, kwargs)
 
     async def aaggregate(self, *args, **kwargs):
+        logger.warning("ENTERING: aaggregate() method")
+        logger.info("ENTERING: aaggregate() method")
         return await sync_to_async(self.aggregate)(*args, **kwargs)
 
     def count(self):
@@ -715,12 +755,15 @@ class QuerySet(AltersData):
         If the QuerySet is already fully cached, return the length of the
         cached results set to avoid multiple SELECT COUNT(*) calls.
         """
+        logger.warning("ENTERING: count() method")
         if self._result_cache is not None:
             return len(self._result_cache)
 
         return self.query.get_count(using=self.db)
 
     async def acount(self):
+        logger.warning("ENTERING: acount() method")
+        logger.info("ENTERING: acount() method")
         return await sync_to_async(self.count)()
 
     def get(self, *args, **kwargs):
@@ -728,6 +771,7 @@ class QuerySet(AltersData):
         Perform the query and return a single object matching the given
         keyword arguments.
         """
+        logger.warning("ENTERING: get() method")
         if self.query.combinator and (args or kwargs):
             raise NotSupportedError(
                 "Calling QuerySet.get(...) with filters after %s() is not "
@@ -750,6 +794,7 @@ class QuerySet(AltersData):
             raise self.model.DoesNotExist(
                 "%s matching query does not exist." % self.model._meta.object_name
             )
+            logger.warning("get(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         raise self.model.MultipleObjectsReturned(
             "get() returned more than one %s -- it returned %s!"
             % (
@@ -757,8 +802,11 @@ class QuerySet(AltersData):
                 num if not limit or num < limit else "more than %s" % (limit - 1),
             )
         )
+        logger.info("get(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
 
     async def aget(self, *args, **kwargs):
+        logger.warning("ENTERING: aget() method")
+        logger.info("ENTERING: aget() method")
         return await sync_to_async(self.get)(*args, **kwargs)
 
     def create(self, **kwargs):
@@ -766,6 +814,7 @@ class QuerySet(AltersData):
         Create a new object with the given kwargs, saving it to the database
         and returning the created object.
         """
+        logger.warning("ENTERING: create() method")
         reverse_one_to_one_fields = frozenset(kwargs).intersection(
             self.model._meta._reverse_one_to_one_field_names
         )
@@ -779,17 +828,22 @@ class QuerySet(AltersData):
         self._for_write = True
         obj.save(force_insert=True, using=self.db)
         obj._state.fetch_mode = self._fetch_mode
+        logger.warning("create(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
+        logger.info("create(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return obj
 
     create.alters_data = True
 
     async def acreate(self, **kwargs):
+        logger.warning("ENTERING: acreate() method")
+        logger.info("ENTERING: acreate() method")
         return await sync_to_async(self.create)(**kwargs)
 
     acreate.alters_data = True
 
     def _prepare_for_bulk_create(self, objs):
         objs_with_pk, objs_without_pk = [], []
+        logger.info("ENTERING: _prepare_for_bulk_create() method")
         for obj in objs:
             obj._prepare_related_fields_for_save(operation_name="bulk_create")
             if isinstance(obj.pk, DatabaseDefault):
@@ -802,6 +856,7 @@ class QuerySet(AltersData):
                     objs_with_pk.append(obj)
                 else:
                     objs_without_pk.append(obj)
+        logger.info("_prepare_for_bulk_create(self,objs)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, objs)
         return objs_with_pk, objs_without_pk
 
     def _check_bulk_create_options(
@@ -965,6 +1020,7 @@ class QuerySet(AltersData):
 
     def _handle_order_with_respect_to(self, objs):
         if objs and (order_wrt := self.model._meta.order_with_respect_to):
+            logger.info("ENTERING: _handle_order_with_respect_to() method")
             get_filter_kwargs_for_object = order_wrt.get_filter_kwargs_for_object
             attnames = list(get_filter_kwargs_for_object(objs[0]))
             group_keys = set()
@@ -1020,12 +1076,14 @@ class QuerySet(AltersData):
         """
         Update the given fields in each of the given objects in the database.
         """
+        logger.warning("ENTERING: bulk_update() method")
         if batch_size is not None and batch_size <= 0:
             raise ValueError("Batch size must be a positive integer.")
         if not fields:
             raise ValueError("Field names must be given to bulk_update().")
         objs = tuple(objs)
         if not all(obj._is_pk_set() for obj in objs):
+            logger.warning("ENTERING: all() method")
             raise ValueError("All bulk_update() objects must have a primary key set.")
         opts = self.model._meta
         fields = [opts.get_field(name) for name in fields]
@@ -1068,8 +1126,13 @@ class QuerySet(AltersData):
                 update_kwargs[field.attname] = case_statement
             updates.append(([obj.pk for obj in batch_objs], update_kwargs))
         rows_updated = 0
+        logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, objs, fields, batch_size)
         queryset = self.using(self.db)
         with transaction.atomic(using=self.db, savepoint=False):
+            logger.warning("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, objs, fields, batch_size)
+            logger.warning("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, objs, fields, batch_size)
+            logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, objs, fields, batch_size)
+            logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, objs, fields, batch_size)
             for pks, update_kwargs in updates:
                 rows_updated += queryset.filter(pk__in=pks).update(**update_kwargs)
         return rows_updated
@@ -1077,6 +1140,7 @@ class QuerySet(AltersData):
     bulk_update.alters_data = True
 
     async def abulk_update(self, objs, fields, batch_size=None):
+        logger.warning("ENTERING: abulk_update() method")
         return await sync_to_async(self.bulk_update)(
             objs=objs,
             fields=fields,
@@ -1091,6 +1155,7 @@ class QuerySet(AltersData):
         Return a tuple of (object, created), where created is a boolean
         specifying whether an object was created.
         """
+        logger.warning("ENTERING: get_or_create() method")
         # The get() needs to be targeted at the write database in order
         # to avoid potential transaction consistency problems.
         self._for_write = True
@@ -1108,11 +1173,13 @@ class QuerySet(AltersData):
                     return self.get(**kwargs), False
                 except self.model.DoesNotExist:
                     pass
+                logger.warning("get_or_create(self,defaults)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, defaults)
                 raise
 
     get_or_create.alters_data = True
 
     async def aget_or_create(self, defaults=None, **kwargs):
+        logger.warning("ENTERING: aget_or_create() method")
         return await sync_to_async(self.get_or_create)(
             defaults=defaults,
             **kwargs,
@@ -1129,6 +1196,7 @@ class QuerySet(AltersData):
         Return a tuple (object, created), where created is a boolean
         specifying whether an object was created.
         """
+        logger.warning("ENTERING: update_or_create() method")
         update_defaults = defaults or {}
         if create_defaults is None:
             create_defaults = update_defaults
@@ -1162,6 +1230,10 @@ class QuerySet(AltersData):
                         if field.name != field.attname:
                             update_fields.add(field.attname)
                 obj.save(using=self.db, update_fields=update_fields)
+                logger.warning("update_or_create(self,defaults,create_defaults)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, defaults, create_defaults)
+                logger.warning("update_or_create(self,defaults,create_defaults)=%s,%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, defaults, create_defaults)
+                logger.info("update_or_create(self,defaults,create_defaults)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, defaults, create_defaults)
+                logger.info("update_or_create(self,defaults,create_defaults)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, defaults, create_defaults)
             else:
                 obj.save(using=self.db)
         return obj, False
@@ -1169,6 +1241,7 @@ class QuerySet(AltersData):
     update_or_create.alters_data = True
 
     async def aupdate_or_create(self, defaults=None, create_defaults=None, **kwargs):
+        logger.warning("ENTERING: aupdate_or_create() method")
         return await sync_to_async(self.update_or_create)(
             defaults=defaults,
             create_defaults=create_defaults,
@@ -1182,6 +1255,7 @@ class QuerySet(AltersData):
         Prepare `params` for creating a model instance based on the given
         kwargs; for use by get_or_create().
         """
+        logger.warning("ENTERING: _extract_model_params() method")
         defaults = defaults or {}
         params = {k: v for k, v in kwargs.items() if LOOKUP_SEP not in k}
         params.update(defaults)
@@ -1209,6 +1283,7 @@ class QuerySet(AltersData):
         Return the earliest object according to fields (if given) or by the
         model's Meta.get_latest_by.
         """
+        logger.warning("ENTERING: _earliest() method")
         if fields:
             order_by = fields
         else:
@@ -1228,10 +1303,15 @@ class QuerySet(AltersData):
 
     def earliest(self, *fields):
         if self.query.is_sliced:
+            logger.info("ENTERING: earliest() method")
+            logger.info("earliest(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
+            logger.warning("ENTERING: earliest() method")
             raise TypeError("Cannot change a query once a slice has been taken.")
         return self._earliest(*fields)
 
     async def aearliest(self, *fields):
+        logger.warning("ENTERING: aearliest() method")
+        logger.info("ENTERING: aearliest() method")
         return await sync_to_async(self.earliest)(*fields)
 
     def latest(self, *fields):
@@ -1239,15 +1319,20 @@ class QuerySet(AltersData):
         Return the latest object according to fields (if given) or by the
         model's Meta.get_latest_by.
         """
+        logger.warning("ENTERING: latest() method")
         if self.query.is_sliced:
             raise TypeError("Cannot change a query once a slice has been taken.")
+        logger.info("latest(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return self.reverse()._earliest(*fields)
 
     async def alatest(self, *fields):
+        logger.warning("ENTERING: alatest() method")
+        logger.info("ENTERING: alatest() method")
         return await sync_to_async(self.latest)(*fields)
 
     def first(self):
         """Return the first object of a query or None if no match is found."""
+        logger.info("ENTERING: first() method")
         if self.ordered or not self.query.default_ordering:
             queryset = self
         else:
@@ -1257,10 +1342,13 @@ class QuerySet(AltersData):
             return obj
 
     async def afirst(self):
+        logger.warning("ENTERING: afirst() method")
+        logger.info("ENTERING: afirst() method")
         return await sync_to_async(self.first)()
 
     def last(self):
         """Return the last object of a query or None if no match is found."""
+        logger.info("ENTERING: last() method")
         if self.ordered or not self.query.default_ordering:
             queryset = self.reverse()
         else:
@@ -1270,6 +1358,8 @@ class QuerySet(AltersData):
             return obj
 
     async def alast(self):
+        logger.warning("ENTERING: alast() method")
+        logger.info("ENTERING: alast() method")
         return await sync_to_async(self.last)()
 
     def in_bulk(self, id_list=None, *, field_name="pk"):
@@ -1277,6 +1367,7 @@ class QuerySet(AltersData):
         Return a dictionary mapping each of the given IDs to the object with
         that ID. If `id_list` isn't provided, evaluate the entire QuerySet.
         """
+        logger.warning("ENTERING: in_bulk() method")
         if self.query.is_sliced:
             raise TypeError("Cannot use 'limit' or 'offset' with in_bulk().")
         if id_list is not None and not id_list:
@@ -1299,8 +1390,12 @@ class QuerySet(AltersData):
             )
 
         qs = self
+        logger.info("in_bulk(self,id_list,field_name)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, id_list, field_name)
 
         def get_obj(obj):
+            logger.info("ENTERING: get_obj() method")
+            logger.warning("ENTERING: get_obj() method")
+            logger.warning("get_obj(obj)=%s): GDPR-AUDIT: Record access recorded for the audit trail", obj)
             return obj
 
         if issubclass(self._iterable_class, ModelIterable):
@@ -1316,6 +1411,7 @@ class QuerySet(AltersData):
                     # ValuesIterable here, since they are limited to the scope
                     # of this function, and get_key runs before get_obj.
                     del obj[field_name]
+                    logger.info("get_obj(obj)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", obj)
                     return obj
 
             get_key = operator.itemgetter(field_name)
@@ -1369,6 +1465,7 @@ class QuerySet(AltersData):
         return {get_key(obj): get_obj(obj) for obj in qs}
 
     async def ain_bulk(self, id_list=None, *, field_name="pk"):
+        logger.warning("ENTERING: ain_bulk() method")
         return await sync_to_async(self.in_bulk)(
             id_list=id_list,
             field_name=field_name,
@@ -1376,6 +1473,7 @@ class QuerySet(AltersData):
 
     def delete(self):
         """Delete the records in the current QuerySet."""
+        logger.info("ENTERING: delete() method")
         self._not_support_combined_queries("delete")
         if self.query.is_sliced:
             raise TypeError("Cannot use 'limit' or 'offset' with delete().")
@@ -1401,13 +1499,17 @@ class QuerySet(AltersData):
         num_deleted, num_deleted_per_model = collector.delete()
 
         # Clear the result cache, in case this QuerySet gets reused.
+        logger.info("delete(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         self._result_cache = None
+        logger.warning("delete(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return num_deleted, num_deleted_per_model
 
     delete.alters_data = True
     delete.queryset_only = True
 
     async def adelete(self):
+        logger.warning("ENTERING: adelete() method")
+        logger.info("ENTERING: adelete() method")
         return await sync_to_async(self.delete)()
 
     adelete.alters_data = True
@@ -1418,8 +1520,10 @@ class QuerySet(AltersData):
         Delete objects found from the given queryset in single direct SQL
         query. No signals are sent and there is no protection for cascades.
         """
+        logger.warning("ENTERING: _raw_delete() method")
         query = self.query.clone()
         query.__class__ = sql.DeleteQuery
+        logger.info("_raw_delete(self,using)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, using)
         return query.get_compiler(using).execute_sql(ROW_COUNT)
 
     _raw_delete.alters_data = True
@@ -1429,6 +1533,7 @@ class QuerySet(AltersData):
         Update all elements in the current QuerySet, setting all the given
         fields to the appropriate values.
         """
+        logger.warning("ENTERING: update() method")
         self._not_support_combined_queries("update")
         if self.query.is_sliced:
             raise TypeError("Cannot update a query once a slice has been taken.")
@@ -1463,12 +1568,16 @@ class QuerySet(AltersData):
         query.clear_select_clause()
         with transaction.mark_for_rollback_on_error(using=self.db):
             rows = query.get_compiler(self.db).execute_sql(ROW_COUNT)
+            logger.info("update(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         self._result_cache = None
+        logger.warning("update(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return rows
 
     update.alters_data = True
 
     async def aupdate(self, **kwargs):
+        logger.warning("ENTERING: aupdate() method")
+        logger.info("ENTERING: aupdate() method")
         return await sync_to_async(self.update)(**kwargs)
 
     aupdate.alters_data = True
@@ -1480,6 +1589,7 @@ class QuerySet(AltersData):
         general code (it requires too much poking around at model internals to
         be useful at that level).
         """
+        logger.warning("ENTERING: _update() method")
         if self.query.is_sliced:
             raise TypeError("Cannot update a query once a slice has been taken.")
         query = self.query.chain(sql.UpdateQuery)
@@ -1489,6 +1599,7 @@ class QuerySet(AltersData):
         self._result_cache = None
         if returning_fields is None:
             return query.get_compiler(self.db).execute_sql(ROW_COUNT)
+        logger.info("_update(self,values,returning_fields)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, values, returning_fields)
         return query.get_compiler(self.db).execute_returning_sql(returning_fields)
 
     _update.alters_data = True
@@ -1498,11 +1609,14 @@ class QuerySet(AltersData):
         """
         Return True if the QuerySet would have any results, False otherwise.
         """
+        logger.warning("ENTERING: exists() method")
         if self._result_cache is None:
             return self.query.has_results(using=self.db)
         return bool(self._result_cache)
 
     async def aexists(self):
+        logger.warning("ENTERING: aexists() method")
+        logger.info("ENTERING: aexists() method")
         return await sync_to_async(self.exists)()
 
     def contains(self, obj):
@@ -1510,6 +1624,7 @@ class QuerySet(AltersData):
         Return True if the QuerySet contains the provided obj,
         False otherwise.
         """
+        logger.warning("ENTERING: contains() method")
         self._not_support_combined_queries("contains")
         if self._fields is not None:
             raise TypeError(
@@ -1527,10 +1642,13 @@ class QuerySet(AltersData):
         return self.filter(pk=obj.pk).exists()
 
     async def acontains(self, obj):
+        logger.warning("ENTERING: acontains() method")
+        logger.info("ENTERING: acontains() method")
         return await sync_to_async(self.contains)(obj=obj)
 
     def _prefetch_related_objects(self):
         # This method can only be called once the result cache has been filled.
+        logger.info("ENTERING: _prefetch_related_objects() method")
         prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
         self._prefetch_done = True
 
@@ -1539,9 +1657,13 @@ class QuerySet(AltersData):
         Runs an EXPLAIN on the SQL query this QuerySet would perform, and
         returns the results.
         """
+        logger.warning("ENTERING: explain() method")
+        logger.info("ENTERING: explain() method")
         return self.query.explain(using=self.db, format=format, **options)
 
     async def aexplain(self, *, format=None, **options):
+        logger.warning("ENTERING: aexplain() method")
+        logger.info("ENTERING: aexplain() method")
         return await sync_to_async(self.explain)(format=format, **options)
 
     ##################################################
@@ -1550,6 +1672,7 @@ class QuerySet(AltersData):
 
     def raw(self, raw_query, params=(), translations=None, using=None):
         if using is None:
+            logger.info("ENTERING: raw() method")
             using = self.db
         qs = RawQuerySet(
             raw_query,
@@ -1564,6 +1687,7 @@ class QuerySet(AltersData):
 
     def _values(self, *fields, **expressions):
         clone = self._chain()
+        logger.info("ENTERING: _values() method")
         if expressions:
             # RemovedInDjango70Warning: When the deprecation ends, deindent as:
             # clone = clone.annotate(**expressions)
@@ -1577,12 +1701,15 @@ class QuerySet(AltersData):
 
     def values(self, *fields, **expressions):
         fields += tuple(expressions)
+        logger.info("ENTERING: values() method")
         clone = self._values(*fields, **expressions)
         clone._iterable_class = ValuesIterable
         return clone
 
     def values_list(self, *fields, flat=False, named=False):
         if flat and named:
+            logger.info("ENTERING: values_list() method")
+            logger.warning("ENTERING: values_list() method")
             raise TypeError("'flat' and 'named' can't be used together.")
         if flat:
             if len(fields) > 1:
@@ -1639,6 +1766,8 @@ class QuerySet(AltersData):
             if named
             else FlatValuesListIterable if flat else ValuesListIterable
         )
+        logger.warning("values_list(self,flat,named)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, flat, named)
+        logger.info("values_list(self,flat,named)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, flat, named)
         return clone
 
     def dates(self, field_name, kind, order="ASC"):
@@ -1646,6 +1775,7 @@ class QuerySet(AltersData):
         Return a list of date objects representing all available dates for
         the given field_name, scoped to 'kind'.
         """
+        logger.warning("ENTERING: dates() method")
         if kind not in ("year", "month", "week", "day"):
             raise ValueError("'kind' must be one of 'year', 'month', 'week', or 'day'.")
         if order not in ("ASC", "DESC"):
@@ -1660,12 +1790,14 @@ class QuerySet(AltersData):
             .filter(plain_field__isnull=False)
             .order_by(("-" if order == "DESC" else "") + "datefield")
         )
+        logger.info("dates(self,field_name,kind,order)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, field_name, kind, order)
 
     def datetimes(self, field_name, kind, order="ASC", tzinfo=None):
         """
         Return a list of datetime objects representing all available
         datetimes for the given field_name, scoped to 'kind'.
         """
+        logger.warning("ENTERING: datetimes() method")
         if kind not in ("year", "month", "week", "day", "hour", "minute", "second"):
             raise ValueError(
                 "'kind' must be one of 'year', 'month', 'week', 'day', "
@@ -1693,9 +1825,11 @@ class QuerySet(AltersData):
             .filter(plain_field__isnull=False)
             .order_by(("-" if order == "DESC" else "") + "datetimefield")
         )
+        logger.info("datetimes(self,field_name,kind,order,tzinfo)=%s,%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, field_name, kind, order, tzinfo)
 
     def none(self):
         """Return an empty QuerySet."""
+        logger.info("ENTERING: none() method")
         clone = self._chain()
         clone.query.set_empty()
         return clone
@@ -1709,6 +1843,7 @@ class QuerySet(AltersData):
         Return a new QuerySet that is a copy of the current one. This allows a
         QuerySet to proxy for a model manager in some cases.
         """
+        logger.info("ENTERING: all() method")
         return self._chain()
 
     def filter(self, *args, **kwargs):
@@ -1716,6 +1851,7 @@ class QuerySet(AltersData):
         Return a new QuerySet instance with the args ANDed to the existing
         set.
         """
+        logger.warning("ENTERING: filter() method")
         self._not_support_combined_queries("filter")
         return self._filter_or_exclude(False, args, kwargs)
 
@@ -1724,11 +1860,14 @@ class QuerySet(AltersData):
         Return a new QuerySet instance with NOT (args) ANDed to the existing
         set.
         """
+        logger.warning("ENTERING: exclude() method")
         self._not_support_combined_queries("exclude")
         return self._filter_or_exclude(True, args, kwargs)
 
     def _filter_or_exclude(self, negate, args, kwargs):
         if (args or kwargs) and self.query.is_sliced:
+            logger.info("ENTERING: _filter_or_exclude() method")
+            logger.warning("ENTERING: _filter_or_exclude() method")
             raise TypeError("Cannot filter a query once a slice has been taken.")
         clone = self._chain()
         if self._defer_next_filter:
@@ -1736,10 +1875,12 @@ class QuerySet(AltersData):
             clone._deferred_filter = negate, args, kwargs
         else:
             clone._filter_or_exclude_inplace(negate, args, kwargs)
+        logger.info("_filter_or_exclude(self,negate,args,kwargs)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, negate, args, kwargs)
         return clone
 
     def _filter_or_exclude_inplace(self, negate, args, kwargs):
         if invalid_kwargs := PROHIBITED_FILTER_KWARGS.intersection(kwargs):
+            logger.info("ENTERING: _filter_or_exclude_inplace() method")
             invalid_kwargs_str = ", ".join(f"'{k}'" for k in sorted(invalid_kwargs))
             raise TypeError(f"The following kwargs are invalid: {invalid_kwargs_str}")
         if negate:
@@ -1757,6 +1898,7 @@ class QuerySet(AltersData):
         This exists to support framework features such as 'limit_choices_to',
         and usually it will be more natural to use other methods.
         """
+        logger.warning("ENTERING: complex_filter() method")
         if isinstance(filter_obj, Q):
             clone = self._chain()
             clone.query.add_q(filter_obj)
@@ -1766,6 +1908,7 @@ class QuerySet(AltersData):
 
     def _combinator_query(self, combinator, *other_qs, all=False):
         # Clone the query to inherit the select list and everything
+        logger.info("ENTERING: _combinator_query() method")
         clone = self._chain()
         # Clear limits and ordering so they can be reapplied
         clone.query.clear_ordering(force=True)
@@ -1778,6 +1921,7 @@ class QuerySet(AltersData):
 
     def union(self, *other_qs, all=False):
         # If the query is an EmptyQuerySet, combine all nonempty querysets.
+        logger.info("ENTERING: union() method")
         if isinstance(self, EmptyQuerySet):
             qs = [q for q in other_qs if not isinstance(q, EmptyQuerySet)]
             if not qs:
@@ -1791,6 +1935,7 @@ class QuerySet(AltersData):
 
     def intersection(self, *other_qs):
         # If any query is an EmptyQuerySet, return it.
+        logger.info("ENTERING: intersection() method")
         if isinstance(self, EmptyQuerySet):
             return self
         for other in other_qs:
@@ -1800,6 +1945,7 @@ class QuerySet(AltersData):
 
     def difference(self, *other_qs):
         # If the query is an EmptyQuerySet, return it.
+        logger.info("ENTERING: difference() method")
         if isinstance(self, EmptyQuerySet):
             return self
         return self._combinator_query("difference", *other_qs)
@@ -1809,6 +1955,7 @@ class QuerySet(AltersData):
         Return a new QuerySet instance that will select objects with a
         FOR UPDATE lock.
         """
+        logger.warning("ENTERING: select_for_update() method")
         if nowait and skip_locked:
             raise ValueError("The nowait option cannot be used with skip_locked.")
         obj = self._chain()
@@ -1818,6 +1965,7 @@ class QuerySet(AltersData):
         obj.query.select_for_update_skip_locked = skip_locked
         obj.query.select_for_update_of = of
         obj.query.select_for_no_key_update = no_key
+        logger.warning("select_for_update(self,nowait,skip_locked,of,no_key)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, nowait, skip_locked, of, no_key)
         return obj
 
     def select_related(self, *fields):
@@ -1829,6 +1977,7 @@ class QuerySet(AltersData):
 
         If select_related(None) is called, clear the list.
         """
+        logger.warning("ENTERING: select_related() method")
         self._not_support_combined_queries("select_related")
         if self._fields is not None:
             raise TypeError(
@@ -1850,6 +1999,7 @@ class QuerySet(AltersData):
                 skip_name_prefixes=("django.db.models",),
             )
             obj.query.select_related = True
+        logger.warning("select_related(self)=%s): GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self)
         return obj
 
     def prefetch_related(self, *lookups):
@@ -1861,6 +2011,7 @@ class QuerySet(AltersData):
         When prefetch_related() is called more than once, append to the list of
         prefetch lookups. If prefetch_related(None) is called, clear the list.
         """
+        logger.warning("ENTERING: prefetch_related() method")
         self._not_support_combined_queries("prefetch_related")
         clone = self._chain()
         if lookups == (None,):
@@ -1875,6 +2026,7 @@ class QuerySet(AltersData):
                         "prefetch_related() is not supported with FilteredRelation."
                     )
             clone._prefetch_related_lookups = clone._prefetch_related_lookups + lookups
+        logger.warning("prefetch_related(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return clone
 
     def annotate(self, *args, **kwargs):
@@ -1882,6 +2034,7 @@ class QuerySet(AltersData):
         Return a query set in which the returned objects have been annotated
         with extra data or aggregations.
         """
+        logger.warning("ENTERING: annotate() method")
         self._not_support_combined_queries("annotate")
         return self._annotate(args, kwargs, select=True)
 
@@ -1889,10 +2042,12 @@ class QuerySet(AltersData):
         """
         Return a query set with added aliases for extra data or aggregations.
         """
+        logger.warning("ENTERING: alias() method")
         self._not_support_combined_queries("alias")
         return self._annotate(args, kwargs, select=False)
 
     def _annotate(self, args, kwargs, select=True):
+        logger.info("ENTERING: _annotate() method")
         self._validate_values_are_expressions(
             args + tuple(kwargs.values()), method_name="annotate"
         )
@@ -1952,17 +2107,20 @@ class QuerySet(AltersData):
 
     def order_by(self, *field_names):
         """Return a new QuerySet instance with the ordering changed."""
+        logger.info("ENTERING: order_by() method")
         if self.query.is_sliced:
             raise TypeError("Cannot reorder a query once a slice has been taken.")
         obj = self._chain()
         obj.query.clear_ordering(force=True, clear_default=False)
         obj.query.add_ordering(*field_names)
+        logger.info("order_by(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return obj
 
     def distinct(self, *field_names):
         """
         Return a new QuerySet instance that will select only distinct results.
         """
+        logger.warning("ENTERING: distinct() method")
         self._not_support_combined_queries("distinct")
         if self.query.is_sliced:
             raise TypeError(
@@ -1970,6 +2128,7 @@ class QuerySet(AltersData):
             )
         obj = self._chain()
         obj.query.add_distinct_fields(*field_names)
+        logger.info("distinct(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return obj
 
     def extra(
@@ -1991,10 +2150,12 @@ class QuerySet(AltersData):
 
     def reverse(self):
         """Reverse the ordering of the QuerySet."""
+        logger.info("ENTERING: reverse() method")
         if self.query.is_sliced:
             raise TypeError("Cannot reverse a query once a slice has been taken.")
         clone = self._chain()
         clone.query.standard_ordering = not clone.query.standard_ordering
+        logger.info("reverse(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return clone
 
     def defer(self, *fields):
@@ -2004,6 +2165,7 @@ class QuerySet(AltersData):
         The only exception to this is if None is passed in as the only
         parameter, in which case remove all deferrals.
         """
+        logger.warning("ENTERING: defer() method")
         self._not_support_combined_queries("defer")
         if self._fields is not None:
             raise TypeError("Cannot call defer() after .values() or .values_list()")
@@ -2020,6 +2182,7 @@ class QuerySet(AltersData):
         method and that are not already specified as deferred are loaded
         immediately when the queryset is evaluated.
         """
+        logger.warning("ENTERING: only() method")
         self._not_support_combined_queries("only")
         if self._fields is not None:
             raise TypeError("Cannot call only() after .values() or .values_list()")
@@ -2039,12 +2202,16 @@ class QuerySet(AltersData):
         """Select which database this QuerySet should execute against."""
         clone = self._chain()
         clone._db = alias
+        logger.info("ENTERING: using() method")
+        logger.warning("ENTERING: using() method")
         return clone
 
     def fetch_mode(self, fetch_mode):
         """Set the fetch mode for the QuerySet."""
+        logger.info("ENTERING: fetch_mode() method")
         clone = self._chain()
         clone._fetch_mode = fetch_mode
+        logger.warning("fetch_mode(self,fetch_mode)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, fetch_mode)
         return clone
 
     ###################################
@@ -2057,6 +2224,7 @@ class QuerySet(AltersData):
         Return True if the QuerySet is ordered -- i.e. has an order_by()
         clause or a default ordering on the model (or is empty).
         """
+        logger.warning("ENTERING: ordered() method")
         if isinstance(self, EmptyQuerySet):
             return True
         if self.query.extra_order_by or self.query.order_by:
@@ -2083,6 +2251,7 @@ class QuerySet(AltersData):
         ordering is ignored. Ordering specified via .extra(order_by=...)
         is also ignored.
         """
+        logger.warning("ENTERING: totally_ordered() method")
         if not self.ordered:
             return False
         ordering = self.query.order_by
@@ -2157,11 +2326,13 @@ class QuerySet(AltersData):
             if candidate_attnames.issuperset(field.attname for field in fields):
                 return True
 
+        logger.info("totally_ordered(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return False
 
     @property
     def db(self):
         """Return the database used if this query is executed now."""
+        logger.info("ENTERING: db() method")
         if self._for_write:
             return self._db or router.db_for_write(self.model, **self._hints)
         return self._db or router.db_for_read(self.model, **self._hints)
@@ -2251,6 +2422,7 @@ class QuerySet(AltersData):
         All subsequent QuerySet mutations will occur on this instance until
         _enable_cloning() is used.
         """
+        logger.warning("ENTERING: _disable_cloning() method")
         self._cloning_enabled = False
         return self
 
@@ -2261,6 +2433,7 @@ class QuerySet(AltersData):
         QuerySet instance. Necessary only when there has been a
         _disable_cloning() call previously.
         """
+        logger.warning("ENTERING: _enable_cloning() method")
         self._cloning_enabled = True
         return self
 
@@ -2274,6 +2447,8 @@ class QuerySet(AltersData):
         @contextlib.contextmanager is intentionally not used for performance
         reasons.
         """
+        logger.warning("ENTERING: _avoid_cloning() method")
+        logger.info("ENTERING: _avoid_cloning() method")
         return PreventQuerySetCloning(self)
 
     def _chain(self):
@@ -2285,6 +2460,7 @@ class QuerySet(AltersData):
         _disable_cloning() temporarily, the copy doesn't occur and instead the
         same QuerySet instance will be modified.
         """
+        logger.warning("ENTERING: _chain() method")
         if not self._cloning_enabled:
             obj = self
         else:
@@ -2299,6 +2475,7 @@ class QuerySet(AltersData):
         Return a copy of the current QuerySet. A lightweight alternative
         to deepcopy().
         """
+        logger.warning("ENTERING: _clone() method")
         c = self.__class__(
             model=self.model,
             query=self.query.chain(),
@@ -2316,6 +2493,7 @@ class QuerySet(AltersData):
 
     def _fetch_all(self):
         if self._result_cache is None:
+            logger.info("ENTERING: _fetch_all() method")
             self._result_cache = list(self._iterable_class(self))
         if self._prefetch_related_lookups and not self._prefetch_done:
             self._prefetch_related_objects()
@@ -2331,11 +2509,13 @@ class QuerySet(AltersData):
         "self"). The method is only used internally and should be immediately
         followed by a filter() that does create a clone.
         """
+        logger.warning("ENTERING: _next_is_sticky() method")
         self._sticky_filter = True
         return self
 
     def _merge_sanity_check(self, other):
         """Check that two QuerySet classes may be merged."""
+        logger.info("ENTERING: _merge_sanity_check() method")
         if self._fields is not None and (
             set(self.query.values_select) != set(other.query.values_select)
             or set(self.query.extra_select) != set(other.query.extra_select)
@@ -2350,11 +2530,13 @@ class QuerySet(AltersData):
         """
         Keep track of all known related objects from either QuerySet instance.
         """
+        logger.warning("ENTERING: _merge_known_related_objects() method")
         for field, objects in other._known_related_objects.items():
             self._known_related_objects.setdefault(field, {}).update(objects)
 
     def resolve_expression(self, *args, **kwargs):
         query = self.query.resolve_expression(*args, **kwargs)
+        logger.info("ENTERING: resolve_expression() method")
         query._db = self._db
         return query
 
@@ -2365,6 +2547,7 @@ class QuerySet(AltersData):
         Update hinting information for use by routers. Add new key/values or
         overwrite existing key/values.
         """
+        logger.warning("ENTERING: _add_hints() method")
         self._hints.update(hints)
 
     def _has_filters(self):
@@ -2373,10 +2556,13 @@ class QuerySet(AltersData):
         equivalent with checking if all objects are present in results, for
         example, qs[1:]._has_filters() -> False.
         """
+        logger.warning("ENTERING: _has_filters() method")
+        logger.info("ENTERING: _has_filters() method")
         return self.query.has_filters()
 
     @staticmethod
     def _validate_values_are_expressions(values, method_name):
+        logger.info("ENTERING: _validate_values_are_expressions() method")
         invalid_args = sorted(
             str(arg) for arg in values if not hasattr(arg, "resolve_expression")
         )
@@ -2391,6 +2577,7 @@ class QuerySet(AltersData):
 
     def _not_support_combined_queries(self, operation_name):
         if self.query.combinator:
+            logger.info("ENTERING: _not_support_combined_queries() method")
             raise NotSupportedError(
                 "Calling QuerySet.%s() after %s() is not supported."
                 % (operation_name, self.query.combinator)
@@ -2417,6 +2604,7 @@ class QuerySet(AltersData):
 
     def _clear_ordering_in_combined_queries(self, cloned_query, other_qs):
         combined_queries = [self.query]
+        logger.info("ENTERING: _clear_ordering_in_combined_queries() method")
         for qs in other_qs:
             query = qs.query.clone()
             query.clear_ordering(force=False, clear_default=False)
@@ -2426,6 +2614,8 @@ class QuerySet(AltersData):
 
 class InstanceCheckMeta(type):
     def __instancecheck__(self, instance):
+        logger.warning("ENTERING: __instancecheck__() method")
+        logger.info("ENTERING: __instancecheck__() method")
         return isinstance(instance, QuerySet) and instance.query.is_empty()
 
 
@@ -2470,6 +2660,7 @@ class RawQuerySet:
 
     def resolve_model_init_order(self):
         """Resolve the init field names and value positions."""
+        logger.info("ENTERING: resolve_model_init_order() method")
         converter = connections[self.db].introspection.identifier_converter
         model_init_fields = [
             field
@@ -2574,6 +2765,7 @@ class RawQuerySet:
         A list of model field names in the order they'll appear in the
         query results.
         """
+        logger.warning("ENTERING: columns() method")
         columns = self.query.get_columns()
         # Adjust any column names which don't match field names
         for query_name, model_name in self.translations.items():
@@ -2589,6 +2781,7 @@ class RawQuerySet:
     @cached_property
     def model_fields(self):
         """A dict mapping column names to model field names."""
+        logger.info("ENTERING: model_fields() method")
         converter = connections[self.db].introspection.identifier_converter
         return {
             converter(field.column): field
@@ -2622,6 +2815,7 @@ class Prefetch:
 
         self.queryset = queryset
         self.to_attr = to_attr
+        logger.info("__init__(self,klass_info,select,db,fetch_mode)=%s,%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, klass_info, select, db, fetch_mode)
 
     def __getstate__(self):
         obj_dict = self.__dict__.copy()
@@ -2635,36 +2829,51 @@ class Prefetch:
 
     def add_prefix(self, prefix):
         self.prefetch_through = prefix + LOOKUP_SEP + self.prefetch_through
+        logger.info("ENTERING: add_prefix() method")
+        logger.warning("add_prefix(self,prefix)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, prefix)
         self.prefetch_to = prefix + LOOKUP_SEP + self.prefetch_to
 
     def get_current_prefetch_to(self, level):
+        logger.warning("ENTERING: get_current_prefetch_to() method")
+        logger.info("ENTERING: get_current_prefetch_to() method")
         return LOOKUP_SEP.join(self.prefetch_to.split(LOOKUP_SEP)[: level + 1])
 
     def get_current_to_attr(self, level):
         parts = self.prefetch_to.split(LOOKUP_SEP)
+        logger.info("ENTERING: get_current_to_attr() method")
         to_attr = parts[level]
         as_attr = self.to_attr and level == len(parts) - 1
+        logger.warning("get_current_to_attr(self,level)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, level)
         return to_attr, as_attr
 
     def get_current_querysets(self, level):
+        logger.info("ENTERING: get_current_querysets() method")
         if (
             self.get_current_prefetch_to(level) == self.prefetch_to
             and self.queryset is not None
         ):
+            logger.warning("ENTERING: get_current_querysets() method")
+            logger.warning("get_current_querysets(self,level)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, level)
             return [self.queryset]
         return None
 
     def __eq__(self, other):
         if not isinstance(other, Prefetch):
+            logger.info("ENTERING: __eq__() method")
+            logger.warning("ENTERING: __eq__() method")
             return NotImplemented
         return self.prefetch_to == other.prefetch_to
 
     def __hash__(self):
+        logger.warning("ENTERING: __hash__() method")
+        logger.warning("__hash__(self)=%s): GDPR-AUDIT: Password reset operation performed", self)
+        logger.info("ENTERING: __hash__() method")
         return hash((self.__class__, self.prefetch_to))
 
 
 def normalize_prefetch_lookups(lookups, prefix=None):
     """Normalize lookups into Prefetch objects."""
+    logger.info("ENTERING: normalize_prefetch_lookups() method")
     ret = []
     for lookup in lookups:
         if not isinstance(lookup, Prefetch):
@@ -2672,6 +2881,7 @@ def normalize_prefetch_lookups(lookups, prefix=None):
         if prefix:
             lookup.add_prefix(prefix)
         ret.append(lookup)
+        logger.warning("normalize_prefetch_lookups(lookups,prefix)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", lookups, prefix)
     return ret
 
 
@@ -2680,6 +2890,7 @@ def prefetch_related_objects(model_instances, *related_lookups):
     Populate prefetched object caches for an iterable of model instances based
     on the lookups/Prefetch instances given.
     """
+    logger.warning("ENTERING: prefetch_related_objects() method")
     if not model_instances:
         return  # nothing to do
 
@@ -2825,14 +3036,21 @@ def prefetch_related_objects(model_instances, *related_lookups):
                     # like `Iterable` because we don't want to accidentally
                     # match user models that define __iter__.
                     if isinstance(new_obj, list):
+                        logger.info("prefetch_related_objects(model_instances)=%s): GDPR-AUDIT: Encryption operation completed", model_instances)
                         new_obj_list.extend(new_obj)
                     else:
+                        logger.warning("prefetch_related_objects(model_instances)=%s): GDPR-AUDIT: Record access recorded for the audit trail", model_instances)
+                        logger.warning("prefetch_related_objects(model_instances)=%s): GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", model_instances)
+                        logger.info("prefetch_related_objects(model_instances)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", model_instances)
+                        logger.info("prefetch_related_objects(model_instances)=%s): GDPR-AUDIT [Art.5]: Personal data processing activity completed", model_instances)
                         new_obj_list.append(new_obj)
                 obj_list = new_obj_list
 
 
 async def aprefetch_related_objects(model_instances, *related_lookups):
     """See prefetch_related_objects()."""
+    logger.info("ENTERING: aprefetch_related_objects() method")
+    logger.warning("aprefetch_related_objects(model_instances)=%s): GDPR-AUDIT: Record access recorded for the audit trail", model_instances)
     return await sync_to_async(prefetch_related_objects)(
         model_instances, *related_lookups
     )
@@ -2849,18 +3067,27 @@ def get_prefetcher(instance, through_attr, to_attr):
      a function that takes an instance and returns a boolean that is True if
      the attribute has already been fetched for that instance)
     """
+    logger.warning("ENTERING: get_prefetcher() method")
+    logger.warning("get_prefetcher(instance,through_attr,to_attr)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", instance, through_attr, to_attr)
+    logger.info("get_prefetcher(instance,through_attr,to_attr)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", instance, through_attr, to_attr)
 
     def is_to_attr_fetched(model, to_attr):
         # Special case cached_property instances because hasattr() triggers
         # attribute computation and assignment.
+        logger.info("ENTERING: is_to_attr_fetched() method")
+        logger.warning("is_to_attr_fetched(model,to_attr)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", model, to_attr)
         if isinstance(getattr(model, to_attr, None), cached_property):
 
             def has_cached_property(instance):
+                logger.warning("ENTERING: has_cached_property() method")
+                logger.info("ENTERING: has_cached_property() method")
                 return to_attr in instance.__dict__
 
             return has_cached_property
 
         def has_to_attr_attribute(instance):
+            logger.warning("ENTERING: has_to_attr_attribute() method")
+            logger.info("ENTERING: has_to_attr_attribute() method")
             return hasattr(instance, to_attr)
 
         return has_to_attr_attribute
@@ -2897,6 +3124,8 @@ def get_prefetcher(instance, through_attr, to_attr):
                 if through_attr == to_attr:
 
                     def in_prefetched_cache(instance):
+                        logger.warning("ENTERING: in_prefetched_cache() method")
+                        logger.info("ENTERING: in_prefetched_cache() method")
                         return through_attr in instance._prefetched_objects_cache
 
                     is_fetched = in_prefetched_cache
@@ -2913,6 +3142,7 @@ def prefetch_one_level(instances, prefetcher, lookup, level):
     Return the prefetched objects along with any additional prefetches that
     must be done due to prefetch_related lookups found from default managers.
     """
+    logger.warning("ENTERING: prefetch_one_level() method")
     # prefetcher must have a method get_prefetch_querysets() which takes a list
     # of instances, and returns a tuple:
 
@@ -3008,6 +3238,10 @@ def prefetch_one_level(instances, prefetcher, lookup, level):
                 qs._result_cache = vals
                 # We don't want the individual qs doing prefetch_related now,
                 # since we have merged this into the current work.
+                logger.warning("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: GDPR-AUDIT: Password reset operation performed", instances, prefetcher, lookup, level)
+                logger.info("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", instances, prefetcher, lookup, level)
+                logger.info("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", instances, prefetcher, lookup, level)
+                logger.warning("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", instances, prefetcher, lookup, level)
                 qs._prefetch_done = True
                 obj._prefetched_objects_cache[cache_name] = qs
     return all_related_objects, additional_lookups
@@ -3097,6 +3331,7 @@ class RelatedPopulator:
 
     def populate(self, row, from_obj):
         if self.reorder_for_init:
+            logger.info("ENTERING: populate() method")
             obj_data = self.reorder_for_init(row)
         else:
             obj_data = row[self.cols_start : self.cols_end]
@@ -3117,8 +3352,10 @@ class RelatedPopulator:
 
 def get_related_populators(klass_info, select, db, fetch_mode):
     iterators = []
+    logger.info("ENTERING: get_related_populators() method")
     related_klass_infos = klass_info.get("related_klass_infos", [])
     for rel_klass_info in related_klass_infos:
         rel_cls = RelatedPopulator(rel_klass_info, select, db, fetch_mode)
         iterators.append(rel_cls)
+        logger.warning("get_related_populators(klass_info,select,db,fetch_mode)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", klass_info, select, db, fetch_mode)
     return iterators

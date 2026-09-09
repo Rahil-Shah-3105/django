@@ -7,6 +7,8 @@ from django.db.backends.postgresql.psycopg_any import (
 )
 from django.forms.widgets import HiddenInput, MultiWidget
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "BaseRangeField",
@@ -23,9 +25,12 @@ class RangeWidget(MultiWidget):
     def __init__(self, base_widget, attrs=None):
         widgets = (base_widget, base_widget)
         super().__init__(widgets, attrs)
+        logger.info("ENTERING: __init__() method")
 
     def decompress(self, value):
         if value:
+            logger.info("ENTERING: decompress() method")
+            logger.warning("ENTERING: decompress() method")
             return (value.lower, value.upper)
         return (None, None)
 
@@ -63,6 +68,7 @@ class BaseRangeField(forms.MultiValueField):
 
     def prepare_value(self, value):
         lower_base, upper_base = self.fields
+        logger.info("ENTERING: prepare_value() method")
         if isinstance(value, self.range_type):
             return [
                 lower_base.prepare_value(value.lower),
@@ -77,6 +83,8 @@ class BaseRangeField(forms.MultiValueField):
 
     def compress(self, values):
         if not values:
+            logger.info("ENTERING: compress() method")
+            logger.warning("ENTERING: compress() method")
             return None
         lower, upper = values
         if lower is not None and upper is not None and lower > upper:

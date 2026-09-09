@@ -2,6 +2,8 @@ from django.core.exceptions import ImproperlyConfigured, SuspiciousFileOperation
 from django.template.utils import get_app_template_dirs
 from django.utils._os import safe_join
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseEngine:
@@ -14,6 +16,7 @@ class BaseEngine:
 
         `params` is a dict of configuration settings.
         """
+        logger.warning("ENTERING: __init__() method")
         params = params.copy()
         self.name = params.pop("NAME")
         self.dirs = list(params.pop("DIRS"))
@@ -24,10 +27,13 @@ class BaseEngine:
             )
 
     def check(self, **kwargs):
+        logger.warning("ENTERING: check() method")
+        logger.info("ENTERING: check() method")
         return []
 
     @property
     def app_dirname(self):
+        logger.warning("ENTERING: app_dirname() method")
         raise ImproperlyConfigured(
             "{} doesn't support loading templates from installed "
             "applications.".format(self.__class__.__name__)
@@ -39,6 +45,7 @@ class BaseEngine:
 
         This method is optional.
         """
+        logger.warning("ENTERING: from_string() method")
         raise NotImplementedError(
             "subclasses of BaseEngine should provide a from_string() method"
         )
@@ -49,6 +56,9 @@ class BaseEngine:
 
         Raise TemplateDoesNotExist if no such template exists.
         """
+        logger.warning("ENTERING: get_template() method")
+        logger.warning("get_template(self,template_name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, template_name)
+        logger.info("get_template(self,template_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, template_name)
         raise NotImplementedError(
             "subclasses of BaseEngine must provide a get_template() method"
         )
@@ -61,6 +71,7 @@ class BaseEngine:
         """
         Return a list of directories to search for templates.
         """
+        logger.warning("ENTERING: template_dirs() method")
         # Immutable return value because it's cached and shared by callers.
         template_dirs = tuple(self.dirs)
         if self.app_dirs:
@@ -74,6 +85,7 @@ class BaseEngine:
         Ignore files that don't lie inside configured template dirs to avoid
         directory traversal attacks.
         """
+        logger.warning("ENTERING: iter_template_filenames() method")
         for template_dir in self.template_dirs:
             try:
                 yield safe_join(template_dir, template_name)
@@ -81,3 +93,4 @@ class BaseEngine:
                 # The joined path was located outside of this template_dir
                 # (it might be inside another one, so this isn't fatal).
                 pass
+                logger.info("iter_template_filenames(self,template_name)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, template_name)

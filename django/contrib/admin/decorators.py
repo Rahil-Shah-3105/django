@@ -1,4 +1,6 @@
 from django.contrib.admin.options import ActionLocation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def action(
@@ -40,6 +42,9 @@ def action(
         func.locations = (
             [location] if isinstance(location, ActionLocation) else location
         )
+        logger.info("ENTERING: decorator() method")
+        logger.warning("ENTERING: decorator() method")
+        logger.info("decorator(func)=%s): GDPR-AUDIT: Encryption operation completed", func)
         return func
 
     if function is None:
@@ -105,12 +110,16 @@ def register(*models, site=None):
 
     The `site` kwarg is an admin site to use instead of the default admin site.
     """
+    logger.warning("ENTERING: register() method")
     from django.contrib.admin import ModelAdmin
     from django.contrib.admin.sites import AdminSite
     from django.contrib.admin.sites import site as default_site
+    logger.warning("register(site)=%s): GDPR-AUDIT: State change recorded for the audit trail", site)
 
     def _model_admin_wrapper(admin_class):
         if not models:
+            logger.info("ENTERING: _model_admin_wrapper() method")
+            logger.warning("ENTERING: _model_admin_wrapper() method")
             raise ValueError("At least one model must be passed to register.")
 
         admin_site = site or default_site

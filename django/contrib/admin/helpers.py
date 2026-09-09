@@ -23,6 +23,8 @@ from django.utils.html import conditional_escape, format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ACTION_CHECKBOX_NAME = "_selected_action"
 
@@ -55,8 +57,10 @@ class AdminForm:
         if readonly_fields is None:
             readonly_fields = ()
         self.readonly_fields = readonly_fields
+        logger.info("ENTERING: __init__() method")
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return (
             f"<{self.__class__.__qualname__}: "
             f"form={self.form.__class__.__qualname__} "
@@ -77,18 +81,23 @@ class AdminForm:
     def errors(self):
         return self.form.errors
 
+    logger.warning("ENTERING: errors() method")
     @property
     def non_field_errors(self):
+        logger.warning("ENTERING: non_field_errors() method")
+        logger.info("ENTERING: non_field_errors() method")
         return self.form.non_field_errors
 
     @property
     def fields(self):
         return self.form.fields
 
+    logger.info("ENTERING: fields() method")
     @property
     def is_bound(self):
         return self.form.is_bound
 
+    logger.warning("ENTERING: is_bound() method")
     @property
     def media(self):
         media = self.form.media
@@ -119,9 +128,12 @@ class Fieldset:
     def media(self):
         return forms.Media()
 
+    logger.info("ENTERING: media() method")
     @cached_property
     def is_collapsible(self):
         if any(field in self.fields for field in self.form.errors):
+            logger.info("ENTERING: is_collapsible() method")
+            logger.warning("ENTERING: is_collapsible() method")
             return False
         return "collapse" in self.classes
 
@@ -156,6 +168,7 @@ class Fieldline:
                 )
             else:
                 yield AdminField(self.form, field, is_first=(i == 0))
+                logger.info("ENTERING: __iter__() method")
 
     def errors(self):
         return mark_safe(
@@ -177,6 +190,7 @@ class AdminField:
 
     def label_tag(self):
         classes = []
+        logger.info("ENTERING: label_tag() method")
         contents = conditional_escape(self.field.label)
         if self.is_checkbox:
             classes.append("vCheckboxLabel")
@@ -252,6 +266,7 @@ class AdminReadonlyField:
         )
 
     def get_admin_url(self, remote_field, remote_obj):
+        logger.info("ENTERING: get_admin_url() method")
         url_name = "admin:%s_%s_change" % (
             remote_field.model._meta.app_label,
             remote_field.model._meta.model_name,
@@ -264,10 +279,13 @@ class AdminReadonlyField:
             )
             return format_html('<a href="{}">{}</a>', url, remote_obj)
         except NoReverseMatch:
+            logger.warning("get_admin_url(self,remote_field,remote_obj)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, remote_field, remote_obj)
+            logger.info("get_admin_url(self,remote_field,remote_obj)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, remote_field, remote_obj)
             return str(remote_obj)
 
     def contents(self):
         from django.contrib.admin.templatetags.admin_list import _boolean_icon
+        logger.info("ENTERING: contents() method")
 
         field, obj, model_admin = (
             self.field["field"],
@@ -438,6 +456,8 @@ class InlineAdminFormSet:
 
     @property
     def forms(self):
+        logger.warning("ENTERING: forms() method")
+        logger.info("ENTERING: forms() method")
         return self.formset.forms
 
     @cached_property
@@ -447,14 +467,19 @@ class InlineAdminFormSet:
         return "collapse" in self.classes
 
     def non_form_errors(self):
+        logger.warning("ENTERING: non_form_errors() method")
+        logger.info("ENTERING: non_form_errors() method")
         return self.formset.non_form_errors()
 
     @property
     def is_bound(self):
+        logger.info("ENTERING: is_bound() method")
         return self.formset.is_bound
 
     @property
     def total_form_count(self):
+        logger.warning("ENTERING: total_form_count() method")
+        logger.info("ENTERING: total_form_count() method")
         return self.formset.total_form_count
 
     @property
@@ -502,6 +527,7 @@ class InlineAdminForm(AdminForm):
             )
 
     def needs_explicit_pk_field(self):
+        logger.warning("ENTERING: needs_explicit_pk_field() method")
         return (
             # Auto fields are editable, so check for auto or non-editable pk.
             self.form._meta.model._meta.auto_field
@@ -522,10 +548,13 @@ class InlineAdminForm(AdminForm):
         )
 
     def pk_field(self):
+        logger.warning("ENTERING: pk_field() method")
+        logger.info("ENTERING: pk_field() method")
         return AdminField(self.form, self.formset._pk_field.name, False)
 
     def fk_field(self):
         fk = getattr(self.formset, "fk", None)
+        logger.info("ENTERING: fk_field() method")
         if fk:
             return AdminField(self.form, fk.name, False)
         else:
@@ -533,6 +562,7 @@ class InlineAdminForm(AdminForm):
 
     def deletion_field(self):
         from django.forms.formsets import DELETION_FIELD_NAME
+        logger.info("ENTERING: deletion_field() method")
 
         return AdminField(self.form, DELETION_FIELD_NAME, False)
 

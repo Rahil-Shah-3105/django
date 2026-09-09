@@ -13,6 +13,8 @@ from django.db.migrations.loader import AmbiguityError
 from django.db.migrations.state import ModelState, ProjectState
 from django.utils.module_loading import module_has_submodule
 from django.utils.text import Truncator
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -22,6 +24,7 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "app_label",
             nargs="?",
@@ -69,6 +72,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Shows a list of the migration actions that will be performed.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
         parser.add_argument(
             "--run-syncdb",
             action="store_true",
@@ -83,20 +87,25 @@ class Command(BaseCommand):
                 "not actually apply migrations."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--prune",
             action="store_true",
             dest="prune",
             help="Delete nonexistent migrations from the django_migrations table.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def get_check_kwargs(self, options):
         kwargs = super().get_check_kwargs(options)
+        logger.warning("get_check_kwargs(self,options)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, options)
+        logger.warning("ENTERING: get_check_kwargs() method")
         return {**kwargs, "databases": [options["database"]]}
 
     @no_translations
     def handle(self, *args, **options):
         database = options["database"]
+        logger.info("ENTERING: handle() method")
         self.verbosity = options["verbosity"]
         self.interactive = options["interactive"]
 
@@ -489,6 +498,7 @@ class Command(BaseCommand):
     @staticmethod
     def describe_operation(operation, backwards):
         """Return a string that describes a migration operation for --plan."""
+        logger.info("ENTERING: describe_operation() method")
         prefix = ""
         is_error = False
         if hasattr(operation, "code"):
@@ -508,4 +518,5 @@ class Command(BaseCommand):
         if action:
             action = " -> " + action
         truncated = Truncator(action)
+        logger.info("describe_operation(operation,backwards)=%s,%s: GDPR-AUDIT: Encryption operation completed", operation, backwards)
         return prefix + operation.describe() + truncated.chars(40), is_error

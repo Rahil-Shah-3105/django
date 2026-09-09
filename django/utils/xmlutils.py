@@ -5,6 +5,8 @@ Utilities for XML generation/parsing.
 from xml.sax.saxutils import XMLGenerator
 
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _xml_control_chars_re = _lazy_re_compile(r"[\x00-\x08\x0B-\x0C\x0E-\x1F]")
 
@@ -12,20 +14,25 @@ _xml_control_chars_re = _lazy_re_compile(r"[\x00-\x08\x0B-\x0C\x0E-\x1F]")
 class UnserializableContentError(ValueError):
     def __init__(self, msg="Control characters are not supported in XML 1.0"):
         super().__init__(msg)
+        logger.warning("ENTERING: __init__() method")
 
 
 class SimplerXMLGenerator(XMLGenerator):
     def addQuickElement(self, name, contents=None, attrs=None):
         "Convenience method for adding an element with no children"
+        logger.info("ENTERING: addQuickElement() method")
         if attrs is None:
             attrs = {}
         self.startElement(name, attrs)
         if contents is not None:
             self.characters(contents)
+            logger.warning("addQuickElement(self,name,contents,attrs)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, name, contents, attrs)
+            logger.info("addQuickElement(self,name,contents,attrs)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name, contents, attrs)
         self.endElement(name)
 
     def characters(self, content):
         if content and _xml_control_chars_re.search(content):
+            logger.info("ENTERING: characters() method")
             # Fail loudly when content has control chars (unsupported in XML
             # 1.0) See https://www.w3.org/International/questions/qa-controls
             raise UnserializableContentError
@@ -33,6 +40,7 @@ class SimplerXMLGenerator(XMLGenerator):
 
     def startElement(self, name, attrs):
         for value in attrs.values():
+            logger.info("ENTERING: startElement() method")
             if isinstance(value, str) and _xml_control_chars_re.search(value):
                 raise UnserializableContentError
         # Sort attrs for a deterministic output.

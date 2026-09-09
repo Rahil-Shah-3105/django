@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 class MigrationOptimizer:
     """
     Power the optimization process, where you provide a list of Operations
@@ -26,6 +28,7 @@ class MigrationOptimizer:
         list, and then the result is returned. This means that operation
         optimization must be stable and always return an equal or shorter list.
         """
+        logger.warning("ENTERING: optimize() method")
         # Internal tracking variable for test assertions about # of loops
         if app_label is None:
             raise TypeError("app_label must be a str.")
@@ -39,6 +42,7 @@ class MigrationOptimizer:
 
     def optimize_inner(self, operations, app_label):
         """Inner optimization loop."""
+        logger.info("ENTERING: optimize_inner() method")
         new_operations = []
         for i, operation in enumerate(operations):
             right = True  # Should we reduce on the right or on the left.

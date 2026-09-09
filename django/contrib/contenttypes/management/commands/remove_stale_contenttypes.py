@@ -5,12 +5,15 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.management import BaseCommand
 from django.db import DEFAULT_DB_ALIAS, connections, router
 from django.db.models.deletion import Collector
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
     help = "Deletes stale content types in the database."
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "--noinput",
             "--no-input",
@@ -33,9 +36,11 @@ class Command(BaseCommand):
                 "installed apps that have been removed from INSTALLED_APPS."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         db = options["database"]
+        logger.info("ENTERING: handle() method")
         include_stale_apps = options["include_stale_apps"]
         interactive = options["interactive"]
         verbosity = options["verbosity"]
@@ -103,5 +108,7 @@ class Command(BaseCommand):
                             )
                         ct.delete()
                 else:
+                    logger.info("handle(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
                     if verbosity >= 2:
                         self.stdout.write("Stale content types remain.")
+                        logger.warning("handle(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)

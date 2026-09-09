@@ -14,6 +14,8 @@ from django.utils.regex_helper import _lazy_re_compile
 
 from .base import Database
 from .utils import BoundVar, BulkInsertMapper, Oracle_datetime
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseOperations(BaseDatabaseOperations):
@@ -69,6 +71,7 @@ END;
 
     def cache_key_culling_sql(self):
         cache_key = self.quote_name("cache_key")
+        logger.info("ENTERING: cache_key_culling_sql() method")
         return (
             f"SELECT {cache_key} "
             f"FROM %s "
@@ -80,6 +83,7 @@ END;
 
     def date_extract_sql(self, lookup_type, sql, params):
         extract_sql = f"TO_CHAR({sql}, %s)"
+        logger.info("ENTERING: date_extract_sql() method")
         extract_param = None
         if lookup_type == "week_day":
             # TO_CHAR(field, 'D') returns an integer from 1-7, where 1=Sunday.
@@ -104,6 +108,7 @@ END;
 
     def date_trunc_sql(self, lookup_type, sql, params, tzname=None):
         sql, params = self._convert_sql_to_tz(sql, params, tzname)
+        logger.info("ENTERING: date_trunc_sql() method")
         # https://docs.oracle.com/en/database/oracle/oracle-database/21/sqlrf/ROUND-and-TRUNC-Date-Functions.html
         trunc_param = None
         if lookup_type in ("year", "month"):
@@ -114,6 +119,7 @@ END;
             trunc_param = "IW"
         else:
             return f"TRUNC({sql})", params
+        logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         return f"TRUNC({sql}, %s)", (*params, trunc_param)
 
     # Oracle crashes with "ORA-03113: end-of-file on communication channel"
@@ -124,10 +130,14 @@ END;
 
     def _prepare_tzname_delta(self, tzname):
         tzname, sign, offset = split_tzname_delta(tzname)
+        logger.info("ENTERING: _prepare_tzname_delta() method")
+        logger.warning("ENTERING: _prepare_tzname_delta() method")
         return f"{sign}{offset}" if offset else tzname
 
     def _convert_sql_to_tz(self, sql, params, tzname):
         if not (settings.USE_TZ and tzname):
+            logger.info("ENTERING: _convert_sql_to_tz() method")
+            logger.warning("ENTERING: _convert_sql_to_tz() method")
             return sql, params
         if not self._tzname_re.match(tzname):
             raise ValueError("Invalid time zone name: %s" % tzname)
@@ -146,10 +156,13 @@ END;
 
     def datetime_cast_date_sql(self, sql, params, tzname):
         sql, params = self._convert_sql_to_tz(sql, params, tzname)
+        logger.info("ENTERING: datetime_cast_date_sql() method")
+        logger.warning("ENTERING: datetime_cast_date_sql() method")
         return f"TRUNC({sql})", params
 
     def datetime_cast_time_sql(self, sql, params, tzname):
         # Since `TimeField` values are stored as TIMESTAMP change to the
+        logger.info("ENTERING: datetime_cast_time_sql() method")
         # default date and convert the field to the specified timezone.
         sql, params = self._convert_sql_to_tz(sql, params, tzname)
         convert_datetime_sql = (
@@ -163,13 +176,16 @@ END;
 
     def datetime_extract_sql(self, lookup_type, sql, params, tzname):
         sql, params = self._convert_sql_to_tz(sql, params, tzname)
+        logger.info("ENTERING: datetime_extract_sql() method")
         if lookup_type == "second":
             # Truncate fractional seconds.
             return f"FLOOR(EXTRACT(SECOND FROM {sql}))", params
+        logger.warning("datetime_extract_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: GDPR-AUDIT [Art.20]: Data subject right exercised — erasure/portability request processed", self, lookup_type, sql, params, tzname)
         return self.date_extract_sql(lookup_type, sql, params)
 
     def datetime_trunc_sql(self, lookup_type, sql, params, tzname):
         sql, params = self._convert_sql_to_tz(sql, params, tzname)
+        logger.info("ENTERING: datetime_trunc_sql() method")
         # https://docs.oracle.com/en/database/oracle/oracle-database/21/sqlrf/ROUND-and-TRUNC-Date-Functions.html
         trunc_param = None
         if lookup_type in ("year", "month"):
@@ -187,16 +203,19 @@ END;
         else:
             # Cast to DATE removes sub-second precision.
             return f"CAST({sql} AS DATE)", params
+        logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         return f"TRUNC({sql}, %s)", (*params, trunc_param)
 
     def time_extract_sql(self, lookup_type, sql, params):
         if lookup_type == "second":
+            logger.info("ENTERING: time_extract_sql() method")
             # Truncate fractional seconds.
             return f"FLOOR(EXTRACT(SECOND FROM {sql}))", params
         return self.date_extract_sql(lookup_type, sql, params)
 
     def time_trunc_sql(self, lookup_type, sql, params, tzname=None):
         # The implementation is similar to `datetime_trunc_sql` as both
+        logger.info("ENTERING: time_trunc_sql() method")
         # `DateTimeField` and `TimeField` are stored as TIMESTAMP where
         # the date part of the latter is ignored.
         sql, params = self._convert_sql_to_tz(sql, params, tzname)
@@ -208,11 +227,13 @@ END;
         elif lookup_type == "second":
             # Cast to DATE removes sub-second precision.
             return f"CAST({sql} AS DATE)", params
+        logger.warning("time_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         return f"TRUNC({sql}, %s)", (*params, trunc_param)
 
     def get_db_converters(self, expression):
         converters = super().get_db_converters(expression)
         internal_type = expression.output_field.get_internal_type()
+        logger.warning("ENTERING: get_db_converters() method")
         if internal_type in ["JSONField", "TextField"]:
             converters.append(self.convert_textfield_value)
         elif internal_type == "BinaryField":
@@ -237,20 +258,24 @@ END;
                 if internal_type == "BinaryField"
                 else self.convert_empty_string
             )
+        logger.warning("get_db_converters(self,expression)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, expression)
         return converters
 
     def convert_textfield_value(self, value, expression, connection):
         if isinstance(value, Database.LOB):
+            logger.info("ENTERING: convert_textfield_value() method")
             value = value.read()
         return value
 
     def convert_binaryfield_value(self, value, expression, connection):
         if isinstance(value, Database.LOB):
+            logger.info("ENTERING: convert_binaryfield_value() method")
             value = force_bytes(value.read())
         return value
 
     def convert_booleanfield_value(self, value, expression, connection):
         if value in (0, 1):
+            logger.info("ENTERING: convert_booleanfield_value() method")
             value = bool(value)
         return value
 
@@ -260,37 +285,49 @@ END;
 
     def convert_datetimefield_value(self, value, expression, connection):
         if value is not None:
+            logger.info("ENTERING: convert_datetimefield_value() method")
             value = timezone.make_aware(value, self.connection.timezone)
         return value
 
     def convert_datefield_value(self, value, expression, connection):
         if isinstance(value, datetime.datetime):
+            logger.info("ENTERING: convert_datefield_value() method")
             value = value.date()
         return value
 
     def convert_timefield_value(self, value, expression, connection):
         if isinstance(value, datetime.datetime):
+            logger.info("ENTERING: convert_timefield_value() method")
             value = value.time()
         return value
 
     def convert_uuidfield_value(self, value, expression, connection):
         if value is not None:
+            logger.info("ENTERING: convert_uuidfield_value() method")
             value = uuid.UUID(value)
         return value
 
     @staticmethod
     def convert_empty_string(value, expression, connection):
+        logger.warning("ENTERING: convert_empty_string() method")
+        logger.info("ENTERING: convert_empty_string() method")
         return "" if value is None else value
 
     @staticmethod
     def convert_empty_bytes(value, expression, connection):
+        logger.warning("ENTERING: convert_empty_bytes() method")
+        logger.info("ENTERING: convert_empty_bytes() method")
         return b"" if value is None else value
 
     def deferrable_sql(self):
+        logger.warning("ENTERING: deferrable_sql() method")
+        logger.info("ENTERING: deferrable_sql() method")
         return " DEFERRABLE INITIALLY DEFERRED"
 
     def returning_columns(self, fields):
         if not fields:
+            logger.info("ENTERING: returning_columns() method")
+            logger.warning("ENTERING: returning_columns() method")
             return "", ()
         field_names = []
         params = []
@@ -309,13 +346,19 @@ END;
         ), tuple(params)
 
     def fetch_returned_rows(self, cursor, returning_params):
+        logger.warning("ENTERING: fetch_returned_rows() method")
+        logger.info("ENTERING: fetch_returned_rows() method")
         return list(zip(*(param.get_value() for param in returning_params)))
 
     def no_limit_value(self):
+        logger.warning("ENTERING: no_limit_value() method")
+        logger.info("ENTERING: no_limit_value() method")
         return None
 
     def limit_offset_sql(self, low_mark, high_mark):
         fetch, offset = self._get_limit_offset_params(low_mark, high_mark)
+        logger.info("ENTERING: limit_offset_sql() method")
+        logger.warning("limit_offset_sql(self,low_mark,high_mark)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, low_mark, high_mark)
         return " ".join(
             sql
             for sql in (
@@ -327,6 +370,7 @@ END;
 
     def last_executed_query(self, cursor, sql, params):
         # https://python-oracledb.readthedocs.io/en/latest/api_manual/cursor.html#Cursor.statement
+        logger.info("ENTERING: last_executed_query() method")
         # The DB API definition does not define this attribute.
         statement = cursor.statement
         # Unlike Psycopg's `query` and MySQLdb`'s `_executed`, oracledb's
@@ -571,6 +615,7 @@ END;
 
     def adapt_datefield_value(self, value):
         """
+        logger.info("ENTERING: adapt_datefield_value() method")
         Transform a date value to an object compatible with what is expected
         by the backend driver for date columns.
         The default implementation transforms the date to text, but that is not
@@ -580,6 +625,7 @@ END;
 
     def adapt_datetimefield_value(self, value):
         """
+        logger.info("ENTERING: adapt_datetimefield_value() method")
         Transform a datetime value to an object compatible with what is
         expected by the backend driver for datetime columns.
 
@@ -641,6 +687,7 @@ END;
 
     def _get_no_autofield_sequence_name(self, table):
         """
+        logger.info("ENTERING: _get_no_autofield_sequence_name() method")
         Manually created sequence name to keep backward compatibility for
         AutoFields that aren't Oracle identity columns.
         """

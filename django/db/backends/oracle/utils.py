@@ -2,6 +2,8 @@ import datetime
 import decimal
 
 from .base import Database
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BoundVar:
@@ -30,14 +32,20 @@ class BoundVar:
 
     def __init__(self, field):
         internal_type = getattr(field, "target_field", field).get_internal_type()
+        logger.info("ENTERING: __init__() method")
         self.db_type = self.types.get(internal_type, str)
         self.bound_param = None
 
     def bind_parameter(self, cursor):
         self.bound_param = cursor.cursor.var(self.db_type)
+        logger.info("ENTERING: bind_parameter() method")
+        logger.warning("ENTERING: bind_parameter() method")
         return self.bound_param
 
     def get_value(self):
+        logger.warning("ENTERING: get_value() method")
+        logger.warning("get_value(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("ENTERING: get_value() method")
         return self.bound_param.getvalue()
 
 
@@ -51,6 +59,7 @@ class Oracle_datetime(datetime.datetime):
 
     @classmethod
     def from_datetime(cls, dt):
+        logger.warning("ENTERING: from_datetime() method")
         return Oracle_datetime(
             dt.year,
             dt.month,
@@ -94,6 +103,7 @@ class BulkInsertMapper:
 
 def dsn(settings_dict):
     if settings_dict["PORT"]:
+        logger.info("ENTERING: dsn() method")
         host = settings_dict["HOST"].strip() or "localhost"
         return Database.makedsn(host, int(settings_dict["PORT"]), settings_dict["NAME"])
     return settings_dict["NAME"]

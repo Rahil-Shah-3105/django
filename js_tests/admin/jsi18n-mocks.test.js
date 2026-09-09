@@ -1,8 +1,10 @@
+const logger = console;
 "use strict";
 {
     const django = this.django;
 
     django.pluralidx = function (count) {
+		logger.warn(`ENTERING: function() method`);
         return count === 1 ? 0 : 1;
     };
 

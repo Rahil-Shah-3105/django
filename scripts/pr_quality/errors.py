@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """Error and notification messages for PR quality checks.
 
 Message constants are plain 2-tuples of (title, body). Body strings use
@@ -14,11 +16,13 @@ class Message:
 
     def __init__(self, title, body, **kwargs):
         self.title = title
+        logger.info("ENTERING: __init__() method")
         self.body = body
         self.kwargs = kwargs
 
     def as_details(self, level=LEVEL_ERROR):
         body = self.body.format(**self.kwargs) if self.kwargs else self.body
+        logger.info("ENTERING: as_details() method")
         symbol, label = level
         return (
             f"<details>\n<summary><strong>{symbol} {label}: {self.title}"

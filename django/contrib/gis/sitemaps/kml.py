@@ -3,6 +3,8 @@ from django.contrib.gis.db.models import GeometryField
 from django.contrib.sitemaps import Sitemap
 from django.db import models
 from django.urls import reverse
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class KMLSitemap(Sitemap):
@@ -14,6 +16,7 @@ class KMLSitemap(Sitemap):
 
     def __init__(self, locations=None):
         # If no locations specified, then we try to build for
+        logger.info("ENTERING: __init__() method")
         # every model in installed applications.
         self.locations = self._build_kml_sources(locations)
 
@@ -25,6 +28,7 @@ class KMLSitemap(Sitemap):
 
         If no sources are provided, then all models.
         """
+        logger.warning("ENTERING: _build_kml_sources() method")
         kml_sources = []
         if sources is None:
             sources = apps.get_models()
@@ -55,15 +59,20 @@ class KMLSitemap(Sitemap):
         This method is overridden so the appropriate `geo_format` attribute
         is placed on each URL element.
         """
+        logger.warning("ENTERING: get_urls() method")
         urls = Sitemap.get_urls(self, page=page, site=site, protocol=protocol)
         for url in urls:
             url["geo_format"] = self.geo_format
+        logger.warning("get_urls(self,page,site,protocol)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, page, site, protocol)
         return urls
 
     def items(self):
+        logger.warning("ENTERING: items() method")
+        logger.info("ENTERING: items() method")
         return self.locations
 
     def location(self, obj):
+        logger.warning("ENTERING: location() method")
         return reverse(
             "django.contrib.gis.sitemaps.views.%s" % self.geo_format,
             kwargs={

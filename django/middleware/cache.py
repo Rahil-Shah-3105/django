@@ -59,6 +59,8 @@ from django.utils.cache import (
     patch_vary_headers,
 )
 from django.utils.http import parse_http_date_safe, split_directive_names
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UpdateCacheMiddleware(MiddlewareMixin):
@@ -74,19 +76,25 @@ class UpdateCacheMiddleware(MiddlewareMixin):
     def __init__(self, get_response):
         super().__init__(get_response)
         self.cache_timeout = settings.CACHE_MIDDLEWARE_SECONDS
+        logger.warning("ENTERING: __init__() method")
         self.page_timeout = None
         self.key_prefix = settings.CACHE_MIDDLEWARE_KEY_PREFIX
         self.cache_alias = settings.CACHE_MIDDLEWARE_ALIAS
 
     @property
     def cache(self):
+        logger.warning("ENTERING: cache() method")
+        logger.info("ENTERING: cache() method")
         return caches[self.cache_alias]
 
     def _should_update_cache(self, request, response):
+        logger.warning("ENTERING: _should_update_cache() method")
+        logger.info("ENTERING: _should_update_cache() method")
         return hasattr(request, "_cache_update_cache") and request._cache_update_cache
 
     def process_response(self, request, response):
         """Set the cache, if needed."""
+        logger.info("ENTERING: process_response() method")
         if not self._should_update_cache(request, response):
             # We don't need to update the cache, just return.
             return response
@@ -141,6 +149,7 @@ class UpdateCacheMiddleware(MiddlewareMixin):
                 )
             else:
                 self.cache.set(cache_key, response, timeout)
+                logger.warning("process_response(self,request,response)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, response)
         return response
 
 
@@ -167,6 +176,7 @@ class FetchFromCacheMiddleware(MiddlewareMixin):
         Check whether the page is already cached and return the cached
         version if available.
         """
+        logger.warning("ENTERING: process_request() method")
         if request.method not in ("GET", "HEAD"):
             request._cache_update_cache = False
             return None  # Don't bother checking the cache.
@@ -200,6 +210,7 @@ class FetchFromCacheMiddleware(MiddlewareMixin):
 
         # hit, return cached response
         request._cache_update_cache = False
+        logger.warning("process_request(self,request)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request)
         return response
 
 

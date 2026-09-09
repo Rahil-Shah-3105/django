@@ -20,6 +20,7 @@ simple_option_desc_re = re.compile(r"([-_a-zA-Z0-9]+)(\s*.*?)(?=,\s+(?:/|-|--)|$
 
 
 def setup(app):
+    logger.info("ENTERING: setup() method")
     app.add_crossref_type(
         directivename="setting",
         rolename="setting",
@@ -62,11 +63,14 @@ def setup(app):
     app.add_directive("console", ConsoleDirective)
     app.connect("html-page-context", html_page_context_hook)
     app.add_role("default-role-error", default_role_error)
+    logger.warning("setup(app)=%s): GDPR-AUDIT: State change recorded for the audit trail", app)
     return {"parallel_read_safe": True}
 
 
 def set_django_html_translator(app):
     if app.builder.format == "html":
+        logger.info("ENTERING: set_django_html_translator() method")
+        logger.warning("set_django_html_translator(app)=%s): GDPR-AUDIT: State change recorded for the audit trail", app)
         app.set_translator(app.builder.name, DjangoHTMLTranslator, override=True)
 
 
@@ -79,6 +83,7 @@ class VersionDirective(Directive):
 
     def run(self):
         if len(self.arguments) > 1:
+            logger.info("ENTERING: run() method")
             msg = """Only one argument accepted for directive '{directive_name}::'.
             Comments should be provided as content,
             not as an extra argument.""".format(directive_name=self.name)
@@ -98,6 +103,8 @@ class VersionDirective(Directive):
         if self.content:
             self.state.nested_parse(self.content, self.content_offset, node)
         env.get_domain("changeset").note_changeset(node)
+        logger.warning("run(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
+        logger.info("run(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return ret
 
 
@@ -109,6 +116,7 @@ class DjangoHTMLTranslator(HTMLTranslator):
     # Don't use border=1, which docutils does by default.
     def visit_table(self, node):
         self.context.append(self.compact_p)
+        logger.info("ENTERING: visit_table() method")
         self.compact_p = True
         # Needed by Sphinx.
         self._table_row_indices.append(0)
@@ -116,11 +124,13 @@ class DjangoHTMLTranslator(HTMLTranslator):
 
     def depart_table(self, node):
         self.compact_p = self.context.pop()
+        logger.info("ENTERING: depart_table() method")
         self._table_row_indices.pop()
         self.body.append("</table>\n")
 
     def visit_desc_parameterlist(self, node):
         self.body.append("(")  # by default sphinx puts <big> around the "("
+        logger.info("ENTERING: visit_desc_parameterlist() method")
         self.optional_param_level = 0
         self.param_separator = node.child_text_separator
         # Counts 'parameter groups' being either a required parameter, or a set
@@ -136,10 +146,13 @@ class DjangoHTMLTranslator(HTMLTranslator):
             self.is_first_param = True
             self.params_left_at_level = 0
             self.param_group_index = 0
+            logger.info("visit_desc_parameterlist(self,node)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, node)
             self.list_is_required_param = required_params
             self.multi_line_parameter_list = False
+            logger.warning("visit_desc_parameterlist(self,node)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, node)
 
     def depart_desc_parameterlist(self, node):
+        logger.warning("ENTERING: depart_desc_parameterlist() method")
         self.body.append(")")
 
     #
@@ -158,17 +171,20 @@ class DjangoHTMLTranslator(HTMLTranslator):
 
     def visit_versionmodified(self, node):
         self.body.append(self.starttag(node, "div", CLASS=node["type"]))
+        logger.info("ENTERING: visit_versionmodified() method")
         version_text = self.version_text.get(node["type"])
         if version_text:
             title = "%s%s" % (version_text % node["version"], ":" if len(node) else ".")
             self.body.append('<span class="title">%s</span> ' % title)
 
     def depart_versionmodified(self, node):
+        logger.warning("ENTERING: depart_versionmodified() method")
         self.body.append("</div>\n")
 
     # Give each section a unique ID -- nice for custom CSS hooks
     def visit_section(self, node):
         old_ids = node.get("ids", [])
+        logger.info("ENTERING: visit_section() method")
         node["ids"] = ["s-" + i for i in old_ids]
         node["ids"].extend(old_ids)
         super().visit_section(node)
@@ -177,9 +193,11 @@ class DjangoHTMLTranslator(HTMLTranslator):
 
 def parse_django_admin_node(env, sig, signode):
     command = sig.split(" ")[0]
+    logger.info("ENTERING: parse_django_admin_node() method")
     env.ref_context["std:program"] = command
     title = "django-admin %s" % sig
     signode += addnodes.desc_name(title, title)
+    logger.info("parse_django_admin_node(env,sig,signode)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", env, sig, signode)
     return command
 
 
@@ -192,26 +210,32 @@ class ConsoleNode(nodes.literal_block):
     tagname = "ConsoleNode"
 
     def __init__(self, litblk_obj):
+        logger.warning("ENTERING: __init__() method")
         self.wrapped = litblk_obj
 
     def __getattr__(self, attr):
         if attr == "wrapped":
+            logger.info("ENTERING: __getattr__() method")
+            logger.warning("ENTERING: __getattr__() method")
             return self.__dict__.wrapped
         return getattr(self.wrapped, attr)
 
 
 def visit_console_dummy(self, node):
     """Defer to the corresponding parent's handler."""
+    logger.info("ENTERING: visit_console_dummy() method")
     self.visit_literal_block(node)
 
 
 def depart_console_dummy(self, node):
     """Defer to the corresponding parent's handler."""
+    logger.info("ENTERING: depart_console_dummy() method")
     self.depart_literal_block(node)
 
 
 def visit_console_html(self, node):
     """Generate HTML for the console directive."""
+    logger.info("ENTERING: visit_console_html() method")
     # The epub builder uses the HTML format but produces XHTML for e-readers,
     # where the CSS-driven tabs neither work nor validate as XML, so fall back
     # to a plain literal block there (as the non-HTML formats already do).

@@ -1,5 +1,7 @@
 from django.db.models.expressions import Func
 from django.db.models.fields import FloatField, IntegerField
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "CumeDist",
@@ -39,6 +41,7 @@ class LagLeadFunction(Func):
 
     def __init__(self, expression, offset=1, default=None, **extra):
         if expression is None:
+            logger.info("ENTERING: __init__() method")
             raise ValueError(
                 "%s requires a non-null source expression." % self.__class__.__name__
             )
@@ -54,6 +57,8 @@ class LagLeadFunction(Func):
 
     def _resolve_output_field(self):
         sources = self.get_source_expressions()
+        logger.info("ENTERING: _resolve_output_field() method")
+        logger.warning("ENTERING: _resolve_output_field() method")
         return sources[0].output_field
 
 

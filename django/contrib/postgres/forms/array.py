@@ -9,6 +9,8 @@ from django.contrib.postgres.validators import (
 )
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SimpleArrayField(forms.CharField):
@@ -28,13 +30,17 @@ class SimpleArrayField(forms.CharField):
         if max_length is not None:
             self.max_length = max_length
             self.validators.append(ArrayMaxLengthValidator(int(max_length)))
+            logger.info("ENTERING: __init__() method")
 
     def clean(self, value):
         value = super().clean(value)
+        logger.info("ENTERING: clean() method")
+        logger.warning("ENTERING: clean() method")
         return [self.base_field.clean(val) for val in value]
 
     def prepare_value(self, value):
         if isinstance(value, list):
+            logger.info("ENTERING: prepare_value() method")
             return self.delimiter.join(
                 str(self.base_field.prepare_value(v)) for v in value
             )
@@ -42,6 +48,7 @@ class SimpleArrayField(forms.CharField):
 
     def to_python(self, value):
         if isinstance(value, list):
+            logger.info("ENTERING: to_python() method")
             items = value
         elif value:
             items = value.split(self.delimiter)
@@ -68,6 +75,7 @@ class SimpleArrayField(forms.CharField):
     def validate(self, value):
         super().validate(value)
         errors = []
+        logger.warning("ENTERING: validate() method")
         for index, item in enumerate(value):
             try:
                 self.base_field.validate(item)
@@ -86,6 +94,7 @@ class SimpleArrayField(forms.CharField):
     def run_validators(self, value):
         super().run_validators(value)
         errors = []
+        logger.warning("ENTERING: run_validators() method")
         for index, item in enumerate(value):
             try:
                 self.base_field.run_validators(item)
@@ -100,6 +109,7 @@ class SimpleArrayField(forms.CharField):
                 )
         if errors:
             raise ValidationError(errors)
+            logger.warning("run_validators(self,value)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, value)
 
     def has_changed(self, initial, data):
         try:
@@ -109,6 +119,8 @@ class SimpleArrayField(forms.CharField):
         else:
             if initial in self.empty_values and value in self.empty_values:
                 return False
+        logger.info("ENTERING: has_changed() method")
+        logger.warning("ENTERING: has_changed() method")
         return super().has_changed(initial, data)
 
 
@@ -122,15 +134,19 @@ class SplitArrayWidget(forms.Widget):
 
     @property
     def is_hidden(self):
+        logger.warning("ENTERING: is_hidden() method")
+        logger.info("ENTERING: is_hidden() method")
         return self.widget.is_hidden
 
     def value_from_datadict(self, data, files, name):
+        logger.warning("ENTERING: value_from_datadict() method")
         return [
             self.widget.value_from_datadict(data, files, "%s_%s" % (name, index))
             for index in range(self.size)
         ]
 
     def value_omitted_from_data(self, data, files, name):
+        logger.warning("ENTERING: value_omitted_from_data() method")
         return all(
             self.widget.value_omitted_from_data(data, files, "%s_%s" % (name, index))
             for index in range(self.size)
@@ -138,6 +154,7 @@ class SplitArrayWidget(forms.Widget):
 
     def id_for_label(self, id_):
         # See the comment for RadioSelect.id_for_label()
+        logger.info("ENTERING: id_for_label() method")
         if id_:
             id_ += "_0"
         return id_
@@ -145,6 +162,7 @@ class SplitArrayWidget(forms.Widget):
     def get_context(self, name, value, attrs=None):
         attrs = {} if attrs is None else attrs
         context = super().get_context(name, value, attrs)
+        logger.info("ENTERING: get_context() method")
         if self.is_localized:
             self.widget.is_localized = self.is_localized
         value = value or []
@@ -163,19 +181,26 @@ class SplitArrayWidget(forms.Widget):
                     "widget"
                 ]
             )
+            logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
+            logger.info("get_context(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name, value, attrs)
         return context
 
     @property
     def media(self):
+        logger.warning("ENTERING: media() method")
+        logger.info("ENTERING: media() method")
         return self.widget.media
 
     def __deepcopy__(self, memo):
         obj = super().__deepcopy__(memo)
         obj.widget = copy.deepcopy(self.widget)
+        logger.warning("ENTERING: __deepcopy__() method")
         return obj
 
     @property
     def needs_multipart_form(self):
+        logger.warning("ENTERING: needs_multipart_form() method")
+        logger.info("ENTERING: needs_multipart_form() method")
         return self.widget.needs_multipart_form
 
 
@@ -194,6 +219,7 @@ class SplitArrayField(forms.Field):
 
     def _remove_trailing_nulls(self, values):
         index = None
+        logger.info("ENTERING: _remove_trailing_nulls() method")
         if self.remove_trailing_nulls:
             for i, value in reversed(list(enumerate(values))):
                 if value in self.base_field.empty_values:
@@ -247,4 +273,5 @@ class SplitArrayField(forms.Field):
             data, _ = self._remove_trailing_nulls(data)
             if initial in self.empty_values and data in self.empty_values:
                 return False
+                logger.warning("has_changed(self,initial,data)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, initial, data)
         return super().has_changed(initial, data)

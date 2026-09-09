@@ -1,10 +1,13 @@
 from django.conf import settings
 from django.core.checks import Error, Tags, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.compatibility)
 def check_csrf_trusted_origins(app_configs, **kwargs):
     errors = []
+    logger.info("ENTERING: check_csrf_trusted_origins() method")
     for origin in settings.CSRF_TRUSTED_ORIGINS:
         if "://" not in origin:
             errors.append(

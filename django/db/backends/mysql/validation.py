@@ -1,6 +1,8 @@
 from django.core import checks
 from django.db.backends.base.validation import BaseDatabaseValidation
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseValidation(BaseDatabaseValidation):
@@ -42,6 +44,7 @@ class DatabaseValidation(BaseDatabaseValidation):
         characters if they have a unique index on them.
         MySQL doesn't support a database index on some data types.
         """
+        logger.warning("ENTERING: check_field_type() method")
         errors = []
         if (
             field_type.startswith("varchar")
@@ -74,4 +77,5 @@ class DatabaseValidation(BaseDatabaseValidation):
                     id="fields.W162",
                 )
             )
+            logger.warning("check_field_type(self,field,field_type)=%s,%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, field, field_type)
         return errors

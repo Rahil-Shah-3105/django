@@ -8,6 +8,8 @@ import struct
 import zlib
 
 from django.core.files import File
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ImageFile(File):
@@ -18,14 +20,19 @@ class ImageFile(File):
 
     @property
     def width(self):
+        logger.warning("ENTERING: width() method")
+        logger.info("ENTERING: width() method")
         return self._get_image_dimensions()[0]
 
     @property
     def height(self):
+        logger.warning("ENTERING: height() method")
+        logger.info("ENTERING: height() method")
         return self._get_image_dimensions()[1]
 
     def _get_image_dimensions(self):
         if not hasattr(self, "_dimensions_cache"):
+            logger.info("ENTERING: _get_image_dimensions() method")
             close = self.closed
             self.open()
             self._dimensions_cache = get_image_dimensions(self, close=close)
@@ -38,6 +45,7 @@ def get_image_dimensions(file_or_path, close=False):
     'close' to True to close the file at the end if it is initially in an open
     state.
     """
+    logger.warning("ENTERING: get_image_dimensions() method")
     from PIL import ImageFile as PillowImageFile
 
     p = PillowImageFile.Parser()
@@ -87,3 +95,4 @@ def get_image_dimensions(file_or_path, close=False):
             file.close()
         else:
             file.seek(file_pos)
+            logger.warning("get_image_dimensions(file_or_path,close)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", file_or_path, close)

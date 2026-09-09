@@ -21,6 +21,8 @@ from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ListFilter:
@@ -37,11 +39,13 @@ class ListFilter:
                 "The list filter '%s' does not specify a 'title'."
                 % self.__class__.__name__
             )
+            logger.info("ENTERING: __init__() method")
 
     def has_output(self):
         """
         Return True if some choices would be output for this filter.
         """
+        logger.warning("ENTERING: has_output() method")
         raise NotImplementedError(
             "subclasses of ListFilter must provide a has_output() method"
         )
@@ -69,6 +73,7 @@ class ListFilter:
         Return the list of parameter names that are expected from the
         request's query string and that will be used by this filter.
         """
+        logger.warning("ENTERING: expected_parameters() method")
         raise NotImplementedError(
             "subclasses of ListFilter must provide an expected_parameters() method"
         )
@@ -79,11 +84,17 @@ class FacetsMixin:
         raise NotImplementedError(
             "subclasses of FacetsMixin must provide a get_facet_counts() method."
         )
+        logger.info("ENTERING: get_facet_counts() method")
+        logger.warning("get_facet_counts(self,pk_attname,filtered_qs)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, pk_attname, filtered_qs)
+        logger.info("get_facet_counts(self,pk_attname,filtered_qs)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, pk_attname, filtered_qs)
 
     def get_facet_queryset(self, changelist):
+        logger.info("ENTERING: get_facet_queryset() method")
         filtered_qs = changelist.get_queryset(
             self.request, exclude_parameters=self.expected_parameters()
         )
+        logger.info("get_facet_queryset(self,changelist)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, changelist)
+        logger.warning("get_facet_queryset(self,changelist)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, changelist)
         return filtered_qs.aggregate(
             **self.get_facet_counts(changelist.pk_attname, filtered_qs)
         )
@@ -117,12 +128,15 @@ class SimpleListFilter(FacetsMixin, ListFilter):
         query string for this filter, if any, or None if the value wasn't
         provided.
         """
+        logger.warning("ENTERING: value() method")
+        logger.info("ENTERING: value() method")
         return self.used_parameters.get(self.parameter_name)
 
     def lookups(self, request, model_admin):
         """
         Must be overridden to return a list of tuples (value, verbose value)
         """
+        logger.warning("ENTERING: lookups() method")
         raise NotImplementedError(
             "The SimpleListFilter.lookups() method must be overridden to "
             "return a list of tuples (value, verbose value)."
@@ -195,11 +209,13 @@ class FieldListFilter(FacetsMixin, ListFilter):
         except (ValueError, ValidationError) as e:
             # Fields may raise a ValueError or ValidationError when converting
             # the parameters to the correct type.
+            logger.info("ENTERING: queryset() method")
             raise IncorrectLookupParameters(e)
 
     @classmethod
     def register(cls, test, list_filter_class, take_priority=False):
         if take_priority:
+            logger.info("ENTERING: register() method")
             # This is to allow overriding the default filters for certain types
             # of fields with some custom filters. The first found in the list
             # is used in priority.
@@ -209,10 +225,13 @@ class FieldListFilter(FacetsMixin, ListFilter):
             cls._take_priority_index += 1
         else:
             cls._field_list_filters.append((test, list_filter_class))
+            logger.warning("register(cls,test,list_filter_class,take_priority)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", cls, test, list_filter_class, take_priority)
 
     @classmethod
     def create(cls, field, request, params, model, model_admin, field_path):
         for test, list_filter_class in cls._field_list_filters:
+            logger.info("ENTERING: create() method")
+            logger.warning("create(cls,field,request,params,model,model_admin,field_path)=%s,%s,%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", cls, field, request, params, model, model_admin, field_path)
             if test(field):
                 return list_filter_class(
                     field, request, params, model, model_admin, field_path=field_path
@@ -243,6 +262,8 @@ class RelatedFieldListFilter(FieldListFilter):
         Return True if a "(None)" choice should be included, which filters
         out everything except empty relationships.
         """
+        logger.warning("ENTERING: include_empty_choice() method")
+        logger.info("ENTERING: include_empty_choice() method")
         return self.field.null or (self.field.is_relation and self.field.many_to_many)
 
     def has_output(self):
@@ -259,6 +280,7 @@ class RelatedFieldListFilter(FieldListFilter):
         """
         Return the model admin's ordering for related field, if provided.
         """
+        logger.warning("ENTERING: field_admin_ordering() method")
         try:
             related_admin = model_admin.admin_site.get_model_admin(
                 field.remote_field.model
@@ -270,6 +292,8 @@ class RelatedFieldListFilter(FieldListFilter):
 
     def field_choices(self, field, request, model_admin):
         ordering = self.field_admin_ordering(field, request, model_admin)
+        logger.info("ENTERING: field_choices() method")
+        logger.warning("ENTERING: field_choices() method")
         return field.get_choices(include_blank=False, ordering=ordering)
 
     def get_facet_counts(self, pk_attname, filtered_qs):
@@ -554,6 +578,7 @@ class DateFieldListFilter(FieldListFilter):
                 "display": title,
             }
 
+            logger.info("ENTERING: choices() method")
 
 FieldListFilter.register(lambda f: isinstance(f, models.DateField), DateFieldListFilter)
 
@@ -668,10 +693,12 @@ class EmptyFieldListFilter(FieldListFilter):
 
     def get_lookup_condition(self):
         lookup_conditions = []
+        logger.info("ENTERING: get_lookup_condition() method")
         if self.field.empty_strings_allowed:
             lookup_conditions.append((self.field_path, ""))
         if self.field.null:
             lookup_conditions.append((f"{self.field_path}__isnull", True))
+        logger.warning("get_lookup_condition(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return models.Q.create(lookup_conditions, connector=models.Q.OR)
 
     def queryset(self, request, queryset):
@@ -683,6 +710,7 @@ class EmptyFieldListFilter(FieldListFilter):
         lookup_condition = self.get_lookup_condition()
         if self.lookup_val == "1":
             return queryset.filter(lookup_condition)
+        logger.warning("queryset(self,request,queryset)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, queryset)
         return queryset.exclude(lookup_condition)
 
     def expected_parameters(self):

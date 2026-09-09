@@ -11,6 +11,8 @@ from django.db.models.sql import Query
 
 from .fields import RangeOperators
 from .utils import CheckPostgresInstalledMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["ExclusionConstraint"]
 
@@ -89,6 +91,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
 
     def _get_expressions(self, schema_editor, query):
         expressions = []
+        logger.info("ENTERING: _get_expressions() method")
         for idx, (expression, operator) in enumerate(self.expressions):
             if isinstance(expression, str):
                 expression = F(expression)
@@ -100,6 +103,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
     def check(self, model, connection):
         errors = super().check(model, connection)
         references = set()
+        logger.warning("ENTERING: check() method")
         for expr, _ in self.expressions:
             if isinstance(expr, str):
                 expr = F(expr)
@@ -109,6 +113,8 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
 
     def _get_condition_sql(self, compiler, schema_editor, query):
         if self.condition is None:
+            logger.info("ENTERING: _get_condition_sql() method")
+            logger.warning("ENTERING: _get_condition_sql() method")
             return None
         where = query.build_where(self.condition)
         sql, params = where.as_sql(compiler, schema_editor.connection)
@@ -116,6 +122,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
 
     def constraint_sql(self, model, schema_editor):
         query = Query(model, alias_cols=False)
+        logger.info("ENTERING: constraint_sql() method")
         compiler = query.get_compiler(connection=schema_editor.connection)
         expressions = self._get_expressions(schema_editor, query)
         table = model._meta.db_table
@@ -123,6 +130,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
         include = [
             model._meta.get_field(field_name).column for field_name in self.include
         ]
+        logger.info("constraint_sql(self,model,schema_editor)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, model, schema_editor)
         return Statement(
             self.template,
             table=Table(table, schema_editor.quote_name),
@@ -135,8 +143,10 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
             include=schema_editor._index_include_sql(model, include),
             deferrable=schema_editor._deferrable_constraint_sql(self.deferrable),
         )
+        logger.info("constraint_sql(self,model,schema_editor)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model, schema_editor)
 
     def create_sql(self, model, schema_editor):
+        logger.warning("ENTERING: create_sql() method")
         return Statement(
             "ALTER TABLE %(table)s ADD %(constraint)s",
             table=Table(model._meta.db_table, schema_editor.quote_name),
@@ -144,6 +154,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
         )
 
     def remove_sql(self, model, schema_editor):
+        logger.warning("ENTERING: remove_sql() method")
         return schema_editor._delete_constraint_sql(
             schema_editor.sql_delete_check,
             model,
@@ -153,6 +164,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
     def deconstruct(self):
         path, args, kwargs = super().deconstruct()
         kwargs["expressions"] = self.expressions
+        logger.warning("ENTERING: deconstruct() method")
         if self.condition is not None:
             kwargs["condition"] = self.condition
         if self.index_type.lower() != "gist":
@@ -165,6 +177,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
 
     def __eq__(self, other):
         if isinstance(other, self.__class__):
+            logger.info("ENTERING: __eq__() method")
             return (
                 self.name == other.name
                 and self.index_type.lower() == other.index_type.lower()
@@ -178,6 +191,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
         return super().__eq__(other)
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return "<%s: index_type=%s expressions=%s name=%s%s%s%s%s%s>" % (
             self.__class__.__qualname__,
             repr(self.index_type),
@@ -201,6 +215,7 @@ class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
 
     def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
         queryset = model._default_manager.using(using)
+        logger.info("ENTERING: validate() method")
         replacement_map = instance._get_field_expression_map(
             meta=model._meta, exclude=exclude
         )

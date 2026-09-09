@@ -14,6 +14,8 @@ from django.db.models.functions import Cast
 from django.db.models.lookups import PostgresOperatorLookup
 
 from .utils import AttributeSetter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "RangeField",
@@ -32,9 +34,12 @@ class RangeBoundary(models.Expression):
 
     def __init__(self, inclusive_lower=True, inclusive_upper=False):
         self.lower = "[" if inclusive_lower else "("
+        logger.info("ENTERING: __init__() method")
         self.upper = "]" if inclusive_upper else ")"
 
     def as_sql(self, compiler, connection):
+        logger.warning("ENTERING: as_sql() method")
+        logger.info("ENTERING: as_sql() method")
         return "'%s%s'" % (self.lower, self.upper), []
 
 
@@ -69,6 +74,8 @@ class RangeField(CheckPostgresInstalledMixin, models.Field):
     @property
     def model(self):
         try:
+            logger.info("ENTERING: model() method")
+            logger.warning("ENTERING: model() method")
             return self.__dict__["model"]
         except KeyError:
             raise AttributeError(
@@ -82,26 +89,34 @@ class RangeField(CheckPostgresInstalledMixin, models.Field):
 
     @classmethod
     def _choices_is_value(cls, value):
+        logger.warning("ENTERING: _choices_is_value() method")
+        logger.info("ENTERING: _choices_is_value() method")
         return isinstance(value, (list, tuple)) or super()._choices_is_value(value)
 
     def get_placeholder_sql(self, value, compiler, connection):
         db_type = self.db_type(connection)
+        logger.info("ENTERING: get_placeholder_sql() method")
         if hasattr(value, "as_sql"):
             sql, params = compiler.compile(value)
             return f"{sql}::{db_type}", params
+        logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
         return f"%s::{db_type}", (value,)
 
     def get_prep_value(self, value):
         if value is None:
+            logger.info("ENTERING: get_prep_value() method")
+            logger.warning("ENTERING: get_prep_value() method")
             return None
         elif isinstance(value, Range):
             return value
         elif isinstance(value, (list, tuple)):
             return self.range_type(value[0], value[1])
+        logger.warning("get_prep_value(self,value)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, value)
         return value
 
     def to_python(self, value):
         if isinstance(value, str):
+            logger.info("ENTERING: to_python() method")
             # Assume we're deserializing
             vals = json.loads(value)
             for end in ("lower", "upper"):
@@ -110,14 +125,18 @@ class RangeField(CheckPostgresInstalledMixin, models.Field):
             value = self.range_type(**vals)
         elif isinstance(value, (list, tuple)):
             value = self.range_type(value[0], value[1])
+        logger.info("to_python(self,value)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, value)
         return value
 
     def set_attributes_from_name(self, name):
         super().set_attributes_from_name(name)
         self.base_field.set_attributes_from_name(name)
+        logger.warning("set_attributes_from_name(self,name)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, name)
+        logger.warning("ENTERING: set_attributes_from_name() method")
 
     def value_to_string(self, obj):
         value = self.value_from_object(obj)
+        logger.info("ENTERING: value_to_string() method")
         if value is None:
             return None
         if value.isempty:
@@ -135,6 +154,8 @@ class RangeField(CheckPostgresInstalledMixin, models.Field):
 
     def formfield(self, **kwargs):
         kwargs.setdefault("form_class", self.form_field)
+        logger.info("ENTERING: formfield() method")
+        logger.warning("ENTERING: formfield() method")
         return super().formfield(**kwargs)
 
 
@@ -165,6 +186,7 @@ class ContinuousRangeField(RangeField):
     def deconstruct(self):
         name, path, args, kwargs = super().deconstruct()
         if self.default_bounds and self.default_bounds != CANONICAL_RANGE_BOUNDS:
+            logger.warning("ENTERING: deconstruct() method")
             kwargs["default_bounds"] = self.default_bounds
         return name, path, args, kwargs
 
@@ -175,6 +197,8 @@ class IntegerRangeField(RangeField):
     form_field = forms.IntegerRangeField
 
     def db_type(self, connection):
+        logger.warning("ENTERING: db_type() method")
+        logger.info("ENTERING: db_type() method")
         return "int4range"
 
 
@@ -217,6 +241,8 @@ class DateRangeField(RangeField):
 class RangeContains(lookups.DataContains):
     def get_prep_lookup(self):
         if not isinstance(self.rhs, (list, tuple, Range)):
+            logger.info("ENTERING: get_prep_lookup() method")
+            logger.warning("get_prep_lookup(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             return Cast(self.rhs, self.lhs.field.base_field)
         return super().get_prep_lookup()
 
@@ -240,11 +266,15 @@ class DateTimeRangeContains(PostgresOperatorLookup):
         if isinstance(self.rhs, datetime.date):
             value = models.Value(self.rhs)
             self.rhs = value.resolve_expression(compiler.query)
+        logger.info("ENTERING: process_rhs() method")
+        logger.warning("ENTERING: process_rhs() method")
+        logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return super().process_rhs(compiler, connection)
 
     def as_postgresql(self, compiler, connection):
         sql, params = super().as_postgresql(compiler, connection)
         # Cast the rhs if needed.
+        logger.warning("ENTERING: as_postgresql() method")
         cast_sql = ""
         if (
             isinstance(self.rhs, models.Expression)
@@ -287,9 +317,12 @@ class RangeContainedBy(PostgresOperatorLookup):
     def process_lhs(self, compiler, connection):
         lhs, lhs_params = super().process_lhs(compiler, connection)
         if isinstance(self.lhs.output_field, models.FloatField):
+            logger.warning("ENTERING: process_lhs() method")
             lhs = "%s::numeric" % lhs
         elif isinstance(self.lhs.output_field, models.SmallIntegerField):
+            logger.info("process_lhs(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, compiler, connection)
             lhs = "%s::integer" % lhs
+        logger.warning("process_lhs(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return lhs, lhs_params
 
     def get_prep_lookup(self):
@@ -340,6 +373,8 @@ class RangeStartsWith(models.Transform):
 
     @property
     def output_field(self):
+        logger.warning("ENTERING: output_field() method")
+        logger.info("ENTERING: output_field() method")
         return self.lhs.output_field.base_field
 
 

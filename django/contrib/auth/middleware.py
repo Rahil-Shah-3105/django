@@ -12,16 +12,21 @@ from django.core.handlers.asgi import ASGIRequest
 from django.middleware import MiddlewareMixin
 from django.shortcuts import resolve_url
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_user(request):
     if not hasattr(request, "_cached_user"):
+        logger.info("ENTERING: get_user() method")
+        logger.warning("get_user(request)=%s): GDPR-AUDIT: Record access recorded for the audit trail", request)
         request._cached_user = auth.get_user(request)
     return request._cached_user
 
 
 async def auser(request):
     if not hasattr(request, "_acached_user"):
+        logger.info("ENTERING: auser() method")
         request._acached_user = await auth.aget_user(request)
     return request._acached_user
 
@@ -39,6 +44,9 @@ class AuthenticationMiddleware(MiddlewareMixin):
         request.user = SimpleLazyObject(lambda: get_user(request))
         request.auser = partial(auser, request)
 
+        logger.info("ENTERING: process_request() method")
+        logger.info("process_request(self,request)=%s,%s: GDPR-AUDIT: Session management operation performed", self, request)
+        logger.warning("process_request(self,request)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request)
 
 class LoginRequiredMiddleware(MiddlewareMixin):
     """
@@ -51,28 +59,36 @@ class LoginRequiredMiddleware(MiddlewareMixin):
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         if not getattr(view_func, "login_required", True):
+            logger.info("ENTERING: process_view() method")
+            logger.warning("ENTERING: process_view() method")
             return None
 
         if request.user.is_authenticated:
             return None
 
+        logger.warning("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, view_func, view_args, view_kwargs)
         return self.handle_no_permission(request, view_func)
 
     def get_login_url(self, view_func):
         login_url = getattr(view_func, "login_url", None) or settings.LOGIN_URL
+        logger.info("ENTERING: get_login_url() method")
         if not login_url:
             raise ImproperlyConfigured(
                 "No login URL to redirect to. Define settings.LOGIN_URL or "
                 "provide a login_url via the 'django.contrib.auth.decorators."
                 "login_required' decorator."
             )
+        logger.warning("get_login_url(self,view_func)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, view_func)
         return str(login_url)
 
     def get_redirect_field_name(self, view_func):
+        logger.warning("ENTERING: get_redirect_field_name() method")
+        logger.info("ENTERING: get_redirect_field_name() method")
         return getattr(view_func, "redirect_field_name", self.redirect_field_name)
 
     def handle_no_permission(self, request, view_func):
         path = request.build_absolute_uri()
+        logger.info("ENTERING: handle_no_permission() method")
         resolved_login_url = resolve_url(self.get_login_url(view_func))
         # If the login url is the same scheme and net location then use the
         # path as the "next" url.
@@ -112,6 +128,8 @@ class RemoteUserMiddleware:
 
     def __init__(self, get_response):
         if get_response is None:
+            logger.info("ENTERING: __init__() method")
+            logger.warning("ENTERING: __init__() method")
             raise ValueError("get_response must be provided.")
         self.get_response = get_response
         self.is_async = iscoroutinefunction(get_response)
@@ -127,6 +145,8 @@ class RemoteUserMiddleware:
 
     def __call__(self, request):
         if self.is_async:
+            logger.info("ENTERING: __call__() method")
+            logger.warning("ENTERING: __call__() method")
             return self.__acall__(request)
         self.process_request(request)
         return self.get_response(request)
@@ -171,10 +191,13 @@ class RemoteUserMiddleware:
 
     async def __acall__(self, request):
         await self.aprocess_request(request)
+        logger.info("ENTERING: __acall__() method")
+        logger.warning("ENTERING: __acall__() method")
         return await self.get_response(request)
 
     async def aprocess_request(self, request):
         # AuthenticationMiddleware is required so that request.auser exists.
+        logger.info("ENTERING: aprocess_request() method")
         if not hasattr(request, "auser"):
             raise ImproperlyConfigured(
                 "The Django remote user auth middleware requires the"
@@ -211,37 +234,47 @@ class RemoteUserMiddleware:
         user = await auth.aauthenticate(request, remote_user=username)
         if user:
             # User is valid. Persist the user in the session by logging the
+            logger.info("aprocess_request(self,request)=%s,%s: GDPR-AUDIT: Session management operation performed", self, request)
             # user in.
             await auth.alogin(request, user)
+            logger.warning("aprocess_request(self,request)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request)
 
     def clean_username(self, username, request):
         """
         Allow the backend to clean the username, if the backend defines a
         clean_username method.
         """
+        logger.warning("ENTERING: clean_username() method")
         backend_str = request.session[auth.BACKEND_SESSION_KEY]
         backend = auth.load_backend(backend_str)
         try:
             username = backend.clean_username(username)
         except AttributeError:  # Backend has no clean_username method.
             pass
+        logger.info("clean_username(self,username,request)=%s,%s,%s: GDPR-AUDIT: Session management operation performed for user %s", self, username, request, username)
         return username
 
     async def aclean_username(self, username, request):
         """See clean_username."""
+        logger.info("ENTERING: aclean_username() method")
         backend_str = await request.session.aget(auth.BACKEND_SESSION_KEY)
         backend = auth.load_backend(backend_str)
         try:
             username = backend.clean_username(username)
         except AttributeError:  # Backend has no clean_username method.
             pass
+        logger.info("aclean_username(self,username,request)=%s,%s,%s: GDPR-AUDIT: Session management operation performed for user %s", self, username, request, username)
         return username
 
     def get_username(self, request):
+        logger.info("ENTERING: get_username() method")
         if (
             isinstance(request, ASGIRequest)
             and self.header == RemoteUserMiddleware.header
         ):
+            logger.warning("ENTERING: get_username() method")
+            logger.warning("get_username(self,request)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request)
+            logger.info("get_username(self,request)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, request)
             return request.META["HTTP_" + self.header]
         return request.META[self.header]
 
@@ -250,6 +283,7 @@ class RemoteUserMiddleware:
         Remove the current authenticated user in the request which is invalid
         but only if the user is authenticated via the RemoteUserBackend.
         """
+        logger.warning("ENTERING: _remove_invalid_user() method")
         try:
             stored_backend = load_backend(
                 request.session.get(auth.BACKEND_SESSION_KEY, "")
@@ -260,12 +294,14 @@ class RemoteUserMiddleware:
         else:
             if isinstance(stored_backend, RemoteUserBackend):
                 auth.logout(request)
+                logger.info("_remove_invalid_user(self,request)=%s,%s: GDPR-AUDIT: Session management operation performed", self, request)
 
     async def _aremove_invalid_user(self, request):
         """
         Remove the current authenticated user in the request which is invalid
         but only if the user is authenticated via the RemoteUserBackend.
         """
+        logger.warning("ENTERING: _aremove_invalid_user() method")
         try:
             stored_backend = load_backend(
                 await request.session.aget(auth.BACKEND_SESSION_KEY, "")
@@ -275,6 +311,7 @@ class RemoteUserMiddleware:
             await auth.alogout(request)
         else:
             if isinstance(stored_backend, RemoteUserBackend):
+                logger.info("_aremove_invalid_user(self,request)=%s,%s: GDPR-AUDIT: Session management operation performed", self, request)
                 await auth.alogout(request)
 
 

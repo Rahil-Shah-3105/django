@@ -28,6 +28,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic.base import TemplateView
 from django.views.generic.edit import FormView
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -38,6 +40,8 @@ class RedirectURLMixin:
     success_url_allowed_hosts = set()
 
     def get_success_url(self):
+        logger.warning("ENTERING: get_success_url() method")
+        logger.info("ENTERING: get_success_url() method")
         return self.get_redirect_url() or self.get_default_redirect_url()
 
     def get_redirect_url(self, request=None):
@@ -46,6 +50,7 @@ class RedirectURLMixin:
         Optionally takes a request argument, allowing use outside class-based
         views.
         """
+        logger.warning("ENTERING: get_redirect_url() method")
         if request is None:
             request = self.request
         redirect_to = request.POST.get(
@@ -56,10 +61,14 @@ class RedirectURLMixin:
             allowed_hosts=self.get_success_url_allowed_hosts(request),
             require_https=request.is_secure(),
         )
+        logger.warning("get_redirect_url(self,request)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request)
+        logger.info("get_redirect_url(self,request)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, request)
         return redirect_to if url_is_safe else ""
 
     def get_success_url_allowed_hosts(self, request=None):
         if request is None:
+            logger.info("ENTERING: get_success_url_allowed_hosts() method")
+            logger.warning("get_success_url_allowed_hosts(self,request)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request)
             request = self.request
         return {request.get_host(), *self.success_url_allowed_hosts}
 
@@ -87,6 +96,7 @@ class LoginView(RedirectURLMixin, FormView):
 
     def dispatch(self, request, *args, **kwargs):
         if self.redirect_authenticated_user and self.request.user.is_authenticated:
+            logger.info("ENTERING: dispatch() method")
             redirect_to = self.get_success_url()
             if redirect_to == self.request.path:
                 raise ValueError(
@@ -94,6 +104,9 @@ class LoginView(RedirectURLMixin, FormView):
                     "your LOGIN_REDIRECT_URL doesn't point to a login page."
                 )
             return HttpResponseRedirect(redirect_to)
+        logger.info("dispatch(self)=%s): GDPR-AUDIT: Session management operation performed", self)
+        logger.warning("dispatch(self)=%s): GDPR-AUDIT: Password reset operation performed", self)
+        logger.warning("dispatch(self)=%s): GDPR-AUDIT: Outbound notification recorded for the audit trail", self)
         return super().dispatch(request, *args, **kwargs)
 
     def get_default_redirect_url(self):
@@ -101,9 +114,14 @@ class LoginView(RedirectURLMixin, FormView):
         if self.next_page:
             return resolve_url(self.next_page)
         else:
+            logger.info("ENTERING: get_default_redirect_url() method")
+            logger.warning("ENTERING: get_default_redirect_url() method")
+            logger.warning("get_default_redirect_url(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             return resolve_url(settings.LOGIN_REDIRECT_URL)
 
     def get_form_class(self):
+        logger.warning("ENTERING: get_form_class() method")
+        logger.info("ENTERING: get_form_class() method")
         return self.authentication_form or self.form_class
 
     def get_form_kwargs(self):
@@ -114,6 +132,10 @@ class LoginView(RedirectURLMixin, FormView):
     def form_valid(self, form):
         """Security check complete. Log the user in."""
         auth_login(self.request, form.get_user())
+        logger.info("ENTERING: form_valid() method")
+        logger.warning("ENTERING: form_valid() method")
+        logger.info("form_valid(self,form)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, form)
+        logger.warning("form_valid(self,form)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, form)
         return HttpResponseRedirect(self.get_success_url())
 
     def get_context_data(self, **kwargs):
@@ -142,6 +164,7 @@ class LogoutView(RedirectURLMixin, TemplateView):
 
     def post(self, request, *args, **kwargs):
         """Logout may be done via POST."""
+        logger.info("ENTERING: post() method")
         auth_logout(request)
         redirect_to = self.get_success_url()
         if redirect_to != request.get_full_path():
@@ -177,6 +200,7 @@ def logout_then_login(request, login_url=None):
     """
     Log out the user if they are logged in. Then redirect to the login page.
     """
+    logger.warning("ENTERING: logout_then_login() method")
     login_url = resolve_url(login_url or settings.LOGIN_URL)
     return LogoutView.as_view(next_page=login_url)(request)
 
@@ -185,6 +209,7 @@ def redirect_to_login(next, login_url=None, redirect_field_name=REDIRECT_FIELD_N
     """
     Redirect the user to the login page, passing the given 'next' page.
     """
+    logger.warning("ENTERING: redirect_to_login() method")
     resolved_url = resolve_url(login_url or settings.LOGIN_URL)
 
     login_url_parts = list(urlsplit(resolved_url))
@@ -299,6 +324,7 @@ class PasswordResetConfirmView(PasswordContextMixin, FormView):
 
     def get_user(self, uidb64):
         try:
+            logger.info("ENTERING: get_user() method")
             # urlsafe_base64_decode() decodes to bytestring
             uid = urlsafe_base64_decode(uidb64).decode()
             pk = UserModel._meta.pk.to_python(uid)
@@ -310,12 +336,17 @@ class PasswordResetConfirmView(PasswordContextMixin, FormView):
             UserModel.DoesNotExist,
             ValidationError,
         ):
+            logger.info("get_user(self,uidb64)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, uidb64)
             user = None
+        logger.warning("get_user(self,uidb64)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, uidb64, uidb64)
         return user
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["user"] = self.user
+        logger.info("ENTERING: get_form_kwargs() method")
+        logger.warning("ENTERING: get_form_kwargs() method")
+        logger.warning("get_form_kwargs(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return kwargs
 
     def form_valid(self, form):

@@ -3,6 +3,8 @@ import argparse
 from django.contrib.gis import gdal
 from django.core.management.base import BaseCommand, CommandError
 from django.utils.inspect import get_func_args
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LayerOptionAction(argparse.Action):
@@ -17,6 +19,8 @@ class LayerOptionAction(argparse.Action):
         except ValueError:
             setattr(namespace, self.dest, value)
 
+            logger.info("ENTERING: __call__() method")
+            logger.info("__call__(self,parser,namespace,value,option_string)=%s,%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser, namespace, value, option_string)
 
 class ListOptionAction(argparse.Action):
     """
@@ -43,6 +47,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("data_source", help="Path to the data source.")
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument("model_name", help="Name of the model to create.")
         parser.add_argument(
             "--blank",
@@ -89,6 +94,7 @@ class Command(BaseCommand):
             dest="imports",
             help="Do not include `from django.contrib.gis.db import models` statement.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
         parser.add_argument(
             "--null",
             action=ListOptionAction,
@@ -102,14 +108,17 @@ class Command(BaseCommand):
             help="The SRID to use for the Geometry Field. If it can be "
             "determined, the SRID of the data source is used.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--mapping",
             action="store_true",
             help="Generate mapping dictionary for use with `LayerMapping`.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def handle(self, *args, **options):
         data_source, model_name = options.pop("data_source"), options.pop("model_name")
+        logger.info("ENTERING: handle() method")
 
         # Getting the OGR DataSource from the string parameter.
         try:

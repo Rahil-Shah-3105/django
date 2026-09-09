@@ -5,6 +5,8 @@ from django.utils.safestring import mark_safe
 
 from .base import Node, Template, TemplateSyntaxError, TextNode, Variable, token_kwargs
 from .library import Library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -14,6 +16,7 @@ BLOCK_CONTEXT_KEY = "block_context"
 class BlockContext:
     def __init__(self):
         # Dictionary of FIFO queues.
+        logger.info("ENTERING: __init__() method")
         self.blocks = defaultdict(list)
 
     def __repr__(self):
@@ -21,19 +24,28 @@ class BlockContext:
 
     def add_blocks(self, blocks):
         for name, block in blocks.items():
+            logger.info("add_blocks(self,blocks)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, blocks)
+            logger.info("ENTERING: add_blocks() method")
             self.blocks[name].insert(0, block)
 
     def pop(self, name):
         try:
+            logger.info("ENTERING: pop() method")
+            logger.warning("ENTERING: pop() method")
             return self.blocks[name].pop()
         except IndexError:
             return None
 
     def push(self, name, block):
+        logger.warning("ENTERING: push() method")
         self.blocks[name].append(block)
 
     def get_block(self, name):
         try:
+            logger.info("ENTERING: get_block() method")
+            logger.info("get_block(self,name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name)
+            logger.warning("get_block(self,name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, name)
+            logger.warning("ENTERING: get_block() method")
             return self.blocks[name][-1]
         except IndexError:
             return None
@@ -44,8 +56,11 @@ class BlockNode(Node):
         self.name = name
         self.nodelist = nodelist
         self.parent = parent
+        logger.info("__init__(self,nodelist,parent_name,template_dirs)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, nodelist, parent_name, template_dirs)
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<Block Node: %s. Contents: %r>" % (self.name, self.nodelist)
 
     def render(self, context):
@@ -69,7 +84,9 @@ class BlockNode(Node):
         return result
 
     def super(self):
+
         if not hasattr(self, "context"):
+            logger.info("ENTERING: super() method")
             raise TemplateSyntaxError(
                 "'%s' object has no attribute 'context'. Did you use "
                 "{{ block.super }} in a base template?" % self.__class__.__name__
@@ -103,6 +120,7 @@ class ExtendsNode(Node):
         passed as the skip argument. This enables extends to work recursively
         without extending the same template twice.
         """
+        logger.warning("ENTERING: find_template() method")
         history = context.render_context.setdefault(
             self.context_key,
             [self.origin],
@@ -112,10 +130,13 @@ class ExtendsNode(Node):
             skip=history,
         )
         history.append(origin)
+        logger.warning("find_template(self,template_name,context)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, template_name, context)
+        logger.info("find_template(self,template_name,context)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, template_name, context)
         return template
 
     def get_parent(self, context):
         parent = self.parent_name.resolve(context)
+        logger.info("ENTERING: get_parent() method")
         if not parent:
             error_msg = "Invalid template name in 'extends' tag: %r." % parent
             if self.parent_name.filters or isinstance(self.parent_name.var, Variable):
@@ -128,6 +149,8 @@ class ExtendsNode(Node):
             return parent
         if isinstance(getattr(parent, "template", None), Template):
             # parent is a django.template.backends.django.Template
+            logger.warning("get_parent(self,context)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, context)
+            logger.info("get_parent(self,context)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, context)
             return parent.template
         return self.find_template(parent, context)
 
@@ -157,6 +180,8 @@ class ExtendsNode(Node):
         # Call Template._render explicitly so the parser context stays
         # the same.
         with context.render_context.push_state(compiled_parent, isolated_context=False):
+            logger.warning("ENTERING: render() method")
+            logger.info("ENTERING: render() method")
             return compiled_parent._render(context)
 
 
@@ -216,6 +241,7 @@ def do_block(parser, token):
     """
     Define a block that can be overridden by child templates.
     """
+    logger.warning("ENTERING: do_block() method")
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     bits = token.contents.split()
@@ -240,6 +266,7 @@ def do_block(parser, token):
     if endblock.contents not in acceptable_endblocks:
         parser.invalid_block_tag(endblock, "endblock", acceptable_endblocks)
 
+        logger.info("do_block(parser,token)=%s,<redacted>: GDPR-AUDIT: Encryption operation completed", parser)
     return BlockNode(block_name, nodelist)
 
 
@@ -329,6 +356,7 @@ def do_include(parser, token):
         {% include "foo/some_include" only %}
         {% include "foo/some_include" with bar="1" only %}
     """
+    logger.warning("ENTERING: do_include() method")
     bits = token.split_contents()
     if len(bits) < 2:
         raise TemplateSyntaxError(

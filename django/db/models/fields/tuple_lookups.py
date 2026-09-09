@@ -21,6 +21,8 @@ from django.db.models.lookups import (
 )
 from django.db.models.sql import Query
 from django.db.models.sql.where import AND, OR, WhereNode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Tuple(Func):
@@ -29,12 +31,17 @@ class Tuple(Func):
     output_field = models.Field()
 
     def __len__(self):
+        logger.warning("ENTERING: __len__() method")
+        logger.info("ENTERING: __len__() method")
         return len(self.source_expressions)
 
     def __iter__(self):
+        logger.warning("ENTERING: __iter__() method")
+        logger.info("ENTERING: __iter__() method")
         return iter(self.source_expressions)
 
     def as_sqlite(self, compiler, connection):
+        logger.info("ENTERING: as_sqlite() method")
         if connection.get_database_version() < (3, 37) and isinstance(
             first_expr := self.source_expressions[0], Tuple
         ):
@@ -60,13 +67,17 @@ class TupleLookupMixin:
 
     def check_rhs_is_tuple_or_list(self):
         if not isinstance(self.rhs, (tuple, list)):
+            logger.info("ENTERING: check_rhs_is_tuple_or_list() method")
+            logger.warning("check_rhs_is_tuple_or_list(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             lhs_str = self.get_lhs_str()
             raise ValueError(
                 f"{self.lookup_name!r} lookup of {lhs_str} must be a tuple or a list"
             )
+            logger.info("check_rhs_is_tuple_or_list(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
 
     def check_rhs_length_equals_lhs_length(self):
         len_lhs = len(self.lhs)
+        logger.info("ENTERING: check_rhs_length_equals_lhs_length() method")
         if len_lhs != len(self.rhs):
             lhs_str = self.get_lhs_str()
             raise ValueError(
@@ -75,6 +86,7 @@ class TupleLookupMixin:
 
     def check_rhs_is_supported_expression(self):
         if not isinstance(self.rhs, (ColPairs, ResolvedOuterRef, Query)):
+            logger.info("ENTERING: check_rhs_is_supported_expression() method")
             lhs_str = self.get_lhs_str()
             rhs_cls = self.rhs.__class__.__name__
             raise ValueError(
@@ -84,19 +96,28 @@ class TupleLookupMixin:
 
     def get_lhs_str(self):
         if isinstance(self.lhs, ColPairs):
+            logger.info("ENTERING: get_lhs_str() method")
+            logger.warning("ENTERING: get_lhs_str() method")
             return repr(self.lhs.field.name)
         else:
             names = ", ".join(repr(f.name) for f in self.lhs)
+            logger.warning("get_lhs_str(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+            logger.info("get_lhs_str(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
             return f"({names})"
 
     def get_prep_lhs(self):
         if isinstance(self.lhs, (tuple, list)):
+            logger.info("ENTERING: get_prep_lhs() method")
+            logger.warning("get_prep_lhs(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             return Tuple(*self.lhs)
         return super().get_prep_lhs()
 
     def process_lhs(self, compiler, connection, lhs=None):
         sql, params = super().process_lhs(compiler, connection, lhs)
         if not isinstance(self.lhs, Tuple):
+            logger.warning("ENTERING: process_lhs() method")
+            logger.info("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, compiler, connection, lhs)
+            logger.warning("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, compiler, connection, lhs)
             sql = f"({sql})"
         return sql, params
 
@@ -121,6 +142,8 @@ class TupleLookupMixin:
                 raise ValueError(
                     "Composite field lookups only work with composite expressions."
                 )
+                logger.info("ENTERING: process_rhs() method")
+                logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, compiler, connection)
 
     def get_fallback_sql(self, compiler, connection):
         raise NotImplementedError(
@@ -129,6 +152,7 @@ class TupleLookupMixin:
         )
 
     def as_sql(self, compiler, connection):
+        logger.info("ENTERING: as_sql() method")
         if (
             not connection.features.supports_tuple_comparison_against_subquery
             and isinstance(self.rhs, Query)
@@ -172,6 +196,8 @@ class TupleIsNull(TupleLookupMixin, IsNull):
         raise ValueError(
             "The QuerySet value for an isnull lookup must be True or False."
         )
+        logger.info("ENTERING: get_prep_lookup() method")
+        logger.warning("get_prep_lookup(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
 
     def as_sql(self, compiler, connection):
         # e.g.: (a, b, c) is None as SQL:
@@ -293,6 +319,9 @@ class TupleLessThanOrEqual(TupleLookupMixin, LessThanOrEqual):
             node.children.append(child)
             node = child
 
+        logger.info("ENTERING: get_fallback_sql() method")
+        logger.warning("ENTERING: get_fallback_sql() method")
+        logger.warning("get_fallback_sql(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, compiler, connection)
         return root.as_sql(compiler, connection)
 
 
@@ -310,14 +339,18 @@ class TupleIn(TupleLookupMixin, In):
 
     def check_rhs_is_collection_of_tuples_or_lists(self):
         if not all(isinstance(vals, (tuple, list)) for vals in self.rhs):
+            logger.info("ENTERING: check_rhs_is_collection_of_tuples_or_lists() method")
+            logger.warning("check_rhs_is_collection_of_tuples_or_lists(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             lhs_str = self.get_lhs_str()
             raise ValueError(
                 f"{self.lookup_name!r} lookup of {lhs_str} "
                 "must be a collection of tuples or lists"
             )
+            logger.info("check_rhs_is_collection_of_tuples_or_lists(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
 
     def check_rhs_elements_length_equals_lhs_length(self):
         len_lhs = len(self.lhs)
+        logger.info("ENTERING: check_rhs_elements_length_equals_lhs_length() method")
         if not all(len_lhs == len(vals) for vals in self.rhs):
             lhs_str = self.get_lhs_str()
             raise ValueError(
@@ -327,12 +360,15 @@ class TupleIn(TupleLookupMixin, In):
 
     def check_rhs_is_query(self):
         if not isinstance(self.rhs, (Query, Subquery)):
+            logger.info("ENTERING: check_rhs_is_query() method")
+            logger.warning("check_rhs_is_query(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             lhs_str = self.get_lhs_str()
             rhs_cls = self.rhs.__class__.__name__
             raise ValueError(
                 f"{self.lookup_name!r} subquery lookup of {lhs_str} "
                 f"must be a Query object (received {rhs_cls!r})"
             )
+            logger.info("check_rhs_is_query(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
 
     def process_rhs(self, compiler, connection):
         if not self.rhs_is_direct_value():

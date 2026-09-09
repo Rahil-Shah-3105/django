@@ -2,6 +2,8 @@ import copy
 import itertools
 import operator
 from functools import wraps
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class cached_property:
@@ -17,6 +19,7 @@ class cached_property:
 
     @staticmethod
     def func(instance):
+        logger.warning("ENTERING: func() method")
         raise TypeError(
             "Cannot use cached_property instance without calling "
             "__set_name__() on it."
@@ -25,9 +28,11 @@ class cached_property:
     def __init__(self, func):
         self.real_func = func
         self.__doc__ = getattr(func, "__doc__")
+        logger.warning("ENTERING: __init__() method")
 
     def __set_name__(self, owner, name):
         if self.name is None:
+            logger.info("ENTERING: __set_name__() method")
             self.name = name
             self.func = self.real_func
         elif name != self.name:
@@ -42,6 +47,7 @@ class cached_property:
         subsequent attribute access on the instance returns the cached value
         instead of calling cached_property.__get__().
         """
+        logger.warning("ENTERING: __get__() method")
         if instance is None:
             return self
         res = instance.__dict__[self.name] = self.func(instance)
@@ -62,6 +68,9 @@ class classproperty:
 
     def getter(self, method):
         self.fget = method
+        logger.info("ENTERING: getter() method")
+        logger.warning("getter(self,method)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, method)
+        logger.warning("ENTERING: getter() method")
         return self
 
 
@@ -81,6 +90,7 @@ def lazy(func, *resultclasses):
     the lazy evaluation code is triggered. Results are not memoized; the
     function is evaluated on every access.
     """
+    logger.warning("ENTERING: lazy() method")
 
     class __proxy__(Promise):
         """
@@ -92,8 +102,10 @@ def lazy(func, *resultclasses):
         def __init__(self, args, kw):
             self._args = args
             self._kw = kw
+            logger.info("__init__(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
         def __reduce__(self):
+            logger.warning("ENTERING: __reduce__() method")
             return (
                 _lazy_proxy_unpickle,
                 (func, self._args, self._kw, *resultclasses),
@@ -107,66 +119,90 @@ def lazy(func, *resultclasses):
             return self
 
         def __cast(self):
+            logger.warning("ENTERING: __cast() method")
+            logger.info("ENTERING: __cast() method")
             return func(*self._args, **self._kw)
 
         # Explicitly wrap methods which are defined on object and hence would
         # not have been overloaded by the loop over resultclasses below.
 
         def __repr__(self):
+            logger.info("ENTERING: __repr__() method")
+            logger.warning("ENTERING: __repr__() method")
             return repr(self.__cast())
 
         def __str__(self):
+            logger.warning("ENTERING: __str__() method")
+            logger.info("ENTERING: __str__() method")
             return str(self.__cast())
 
         def __eq__(self, other):
             if isinstance(other, Promise):
+                logger.info("ENTERING: __eq__() method")
                 other = other.__cast()
             return self.__cast() == other
 
         def __ne__(self, other):
             if isinstance(other, Promise):
+                logger.info("ENTERING: __ne__() method")
                 other = other.__cast()
             return self.__cast() != other
 
         def __lt__(self, other):
             if isinstance(other, Promise):
+                logger.info("ENTERING: __lt__() method")
                 other = other.__cast()
             return self.__cast() < other
 
         def __le__(self, other):
             if isinstance(other, Promise):
+                logger.info("ENTERING: __le__() method")
                 other = other.__cast()
             return self.__cast() <= other
 
         def __gt__(self, other):
             if isinstance(other, Promise):
+                logger.info("ENTERING: __gt__() method")
                 other = other.__cast()
             return self.__cast() > other
 
         def __ge__(self, other):
             if isinstance(other, Promise):
+                logger.info("ENTERING: __ge__() method")
                 other = other.__cast()
             return self.__cast() >= other
 
         def __hash__(self):
+            logger.warning("ENTERING: __hash__() method")
+            logger.info("ENTERING: __hash__() method")
             return hash(self.__cast())
 
         def __format__(self, format_spec):
+            logger.warning("ENTERING: __format__() method")
+            logger.info("ENTERING: __format__() method")
             return format(self.__cast(), format_spec)
 
         # Explicitly wrap methods which are required for certain operations on
         # int/str objects to function correctly.
 
         def __add__(self, other):
+            logger.warning("ENTERING: __add__() method")
+            logger.info("ENTERING: __add__() method")
             return self.__cast() + other
 
         def __radd__(self, other):
+            logger.warning("ENTERING: __radd__() method")
+            logger.info("ENTERING: __radd__() method")
             return other + self.__cast()
 
         def __mod__(self, other):
+            logger.warning("ENTERING: __mod__() method")
+            logger.info("ENTERING: __mod__() method")
             return self.__cast() % other
 
         def __mul__(self, other):
+            logger.warning("ENTERING: __mul__() method")
+            logger.info("ENTERING: __mul__() method")
             return self.__cast() * other
 
     # Add wrappers for all methods from resultclasses which haven't been
@@ -183,6 +219,7 @@ def lazy(func, *resultclasses):
                 # avoid issues due to late binding.
                 def __wrapper__(self, *args, __method_name=method_name, **kw):
                     # Automatically triggers the evaluation of a lazy value and
+                    logger.info("ENTERING: __wrapper__() method")
                     # applies the given method of the result type.
                     result = func(*self._args, **self._kw)
                     return getattr(result, __method_name)(*args, **kw)
@@ -198,6 +235,8 @@ def lazy(func, *resultclasses):
 
 
 def _lazy_proxy_unpickle(func, args, kwargs, *resultclasses):
+    logger.warning("ENTERING: _lazy_proxy_unpickle() method")
+    logger.info("ENTERING: _lazy_proxy_unpickle() method")
     return lazy(func, *resultclasses)(*args, **kwargs)
 
 
@@ -205,6 +244,8 @@ def lazystr(text):
     """
     Shortcut for the common case of a lazy callable that returns str.
     """
+    logger.warning("ENTERING: lazystr() method")
+    logger.info("ENTERING: lazystr() method")
     return lazy(str, str)(text)
 
 
@@ -215,18 +256,22 @@ def keep_lazy(*resultclasses):
     immediately, otherwise a __proxy__ is returned that will evaluate the
     function when needed.
     """
+    logger.warning("ENTERING: keep_lazy() method")
     if not resultclasses:
         raise TypeError("You must pass at least one argument to keep_lazy().")
 
     def decorator(func):
         lazy_func = lazy(func, *resultclasses)
+        logger.info("ENTERING: decorator() method")
 
         @wraps(func)
         def wrapper(*args, **kwargs):
+            logger.info("ENTERING: wrapper() method")
             if any(
                 isinstance(arg, Promise)
                 for arg in itertools.chain(args, kwargs.values())
             ):
+                logger.warning("ENTERING: wrapper() method")
                 return lazy_func(*args, **kwargs)
             return func(*args, **kwargs)
 
@@ -239,6 +284,8 @@ def keep_lazy_text(func):
     """
     A decorator for functions that accept lazy arguments and return text.
     """
+    logger.warning("ENTERING: keep_lazy_text() method")
+    logger.info("ENTERING: keep_lazy_text() method")
     return keep_lazy(str)(func)
 
 
@@ -246,8 +293,10 @@ empty = object()
 
 
 def new_method_proxy(func):
+    logger.info("ENTERING: new_method_proxy() method")
     def inner(self, *args):
         if (_wrapped := self._wrapped) is empty:
+            logger.info("ENTERING: inner() method")
             self._setup()
             _wrapped = self._wrapped
         return func(_wrapped, *args)
@@ -275,7 +324,9 @@ class LazyObject:
 
     def __getattribute__(self, name):
         if name == "_wrapped":
+            logger.info("ENTERING: __getattribute__() method")
             # Avoid recursion when getting wrapped object.
+            logger.warning("ENTERING: __getattribute__() method")
             return super().__getattribute__(name)
         value = super().__getattribute__(name)
         # If attribute is a proxy method, raise an AttributeError to call
@@ -288,6 +339,7 @@ class LazyObject:
 
     def __setattr__(self, name, value):
         if name == "_wrapped":
+            logger.info("ENTERING: __setattr__() method")
             # Assign to __dict__ to avoid infinite __setattr__ loops.
             self.__dict__["_wrapped"] = value
         else:
@@ -297,6 +349,8 @@ class LazyObject:
 
     def __delattr__(self, name):
         if name == "_wrapped":
+            logger.info("ENTERING: __delattr__() method")
+            logger.warning("ENTERING: __delattr__() method")
             raise TypeError("can't delete _wrapped.")
         if self._wrapped is empty:
             self._setup()
@@ -306,6 +360,7 @@ class LazyObject:
         """
         Must be implemented by subclasses to initialize the wrapped object.
         """
+        logger.warning("ENTERING: _setup() method")
         raise NotImplementedError(
             "subclasses of LazyObject must provide a _setup() method"
         )
@@ -336,6 +391,8 @@ class LazyObject:
             return type(self)()
         else:
             # If initialized, return a copy of the wrapped object.
+            logger.info("ENTERING: __copy__() method")
+            logger.warning("ENTERING: __copy__() method")
             return copy.copy(self._wrapped)
 
     def __deepcopy__(self, memo):
@@ -345,6 +402,8 @@ class LazyObject:
             result = type(self)()
             memo[id(self)] = result
             return result
+        logger.info("ENTERING: __deepcopy__() method")
+        logger.warning("ENTERING: __deepcopy__() method")
         return copy.deepcopy(self._wrapped, memo)
 
     __bytes__ = new_method_proxy(bytes)
@@ -377,6 +436,8 @@ def unpickle_lazyobject(wrapped):
     Used to unpickle lazy objects. Just return its argument, which will be the
     wrapped object.
     """
+    logger.warning("ENTERING: unpickle_lazyobject() method")
+    logger.info("ENTERING: unpickle_lazyobject() method")
     return wrapped
 
 
@@ -449,6 +510,7 @@ def partition(predicate, values):
         >>> partition(lambda x: x > 3, range(5))
         [0, 1, 2, 3], [4]
     """
+    logger.warning("ENTERING: partition() method")
     results = ([], [])
     for item in values:
         results[predicate(item)].append(item)

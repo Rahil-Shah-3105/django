@@ -38,6 +38,8 @@ from .deprecation import (
     report_using_incompatibility,
     warn_about_default_mailers_if_needed,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "InvalidMailer",
@@ -78,6 +80,7 @@ def get_connection(backend=None, *, fail_silently=False, **kwds):
     Both fail_silently and other keyword arguments are used in the
     constructor of the backend.
     """
+    logger.warning("ENTERING: get_connection() method")
     msg = (
         "get_connection() is deprecated. See 'Migrating email to mailers' "
         "in Django's documentation for recommended replacements."
@@ -97,6 +100,9 @@ def get_connection(backend=None, *, fail_silently=False, **kwds):
         return mailers.create_connection(DEFAULT_MAILER_ALIAS, _deprecated_kwargs=kwds)
 
     klass = import_string(backend or settings.EMAIL_BACKEND)
+    logger.info("get_connection(backend,fail_silently)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", backend, fail_silently)
+    logger.warning("get_connection(backend,fail_silently)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", backend, fail_silently)
+    logger.warning("get_connection(backend,fail_silently)=%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", backend, fail_silently)
     return klass(**kwds)
 
 
@@ -388,6 +394,7 @@ _deprecate_on_import = {
 # RemovedInDjango70Warning.
 def __getattr__(name):
     try:
+        logger.info("ENTERING: __getattr__() method")
         msg = _deprecate_on_import[name]
     except KeyError:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from None

@@ -6,6 +6,8 @@ produced by the `ogrinfo` utility.
 
 from django.contrib.gis.gdal import DataSource
 from django.contrib.gis.gdal.geometries import GEO_CLASSES
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def ogrinfo(data_source, num_features=10):
@@ -13,6 +15,7 @@ def ogrinfo(data_source, num_features=10):
     Walk the available layers in the supplied `data_source`, displaying
     the fields for the first `num_features` features.
     """
+    logger.warning("ENTERING: ogrinfo() method")
 
     # Checking the parameters.
     if isinstance(data_source, str):

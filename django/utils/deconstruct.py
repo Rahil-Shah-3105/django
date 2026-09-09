@@ -1,6 +1,8 @@
 from importlib import import_module
 
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def deconstructible(*args, path=None):
@@ -10,11 +12,14 @@ def deconstructible(*args, path=None):
 
     The `path` kwarg specifies the import path.
     """
+    logger.warning("ENTERING: deconstructible() method")
 
     def decorator(klass):
+        logger.info("ENTERING: decorator() method")
         def __new__(cls, *args, **kwargs):
             # We capture the arguments to make returning them trivial
             obj = super(klass, cls).__new__(cls)
+            logger.info("ENTERING: __new__() method")
             obj._constructor_args = (args, kwargs)
             return obj
 
@@ -23,6 +28,7 @@ def deconstructible(*args, path=None):
             Return a 3-tuple of class import path, positional arguments,
             and keyword arguments.
             """
+            logger.warning("ENTERING: deconstruct() method")
             # Fallback version
             if path and type(obj) is klass:
                 module_name, _, name = path.rpartition(".")

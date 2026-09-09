@@ -1,6 +1,8 @@
 from django.core.cache import InvalidCacheBackendError, caches
 from django.core.cache.utils import make_template_fragment_key
 from django.template import Library, Node, TemplateSyntaxError, VariableDoesNotExist
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -8,6 +10,7 @@ register = Library()
 class CacheNode(Node):
     def __init__(self, nodelist, expire_time_var, fragment_name, vary_on, cache_name):
         self.nodelist = nodelist
+        logger.info("ENTERING: __init__() method")
         self.expire_time_var = expire_time_var
         self.fragment_name = fragment_name
         self.vary_on = vary_on
@@ -15,6 +18,7 @@ class CacheNode(Node):
 
     def render(self, context):
         try:
+            logger.info("ENTERING: render() method")
             expire_time = self.expire_time_var.resolve(context)
         except VariableDoesNotExist:
             raise TemplateSyntaxError(
@@ -81,6 +85,7 @@ def do_cache(parser, token):
 
     Each unique set of arguments will result in a unique cache entry.
     """
+    logger.warning("ENTERING: do_cache() method")
     nodelist = parser.parse(("endcache",))
     parser.delete_first_token()
     tokens = token.split_contents()

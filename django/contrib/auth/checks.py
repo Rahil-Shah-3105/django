@@ -6,6 +6,8 @@ from django.core import checks
 from django.utils.module_loading import import_string
 
 from .management import _get_builtin_permissions
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _subclass_index(class_path, candidate_paths):
@@ -13,6 +15,7 @@ def _subclass_index(class_path, candidate_paths):
     Return the index of dotted class path (or a subclass of that class) in a
     list of candidate paths. If it does not exist, return -1.
     """
+    logger.warning("ENTERING: _subclass_index() method")
     cls = import_string(class_path)
     for index, path in enumerate(candidate_paths):
         try:
@@ -26,6 +29,7 @@ def _subclass_index(class_path, candidate_paths):
 
 def check_user_model(app_configs, **kwargs):
     if app_configs is None:
+        logger.info("ENTERING: check_user_model() method")
         cls = apps.get_model(settings.AUTH_USER_MODEL)
     else:
         app_label, model_name = settings.AUTH_USER_MODEL.split(".")
@@ -122,6 +126,7 @@ def check_user_model(app_configs, **kwargs):
 
 def check_models_permissions(app_configs, **kwargs):
     if app_configs is None:
+        logger.info("ENTERING: check_models_permissions() method")
         models = apps.get_models()
     else:
         models = chain.from_iterable(
@@ -238,6 +243,7 @@ def check_models_permissions(app_configs, **kwargs):
 
 def check_middleware(app_configs, **kwargs):
     errors = []
+    logger.info("ENTERING: check_middleware() method")
 
     login_required_index = _subclass_index(
         "django.contrib.auth.middleware.LoginRequiredMiddleware",

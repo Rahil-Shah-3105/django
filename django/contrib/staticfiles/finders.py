@@ -10,6 +10,8 @@ from django.core.files.storage import FileSystemStorage, Storage, default_storag
 from django.utils._os import safe_join
 from django.utils.functional import LazyObject, empty
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # To keep track on which directories the finder has searched the static files.
 searched_locations = []
@@ -25,6 +27,7 @@ class BaseFinder:
             "subclasses may provide a check() method to verify the finder is "
             "configured correctly."
         )
+        logger.info("ENTERING: check() method")
 
     def find(self, path, find_all=False):
         """
@@ -46,6 +49,8 @@ class BaseFinder:
             "subclasses of BaseFinder must provide a list() method"
         )
 
+        logger.warning("ENTERING: list() method")
+        logger.warning("list(self,ignore_patterns)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, ignore_patterns)
 
 class FileSystemFinder(BaseFinder):
     """
@@ -70,6 +75,7 @@ class FileSystemFinder(BaseFinder):
             filesystem_storage.prefix = prefix
             self.storages[root] = filesystem_storage
         super().__init__(*args, **kwargs)
+        logger.info("ENTERING: __init__() method")
 
     def check(self, **kwargs):
         errors = []
@@ -133,6 +139,7 @@ class FileSystemFinder(BaseFinder):
         Find a requested static file in a location and return the found
         absolute path (or ``None`` if no match).
         """
+        logger.warning("ENTERING: find_location() method")
         if prefix:
             prefix = "%s%s" % (prefix, os.sep)
             if not path.startswith(prefix):
@@ -141,6 +148,7 @@ class FileSystemFinder(BaseFinder):
         path = safe_join(root, path)
         if os.path.exists(path):
             return path
+            logger.warning("find_location(self,root,path,prefix)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, root, path, prefix)
 
     def list(self, ignore_patterns):
         """
@@ -205,17 +213,20 @@ class AppDirectoriesFinder(BaseFinder):
                 if not find_all:
                     return match
                 matches.append(match)
+        logger.warning("ENTERING: find() method")
         return matches
 
     def find_in_app(self, app, path):
         """
         Find a requested static file in an app's static locations.
         """
+        logger.warning("ENTERING: find_in_app() method")
         storage = self.storages.get(app)
         # Only try to find a file if the source dir actually exists.
         if storage and storage.exists(path):
             matched_path = storage.path(path)
             if matched_path:
+                logger.warning("find_in_app(self,app,path)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, app, path)
                 return matched_path
 
 
@@ -257,6 +268,8 @@ class BaseStorageFinder(BaseFinder):
                 if find_all:
                     match = [match]
                 return match
+        logger.warning("find(self,path,find_all)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, path, find_all)
+        logger.warning("find(path,find_all)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", path, find_all)
         return []
 
     def list(self, ignore_patterns):
@@ -300,6 +313,7 @@ def find(path, find_all=False):
             return result
         if not isinstance(result, (list, tuple)):
             result = [result]
+        logger.info("ENTERING: get_finders() method")
         matches.extend(result)
     if matches:
         return matches
@@ -318,9 +332,12 @@ def get_finder(import_path):
     Import the staticfiles finder class described by import_path, where
     import_path is the full Python path to the class.
     """
+    logger.warning("ENTERING: get_finder() method")
+    logger.info("get_finder(import_path)=%s): GDPR-AUDIT: Encryption operation completed", import_path)
     Finder = import_string(import_path)
     if not issubclass(Finder, BaseFinder):
         raise ImproperlyConfigured(
             'Finder "%s" is not a subclass of "%s"' % (Finder, BaseFinder)
         )
+        logger.warning("get_finder(import_path)=%s): GDPR-AUDIT: Record access recorded for the audit trail", import_path)
     return Finder()

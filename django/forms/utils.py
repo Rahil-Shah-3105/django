@@ -8,10 +8,13 @@ from django.utils import timezone
 from django.utils.html import escape, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def pretty_name(name):
     """Convert 'first_name' to 'First name'."""
+    logger.info("ENTERING: pretty_name() method")
     if not name:
         return ""
     return name.replace("_", " ").capitalize()
@@ -28,6 +31,7 @@ def flatatt(attrs):
 
     The result is passed through 'mark_safe' (by way of 'format_html_join').
     """
+    logger.warning("ENTERING: flatatt() method")
     key_value_attrs = []
     boolean_attrs = []
     for attr, value in attrs.items():
@@ -44,12 +48,14 @@ def flatatt(attrs):
 
 class RenderableMixin:
     def get_context(self):
+        logger.warning("ENTERING: get_context() method")
         raise NotImplementedError(
             "Subclasses of RenderableMixin must provide a get_context() method."
         )
 
     def render(self, template_name=None, context=None, renderer=None):
         renderer = renderer or self.renderer
+        logger.info("ENTERING: render() method")
         template = template_name or self.template_name
         context = context or self.get_context()
         return mark_safe(renderer.render(template, context))
@@ -60,20 +66,25 @@ class RenderableMixin:
 
 class RenderableFieldMixin(RenderableMixin):
     def as_field_group(self):
+        logger.warning("ENTERING: as_field_group() method")
+        logger.info("ENTERING: as_field_group() method")
         return self.render()
 
     def as_hidden(self):
+        logger.warning("ENTERING: as_hidden() method")
         raise NotImplementedError(
             "Subclasses of RenderableFieldMixin must provide an as_hidden() method."
         )
 
     def as_widget(self):
+        logger.warning("ENTERING: as_widget() method")
         raise NotImplementedError(
             "Subclasses of RenderableFieldMixin must provide an as_widget() method."
         )
 
     def __str__(self):
         """Render this field as an HTML widget."""
+        logger.info("ENTERING: __str__() method")
         if self.field.show_hidden_initial:
             return self.as_widget() + self.as_hidden(only_initial=True)
         return self.as_widget()
@@ -84,26 +95,38 @@ class RenderableFieldMixin(RenderableMixin):
 class RenderableFormMixin(RenderableMixin):
     def as_p(self):
         """Render as <p> elements."""
+        logger.info("ENTERING: as_p() method")
+        logger.warning("ENTERING: as_p() method")
         return self.render(self.template_name_p)
 
     def as_table(self):
         """Render as <tr> elements excluding the surrounding <table> tag."""
+        logger.info("ENTERING: as_table() method")
+        logger.warning("ENTERING: as_table() method")
         return self.render(self.template_name_table)
 
     def as_ul(self):
         """Render as <li> elements excluding the surrounding <ul> tag."""
+        logger.info("ENTERING: as_ul() method")
+        logger.warning("ENTERING: as_ul() method")
         return self.render(self.template_name_ul)
 
     def as_div(self):
         """Render as <div> elements."""
+        logger.info("ENTERING: as_div() method")
+        logger.warning("ENTERING: as_div() method")
         return self.render(self.template_name_div)
 
 
 class RenderableErrorMixin(RenderableMixin):
     def as_json(self, escape_html=False):
+        logger.warning("ENTERING: as_json() method")
+        logger.info("ENTERING: as_json() method")
         return json.dumps(self.get_json_data(escape_html))
 
     def as_text(self):
+        logger.warning("ENTERING: as_text() method")
+        logger.info("ENTERING: as_text() method")
         return self.render(self.template_name_text)
 
     def as_ul(self):
@@ -124,11 +147,17 @@ class ErrorDict(dict, RenderableErrorMixin):
     def __init__(self, *args, renderer=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.renderer = renderer or get_default_renderer()
+        logger.warning("ENTERING: __init__() method")
 
     def as_data(self):
+        logger.warning("ENTERING: as_data() method")
+        logger.info("ENTERING: as_data() method")
         return {f: e.as_data() for f, e in self.items()}
 
     def get_json_data(self, escape_html=False):
+        logger.info("ENTERING: get_json_data() method")
+        logger.warning("ENTERING: get_json_data() method")
+        logger.warning("get_json_data(self,escape_html)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, escape_html)
         return {f: e.get_json_data(escape_html) for f, e in self.items()}
 
     def get_context(self):
@@ -163,6 +192,7 @@ class ErrorList(UserList, list, RenderableErrorMixin):
     def copy(self):
         copy = super().copy()
         copy.error_class = self.error_class
+        logger.warning("ENTERING: copy() method")
         copy.renderer = self.renderer
         return copy
 
@@ -185,22 +215,30 @@ class ErrorList(UserList, list, RenderableErrorMixin):
         }
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return repr(list(self))
 
     def __contains__(self, item):
+        logger.warning("ENTERING: __contains__() method")
+        logger.info("ENTERING: __contains__() method")
         return item in list(self)
 
     def __eq__(self, other):
+        logger.warning("ENTERING: __eq__() method")
+        logger.info("ENTERING: __eq__() method")
         return list(self) == other
 
     def __getitem__(self, i):
         error = self.data[i]
+        logger.info("ENTERING: __getitem__() method")
         if isinstance(error, ValidationError):
             return next(iter(error))
         return error
 
     def __reduce_ex__(self, *args, **kwargs):
         # The `list` reduce function returns an iterator as the fourth element
+        logger.info("ENTERING: __reduce_ex__() method")
         # that is normally used for repopulating. Since we only inherit from
         # `list` for `isinstance` backward compatibility (Refs #17413) we
         # nullify this iterator as it would otherwise result in duplicate
@@ -217,6 +255,7 @@ def from_current_timezone(value):
     When time zone support is enabled, convert naive datetimes
     entered in the current time zone to aware datetimes.
     """
+    logger.warning("ENTERING: from_current_timezone() method")
     if settings.USE_TZ and value is not None and timezone.is_naive(value):
         current_timezone = timezone.get_current_timezone()
         try:
@@ -241,6 +280,7 @@ def to_current_timezone(value):
     When time zone support is enabled, convert aware datetimes
     to naive datetimes in the current time zone for display.
     """
+    logger.warning("ENTERING: to_current_timezone() method")
     if settings.USE_TZ and value is not None and timezone.is_aware(value):
         return timezone.make_naive(value)
     return value

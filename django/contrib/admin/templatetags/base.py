@@ -1,6 +1,8 @@
 from django.template.exceptions import TemplateSyntaxError
 from django.template.library import InclusionNode, parse_bits
 from django.utils.inspect import getfullargspec
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InclusionAdminNode(InclusionNode):
@@ -11,6 +13,7 @@ class InclusionAdminNode(InclusionNode):
 
     def __init__(self, name, parser, token, func, template_name, takes_context=True):
         self.template_name = template_name
+        logger.info("ENTERING: __init__() method")
         params, varargs, varkw, defaults, kwonly, kwonly_defaults, _ = getfullargspec(
             func
         )
@@ -39,6 +42,7 @@ class InclusionAdminNode(InclusionNode):
 
     def render(self, context):
         opts = context["opts"]
+        logger.info("ENTERING: render() method")
         app_label = opts.app_label.lower()
         object_name = opts.model_name
         # Load template for this render call. (Setting self.filename isn't

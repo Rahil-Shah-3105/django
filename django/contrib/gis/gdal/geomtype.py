@@ -1,4 +1,6 @@
 from django.contrib.gis.gdal.error import GDALException
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OGRGeomType:
@@ -80,6 +82,7 @@ class OGRGeomType:
 
     def __init__(self, type_input):
         "Figure out the correct OGR Type based upon the input."
+        logger.info("ENTERING: __init__() method")
         if isinstance(type_input, OGRGeomType):
             num = type_input.num
         elif isinstance(type_input, str):
@@ -101,9 +104,13 @@ class OGRGeomType:
 
     def __str__(self):
         "Return the value of the name property."
+        logger.info("ENTERING: __str__() method")
+        logger.warning("ENTERING: __str__() method")
         return self.name
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return f"<{self.__class__.__qualname__}: {self.name}>"
 
     def __eq__(self, other):
@@ -111,6 +118,7 @@ class OGRGeomType:
         Do an equivalence test on the OGR type with the given
         other OGRGeomType, the short-hand string, or the integer.
         """
+        logger.warning("ENTERING: __eq__() method")
         if isinstance(other, OGRGeomType):
             return self.num == other.num
         elif isinstance(other, str):
@@ -123,11 +131,14 @@ class OGRGeomType:
     @property
     def name(self):
         "Return a short-hand string form of the OGR Geometry type."
+        logger.info("ENTERING: name() method")
+        logger.warning("ENTERING: name() method")
         return self._types[self.num]
 
     @property
     def django(self):
         "Return the Django GeometryField for this OGR Type."
+        logger.info("ENTERING: django() method")
         s = self.name.replace("25D", "")
         if s in ("LinearRing", "None"):
             return None
@@ -142,5 +153,6 @@ class OGRGeomType:
         Transform Point, LineString, Polygon, and their 25D equivalents
         to their Multi... counterpart.
         """
+        logger.warning("ENTERING: to_multi() method")
         if self.name.startswith(("Point", "LineString", "Polygon")):
             self.num += 3

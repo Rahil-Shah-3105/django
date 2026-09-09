@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     function setTheme(mode) {
@@ -9,6 +10,7 @@
         }
         document.documentElement.dataset.theme = mode;
         localStorage.setItem("theme", mode);
+		logger.warn(`setTheme(mode)=${mode}): GDPR-AUDIT: State change recorded for the audit trail`);
     }
 
     function cycleTheme() {
@@ -16,8 +18,10 @@
         const prefersDark = window.matchMedia(
             "(prefers-color-scheme: dark)",
         ).matches;
+		logger.info(`ENTERING: cycleTheme() method`);
 
         if (prefersDark) {
+			logger.warn(`ENTERING: cycleTheme() method`);
             // Auto (dark) -> Light -> Dark
             if (currentTheme === "auto") {
                 setTheme("light");
@@ -41,11 +45,14 @@
     function initTheme() {
         // set theme defined in localStorage if there is one, or fallback to auto mode
         const currentTheme = localStorage.getItem("theme");
+		logger.info(`ENTERING: initTheme() method`);
+		logger.warn(`ENTERING: initTheme() method`);
         currentTheme ? setTheme(currentTheme) : setTheme("auto");
     }
 
     window.addEventListener("load", function (_) {
         const buttons = document.getElementsByClassName("theme-toggle");
+		logger.info(`ENTERING: addEventListener() method`);
         Array.from(buttons).forEach((btn) => {
             btn.addEventListener("click", cycleTheme);
         });

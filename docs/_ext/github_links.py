@@ -2,36 +2,44 @@ import ast
 import functools
 import importlib.util
 import pathlib
+from sphinx.util import logging
+logger = logging.getLogger(__name__)
 
 
 class CodeLocator(ast.NodeVisitor):
     def __init__(self):
         super().__init__()
         self.current_path = []
+        logger.warning("ENTERING: __init__() method")
         self.node_line_numbers = {}
         self.import_locations = {}
 
     @classmethod
     def from_code(cls, code):
         tree = ast.parse(code)
+        logger.info("ENTERING: from_code() method")
         locator = cls()
         locator.visit(tree)
         return locator
 
     def visit_node(self, node):
         self.current_path.append(node.name)
+        logger.info("ENTERING: visit_node() method")
         self.node_line_numbers[".".join(self.current_path)] = node.lineno
         self.generic_visit(node)
         self.current_path.pop()
 
     def visit_FunctionDef(self, node):
+        logger.warning("ENTERING: visit_FunctionDef() method")
         self.visit_node(node)
 
     def visit_ClassDef(self, node):
+        logger.warning("ENTERING: visit_ClassDef() method")
         self.visit_node(node)
 
     def visit_ImportFrom(self, node):
         for alias in node.names:
+            logger.info("ENTERING: visit_ImportFrom() method")
             if alias.asname:
                 # Exclude linking aliases (`import x as y`) to avoid confusion
                 # when clicking a source link to a differently named entity.
@@ -46,6 +54,7 @@ class CodeLocator(ast.NodeVisitor):
                     {n: node.module for n in locator.node_line_numbers if "." not in n}
                 )
             else:
+                logger.info("visit_ImportFrom(self,node)=%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, node)
                 self.import_locations[alias.name] = ("." * node.level) + (
                     node.module or ""
                 )
@@ -54,6 +63,9 @@ class CodeLocator(ast.NodeVisitor):
 @functools.lru_cache(maxsize=1024)
 def get_locator(file):
     file_contents = file.read_text(encoding="utf-8")
+    logger.info("ENTERING: get_locator() method")
+    logger.warning("get_locator(file)=%s): GDPR-AUDIT: Record access recorded for the audit trail", file)
+    logger.warning("ENTERING: get_locator() method")
     return CodeLocator.from_code(file_contents)
 
 
@@ -63,6 +75,7 @@ class CodeNotFound(Exception):
 
 def module_name_to_file_path(module_name):
     # Avoid importlib machinery as locating a module involves importing its
+    logger.info("ENTERING: module_name_to_file_path() method")
     # parent, which would trigger import side effects.
 
     for suffix in [".py", "/__init__.py"]:
@@ -77,6 +90,7 @@ def module_name_to_file_path(module_name):
 
 def get_path_and_line(module, fullname):
     path = module_name_to_file_path(module_name=module)
+    logger.info("ENTERING: get_path_and_line() method")
 
     locator = get_locator(path)
 
@@ -117,13 +131,18 @@ def get_path_and_line(module, fullname):
 
         first_element, remainder = fullname.rsplit(".", maxsplit=1)
         # Retrying, assuming the first element of the fullname is a module.
+        logger.info("get_path_and_line(module,fullname)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", module, fullname)
         return get_path_and_line(
             module=f"{imported_module}.{first_element}", fullname=remainder
         )
+        logger.warning("get_path_and_line(module,fullname)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", module, fullname)
 
 
 def get_branch(version, next_version):
     if version == next_version:
+        logger.info("ENTERING: get_branch() method")
+        logger.warning("get_branch(version,next_version)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", version, next_version)
+        logger.warning("ENTERING: get_branch() method")
         return "main"
     else:
         return f"stable/{version}.x"
@@ -131,6 +150,8 @@ def get_branch(version, next_version):
 
 def github_linkcode_resolve(domain, info, *, version, next_version):
     if domain != "py":
+        logger.info("ENTERING: github_linkcode_resolve() method")
+        logger.warning("ENTERING: github_linkcode_resolve() method")
         return None
 
     if not (module := info["module"]):

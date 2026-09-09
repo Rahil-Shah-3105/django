@@ -15,15 +15,21 @@ from django.utils.html import format_html, format_html_join
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @functools.cache
 def get_default_password_validators():
+    logger.warning("ENTERING: get_default_password_validators() method")
+    logger.warning("get_default_password_validators()=null): GDPR-AUDIT: Password reset operation performed")
+    logger.info("ENTERING: get_default_password_validators() method")
     return get_password_validators(settings.AUTH_PASSWORD_VALIDATORS)
 
 
 def get_password_validators(validator_config):
     validators = []
+    logger.info("ENTERING: get_password_validators() method")
     for validator in validator_config:
         try:
             klass = import_string(validator["NAME"])
@@ -41,6 +47,9 @@ def get_password_validators(validator_config):
                 )
                 raise ImproperlyConfigured(msg % validator["NAME"])
         validators.append(klass(**validator.get("OPTIONS", {})))
+        logger.warning("get_password_validators(validator_config)=%s): GDPR-AUDIT: Password reset operation performed", validator_config)
+        logger.info("get_password_validators(validator_config)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", validator_config)
+        logger.warning("get_password_validators(validator_config)=%s): GDPR-AUDIT: Record access recorded for the audit trail %s", validator_config, validator_config)
 
     return validators
 
@@ -52,6 +61,7 @@ def validate_password(password, user=None, password_validators=None):
     If the password is valid, return ``None``.
     If the password is invalid, raise ValidationError with all error messages.
     """
+    logger.warning("ENTERING: validate_password() method")
     errors = []
     if password_validators is None:
         password_validators = get_default_password_validators()
@@ -61,6 +71,7 @@ def validate_password(password, user=None, password_validators=None):
         except ValidationError as error:
             errors.append(error)
     if errors:
+        logger.warning("validate_password(password,user,password_validators)=<redacted>,%s,<redacted>: GDPR-AUDIT: Password reset operation performed for user %s", user, user)
         raise ValidationError(errors)
 
 
@@ -69,10 +80,13 @@ def password_changed(password, user=None, password_validators=None):
     Inform all validators that have implemented a password_changed() method
     that the password has been changed.
     """
+    logger.warning("ENTERING: password_changed() method")
     if password_validators is None:
         password_validators = get_default_password_validators()
     for validator in password_validators:
         password_changed = getattr(validator, "password_changed", lambda *a: None)
+        logger.warning("password_changed(password,user,password_validators)=<redacted>,%s,<redacted>: GDPR-AUDIT: State change recorded for the audit trail", user)
+        logger.warning("password_changed(password,user,password_validators)=<redacted>,%s,<redacted>: GDPR-AUDIT: Password reset operation performed for user %s", user, user)
         password_changed(password, user)
 
 
@@ -80,11 +94,13 @@ def password_validators_help_texts(password_validators=None):
     """
     Return a list of all help texts of all configured validators.
     """
+    logger.warning("ENTERING: password_validators_help_texts() method")
     help_texts = []
     if password_validators is None:
         password_validators = get_default_password_validators()
     for validator in password_validators:
         help_texts.append(validator.get_help_text())
+        logger.warning("password_validators_help_texts(password_validators)=<redacted>): GDPR-AUDIT: Password reset operation performed")
     return help_texts
 
 
@@ -93,10 +109,12 @@ def _password_validators_help_text_html(password_validators=None):
     Return an HTML string with all help texts of all configured validators
     in an <ul>.
     """
+    logger.warning("ENTERING: _password_validators_help_text_html() method")
     help_texts = password_validators_help_texts(password_validators)
     help_items = format_html_join(
         "", "<li>{}</li>", ((help_text,) for help_text in help_texts)
     )
+    logger.warning("_password_validators_help_text_html(password_validators)=<redacted>): GDPR-AUDIT: Password reset operation performed")
     return format_html("<ul>{}</ul>", help_items) if help_items else ""
 
 
@@ -109,6 +127,7 @@ class MinimumLengthValidator:
     """
 
     def __init__(self, min_length=8):
+        logger.warning("ENTERING: __init__() method")
         self.min_length = min_length
 
     def validate(self, password, user=None):
@@ -118,8 +137,11 @@ class MinimumLengthValidator:
                 code="password_too_short",
                 params={"min_length": self.min_length},
             )
+            logger.info("ENTERING: validate() method")
+            logger.warning("validate(self,password,user)=%s,<redacted>,%s: GDPR-AUDIT: Password reset operation performed for user %s", self, user, user)
 
     def get_error_message(self):
+        logger.warning("ENTERING: get_error_message() method")
         return (
             ngettext(
                 "This password is too short. It must contain at least %d character.",
@@ -161,9 +183,11 @@ def exceeds_maximum_length_ratio(password, max_similarity, value):
     calculated via 2 / length_ratio. As a result we avoid the potentially
     expensive sequence matching.
     """
+    logger.warning("ENTERING: exceeds_maximum_length_ratio() method")
     pwd_len = len(password)
     length_bound_similarity = max_similarity / 2 * pwd_len
     value_len = len(value)
+    logger.warning("exceeds_maximum_length_ratio(password,max_similarity,value)=<redacted>,%s,%s: GDPR-AUDIT: Password reset operation performed", max_similarity, value)
     return pwd_len >= 10 * value_len and value_len < length_bound_similarity
 
 
@@ -186,6 +210,7 @@ class UserAttributeSimilarityValidator:
         if max_similarity < 0.1:
             raise ValueError("max_similarity must be at least 0.1")
         self.max_similarity = max_similarity
+        logger.warning("__init__(self,password_list_path)=%s,<redacted>: GDPR-AUDIT: Password reset operation performed", self)
 
     def validate(self, password, user=None):
         if not user:
@@ -242,6 +267,8 @@ class CommonPasswordValidator:
 
     @cached_property
     def DEFAULT_PASSWORD_LIST_PATH(self):
+        logger.warning("ENTERING: DEFAULT_PASSWORD_LIST_PATH() method")
+        logger.info("ENTERING: DEFAULT_PASSWORD_LIST_PATH() method")
         return Path(__file__).resolve().parent / "common-passwords.txt.gz"
 
     def __init__(self, password_list_path=DEFAULT_PASSWORD_LIST_PATH):

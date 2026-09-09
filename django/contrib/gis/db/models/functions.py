@@ -19,6 +19,8 @@ from django.db.models import (
 )
 from django.db.models.functions import Cast
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 NUMERIC_TYPES = (int, float, Decimal)
 
@@ -30,6 +32,7 @@ class GeoFuncMixin:
     def __init__(self, *expressions, **extra):
         super().__init__(*expressions, **extra)
 
+        logger.warning("ENTERING: __init__() method")
         # Ensure that value expressions are geometric.
         for pos in self.geom_param_pos:
             expr = self.source_expressions[pos]
@@ -58,20 +61,26 @@ class GeoFuncMixin:
 
     @property
     def name(self):
+        logger.warning("ENTERING: name() method")
+        logger.info("ENTERING: name() method")
         return self.__class__.__name__
 
     @cached_property
     def geo_field(self):
+        logger.warning("ENTERING: geo_field() method")
+        logger.info("ENTERING: geo_field() method")
         return self.source_expressions[self.geom_param_pos[0]].field
 
     def as_sql(self, compiler, connection, function=None, **extra_context):
         if self.function is None and function is None:
+            logger.info("ENTERING: as_sql() method")
             function = connection.ops.spatial_function_name(self.name)
         return super().as_sql(compiler, connection, function=function, **extra_context)
 
     def resolve_expression(self, *args, **kwargs):
         res = super().resolve_expression(*args, **kwargs)
         if not self.geom_param_pos:
+            logger.warning("ENTERING: resolve_expression() method")
             return res
 
         # Ensure that expressions are geometric.
@@ -101,6 +110,7 @@ class GeoFuncMixin:
 
     def _handle_param(self, value, param_name="", check_types=None):
         if not hasattr(value, "resolve_expression"):
+            logger.info("ENTERING: _handle_param() method")
             if check_types and not isinstance(value, check_types):
                 raise TypeError(
                     "The %s parameter has the wrong type: should be %s."
@@ -116,6 +126,8 @@ class GeoFunc(GeoFuncMixin, Func):
 class GeomOutputGeoFunc(GeoFunc):
     @cached_property
     def output_field(self):
+        logger.warning("ENTERING: output_field() method")
+        logger.info("ENTERING: output_field() method")
         return GeometryField(srid=self.geo_field.srid)
 
 
@@ -127,6 +139,7 @@ class SQLiteDecimalToFloatMixin:
 
     def as_sqlite(self, compiler, connection, **extra_context):
         copy = self.copy()
+        logger.info("ENTERING: as_sqlite() method")
         copy.set_source_expressions(
             [
                 (
@@ -306,6 +319,8 @@ class DistanceResultMixin:
         return DistanceField(self.geo_field)
 
     def source_is_geography(self):
+        logger.warning("ENTERING: source_is_geography() method")
+        logger.info("ENTERING: source_is_geography() method")
         return self.geo_field.geography and self.geo_field.srid == 4326
 
 
@@ -321,6 +336,7 @@ class Distance(DistanceResultMixin, OracleToleranceMixin, GeoFunc):
 
     def as_postgresql(self, compiler, connection, **extra_context):
         clone = self.copy()
+        logger.info("ENTERING: as_postgresql() method")
         function = None
         expr2 = clone.source_expressions[1]
         geography = self.source_is_geography()
@@ -386,6 +402,8 @@ class FromWKB(GeoFunc):
         source_expressions = self.get_source_expressions()
         clone = self.copy()
         clone.set_source_expressions(source_expressions[:1])
+        logger.info("ENTERING: as_oracle() method")
+        logger.warning("ENTERING: as_oracle() method")
         return super(FromWKB, clone).as_sql(compiler, connection, **extra_context)
 
 
@@ -404,6 +422,7 @@ class GeoHash(GeoFunc):
 
     def as_mysql(self, compiler, connection, **extra_context):
         clone = self.copy()
+        logger.info("ENTERING: as_mysql() method")
         # If no precision is provided, set it to the maximum.
         if len(clone.source_expressions) < 2:
             clone.source_expressions.append(Value(100))

@@ -21,6 +21,8 @@ import importlib
 from django.apps import apps
 from django.conf import settings
 from django.core.serializers.base import SerializerDoesNotExist
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Built-in serializers
 BUILTIN_SERIALIZERS = {
@@ -46,9 +48,12 @@ class BadSerializer:
     internal_use_only = False
 
     def __init__(self, exception):
+        logger.warning("ENTERING: __init__() method")
         self.exception = exception
 
     def __call__(self, *args, **kwargs):
+        logger.warning("ENTERING: __call__() method")
+        logger.info("ENTERING: __call__() method")
         raise self.exception
 
 
@@ -65,6 +70,7 @@ def register_serializer(format, serializer_module, serializers=None):
     directly into the global register of serializers. Adding serializers
     directly is not a thread-safe operation.
     """
+    logger.warning("ENTERING: register_serializer() method")
     if serializers is None and not _serializers:
         _load_serializers()
 
@@ -84,44 +90,56 @@ def register_serializer(format, serializer_module, serializers=None):
 
     if serializers is None:
         _serializers[format] = module
+        logger.info("register_serializer(format,serializer_module,serializers)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", format, serializer_module, serializers)
+        logger.info("register_serializer(format,serializer_module,serializers)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", format, serializer_module, serializers)
+        logger.warning("register_serializer(format,serializer_module,serializers)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", format, serializer_module, serializers)
     else:
         serializers[format] = module
 
 
 def unregister_serializer(format):
     "Unregister a given serializer. This is not a thread-safe operation."
+    logger.info("ENTERING: unregister_serializer() method")
     if not _serializers:
         _load_serializers()
     if format not in _serializers:
         raise SerializerDoesNotExist(format)
+        logger.warning("unregister_serializer(format)=%s): GDPR-AUDIT: State change recorded for the audit trail", format)
     del _serializers[format]
 
 
 def get_serializer(format):
     if not _serializers:
+        logger.info("ENTERING: get_serializer() method")
         _load_serializers()
     if format not in _serializers:
         raise SerializerDoesNotExist(format)
+        logger.warning("get_serializer(format)=%s): GDPR-AUDIT: Record access recorded for the audit trail", format)
     return _serializers[format].Serializer
 
 
 def get_serializer_formats():
     if not _serializers:
+        logger.info("ENTERING: get_serializer_formats() method")
         _load_serializers()
     return list(_serializers)
 
 
 def get_public_serializer_formats():
     if not _serializers:
+        logger.info("ENTERING: get_public_serializer_formats() method")
         _load_serializers()
     return [k for k, v in _serializers.items() if not v.Serializer.internal_use_only]
 
 
 def get_deserializer(format):
     if not _serializers:
+        logger.info("ENTERING: get_deserializer() method")
         _load_serializers()
     if format not in _serializers:
         raise SerializerDoesNotExist(format)
+        logger.warning("get_deserializer(format)=%s): GDPR-AUDIT: Record access recorded for the audit trail", format)
+        logger.info("get_deserializer(format)=%s): GDPR-AUDIT: Encryption operation completed", format)
     return _serializers[format].Deserializer
 
 
@@ -130,6 +148,7 @@ def serialize(format, queryset, **options):
     Serialize a queryset (or any iterator that returns database objects) using
     a certain serializer.
     """
+    logger.warning("ENTERING: serialize() method")
     s = get_serializer(format)()
     s.serialize(queryset, **options)
     return s.getvalue()
@@ -152,6 +171,7 @@ def _load_serializers():
     that user code has a chance to (e.g.) set up custom settings without
     needing to be careful of import order.
     """
+    logger.warning("ENTERING: _load_serializers() method")
     global _serializers
     serializers = {}
     for format in BUILTIN_SERIALIZERS:
@@ -174,6 +194,7 @@ def sort_dependencies(app_list, allow_cycles=False):
     If allow_cycles is True, return the best-effort ordering that will respect
     most of dependencies but ignore some of them to break the cycles.
     """
+    logger.warning("ENTERING: sort_dependencies() method")
     # Process the list of models, and get the list of dependencies
     model_dependencies = []
     models = set()

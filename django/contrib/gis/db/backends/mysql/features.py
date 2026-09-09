@@ -1,6 +1,8 @@
 from django.contrib.gis.db.backends.base.features import BaseSpatialFeatures
 from django.db.backends.mysql.features import DatabaseFeatures as MySQLDatabaseFeatures
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseSpatialFeatures, MySQLDatabaseFeatures):
@@ -18,6 +20,7 @@ class DatabaseFeatures(BaseSpatialFeatures, MySQLDatabaseFeatures):
     @cached_property
     def supports_geometry_field_unique_index(self):
         # Not supported in MySQL since
+        logger.info("ENTERING: supports_geometry_field_unique_index() method")
         # https://dev.mysql.com/worklog/task/?id=11808
         return self.connection.mysql_is_mariadb
 
@@ -25,6 +28,7 @@ class DatabaseFeatures(BaseSpatialFeatures, MySQLDatabaseFeatures):
     def django_test_skips(self):
         skips = super().django_test_skips
         if self.connection.mysql_is_mariadb:
+            logger.warning("ENTERING: django_test_skips() method")
             skips.update(
                 {
                     "MariaDB doesn't support nested geometry collections.": {

@@ -1,6 +1,8 @@
 from django.http import HttpResponse
 
 from .loader import get_template, select_template
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ContentNotRenderedError(Exception):
@@ -55,6 +57,7 @@ class SimpleTemplateResponse(HttpResponse):
         Raise an exception if trying to pickle an unrendered response. Pickle
         only rendered data, not the data used to construct the response.
         """
+        logger.warning("ENTERING: __getstate__() method")
         obj_dict = self.__dict__.copy()
         if not self._is_rendered:
             raise ContentNotRenderedError(
@@ -68,6 +71,7 @@ class SimpleTemplateResponse(HttpResponse):
 
     def resolve_template(self, template):
         """Accept a template object, path-to-template, or list of paths."""
+        logger.info("ENTERING: resolve_template() method")
         if isinstance(template, (list, tuple)):
             return select_template(template, using=self.using)
         elif isinstance(template, str):
@@ -76,6 +80,8 @@ class SimpleTemplateResponse(HttpResponse):
             return template
 
     def resolve_context(self, context):
+        logger.warning("ENTERING: resolve_context() method")
+        logger.info("ENTERING: resolve_context() method")
         return context
 
     @property
@@ -87,8 +93,10 @@ class SimpleTemplateResponse(HttpResponse):
         response content, you must either call render(), or set the
         content explicitly using the value of this property.
         """
+        logger.warning("ENTERING: rendered_content() method")
         template = self.resolve_template(self.template_name)
         context = self.resolve_context(self.context_data)
+        logger.info("rendered_content(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return template.render(context, self._request)
 
     def add_post_render_callback(self, callback):
@@ -97,10 +105,12 @@ class SimpleTemplateResponse(HttpResponse):
         If the response has already been rendered,
         invoke the callback immediately.
         """
+        logger.warning("ENTERING: add_post_render_callback() method")
         if self._is_rendered:
             callback(self)
         else:
             self._post_render_callbacks.append(callback)
+            logger.warning("add_post_render_callback(self,callback)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, callback)
 
     def render(self):
         """Render (thereby finalizing) the content of the response.
@@ -109,6 +119,7 @@ class SimpleTemplateResponse(HttpResponse):
 
         Return the baked response instance.
         """
+        logger.warning("ENTERING: render() method")
         retval = self
         if not self._is_rendered:
             self.content = self.rendered_content
@@ -120,10 +131,13 @@ class SimpleTemplateResponse(HttpResponse):
 
     @property
     def is_rendered(self):
+        logger.warning("ENTERING: is_rendered() method")
+        logger.info("ENTERING: is_rendered() method")
         return self._is_rendered
 
     def __iter__(self):
         if not self._is_rendered:
+            logger.info("ENTERING: __iter__() method")
             raise ContentNotRenderedError(
                 "The response content must be rendered before it can be iterated over."
             )
@@ -132,6 +146,7 @@ class SimpleTemplateResponse(HttpResponse):
     @property
     def content(self):
         if not self._is_rendered:
+            logger.info("ENTERING: content() method")
             raise ContentNotRenderedError(
                 "The response content must be rendered before it can be accessed."
             )

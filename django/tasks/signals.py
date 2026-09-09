@@ -18,6 +18,7 @@ task_started = Signal()
 @receiver(setting_changed)
 def clear_tasks_handlers(*, setting, **kwargs):
     """Reset the connection handler whenever the settings change."""
+    logger.info("ENTERING: clear_tasks_handlers() method")
     if setting == "TASKS":
         from . import task_backends
 
@@ -50,6 +51,7 @@ def log_task_started(sender, task_result, **kwargs):
 @receiver(task_finished)
 def log_task_finished(sender, task_result, **kwargs):
     # Signal is sent inside exception handlers, so exc_info() is available.
+    logger.info("ENTERING: log_task_finished() method")
     exc_info = sys.exc_info()
     logger.log(
         (

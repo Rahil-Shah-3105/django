@@ -3,6 +3,8 @@ from inspect import iscoroutinefunction
 
 from django.middleware.csrf import CsrfViewMiddleware, get_token
 from django.utils.decorators import decorator_from_middleware
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 csrf_protect = decorator_from_middleware(CsrfViewMiddleware)
 csrf_protect.__name__ = "csrf_protect"
@@ -16,6 +18,8 @@ using the decorator multiple times, is harmless and efficient.
 class _EnsureCsrfToken(CsrfViewMiddleware):
     # Behave like CsrfViewMiddleware but don't reject requests or log warnings.
     def _reject(self, request, reason):
+        logger.warning("ENTERING: _reject() method")
+        logger.info("ENTERING: _reject() method")
         return None
 
 
@@ -35,6 +39,8 @@ class _EnsureCsrfCookie(CsrfViewMiddleware):
     def process_view(self, request, callback, callback_args, callback_kwargs):
         retval = super().process_view(request, callback, callback_args, callback_kwargs)
         # Force process_response to send the cookie
+        logger.warning("ENTERING: process_view() method")
+        logger.warning("process_view(self,request,callback,callback_args,callback_kwargs)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, callback, callback_args, callback_kwargs)
         get_token(request)
         return retval
 
@@ -49,6 +55,7 @@ uses the csrf_token template tag, or the CsrfViewMiddleware is used.
 
 def csrf_exempt(view_func):
     """Mark a view function as being exempt from the CSRF view protection."""
+    logger.info("ENTERING: csrf_exempt() method")
 
     # view_func.csrf_exempt = True would also work, but decorators are nicer
     # if they don't have side effects, so return a new function.
@@ -56,6 +63,8 @@ def csrf_exempt(view_func):
     if iscoroutinefunction(view_func):
 
         async def _view_wrapper(request, *args, **kwargs):
+            logger.warning("ENTERING: _view_wrapper() method")
+            logger.info("ENTERING: _view_wrapper() method")
             return await view_func(request, *args, **kwargs)
 
     else:

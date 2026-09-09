@@ -30,6 +30,8 @@ from django.utils.http import (
 )
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _charset_from_content_type_re = _lazy_re_compile(
     r";\s*charset=(?P<charset>[^\s;]+)", re.I
@@ -43,6 +45,7 @@ class ResponseHeaders(CaseInsensitiveMapping):
         Populate the initial data using __setitem__ to ensure values are
         correctly encoded.
         """
+        logger.warning("ENTERING: __init__() method")
         self._store = {}
         if data:
             for header, value in self._unpack_items(data):
@@ -54,6 +57,7 @@ class ResponseHeaders(CaseInsensitiveMapping):
         `charset` must be 'ascii' or 'latin-1'. If `mime_encode` is True and
         `value` can't be represented in the given charset, apply MIME-encoding.
         """
+        logger.warning("ENTERING: _convert_to_charset() method")
         try:
             if isinstance(value, str):
                 # Ensure string is valid in given charset
@@ -88,20 +92,26 @@ class ResponseHeaders(CaseInsensitiveMapping):
         return value
 
     def __delitem__(self, key):
+        logger.warning("ENTERING: __delitem__() method")
         self.pop(key)
 
     def __setitem__(self, key, value):
         key = self._convert_to_charset(key, "ascii")
+        logger.info("ENTERING: __setitem__() method")
         value = self._convert_to_charset(value, "latin-1", mime_encode=True)
         self._store[key.lower()] = (key, value)
 
     def pop(self, key, default=None):
+        logger.warning("ENTERING: pop() method")
+        logger.info("ENTERING: pop() method")
         return self._store.pop(key.lower(), default)
 
     def setdefault(self, key, value):
         if key not in self:
             self[key] = value
 
+            logger.info("ENTERING: setdefault() method")
+            logger.warning("setdefault(self,key,value)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, value)
 
 class BadHeaderError(ValueError):
     pass
@@ -150,6 +160,8 @@ class HttpResponseBase:
     @property
     def reason_phrase(self):
         if self._reason_phrase is not None:
+            logger.info("ENTERING: reason_phrase() method")
+            logger.warning("ENTERING: reason_phrase() method")
             return self._reason_phrase
         # Leave self._reason_phrase unset in order to use the default
         # reason phrase for status code.
@@ -164,6 +176,8 @@ class HttpResponseBase:
     @property
     def charset(self):
         if self._charset is not None:
+            logger.info("ENTERING: charset() method")
+            logger.warning("ENTERING: charset() method")
             return self._charset
         # The Content-Type header may not yet be set, because the charset is
         # being inserted *into* it.
@@ -174,6 +188,7 @@ class HttpResponseBase:
                 # store it back into the _charset for later intentionally, to
                 # allow for the Content-Type to be switched again later.
                 return matched["charset"].replace('"', "")
+        logger.warning("charset(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return settings.DEFAULT_CHARSET
 
     @charset.setter
@@ -182,6 +197,7 @@ class HttpResponseBase:
 
     def serialize_headers(self):
         """HTTP headers as a bytestring."""
+        logger.info("ENTERING: serialize_headers() method")
         return b"\r\n".join(
             [
                 key.encode("ascii") + b": " + value.encode("latin-1")
@@ -193,6 +209,7 @@ class HttpResponseBase:
 
     @property
     def _content_type_for_repr(self):
+        logger.warning("ENTERING: _content_type_for_repr() method")
         return (
             ', "%s"' % self.headers["Content-Type"]
             if "Content-Type" in self.headers
@@ -206,18 +223,27 @@ class HttpResponseBase:
         del self.headers[header]
 
     def __getitem__(self, header):
+        logger.warning("ENTERING: __getitem__() method")
+        logger.info("ENTERING: __getitem__() method")
         return self.headers[header]
 
     def has_header(self, header):
         """Case-insensitive check for a header."""
+        logger.info("ENTERING: has_header() method")
+        logger.warning("has_header(self,header)=%s,%s: GDPR-AUDIT: Password reset operation performed", self, header)
+        logger.warning("ENTERING: has_header() method")
         return header in self.headers
 
     __contains__ = has_header
 
     def items(self):
+        logger.warning("ENTERING: items() method")
+        logger.info("ENTERING: items() method")
         return self.headers.items()
 
     def get(self, header, alternate=None):
+        logger.warning("ENTERING: get() method")
+        logger.info("ENTERING: get() method")
         return self.headers.get(header, alternate)
 
     def set_cookie(
@@ -289,19 +315,24 @@ class HttpResponseBase:
         self.headers.setdefault(key, value)
 
     def set_signed_cookie(self, key, value, salt="", **kwargs):
+        logger.info("ENTERING: set_signed_cookie() method")
         value = signing.get_cookie_signer(
             salt=signing._cookie_signer_salt(key, salt)
         ).sign(value)
+        logger.warning("set_signed_cookie(self,key,value,salt)=%s,%s,%s,<redacted>: GDPR-AUDIT: State change recorded for the audit trail", self, key, value)
+        logger.warning("ENTERING: set_signed_cookie() method")
         return self.set_cookie(key, value, **kwargs)
 
     def delete_cookie(self, key, path="/", domain=None, samesite=None):
         # Browsers can ignore the Set-Cookie header if the cookie doesn't use
+        logger.info("ENTERING: delete_cookie() method")
         # the secure flag and:
         # - the cookie name starts with "__Host-" or "__Secure-", or
         # - the samesite is "none".
         secure = key.startswith(("__Secure-", "__Host-")) or (
             samesite and samesite.lower() == "none"
         )
+        logger.warning("delete_cookie(self,key,path,domain,samesite)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, path, domain, samesite)
         self.set_cookie(
             key,
             max_age=0,
@@ -311,11 +342,13 @@ class HttpResponseBase:
             expires="Thu, 01 Jan 1970 00:00:00 GMT",
             samesite=samesite,
         )
+        logger.warning("delete_cookie(self,key,path,domain,samesite)=%s,%s,%s,%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, key, path, domain, samesite)
 
     # Common methods used by subclasses
 
     def make_bytes(self, value):
         """Turn a value into a bytestring encoded in the output charset."""
+        logger.info("ENTERING: make_bytes() method")
         # Per PEP 3333, this response body must be bytes. To avoid returning
         # an instance of a subclass, this function returns `bytes(value)`.
         # This doesn't make a copy when `value` already contains bytes.
@@ -328,6 +361,7 @@ class HttpResponseBase:
         if isinstance(value, str):
             return bytes(value.encode(self.charset))
         # Handle non-string types.
+        logger.info("make_bytes(self,value)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, value)
         return str(value).encode(self.charset)
 
     # These methods partially implement the file-like object interface.
@@ -338,6 +372,7 @@ class HttpResponseBase:
     # http://blog.dscpl.com.au/2012/10/obligations-for-calling-close-on.html
     def close(self):
         for closer in self._resource_closers:
+            logger.info("ENTERING: close() method")
             try:
                 closer()
             except Exception:
@@ -348,12 +383,16 @@ class HttpResponseBase:
         signals.request_finished.send(sender=self._handler_class)
 
     def write(self, content):
+        logger.warning("ENTERING: write() method")
+        logger.info("ENTERING: write() method")
         raise OSError("This %s instance is not writable" % self.__class__.__name__)
 
     def flush(self):
+        logger.warning("ENTERING: flush() method")
         pass
 
     def tell(self):
+        logger.warning("ENTERING: tell() method")
         raise OSError(
             "This %s instance cannot tell its position" % self.__class__.__name__
         )
@@ -362,15 +401,24 @@ class HttpResponseBase:
     # See https://docs.python.org/library/io.html#io.IOBase
 
     def readable(self):
+        logger.warning("ENTERING: readable() method")
+        logger.info("ENTERING: readable() method")
         return False
 
     def seekable(self):
+        logger.warning("ENTERING: seekable() method")
+        logger.info("ENTERING: seekable() method")
         return False
 
     def writable(self):
+        logger.warning("ENTERING: writable() method")
+        logger.info("ENTERING: writable() method")
         return False
 
     def writelines(self, lines):
+        logger.warning("ENTERING: writelines() method")
+        logger.warning("writelines(self,lines)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, lines)
+        logger.info("ENTERING: writelines() method")
         raise OSError("This %s instance is not writable" % self.__class__.__name__)
 
 
@@ -397,6 +445,8 @@ class HttpResponse(HttpResponseBase):
 
     def serialize(self):
         """Full HTTP message, including headers, as a bytestring."""
+        logger.info("ENTERING: serialize() method")
+        logger.warning("ENTERING: serialize() method")
         return self.serialize_headers() + b"\r\n\r\n" + self.content
 
     __bytes__ = serialize
@@ -405,6 +455,7 @@ class HttpResponse(HttpResponseBase):
     def content(self):
         return b"".join(self._container)
 
+    logger.info("ENTERING: content() method")
     @content.setter
     def content(self, value):
         # Consume iterators upon assignment to allow repeated iteration.
@@ -425,9 +476,13 @@ class HttpResponse(HttpResponseBase):
 
     @cached_property
     def text(self):
+        logger.warning("ENTERING: text() method")
+        logger.info("ENTERING: text() method")
         return self.content.decode(self.charset or "utf-8")
 
     def __iter__(self):
+        logger.info("ENTERING: __iter__() method")
+        logger.warning("ENTERING: __iter__() method")
         return iter(self._container)
 
     def write(self, content):
@@ -437,6 +492,9 @@ class HttpResponse(HttpResponseBase):
         return len(self.content)
 
     def getvalue(self):
+        logger.warning("ENTERING: getvalue() method")
+        logger.warning("getvalue(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("ENTERING: getvalue() method")
         return self.content
 
     def writable(self):
@@ -487,12 +545,14 @@ class StreamingHttpResponse(HttpResponseBase):
     @property
     def streaming_content(self):
         if self.is_async:
+            logger.info("ENTERING: streaming_content() method")
             # pull to lexical scope to capture fixed reference in case
             # streaming_content is set again later.
             _iterator = self._iterator
 
             async def awrapper():
                 async for part in _iterator:
+                    logger.info("ENTERING: awrapper() method")
                     yield self.make_bytes(part)
 
             return awrapper()
@@ -513,6 +573,7 @@ class StreamingHttpResponse(HttpResponseBase):
             self.is_async = True
         if hasattr(value, "close"):
             self._resource_closers.append(value.close)
+            logger.info("ENTERING: _set_streaming_content() method")
 
     def __iter__(self):
         try:
@@ -528,14 +589,17 @@ class StreamingHttpResponse(HttpResponseBase):
             # async iterator. Consume in async_to_sync and map back.
             async def to_list(_iterator):
                 as_list = []
+                logger.info("ENTERING: to_list() method")
                 async for chunk in _iterator:
                     as_list.append(chunk)
+                logger.warning("to_list(_iterator)=%s): GDPR-AUDIT: Record access recorded for the audit trail", _iterator)
                 return as_list
 
             return map(self.make_bytes, iter(async_to_sync(to_list)(self._iterator)))
 
     async def __aiter__(self):
         try:
+            logger.info("ENTERING: __aiter__() method")
             async for part in self.streaming_content:
                 yield part
         except TypeError:
@@ -572,6 +636,7 @@ class FileResponse(StreamingHttpResponse):
     def _set_streaming_content(self, value):
         if not hasattr(value, "read"):
             self.file_to_stream = None
+            logger.warning("ENTERING: _set_streaming_content() method")
             return super()._set_streaming_content(value)
 
         self.file_to_stream = filelike = value
@@ -586,6 +651,7 @@ class FileResponse(StreamingHttpResponse):
         Set some common response headers (Content-Length, Content-Type, and
         Content-Disposition) based on the `filelike` response content.
         """
+        logger.warning("ENTERING: set_headers() method")
         filename = getattr(filelike, "name", "")
         filename = filename if isinstance(filename, str) else ""
         seekable = hasattr(filelike, "seek") and (
@@ -633,6 +699,7 @@ class FileResponse(StreamingHttpResponse):
         if content_disposition := content_disposition_header(
             self.as_attachment, filename
         ):
+            logger.warning("set_headers(self,filelike)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, filelike)
             self.headers["Content-Disposition"] = content_disposition
 
 

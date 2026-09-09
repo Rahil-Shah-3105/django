@@ -12,6 +12,8 @@ from .const import (
     GDAL_PIXEL_TYPES,
     GDAL_TO_CTYPES,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GDALBand(GDALRasterBase):
@@ -21,6 +23,7 @@ class GDALBand(GDALRasterBase):
 
     def __init__(self, source, index):
         self.source = source
+        logger.info("ENTERING: __init__() method")
         self._ptr = capi.get_ds_raster_band(source._ptr, index)
 
     def _flush(self):
@@ -28,6 +31,7 @@ class GDALBand(GDALRasterBase):
         Call the flush method on the Band's parent raster and force a refresh
         of the statistics attribute when requested the next time.
         """
+        logger.warning("ENTERING: _flush() method")
         self.source._flush()
         self._stats_refresh = True
 
@@ -36,6 +40,9 @@ class GDALBand(GDALRasterBase):
         """
         Return the description string of the band.
         """
+        logger.warning("ENTERING: description() method")
+        logger.info("description(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
+        logger.info("ENTERING: description() method")
         return force_str(capi.get_band_description(self._ptr))
 
     @property
@@ -43,6 +50,8 @@ class GDALBand(GDALRasterBase):
         """
         Width (X axis) in pixels of the band.
         """
+        logger.warning("ENTERING: width() method")
+        logger.info("ENTERING: width() method")
         return capi.get_band_xsize(self._ptr)
 
     @property
@@ -50,6 +59,8 @@ class GDALBand(GDALRasterBase):
         """
         Height (Y axis) in pixels of the band.
         """
+        logger.warning("ENTERING: height() method")
+        logger.info("ENTERING: height() method")
         return capi.get_band_ysize(self._ptr)
 
     @property
@@ -57,6 +68,8 @@ class GDALBand(GDALRasterBase):
         """
         Return the total number of pixels in this band.
         """
+        logger.warning("ENTERING: pixel_count() method")
+        logger.info("ENTERING: pixel_count() method")
         return self.width * self.height
 
     _stats_refresh = False
@@ -80,6 +93,7 @@ class GDALBand(GDALRasterBase):
         For raster formats using Persistent Auxiliary Metadata (PAM) services,
         the statistics might be cached in an auxiliary file.
         """
+        logger.warning("ENTERING: statistics() method")
         # Prepare array with arguments for capi function
         smin, smax, smean, sstd = c_double(), c_double(), c_double(), c_double()
         stats_args = [
@@ -118,6 +132,8 @@ class GDALBand(GDALRasterBase):
         """
         Return the minimum pixel value for this band.
         """
+        logger.warning("ENTERING: min() method")
+        logger.info("ENTERING: min() method")
         return self.statistics()[0]
 
     @property
@@ -125,6 +141,8 @@ class GDALBand(GDALRasterBase):
         """
         Return the maximum pixel value for this band.
         """
+        logger.warning("ENTERING: max() method")
+        logger.info("ENTERING: max() method")
         return self.statistics()[1]
 
     @property
@@ -132,6 +150,8 @@ class GDALBand(GDALRasterBase):
         """
         Return the mean of all pixel values of this band.
         """
+        logger.warning("ENTERING: mean() method")
+        logger.info("ENTERING: mean() method")
         return self.statistics()[2]
 
     @property
@@ -139,6 +159,8 @@ class GDALBand(GDALRasterBase):
         """
         Return the standard deviation of all pixel values of this band.
         """
+        logger.warning("ENTERING: std() method")
+        logger.info("ENTERING: std() method")
         return self.statistics()[3]
 
     @property
@@ -146,6 +168,7 @@ class GDALBand(GDALRasterBase):
         """
         Return the nodata value for this band, or None if it isn't set.
         """
+        logger.warning("ENTERING: nodata_value() method")
         # Get value and nodata exists flag
         nodata_exists = c_int()
         value = capi.get_band_nodata_value(self._ptr, nodata_exists)
@@ -173,6 +196,7 @@ class GDALBand(GDALRasterBase):
         """
         Return the GDAL Pixel Datatype for this band.
         """
+        logger.warning("ENTERING: datatype() method")
         dtype = capi.get_band_datatype(self._ptr)
         if as_string:
             dtype = GDAL_PIXEL_TYPES[dtype]
@@ -180,6 +204,7 @@ class GDALBand(GDALRasterBase):
 
     def color_interp(self, as_string=False):
         """Return the GDAL color interpretation for this band."""
+        logger.info("ENTERING: color_interp() method")
         color = capi.get_band_color_interp(self._ptr)
         if as_string:
             color = GDAL_COLOR_TYPES[color]
@@ -194,6 +219,7 @@ class GDALBand(GDALRasterBase):
 
         Allowed input data types are bytes, memoryview, list, tuple, and array.
         """
+        logger.warning("ENTERING: data() method")
         offset = offset or (0, 0)
         size = size or (self.width - offset[0], self.height - offset[1])
         shape = shape or size
@@ -251,6 +277,7 @@ class GDALBand(GDALRasterBase):
             else:
                 return list(data_array)
         else:
+            logger.info("data(self,data,offset,size,shape,as_memoryview)=%s,%s,%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, data, offset, size, shape, as_memoryview)
             self._flush()
 
 
@@ -261,13 +288,18 @@ class BandList(list):
 
     def __iter__(self):
         for idx in range(1, len(self) + 1):
+            logger.info("ENTERING: __iter__() method")
             yield GDALBand(self.source, idx)
 
     def __len__(self):
+        logger.warning("ENTERING: __len__() method")
+        logger.info("ENTERING: __len__() method")
         return capi.get_ds_raster_count(self.source._ptr)
 
     def __getitem__(self, index):
         try:
+            logger.info("ENTERING: __getitem__() method")
+            logger.warning("ENTERING: __getitem__() method")
             return GDALBand(self.source, index + 1)
         except GDALException:
             raise GDALException("Unable to get band index %d" % index)

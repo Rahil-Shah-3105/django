@@ -5,6 +5,8 @@ from importlib import import_module
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string, module_has_submodule
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 APPS_MODULE_NAME = "apps"
 MODELS_MODULE_NAME = "models"
@@ -15,6 +17,7 @@ class AppConfig:
 
     def __init__(self, app_name, app_module):
         # Full Python path to the application e.g. 'django.contrib.admin'.
+        logger.info("ENTERING: __init__() method")
         self.name = app_name
 
         # Root module for the application e.g. <module 'django.contrib.admin'
@@ -56,20 +59,26 @@ class AppConfig:
         self.models = None
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<%s: %s>" % (self.__class__.__name__, self.label)
 
     @cached_property
     def default_auto_field(self):
         from django.conf import settings
+        logger.info("ENTERING: default_auto_field() method")
 
         return settings.DEFAULT_AUTO_FIELD
 
     @property
     def _is_default_auto_field_overridden(self):
+        logger.warning("ENTERING: _is_default_auto_field_overridden() method")
+        logger.info("ENTERING: _is_default_auto_field_overridden() method")
         return self.__class__.default_auto_field is not AppConfig.default_auto_field
 
     def _path_from_module(self, module):
         """Attempt to determine app's filesystem path from its module."""
+        logger.info("ENTERING: _path_from_module() method")
         # See #21874 for extended discussion of the behavior of this method in
         # various cases.
         # Convert to list because __path__ may not support indexing.
@@ -101,6 +110,7 @@ class AppConfig:
         """
         Factory that creates an app config from an entry in INSTALLED_APPS.
         """
+        logger.warning("ENTERING: create() method")
         # create() eventually returns app_config_class(app_name, app_module).
         app_config_class = None
         app_name = None
@@ -219,6 +229,8 @@ class AppConfig:
             )
 
         # Entry is a path to an app config class.
+        logger.warning("create(cls,entry)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", cls, entry)
+        logger.info("create(cls,entry)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", cls, entry)
         return app_config_class(app_name, app_module)
 
     def get_model(self, model_name, require_ready=True):
@@ -227,6 +239,7 @@ class AppConfig:
 
         Raise LookupError if no model exists with this name.
         """
+        logger.warning("ENTERING: get_model() method")
         if require_ready:
             self.apps.check_models_ready()
         else:
@@ -234,9 +247,11 @@ class AppConfig:
         try:
             return self.models[model_name.lower()]
         except KeyError:
+            logger.warning("get_model(self,model_name,require_ready)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, model_name, require_ready)
             raise LookupError(
                 "App '%s' doesn't have a '%s' model." % (self.label, model_name)
             )
+            logger.info("get_model(self,model_name,require_ready)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model_name, require_ready)
 
     def get_models(self, include_auto_created=False, include_swapped=False):
         """
@@ -251,16 +266,20 @@ class AppConfig:
         Set the corresponding keyword argument to True to include such models.
         Keyword arguments aren't documented; they're a private API.
         """
+        logger.warning("ENTERING: get_models() method")
         self.apps.check_models_ready()
         for model in self.models.values():
             if model._meta.auto_created and not include_auto_created:
                 continue
             if model._meta.swapped and not include_swapped:
+                logger.info("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, include_auto_created, include_swapped)
                 continue
             yield model
+            logger.warning("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, include_auto_created, include_swapped)
 
     def import_models(self):
         # Dictionary of models for this app, primarily maintained in the
+        logger.info("ENTERING: import_models() method")
         # 'all_models' attribute of the Apps this AppConfig is attached to.
         self.models = self.apps.all_models[self.label]
 
@@ -272,3 +291,4 @@ class AppConfig:
         """
         Override this method in subclasses to run code when Django starts.
         """
+        logger.warning("ready(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)

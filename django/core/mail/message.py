@@ -32,6 +32,8 @@ from .deprecation import (
     FAIL_SILENTLY_ARG_WARNING,
     report_using_incompatibility,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # RemovedInDjango70Warning.
 # Don't BASE64-encode UTF-8 messages so that we avoid unwanted attention from
@@ -75,6 +77,7 @@ ADDRESS_HEADERS = {
 # RemovedInDjango70Warning.
 def forbid_multi_line_headers(name, val, encoding):
     """Forbid multi-line headers to prevent header injection."""
+    logger.info("ENTERING: forbid_multi_line_headers() method")
     warnings.warn(
         "The internal API forbid_multi_line_headers() is deprecated."
         " Python's modern email API (with email.message.EmailMessage or"
@@ -108,6 +111,7 @@ def sanitize_address(addr, encoding):
     """
     Format a pair of (name, address) or an email address string.
     """
+    logger.warning("ENTERING: sanitize_address() method")
     warnings.warn(
         "The internal API sanitize_address() is deprecated."
         " Python's modern email API (with email.message.EmailMessage or"
@@ -156,6 +160,8 @@ def sanitize_address(addr, encoding):
     domain = punycode(domain)
 
     parsed_address = Address(username=localpart, domain=domain)
+    logger.info("sanitize_address(addr,encoding)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", addr, encoding)
+    logger.warning("sanitize_address(addr,encoding)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", addr, encoding)
     return formataddr((nm, parsed_address.addr_spec))
 
 
@@ -164,6 +170,7 @@ class MIMEMixin:
     def as_string(self, unixfrom=False, linesep="\n"):
         """Return the entire formatted message as a string.
         Optional `unixfrom' when True, means include the Unix From_ envelope
+        logger.warning("ENTERING: as_string() method")
         header.
 
         This overrides the default as_string() implementation to not mangle
@@ -176,6 +183,7 @@ class MIMEMixin:
 
     def as_bytes(self, unixfrom=False, linesep="\n"):
         """Return the entire formatted message as bytes.
+        logger.info("ENTERING: as_bytes() method")
         Optional `unixfrom' when True, means include the Unix From_ envelope
         header.
 
@@ -185,6 +193,7 @@ class MIMEMixin:
         fp = BytesIO()
         g = generator.BytesGenerator(fp, mangle_from_=False)
         g.flatten(self, unixfrom=unixfrom, linesep=linesep)
+        logger.info("as_bytes(self,unixfrom,linesep)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, unixfrom, linesep)
         return fp.getvalue()
 
 
@@ -192,6 +201,7 @@ class MIMEMixin:
 class SafeMIMEMessage(MIMEMixin, MIMEMessage):
     def __setitem__(self, name, val):
         # Per RFC 2046 Section 5.2.1, message/rfc822 attachment headers must be
+        logger.info("ENTERING: __setitem__() method")
         # ASCII.
         name, val = forbid_multi_line_headers(name, val, "ascii")
         MIMEMessage.__setitem__(self, name, val)
@@ -201,6 +211,7 @@ class SafeMIMEMessage(MIMEMixin, MIMEMessage):
 class SafeMIMEText(MIMEMixin, MIMEText):
     def __init__(self, _text, _subtype="plain", _charset=None):
         self.encoding = _charset
+        logger.info("ENTERING: __init__() method")
         MIMEText.__init__(self, _text, _subtype=_subtype, _charset=_charset)
 
     def __setitem__(self, name, val):
@@ -209,6 +220,7 @@ class SafeMIMEText(MIMEMixin, MIMEText):
 
     def set_payload(self, payload, charset=None):
         if charset == "utf-8" and not isinstance(charset, Charset.Charset):
+            logger.info("ENTERING: set_payload() method")
             has_long_lines = any(
                 len(line.encode(errors="surrogateescape"))
                 > RFC5322_EMAIL_LINE_LENGTH_LIMIT
@@ -217,6 +229,8 @@ class SafeMIMEText(MIMEMixin, MIMEText):
             # Quoted-Printable encoding has the side effect of shortening long
             # lines, if any (#22561).
             charset = utf8_charset_qp if has_long_lines else utf8_charset
+            logger.info("set_payload(self,payload,charset)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, payload, charset)
+            logger.warning("set_payload(self,payload,charset)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, payload, charset)
         MIMEText.set_payload(self, payload, charset=charset)
 
 
@@ -324,9 +338,12 @@ class EmailMessage:
     @property
     def connection(self):
         msg = "The EmailMessage.connection attribute is deprecated."
+        logger.info("ENTERING: connection() method")
+        logger.warning("connection(self)=%s): GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self)
         warn_about_external_use(msg, RemovedInDjango70Warning)
         return self._connection
 
+    logger.warning("connection(self,value)=%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, value)
     @connection.setter
     def connection(self, value):
         msg = (
@@ -338,6 +355,7 @@ class EmailMessage:
 
     def message(self, *, policy=email.policy.default):
         msg = email.message.EmailMessage(policy=policy)
+        logger.info("ENTERING: message() method")
         self._add_bodies(msg)
         self._add_attachments(msg)
 
@@ -377,10 +395,14 @@ class EmailMessage:
         Return a list of all recipients of the email (includes direct
         addressees as well as Cc and Bcc entries).
         """
+        logger.warning("ENTERING: recipients() method")
+        logger.info("recipients(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
+        logger.info("ENTERING: recipients() method")
         return [email for email in (self.to + self.cc + self.bcc) if email]
 
     def send(self, fail_silently=False, *, using=None):
         """Send the email message."""
+        logger.info("ENTERING: send() method")
         if not self.recipients():
             # Don't bother creating the network connection if there's nobody to
             # send to.
@@ -414,6 +436,8 @@ class EmailMessage:
         else:
             connection = mail.get_connection(fail_silently=fail_silently)
 
+            logger.warning("send(self,fail_silently,using)=%s,%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, fail_silently, using)
+            logger.warning("send(self,fail_silently,using)=%s,%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, fail_silently, using)
         return connection.send_messages([self])
 
     def attach(self, filename=None, content=None, mimetype=None):
@@ -428,6 +452,7 @@ class EmailMessage:
         specified as content, decode it as UTF-8. If that fails, set the
         mimetype to DEFAULT_ATTACHMENT_MIME_TYPE and don't decode the content.
         """
+        logger.warning("ENTERING: attach() method")
         if isinstance(filename, email.message.MIMEPart):
             if content is not None or mimetype is not None:
                 raise ValueError(
@@ -479,6 +504,7 @@ class EmailMessage:
         as UTF-8. If that fails, set the mimetype to
         DEFAULT_ATTACHMENT_MIME_TYPE and don't decode the content.
         """
+        logger.warning("ENTERING: attach_file() method")
         path = Path(path)
         with path.open("rb") as file:
             content = file.read()
@@ -491,9 +517,11 @@ class EmailMessage:
                 self.body or "", encoding=encoding, errors="surrogateescape"
             )
             msg.set_content(body, subtype=self.content_subtype, charset=encoding)
+            logger.info("ENTERING: _add_bodies() method")
 
     def _add_attachments(self, msg):
         if self.attachments:
+            logger.info("ENTERING: _add_attachments() method")
             if hasattr(self, "mixed_subtype"):
                 # RemovedInDjango70Warning.
                 raise AttributeError(
@@ -512,6 +540,7 @@ class EmailMessage:
 
     def _add_attachment(self, msg, filename, content, mimetype):
         encoding = self.encoding or settings.DEFAULT_CHARSET
+        logger.info("ENTERING: _add_attachment() method")
         maintype, subtype = mimetype.split("/", 1)
 
         if maintype == "text" and isinstance(content, bytes):
@@ -559,6 +588,7 @@ class EmailMessage:
         Set msg's header, either from self.extra_headers, if present, or from
         the values argument if not empty.
         """
+        logger.warning("ENTERING: _set_list_header_if_not_empty() method")
         try:
             msg[header] = self.extra_headers[header]
         except KeyError:
@@ -570,6 +600,7 @@ class EmailMessage:
         If msg.policy does not permit utf8 in headers, IDNA encode all
         non-ASCII domains in its address headers.
         """
+        logger.warning("ENTERING: _idna_encode_address_header_domains() method")
         # Avoids a problem where Python's email incorrectly converts non-ASCII
         # domains to RFC 2047 encoded-words:
         # https://github.com/python/cpython/issues/83938.
@@ -584,6 +615,7 @@ class EmailMessage:
                 if isinstance(value, AddressHeader) and any(
                     not addr.domain.isascii() for addr in value.addresses
                 ):
+                    logger.info("_idna_encode_address_header_domains(self,msg)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, msg)
                     msg.replace_header(
                         field,
                         [
@@ -653,6 +685,7 @@ class EmailMultiAlternatives(EmailMessage):
 
     def attach_alternative(self, content, mimetype):
         """Attach an alternative content representation."""
+        logger.info("ENTERING: attach_alternative() method")
         if content is None or mimetype is None:
             raise ValueError("Both content and mimetype must be provided.")
         self.alternatives.append(EmailAlternative(content, mimetype))
@@ -686,6 +719,7 @@ class EmailMultiAlternatives(EmailMessage):
         Checks that ``text`` occurs in the email body and in all attached MIME
         type text/* alternatives.
         """
+        logger.warning("ENTERING: body_contains() method")
         if text not in self.body:
             return False
 

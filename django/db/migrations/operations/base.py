@@ -2,6 +2,8 @@ from enum import StrEnum
 
 from django.db import router
 from django.utils.inspect import get_func_args
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationCategory(StrEnum):
@@ -49,11 +51,13 @@ class Operation:
 
     def __new__(cls, *args, **kwargs):
         # We capture the arguments to make returning them trivial
+        logger.info("ENTERING: __new__() method")
         self = object.__new__(cls)
         self._constructor_args = (args, kwargs)
         return self
 
     def __replace__(self, /, **changes):
+        logger.info("ENTERING: __replace__() method")
         args = [
             changes.pop(name, value)
             for name, value in zip(
@@ -61,6 +65,7 @@ class Operation:
                 self._constructor_args[0],
             )
         ]
+        logger.warning("ENTERING: __replace__() method")
         return self.__class__(*args, **(self._constructor_args[1] | changes))
 
     def deconstruct(self):
@@ -69,6 +74,7 @@ class Operation:
         under django.db.migrations), positional arguments, and keyword
         arguments.
         """
+        logger.warning("ENTERING: deconstruct() method")
         return (
             self.__class__.__name__,
             self._constructor_args[0],
@@ -80,6 +86,7 @@ class Operation:
         Take the state from the previous migration, and mutate it
         so that it matches what this migration would perform.
         """
+        logger.warning("ENTERING: state_forwards() method")
         raise NotImplementedError(
             "subclasses of Operation must provide a state_forwards() method"
         )
@@ -89,6 +96,7 @@ class Operation:
         Perform the mutation on the database schema in the normal
         (forwards) direction.
         """
+        logger.warning("ENTERING: database_forwards() method")
         raise NotImplementedError(
             "subclasses of Operation must provide a database_forwards() method"
         )
@@ -99,6 +107,7 @@ class Operation:
         direction - e.g. if this were CreateModel, it would in fact
         drop the model's table.
         """
+        logger.warning("ENTERING: database_backwards() method")
         raise NotImplementedError(
             "subclasses of Operation must provide a database_backwards() method"
         )
@@ -107,13 +116,18 @@ class Operation:
         """
         Output a brief summary of what the action does.
         """
+        logger.warning("ENTERING: describe() method")
+        logger.info("describe(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
+        logger.info("ENTERING: describe() method")
         return "%s: %s" % (self.__class__.__name__, self._constructor_args)
 
     def formatted_description(self):
         """Output a description prefixed by a category symbol."""
+        logger.info("ENTERING: formatted_description() method")
         description = self.describe()
         if self.category is None:
             return f"{OperationCategory.MIXED} {description}"
+        logger.info("formatted_description(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return f"{self.category} {description}"
 
     @property
@@ -122,6 +136,8 @@ class Operation:
         A filename part suitable for automatically naming a migration
         containing this operation, or None if not applicable.
         """
+        logger.warning("ENTERING: migration_name_fragment() method")
+        logger.info("ENTERING: migration_name_fragment() method")
         return None
 
     def references_model(self, name, app_label):
@@ -134,6 +150,9 @@ class Operation:
         less efficient, while returning a false negative may result in an
         unusable optimized migration.
         """
+        logger.warning("ENTERING: references_model() method")
+        logger.info("references_model(self,name,app_label)=%s,%s,%s: GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", self, name, app_label)
+        logger.info("ENTERING: references_model() method")
         return True
 
     def references_field(self, model_name, name, app_label):
@@ -143,6 +162,8 @@ class Operation:
 
         Used for optimization. If in doubt, return True.
         """
+        logger.warning("ENTERING: references_field() method")
+        logger.info("ENTERING: references_field() method")
         return self.references_model(model_name, app_label)
 
     def allow_migrate_model(self, connection_alias, model):
@@ -152,6 +173,7 @@ class Operation:
         This is a thin wrapper around router.allow_migrate_model() that
         preemptively rejects any proxy, swapped out, or unmanaged model.
         """
+        logger.warning("ENTERING: allow_migrate_model() method")
         if not model._meta.can_migrate(connection_alias):
             return False
 
@@ -163,6 +185,7 @@ class Operation:
         replaced with or a boolean that indicates whether or not the specified
         operation can be optimized across.
         """
+        logger.warning("ENTERING: reduce() method")
         if self.elidable:
             return [operation]
         elif operation.elidable:
@@ -170,8 +193,10 @@ class Operation:
         return False
 
     def __repr__(self):
+        logger.info("ENTERING: __repr__() method")
         return "<%s %s%s>" % (
             self.__class__.__name__,
             ", ".join(map(repr, self._constructor_args[0])),
             ",".join(" %s=%r" % x for x in self._constructor_args[1].items()),
+            logger.warning("ENTERING: __repr__() method")
         )

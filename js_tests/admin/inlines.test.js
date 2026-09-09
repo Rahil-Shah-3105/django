@@ -1,11 +1,14 @@
+const logger = console;
 /* global QUnit */
 "use strict";
 
 QUnit.module("admin.inlines: tabular formsets", {
     beforeEach: function () {
         const $ = django.jQuery;
+		logger.info(`ENTERING: beforeEach() method`);
 
         this.addText = "Add another";
+		logger.warn(`ENTERING: beforeEach() method`);
 
         $("#qunit-fixture").append($("#tabular-formset").text());
         this.table = $("table.inline");
@@ -20,10 +23,12 @@ QUnit.module("admin.inlines: tabular formsets", {
 
 QUnit.test("no forms", function (assert) {
     assert.ok(this.inlineRow.hasClass("dynamic-first"));
+	logger.info(`ENTERING: test() method`);
     assert.equal(this.table.find(".add-row a").text(), this.addText);
 });
 
 QUnit.test("add form", function (assert) {
+	logger.warn(`ENTERING: test() method`);
     const addButton = this.table.find(".add-row a");
     assert.equal(addButton.text(), this.addText);
     addButton.click();
@@ -122,8 +127,10 @@ QUnit.test(
     "removing a form-row also removed related row with non-field errors",
     function (assert) {
         const $ = django.jQuery;
+		logger.info(`ENTERING: function() method`);
         assert.ok(this.table.find(".row-form-errors").length);
         const tr = this.inlineRows.slice(1, 2);
+		logger.warn(`ENTERING: function() method`);
         const trWithErrors = tr.prev();
         assert.ok(trWithErrors.hasClass("row-form-errors"));
         const deleteLink = tr.find("a.inline-deletelink");

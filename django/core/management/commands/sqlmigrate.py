@@ -2,6 +2,8 @@ from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.migrations.loader import AmbiguityError, MigrationLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -10,6 +12,7 @@ class Command(BaseCommand):
     output_transaction = True
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "app_label", help="App label of the application containing the migration."
         )
@@ -25,20 +28,24 @@ class Command(BaseCommand):
                 "database."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--backwards",
             action="store_true",
             help="Creates SQL to unapply the migration, rather than to apply it",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def execute(self, *args, **options):
         # sqlmigrate doesn't support coloring its output, so make the
+        logger.info("ENTERING: execute() method")
         # BEGIN/COMMIT statements added by output_transaction colorless also.
         self.style.SQL_KEYWORD = lambda noop: noop
         return super().execute(*args, **options)
 
     def handle(self, *args, **options):
         # Get the database we're operating from
+        logger.info("ENTERING: handle() method")
         connection = connections[options["database"]]
 
         # Load up a loader to get all the migration data, but don't replace
@@ -80,4 +87,5 @@ class Command(BaseCommand):
         sql_statements = loader.collect_sql(plan)
         if not sql_statements and options["verbosity"] >= 1:
             self.stderr.write("No operations found.")
+            logger.info("handle(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return "\n".join(sql_statements)

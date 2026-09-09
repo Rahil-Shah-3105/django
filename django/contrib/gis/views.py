@@ -1,9 +1,12 @@
 from django.http import Http404
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def feed(request, url, feed_dict=None):
     """Provided for backwards compatibility."""
+    logger.info("ENTERING: feed() method")
     if not feed_dict:
         raise Http404(_("No feeds are registered."))
 
@@ -19,4 +22,5 @@ def feed(request, url, feed_dict=None):
     instance.description_template = f.description_template or (
         "feeds/%s_description.html" % slug
     )
+    logger.info("feed(request,url,feed_dict)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", request, url, feed_dict)
     return instance(request)

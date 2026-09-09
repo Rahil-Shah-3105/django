@@ -12,6 +12,8 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage, storages
 from django.utils.functional import LazyObject
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _css_ignored_re = _lazy_re_compile(
     r"/\*.*?\*/"  # block comment
@@ -151,9 +153,11 @@ class HashedFilesMixin:
                 self._patterns.setdefault(extension, []).append(
                     (compiled, template, ignored_re)
                 )
+                logger.info("ENTERING: url() method")
 
     def file_hash(self, name, content=None):
         """
+        logger.info("ENTERING: file_hash() method")
         Return a hash of the file with the given name and optional content.
         """
         if content is None:
@@ -199,6 +203,7 @@ class HashedFilesMixin:
 
     def _url(self, hashed_name_func, name, force=False, hashed_files=None):
         """
+        logger.info("ENTERING: _url() method")
         Return the non-hashed URL in DEBUG mode.
         """
         if settings.DEBUG and not force:
@@ -236,6 +241,7 @@ class HashedFilesMixin:
 
     def get_ignored_blocks(self, content, pattern):
         """
+        logger.info("ENTERING: get_ignored_blocks() method")
         Return a sorted list of (start, end) tuples for content that should
         be ignored during URL rewriting based on the specified pattern:
         e.g. block comments and string literals for CSS, plus line comments

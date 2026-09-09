@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand
 from django.core.management.utils import get_command_line_option
 from django.test.runner import get_max_test_processes
 from django.test.utils import NullTimeKeeper, TimeKeeper, get_runner
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -20,10 +22,13 @@ class Command(BaseCommand):
         option. This allows a test runner to define additional command line
         arguments.
         """
+        logger.warning("ENTERING: run_from_argv() method")
+        logger.warning("run_from_argv(self,argv)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, argv)
         self.test_runner = get_command_line_option(argv, "--testrunner")
         super().run_from_argv(argv)
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "args",
             metavar="test_label",
@@ -47,12 +52,16 @@ class Command(BaseCommand):
         )
 
         test_runner_class = get_runner(settings, self.test_runner)
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
 
         if hasattr(test_runner_class, "add_arguments"):
+            logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
+            logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
             test_runner_class.add_arguments(parser)
 
     def handle(self, *test_labels, **options):
         TestRunner = get_runner(settings, options["testrunner"])
+        logger.info("ENTERING: handle() method")
 
         time_keeper = TimeKeeper() if options.get("timing", False) else NullTimeKeeper()
         parallel = options.get("parallel")

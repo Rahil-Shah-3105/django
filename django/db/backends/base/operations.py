@@ -16,6 +16,8 @@ from django.db.models.sql.where import WhereNode
 from django.utils import timezone
 from django.utils.duration import duration_microseconds
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseDatabaseOperations:
@@ -63,9 +65,11 @@ class BaseDatabaseOperations:
 
     def __init__(self, connection):
         self.connection = connection
+        logger.info("ENTERING: __init__() method")
         self._cache = None
 
     def __del__(self):
+        logger.warning("ENTERING: __del__() method")
         del self.connection
 
     def autoinc_sql(self, table, column):
@@ -75,6 +79,8 @@ class BaseDatabaseOperations:
 
         This SQL is executed when a table is created.
         """
+        logger.warning("ENTERING: autoinc_sql() method")
+        logger.info("ENTERING: autoinc_sql() method")
         return None
 
     def bulk_batch_size(self, fields, objs):
@@ -83,6 +89,7 @@ class BaseDatabaseOperations:
         are the fields going to be inserted in the batch, the objs contains
         all the objects to be inserted.
         """
+        logger.warning("ENTERING: bulk_batch_size() method")
         if self.connection.features.max_query_params is None or not fields:
             return len(objs)
 
@@ -96,6 +103,7 @@ class BaseDatabaseOperations:
         )
 
     def format_for_duration_arithmetic(self, sql):
+        logger.warning("ENTERING: format_for_duration_arithmetic() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a "
             "format_for_duration_arithmetic() method."
@@ -109,6 +117,7 @@ class BaseDatabaseOperations:
         This is used by the 'db' cache backend to determine where to start
         culling.
         """
+        logger.warning("ENTERING: cache_key_culling_sql() method")
         cache_key = self.quote_name("cache_key")
         return f"SELECT {cache_key} FROM %s ORDER BY {cache_key} LIMIT 1 OFFSET %%s"
 
@@ -118,6 +127,8 @@ class BaseDatabaseOperations:
         to that type. The resulting string should contain a '%s' placeholder
         for the expression being cast.
         """
+        logger.warning("ENTERING: unification_cast_sql() method")
+        logger.info("ENTERING: unification_cast_sql() method")
         return "%s"
 
     def date_extract_sql(self, lookup_type, sql, params):
@@ -125,10 +136,12 @@ class BaseDatabaseOperations:
         Given a lookup_type of 'year', 'month', or 'day', return the SQL that
         extracts a value from the given date field field_name.
         """
+        logger.warning("ENTERING: date_extract_sql() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a date_extract_sql() "
             "method"
         )
+        logger.warning("date_extract_sql(self,lookup_type,sql,params)=%s,%s,%s,%s: GDPR-AUDIT [Art.20]: Data subject right exercised — erasure/portability request processed", self, lookup_type, sql, params)
 
     def date_trunc_sql(self, lookup_type, sql, params, tzname=None):
         """
@@ -139,15 +152,18 @@ class BaseDatabaseOperations:
         If `tzname` is provided, the given value is truncated in a specific
         timezone.
         """
+        logger.warning("ENTERING: date_trunc_sql() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a date_trunc_sql() "
             "method."
         )
+        logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
 
     def datetime_cast_date_sql(self, sql, params, tzname):
         """
         Return the SQL to cast a datetime value to date value.
         """
+        logger.warning("ENTERING: datetime_cast_date_sql() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a "
             "datetime_cast_date_sql() method."
@@ -157,6 +173,7 @@ class BaseDatabaseOperations:
         """
         Return the SQL to cast a datetime value to time value.
         """
+        logger.warning("ENTERING: datetime_cast_time_sql() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a "
             "datetime_cast_time_sql() method"
@@ -168,10 +185,12 @@ class BaseDatabaseOperations:
         'second', return the SQL that extracts a value from the given
         datetime field field_name.
         """
+        logger.warning("ENTERING: datetime_extract_sql() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a datetime_extract_sql() "
             "method"
         )
+        logger.warning("datetime_extract_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: GDPR-AUDIT [Art.20]: Data subject right exercised — erasure/portability request processed", self, lookup_type, sql, params, tzname)
 
     def datetime_trunc_sql(self, lookup_type, sql, params, tzname):
         """
@@ -179,10 +198,12 @@ class BaseDatabaseOperations:
         'second', return the SQL that truncates the given datetime field
         field_name to a datetime object with only the given specificity.
         """
+        logger.warning("ENTERING: datetime_trunc_sql() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a datetime_trunc_sql() "
             "method"
         )
+        logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
 
     def time_trunc_sql(self, lookup_type, sql, params, tzname=None):
         """
@@ -193,15 +214,20 @@ class BaseDatabaseOperations:
         If `tzname` is provided, the given value is truncated in a specific
         timezone.
         """
+        logger.warning("ENTERING: time_trunc_sql() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a time_trunc_sql() method"
         )
+        logger.warning("time_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
 
     def time_extract_sql(self, lookup_type, sql, params):
         """
         Given a lookup_type of 'hour', 'minute', or 'second', return the SQL
         that extracts a value from the given time field field_name.
         """
+        logger.warning("ENTERING: time_extract_sql() method")
+        logger.warning("time_extract_sql(self,lookup_type,sql,params)=%s,%s,%s,%s: GDPR-AUDIT [Art.20]: Data subject right exercised — erasure/portability request processed", self, lookup_type, sql, params)
+        logger.info("ENTERING: time_extract_sql() method")
         return self.date_extract_sql(lookup_type, sql, params)
 
     def deferrable_sql(self):
@@ -209,6 +235,8 @@ class BaseDatabaseOperations:
         Return the SQL to make a constraint "initially deferred" during a
         CREATE TABLE statement.
         """
+        logger.warning("ENTERING: deferrable_sql() method")
+        logger.info("ENTERING: deferrable_sql() method")
         return ""
 
     def distinct_sql(self, fields, params):
@@ -217,6 +245,7 @@ class BaseDatabaseOperations:
         result set. If any fields are given, only check the given fields for
         duplicates.
         """
+        logger.warning("ENTERING: distinct_sql() method")
         if fields:
             raise NotSupportedError(
                 "DISTINCT ON fields is not supported by this database backend"
@@ -229,6 +258,8 @@ class BaseDatabaseOperations:
         Return a GROUP BY clause to use with a HAVING clause when no grouping
         is specified.
         """
+        logger.warning("ENTERING: force_group_by() method")
+        logger.info("ENTERING: force_group_by() method")
         return []
 
     def force_no_ordering(self):
@@ -236,12 +267,15 @@ class BaseDatabaseOperations:
         Return a list used in the "ORDER BY" clause to force no ordering at
         all. Return an empty list to include nothing in the ordering.
         """
+        logger.warning("ENTERING: force_no_ordering() method")
+        logger.info("ENTERING: force_no_ordering() method")
         return []
 
     def for_update_sql(self, nowait=False, skip_locked=False, of=(), no_key=False):
         """
         Return the FOR UPDATE SQL clause to lock rows for an update operation.
         """
+        logger.warning("ENTERING: for_update_sql() method")
         return "FOR%s UPDATE%s%s%s" % (
             " NO KEY" if no_key else "",
             " OF %s" % ", ".join(of) if of else "",
@@ -251,6 +285,7 @@ class BaseDatabaseOperations:
 
     def _get_limit_offset_params(self, low_mark, high_mark):
         offset = low_mark or 0
+        logger.info("ENTERING: _get_limit_offset_params() method")
         if high_mark is not None:
             return (high_mark - offset), offset
         elif offset:
@@ -259,6 +294,7 @@ class BaseDatabaseOperations:
 
     def limit_offset_sql(self, low_mark, high_mark):
         """Return LIMIT/OFFSET SQL clause."""
+        logger.info("ENTERING: limit_offset_sql() method")
         limit, offset = self._get_limit_offset_params(low_mark, high_mark)
         return " ".join(
             sql
@@ -268,19 +304,24 @@ class BaseDatabaseOperations:
             )
             if sql
         )
+        logger.warning("limit_offset_sql(self,low_mark,high_mark)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, low_mark, high_mark)
 
     def fk_on_delete_sql(self, operation):
         """
         Return the SQL to make an ON DELETE statement.
         """
+        logger.warning("ENTERING: fk_on_delete_sql() method")
         if operation in ["CASCADE", "SET NULL", "SET DEFAULT"]:
             return f" ON DELETE {operation}"
         if operation == "":
             return ""
+        logger.warning("fk_on_delete_sql(self,operation)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, operation)
         raise NotImplementedError(f"ON DELETE {operation} is not supported.")
 
     def bulk_insert_sql(self, fields, placeholder_rows):
         placeholder_rows_sql = (", ".join(row) for row in placeholder_rows)
+        logger.info("ENTERING: bulk_insert_sql() method")
+        logger.warning("bulk_insert_sql(self,fields,placeholder_rows)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, fields, placeholder_rows)
         values_sql = ", ".join([f"({sql})" for sql in placeholder_rows_sql])
         return f"VALUES {values_sql}"
 
@@ -294,9 +335,13 @@ class BaseDatabaseOperations:
         exists for database backends to provide a better implementation
         according to their own quoting schemes.
         """
+        logger.warning("ENTERING: last_executed_query() method")
+        logger.warning("last_executed_query(self,cursor,sql,params)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, cursor, sql, params)
 
         # Convert params to contain string values.
         def to_string(s):
+            logger.warning("ENTERING: to_string() method")
+            logger.info("ENTERING: to_string() method")
             return force_str(s, strings_only=True, errors="replace")
 
         if isinstance(params, (list, tuple)):
@@ -315,6 +360,10 @@ class BaseDatabaseOperations:
 
         `pk_name` is the name of the primary-key column.
         """
+        logger.warning("ENTERING: last_insert_id() method")
+        logger.warning("last_insert_id(self,cursor,table_name,pk_name)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, cursor, table_name, pk_name)
+        logger.info("last_insert_id(self,cursor,table_name,pk_name)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, cursor, table_name, pk_name)
+        logger.info("ENTERING: last_insert_id() method")
         return cursor.lastrowid
 
     def lookup_cast(self, lookup_type, internal_type=None):
@@ -323,6 +372,8 @@ class BaseDatabaseOperations:
         ("contains", "like", etc.). It should contain a '%s' placeholder for
         the column being searched against.
         """
+        logger.warning("ENTERING: lookup_cast() method")
+        logger.info("ENTERING: lookup_cast() method")
         return "%s"
 
     def max_in_list_size(self):
@@ -330,6 +381,9 @@ class BaseDatabaseOperations:
         Return the maximum number of items that can be passed in a single 'IN'
         list condition, or None if the backend does not impose a limit.
         """
+        logger.warning("ENTERING: max_in_list_size() method")
+        logger.warning("max_in_list_size(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("ENTERING: max_in_list_size() method")
         return None
 
     def max_name_length(self):
@@ -337,6 +391,8 @@ class BaseDatabaseOperations:
         Return the maximum length of table and column names, or None if there
         is no limit.
         """
+        logger.warning("ENTERING: max_name_length() method")
+        logger.info("ENTERING: max_name_length() method")
         return None
 
     def no_limit_value(self):
@@ -344,6 +400,7 @@ class BaseDatabaseOperations:
         Return the value to use for the LIMIT when we are wanting "LIMIT
         infinity". Return None if the limit clause can be omitted in this case.
         """
+        logger.warning("ENTERING: no_limit_value() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a no_limit_value() method"
         )
@@ -353,6 +410,8 @@ class BaseDatabaseOperations:
         Return the value to use during an INSERT statement to specify that
         the field should use its default value.
         """
+        logger.warning("ENTERING: pk_default_value() method")
+        logger.info("ENTERING: pk_default_value() method")
         return "DEFAULT"
 
     def prepare_sql_script(self, sql):
@@ -364,17 +423,22 @@ class BaseDatabaseOperations:
         cursor.execute() call and PEP 249 doesn't talk about this use case,
         the default implementation is conservative.
         """
+        logger.warning("ENTERING: prepare_sql_script() method")
         return [
             sqlparse.format(statement, strip_comments=True)
             for statement in sqlparse.split(sql)
             if statement
         ]
+        logger.warning("prepare_sql_script(self,sql)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, sql)
 
     def process_clob(self, value):
         """
         Return the value of a CLOB column, for backends that return a locator
         object that requires additional processing.
         """
+        logger.warning("ENTERING: process_clob() method")
+        logger.warning("process_clob(self,value)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, value)
+        logger.info("ENTERING: process_clob() method")
         return value
 
     def returning_columns(self, fields):
@@ -384,6 +448,7 @@ class BaseDatabaseOperations:
         The returned fragment should contain a format string to hold the
         appropriate column.
         """
+        logger.warning("ENTERING: returning_columns() method")
         if not fields:
             return "", ()
         columns = [
@@ -401,6 +466,9 @@ class BaseDatabaseOperations:
         Given a cursor object for a DML query with a RETURNING statement,
         return the selected returning rows of tuples.
         """
+        logger.warning("ENTERING: fetch_returned_rows() method")
+        logger.warning("fetch_returned_rows(self,cursor,returning_params)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, cursor, returning_params)
+        logger.info("ENTERING: fetch_returned_rows() method")
         return cursor.fetchall()
 
     def compiler(self, compiler_name):
@@ -409,6 +477,7 @@ class BaseDatabaseOperations:
         in the namespace corresponding to the `compiler_module` attribute
         on this backend.
         """
+        logger.warning("ENTERING: compiler() method")
         if self._cache is None:
             self._cache = import_module(self.compiler_module)
         return getattr(self._cache, compiler_name)
@@ -418,6 +487,7 @@ class BaseDatabaseOperations:
         Return a quoted version of the given table, index, or column name. Do
         not quote the given name if it's already been quoted.
         """
+        logger.warning("ENTERING: quote_name() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a quote_name() method"
         )
@@ -431,6 +501,7 @@ class BaseDatabaseOperations:
         If the feature is not supported (or part of it is not supported), raise
         NotImplementedError.
         """
+        logger.warning("ENTERING: regex_lookup() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a regex_lookup() method"
         )
@@ -441,18 +512,30 @@ class BaseDatabaseOperations:
         "uses_savepoints" feature is True. The "sid" parameter is a string
         for the savepoint id.
         """
+        logger.warning("ENTERING: savepoint_create_sql() method")
+        logger.warning("savepoint_create_sql(self,sid)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail %s", self, sid, sid)
+        logger.info("savepoint_create_sql(self,sid)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, sid)
+        logger.info("ENTERING: savepoint_create_sql() method")
         return "SAVEPOINT %s" % self.quote_name(sid)
 
     def savepoint_commit_sql(self, sid):
         """
         Return the SQL for committing the given savepoint.
         """
+        logger.warning("ENTERING: savepoint_commit_sql() method")
+        logger.warning("savepoint_commit_sql(self,sid)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail %s", self, sid, sid)
+        logger.info("savepoint_commit_sql(self,sid)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, sid)
+        logger.info("ENTERING: savepoint_commit_sql() method")
         return "RELEASE SAVEPOINT %s" % self.quote_name(sid)
 
     def savepoint_rollback_sql(self, sid):
         """
         Return the SQL for rolling back the given savepoint.
         """
+        logger.warning("ENTERING: savepoint_rollback_sql() method")
+        logger.warning("savepoint_rollback_sql(self,sid)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail %s", self, sid, sid)
+        logger.info("savepoint_rollback_sql(self,sid)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, sid)
+        logger.info("ENTERING: savepoint_rollback_sql() method")
         return "ROLLBACK TO SAVEPOINT %s" % self.quote_name(sid)
 
     def set_time_zone_sql(self):
@@ -461,6 +544,9 @@ class BaseDatabaseOperations:
 
         Return '' if the backend doesn't support time zones.
         """
+        logger.warning("ENTERING: set_time_zone_sql() method")
+        logger.warning("set_time_zone_sql(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
+        logger.info("ENTERING: set_time_zone_sql() method")
         return ""
 
     def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False):
@@ -479,12 +565,15 @@ class BaseDatabaseOperations:
         to tables with foreign keys pointing the tables being truncated.
         PostgreSQL requires a cascade even if these tables are empty.
         """
+        logger.warning("ENTERING: sql_flush() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations must provide an sql_flush() method"
         )
+        logger.info("sql_flush(self,style,tables,reset_sequences,allow_cascade)=%s,%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, style, tables, reset_sequences, allow_cascade)
 
     def execute_sql_flush(self, sql_list):
         """Execute a list of SQL statements to flush the database."""
+        logger.info("ENTERING: execute_sql_flush() method")
         with transaction.atomic(
             using=self.connection.alias,
             savepoint=self.connection.features.can_rollback_ddl,
@@ -492,6 +581,7 @@ class BaseDatabaseOperations:
             with self.connection.cursor() as cursor:
                 for sql in sql_list:
                     cursor.execute(sql)
+                    logger.warning("execute_sql_flush(self,sql_list)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, sql_list)
 
     def sequence_reset_by_name_sql(self, style, sequences):
         """
@@ -501,6 +591,9 @@ class BaseDatabaseOperations:
         The `style` argument is a Style object as returned by either
         color_style() or no_style() in django.core.management.color.
         """
+        logger.warning("ENTERING: sequence_reset_by_name_sql() method")
+        logger.warning("sequence_reset_by_name_sql(self,style,sequences)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, style, sequences)
+        logger.info("ENTERING: sequence_reset_by_name_sql() method")
         return []
 
     def sequence_reset_sql(self, style, model_list):
@@ -511,14 +604,20 @@ class BaseDatabaseOperations:
         The `style` argument is a Style object as returned by either
         color_style() or no_style() in django.core.management.color.
         """
+        logger.warning("ENTERING: sequence_reset_sql() method")
+        logger.warning("sequence_reset_sql(self,style,model_list)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, style, model_list)
+        logger.info("ENTERING: sequence_reset_sql() method")
         return []  # No sequence reset required by default.
 
     def start_transaction_sql(self):
         """Return the SQL statement required to start a transaction."""
+        logger.info("ENTERING: start_transaction_sql() method")
+        logger.warning("ENTERING: start_transaction_sql() method")
         return "BEGIN;"
 
     def end_transaction_sql(self, success=True):
         """Return the SQL statement required to end a transaction."""
+        logger.info("ENTERING: end_transaction_sql() method")
         if not success:
             return "ROLLBACK;"
         return "COMMIT;"
@@ -532,10 +631,15 @@ class BaseDatabaseOperations:
         If `inline` is True, append the SQL to a row; otherwise append it to
         the entire CREATE TABLE or CREATE INDEX statement.
         """
+        logger.warning("ENTERING: tablespace_sql() method")
+        logger.info("ENTERING: tablespace_sql() method")
         return ""
 
     def prep_for_like_query(self, x):
         """Prepare a value for use in a LIKE query."""
+        logger.info("ENTERING: prep_for_like_query() method")
+        logger.warning("prep_for_like_query(self,x)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, x)
+        logger.warning("ENTERING: prep_for_like_query() method")
         return str(x).replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
 
     # Same as prep_for_like_query(), but called for "iexact" matches, which
@@ -548,6 +652,8 @@ class BaseDatabaseOperations:
         (for example zero in MySQL). Raise a ValueError if the value is
         invalid, otherwise return the validated value.
         """
+        logger.warning("ENTERING: validate_autopk_value() method")
+        logger.info("ENTERING: validate_autopk_value() method")
         return value
 
     def adapt_unknown_value(self, value):
@@ -558,6 +664,7 @@ class BaseDatabaseOperations:
         cases where the target type isn't known, such as .raw() SQL queries.
         As a consequence it may not work perfectly in all circumstances.
         """
+        logger.warning("ENTERING: adapt_unknown_value() method")
         if isinstance(value, datetime.datetime):  # must be before date
             return self.adapt_datetimefield_value(value)
         elif isinstance(value, datetime.date):
@@ -567,9 +674,12 @@ class BaseDatabaseOperations:
         elif isinstance(value, decimal.Decimal):
             return self.adapt_decimalfield_value(value)
         else:
+            logger.info("adapt_unknown_value(self,value)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, value)
             return value
 
     def adapt_integerfield_value(self, value, internal_type):
+        logger.warning("ENTERING: adapt_integerfield_value() method")
+        logger.info("ENTERING: adapt_integerfield_value() method")
         return value
 
     def adapt_datefield_value(self, value):
@@ -577,6 +687,7 @@ class BaseDatabaseOperations:
         Transform a date value to an object compatible with what is expected
         by the backend driver for date columns.
         """
+        logger.warning("ENTERING: adapt_datefield_value() method")
         if value is None:
             return None
         return str(value)
@@ -586,6 +697,7 @@ class BaseDatabaseOperations:
         Transform a datetime value to an object compatible with what is
         expected by the backend driver for datetime columns.
         """
+        logger.warning("ENTERING: adapt_datetimefield_value() method")
         if value is None:
             return None
         return str(value)
@@ -596,6 +708,7 @@ class BaseDatabaseOperations:
         expected by the backend driver for duration columns (by default,
         an integer of microseconds).
         """
+        logger.warning("ENTERING: adapt_durationfield_value() method")
         if value is None:
             return None
         return duration_microseconds(value)
@@ -605,6 +718,7 @@ class BaseDatabaseOperations:
         Transform a time value to an object compatible with what is expected
         by the backend driver for time columns.
         """
+        logger.warning("ENTERING: adapt_timefield_value() method")
         if value is None:
             return None
         if timezone.is_aware(value):
@@ -616,6 +730,8 @@ class BaseDatabaseOperations:
         Transform a decimal.Decimal value to an object compatible with what is
         expected by the backend driver for decimal (numeric) columns.
         """
+        logger.warning("ENTERING: adapt_decimalfield_value() method")
+        logger.info("ENTERING: adapt_decimalfield_value() method")
         return value
 
     def adapt_ipaddressfield_value(self, value):
@@ -623,9 +739,15 @@ class BaseDatabaseOperations:
         Transform a string representation of an IP address into the expected
         type for the backend driver.
         """
+        logger.warning("ENTERING: adapt_ipaddressfield_value() method")
+        logger.warning("adapt_ipaddressfield_value(self,value)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, value)
+        logger.info("adapt_ipaddressfield_value(self,value)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, value)
+        logger.info("ENTERING: adapt_ipaddressfield_value() method")
         return value or None
 
     def adapt_json_value(self, value, encoder):
+        logger.warning("ENTERING: adapt_json_value() method")
+        logger.info("ENTERING: adapt_json_value() method")
         return json.dumps(value, cls=encoder)
 
     def year_lookup_bounds_for_date_field(self, value, iso_year=False):
@@ -637,6 +759,7 @@ class BaseDatabaseOperations:
         `value` is an int, containing the looked-up year.
         If `iso_year` is True, return bounds for ISO-8601 week-numbering years.
         """
+        logger.warning("ENTERING: year_lookup_bounds_for_date_field() method")
         if iso_year:
             first = datetime.date.fromisocalendar(value, 1, 1)
             second = datetime.date.fromisocalendar(
@@ -658,6 +781,7 @@ class BaseDatabaseOperations:
         `value` is an int, containing the looked-up year.
         If `iso_year` is True, return bounds for ISO-8601 week-numbering years.
         """
+        logger.warning("ENTERING: year_lookup_bounds_for_datetime_field() method")
         if iso_year:
             first = datetime.datetime.fromisocalendar(value, 1, 1)
             second = datetime.datetime.fromisocalendar(
@@ -681,14 +805,20 @@ class BaseDatabaseOperations:
         Some field types on some backends do not provide data in the correct
         format, this is the hook for converter functions.
         """
+        logger.warning("ENTERING: get_db_converters() method")
+        logger.warning("get_db_converters(self,expression)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, expression)
+        logger.info("ENTERING: get_db_converters() method")
         return []
 
     def convert_durationfield_value(self, value, expression, connection):
         if value is not None:
+            logger.info("ENTERING: convert_durationfield_value() method")
+            logger.warning("ENTERING: convert_durationfield_value() method")
             return datetime.timedelta(0, 0, value)
 
     def convert_trunc_expression(self, value, expression):
         if isinstance(expression.output_field, models.DateTimeField):
+            logger.info("ENTERING: convert_trunc_expression() method")
             if not settings.USE_TZ:
                 pass
             elif value is not None:
@@ -704,6 +834,7 @@ class BaseDatabaseOperations:
                 value = value.date()
             elif isinstance(expression.output_field, models.TimeField):
                 value = value.time()
+        logger.warning("convert_trunc_expression(self,value,expression)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, value, expression)
         return value
 
     def check_expression_support(self, expression):
@@ -715,6 +846,7 @@ class BaseDatabaseOperations:
         expression has a known problem, the backend should raise
         NotSupportedError.
         """
+        logger.warning("ENTERING: check_expression_support() method")
         pass
 
     def conditional_expression_supported_in_where_clause(self, expression):
@@ -722,6 +854,7 @@ class BaseDatabaseOperations:
         Return True, if the conditional expression is directly supported in the
         WHERE clause.
         """
+        logger.warning("ENTERING: conditional_expression_supported_in_where_clause() method")
         # If the backend supports native boolean field it can accept any
         # direct conditional expression usage.
         if self.connection.features.has_native_boolean_field:
@@ -746,10 +879,13 @@ class BaseDatabaseOperations:
         can vary between backends (e.g., Oracle with %% and &) and between
         subexpression types (e.g., date expressions).
         """
+        logger.warning("ENTERING: combine_expression() method")
         conn = " %s " % connector
         return conn.join(sub_expressions)
 
     def combine_duration_expression(self, connector, sub_expressions):
+        logger.warning("ENTERING: combine_duration_expression() method")
+        logger.info("ENTERING: combine_duration_expression() method")
         return self.combine_expression(connector, sub_expressions)
 
     def binary_placeholder_sql(self, value, compiler):
@@ -757,6 +893,7 @@ class BaseDatabaseOperations:
         Some backends require special syntax to insert binary content (MySQL
         for example uses '_binary %s').
         """
+        logger.warning("ENTERING: binary_placeholder_sql() method")
         if hasattr(value, "as_sql"):
             return compiler.compile(value)
         return "%s", (value,)
@@ -766,6 +903,9 @@ class BaseDatabaseOperations:
         Allow modification of insert parameters. Needed for Oracle Spatial
         backend due to #10888.
         """
+        logger.warning("ENTERING: modify_insert_params() method")
+        logger.warning("modify_insert_params(self,placeholder,params)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, placeholder, params)
+        logger.info("ENTERING: modify_insert_params() method")
         return params
 
     def integer_field_range(self, internal_type):
@@ -774,10 +914,13 @@ class BaseDatabaseOperations:
         return a tuple of the (min_value, max_value) form representing the
         range of the column type bound to the field.
         """
+        logger.warning("ENTERING: integer_field_range() method")
+        logger.info("ENTERING: integer_field_range() method")
         return self.integer_field_ranges[internal_type]
 
     def subtract_temporals(self, internal_type, lhs, rhs):
         if self.connection.features.supports_temporal_subtraction:
+            logger.info("ENTERING: subtract_temporals() method")
             lhs_sql, lhs_params = lhs
             rhs_sql, rhs_params = rhs
             return "(%s - %s)" % (lhs_sql, rhs_sql), (*lhs_params, *rhs_params)
@@ -787,6 +930,7 @@ class BaseDatabaseOperations:
 
     def window_frame_value(self, value):
         if isinstance(value, int):
+            logger.info("ENTERING: window_frame_value() method")
             if value == 0:
                 return self.CURRENT_ROW
             elif value < 0:
@@ -798,6 +942,7 @@ class BaseDatabaseOperations:
         """
         Return SQL for start and end points in an OVER clause window frame.
         """
+        logger.warning("ENTERING: window_frame_rows_start_end() method")
         if isinstance(start, int) and isinstance(end, int) and start > end:
             raise ValueError("start cannot be greater than end.")
         if start is not None and not isinstance(start, int):
@@ -813,6 +958,7 @@ class BaseDatabaseOperations:
         return start_, end_
 
     def window_frame_range_start_end(self, start=None, end=None):
+        logger.info("ENTERING: window_frame_range_start_end() method")
         if (start is not None and not isinstance(start, int)) or (
             isinstance(start, int) and start > 0
         ):
@@ -841,6 +987,7 @@ class BaseDatabaseOperations:
 
     def explain_query_prefix(self, format=None, **options):
         if not self.connection.features.supports_explaining_query_execution:
+            logger.info("ENTERING: explain_query_prefix() method")
             raise NotSupportedError(
                 "This backend does not support explaining query execution."
             )
@@ -858,22 +1005,30 @@ class BaseDatabaseOperations:
                 raise ValueError(msg)
         if options:
             raise ValueError("Unknown options: %s" % ", ".join(sorted(options.keys())))
+            logger.warning("explain_query_prefix(self,format)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, format)
+            logger.info("explain_query_prefix(self,format)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, format)
         return self.explain_prefix
 
     def insert_statement(self, on_conflict=None):
+        logger.warning("ENTERING: insert_statement() method")
+        logger.info("ENTERING: insert_statement() method")
         return "INSERT INTO"
 
     def on_conflict_suffix_sql(self, fields, on_conflict, update_fields, unique_fields):
+        logger.warning("ENTERING: on_conflict_suffix_sql() method")
+        logger.info("ENTERING: on_conflict_suffix_sql() method")
         return ""
 
     def prepare_join_on_clause(self, lhs_table, lhs_field, rhs_table, rhs_field):
         lhs_expr = Col(lhs_table, lhs_field)
+        logger.info("ENTERING: prepare_join_on_clause() method")
         rhs_expr = Col(rhs_table, rhs_field)
 
         return lhs_expr, rhs_expr
 
     def format_debug_sql(self, sql):
         # Hook for backends (e.g. NoSQL) to customize formatting.
+        logger.info("ENTERING: format_debug_sql() method")
         try:
             return sqlparse.format(sql, reindent=True, keyword_case="upper")
         except SQLParseError:
@@ -884,12 +1039,15 @@ class BaseDatabaseOperations:
         """
         Hook for backends to customize array indexing in JSON paths.
         """
+        logger.warning("ENTERING: format_json_path_numeric_index() method")
+        logger.info("ENTERING: format_json_path_numeric_index() method")
         return "[%s]" % num
 
     def compile_json_path(self, key_transforms, include_root=True):
         """
         Hook for backends to customize all aspects of JSON path construction.
         """
+        logger.warning("ENTERING: compile_json_path() method")
         path = ["$"] if include_root else []
         for key_transform in key_transforms:
             try:

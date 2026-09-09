@@ -6,6 +6,8 @@ from ctypes import c_void_p, string_at
 
 from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.libgeos import GEOSFuncFactory
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Getting the `free` routine used to free the memory allocated for
 # string pointers returned by GEOS.
@@ -15,6 +17,8 @@ free.argtypes = [c_void_p]
 
 def last_arg_byref(args):
     "Return the last C argument's value by reference."
+    logger.info("ENTERING: last_arg_byref() method")
+    logger.warning("ENTERING: last_arg_byref() method")
     return args[-1]._obj.value
 
 
@@ -22,6 +26,7 @@ def check_dbl(result, func, cargs):
     """
     Check the status code and returns the double value passed in by reference.
     """
+    logger.warning("ENTERING: check_dbl() method")
     # Checking the status code
     if result != 1:
         return None
@@ -31,6 +36,7 @@ def check_dbl(result, func, cargs):
 
 def check_geom(result, func, cargs):
     "Error checking on routines that return Geometries."
+    logger.info("ENTERING: check_geom() method")
     if not result:
         raise GEOSException(
             'Error encountered checking Geometry returned from GEOS C function "%s".'
@@ -41,6 +47,7 @@ def check_geom(result, func, cargs):
 
 def check_minus_one(result, func, cargs):
     "Error checking on routines that should not return -1."
+    logger.info("ENTERING: check_minus_one() method")
     if result == -1:
         raise GEOSException(
             'Error encountered in GEOS C function "%s".' % func.__name__
@@ -51,6 +58,7 @@ def check_minus_one(result, func, cargs):
 
 def check_predicate(result, func, cargs):
     "Error checking for unary/binary predicate functions."
+    logger.info("ENTERING: check_predicate() method")
     if result == 1:
         return True
     elif result == 0:
@@ -67,6 +75,7 @@ def check_sized_string(result, func, cargs):
 
     This frees the memory allocated by GEOS at the result pointer.
     """
+    logger.warning("ENTERING: check_sized_string() method")
     if not result:
         raise GEOSException(
             'Invalid string pointer returned by GEOS C function "%s"' % func.__name__
@@ -86,6 +95,7 @@ def check_string(result, func, cargs):
 
     This frees the memory allocated by GEOS at the result pointer.
     """
+    logger.warning("ENTERING: check_string() method")
     if not result:
         raise GEOSException(
             'Error encountered checking string return value in GEOS C function "%s".'

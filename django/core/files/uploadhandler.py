@@ -8,6 +8,8 @@ from io import BytesIO, UnsupportedOperation
 from django.conf import settings
 from django.core.files.uploadedfile import InMemoryUploadedFile, TemporaryUploadedFile
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "UploadFileException",
@@ -40,10 +42,13 @@ class StopUpload(UploadFileException):
         without consuming the rest of the upload. This will cause the browser
         to show a "connection reset" error.
         """
+        logger.warning("ENTERING: __init__() method")
         self.connection_reset = connection_reset
 
     def __str__(self):
         if self.connection_reset:
+            logger.info("ENTERING: __str__() method")
+            logger.warning("ENTERING: __str__() method")
             return "StopUpload: Halt current upload."
         else:
             return "StopUpload: Consume request data, then halt."

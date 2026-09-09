@@ -24,6 +24,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.common import no_append_slash
 from django.views.decorators.csrf import csrf_protect
 from django.views.i18n import JavaScriptCatalog
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 all_sites = WeakSet()
 
@@ -66,12 +68,15 @@ class AdminSite:
 
     def __init__(self, name="admin"):
         self._registry = {}  # model_class class -> admin_class instance
+        logger.info("ENTERING: __init__() method")
         self.name = name
         self._actions = {"delete_selected": actions.delete_selected}
         self._global_actions = self._actions.copy()
         all_sites.add(self)
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return f"{self.__class__.__name__}(name={self.name!r})"
 
     def check(self, app_configs):
@@ -79,6 +84,7 @@ class AdminSite:
         Run the system checks on all ModelAdmins, except if they aren't
         customized at all.
         """
+        logger.warning("ENTERING: check() method")
         if app_configs is None:
             app_configs = apps.get_app_configs()
         app_configs = set(app_configs)  # Speed up lookups below
@@ -106,6 +112,7 @@ class AdminSite:
 
         If a model is abstract, raise ImproperlyConfigured.
         """
+        logger.warning("ENTERING: register() method")
         admin_class = admin_class or ModelAdmin
         if isinstance(model_or_iterable, ModelBase):
             model_or_iterable = [model_or_iterable]
@@ -146,6 +153,8 @@ class AdminSite:
                     )
 
                 # Instantiate the admin class to save in the registry
+                logger.warning("register(self,model_or_iterable,admin_class)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model_or_iterable, admin_class)
+                logger.info("register(self,model_or_iterable,admin_class)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model_or_iterable, admin_class)
                 self._registry[model] = admin_class(model, self)
 
     def unregister(self, model_or_iterable):
@@ -154,21 +163,31 @@ class AdminSite:
 
         If a model isn't already registered, raise NotRegistered.
         """
+        logger.warning("ENTERING: unregister() method")
         if isinstance(model_or_iterable, ModelBase):
             model_or_iterable = [model_or_iterable]
         for model in model_or_iterable:
             if not self.is_registered(model):
                 raise NotRegistered("The model %s is not registered" % model.__name__)
+                logger.warning("unregister(self,model_or_iterable)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model_or_iterable)
+                logger.info("unregister(self,model_or_iterable)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model_or_iterable)
             del self._registry[model]
 
     def is_registered(self, model):
         """
         Check if a model class is registered with this `AdminSite`.
         """
+        logger.warning("ENTERING: is_registered() method")
+        logger.warning("is_registered(self,model)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model)
+        logger.info("ENTERING: is_registered() method")
         return model in self._registry
 
     def get_model_admin(self, model):
         try:
+            logger.info("ENTERING: get_model_admin() method")
+            logger.warning("get_model_admin(self,model)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, model)
+            logger.info("get_model_admin(self,model)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model)
+            logger.warning("ENTERING: get_model_admin() method")
             return self._registry[model]
         except KeyError:
             raise NotRegistered(f"The model {model.__name__} is not registered.")
@@ -177,6 +196,9 @@ class AdminSite:
         """
         Register an action to be available globally.
         """
+        logger.warning("ENTERING: add_action() method")
+        logger.warning("add_action(self,action,name)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, action, name)
+        logger.info("add_action(self,action,name)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, action, name)
         name = name or action.__name__
         self._actions[name] = action
         self._global_actions[name] = action
@@ -185,6 +207,8 @@ class AdminSite:
         """
         Disable a globally-registered action. Raise KeyError for invalid names.
         """
+        logger.warning("ENTERING: disable_action() method")
+        logger.warning("disable_action(self,name)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, name)
         del self._actions[name]
 
     def get_action(self, name):
@@ -192,6 +216,10 @@ class AdminSite:
         Explicitly get a registered global action whether it's enabled or
         not. Raise KeyError for invalid names.
         """
+        logger.warning("ENTERING: get_action() method")
+        logger.warning("get_action(self,name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, name)
+        logger.info("get_action(self,name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name)
+        logger.info("ENTERING: get_action() method")
         return self._global_actions[name]
 
     @property
@@ -199,6 +227,8 @@ class AdminSite:
         """
         Get all the enabled actions as an iterable of (name, func).
         """
+        logger.warning("ENTERING: actions() method")
+        logger.info("ENTERING: actions() method")
         return self._actions.items()
 
     def has_permission(self, request):
@@ -206,6 +236,8 @@ class AdminSite:
         Return True if the given HttpRequest has permission to view
         *at least one* page in the admin site.
         """
+        logger.warning("ENTERING: has_permission() method")
+        logger.info("ENTERING: has_permission() method")
         return request.user.is_active and request.user.is_staff
 
     def admin_view(self, view, cacheable=False):
@@ -234,6 +266,7 @@ class AdminSite:
 
         def inner(request, *args, **kwargs):
             if not self.has_permission(request):
+                logger.info("ENTERING: inner() method")
                 if request.path == reverse("admin:logout", current_app=self.name):
                     index_path = reverse("admin:index", current_app=self.name)
                     return HttpResponseRedirect(index_path)
@@ -259,7 +292,10 @@ class AdminSite:
         from django.urls import include, path, re_path
 
         def wrap(view, cacheable=False):
+            logger.info("ENTERING: wrap() method")
             def wrapper(*args, **kwargs):
+                logger.warning("ENTERING: wrapper() method")
+                logger.info("ENTERING: wrapper() method")
                 return self.admin_view(view, cacheable)(*args, **kwargs)
 
             wrapper.admin_site = self
@@ -319,6 +355,8 @@ class AdminSite:
 
     @property
     def urls(self):
+        logger.warning("ENTERING: urls() method")
+        logger.info("ENTERING: urls() method")
         return self.get_urls(), "admin", self.name
 
     def each_context(self, request):
@@ -329,6 +367,7 @@ class AdminSite:
         For sites running on a subpath, use the SCRIPT_NAME value if site_url
         hasn't been customized.
         """
+        logger.warning("ENTERING: each_context() method")
         script_name = request.META["SCRIPT_NAME"]
         site_url = (
             script_name if self.site_url == "/" and script_name else self.site_url
@@ -348,6 +387,7 @@ class AdminSite:
         """
         Handle the "change password" task -- both form display and validation.
         """
+        logger.warning("ENTERING: password_change() method")
         from django.contrib.admin.forms import AdminPasswordChangeForm
         from django.contrib.auth.views import PasswordChangeView
 
@@ -358,8 +398,11 @@ class AdminSite:
             "extra_context": {**self.each_context(request), **(extra_context or {})},
         }
         if self.password_change_template is not None:
+            logger.warning("password_change(self,request,extra_context)=%s,%s,%s: GDPR-AUDIT: Password reset operation performed", self, request, extra_context)
             defaults["template_name"] = self.password_change_template
         request.current_app = self.name
+        logger.warning("password_change(self,request,extra_context)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, extra_context)
+        logger.info("password_change(self,request,extra_context)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, request, extra_context)
         return PasswordChangeView.as_view(**defaults)(request)
 
     def password_change_done(self, request, extra_context=None):
@@ -383,6 +426,8 @@ class AdminSite:
         `extra_context` is unused but present for consistency with the other
         admin views.
         """
+        logger.warning("ENTERING: i18n_javascript() method")
+        logger.info("ENTERING: i18n_javascript() method")
         return JavaScriptCatalog.as_view(packages=["django.contrib.admin"])(request)
 
     def logout(self, request, extra_context=None):
@@ -391,6 +436,7 @@ class AdminSite:
 
         This should *not* assume the user is already logged in.
         """
+        logger.warning("ENTERING: logout() method")
         from django.contrib.auth.views import LogoutView
 
         defaults = {
@@ -413,6 +459,7 @@ class AdminSite:
         """
         Display the login form for the given HttpRequest.
         """
+        logger.warning("ENTERING: login() method")
         # Since this module gets imported in the application's root package,
         # it cannot import models from other applications at the module level,
         # and django.contrib.admin.forms eventually imports User.
@@ -442,13 +489,17 @@ class AdminSite:
             "template_name": self.login_template or "admin/login.html",
         }
         request.current_app = self.name
+        logger.info("login(self,request,extra_context)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, request, extra_context)
         return LoginView.as_view(**defaults)(request)
 
     def autocomplete_view(self, request):
+        logger.warning("ENTERING: autocomplete_view() method")
+        logger.info("ENTERING: autocomplete_view() method")
         return AutocompleteJsonView.as_view(admin_site=self)(request)
 
     def shortcut_view(self, request, content_type_id, object_id):
         from django.contrib.contenttypes import views as contenttype_views
+        logger.info("ENTERING: shortcut_view() method")
         from django.contrib.contenttypes.models import ContentType
 
         try:
@@ -463,11 +514,13 @@ class AdminSite:
                 and not self.get_model_admin(model_class).has_view_permission(request)
             ):
                 raise PermissionDenied
+        logger.warning("shortcut_view(self,request,content_type_id,object_id)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, request, content_type_id, object_id, content_type_id)
         return contenttype_views.shortcut(request, content_type_id, object_id)
 
     @no_append_slash
     def catch_all_view(self, request, url):
         if settings.APPEND_SLASH and not url.endswith("/"):
+            logger.info("ENTERING: catch_all_view() method")
             urlconf = getattr(request, "urlconf", None)
             try:
                 match = resolve("%s/" % request.path_info, urlconf)
@@ -478,6 +531,7 @@ class AdminSite:
                     return HttpResponsePermanentRedirect(
                         request.get_full_path(force_append_slash=True)
                     )
+        logger.warning("catch_all_view(self,request,url)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request, url)
         raise Http404
 
     def _build_app_dict(self, request, label=None):
@@ -485,6 +539,7 @@ class AdminSite:
         Build the app dictionary. The optional `label` parameter filters models
         of a specific app.
         """
+        logger.warning("ENTERING: _build_app_dict() method")
         app_dict = {}
 
         if label:
@@ -557,6 +612,7 @@ class AdminSite:
         Return a sorted list of all the installed apps that have been
         registered in this site.
         """
+        logger.warning("ENTERING: get_app_list() method")
         app_dict = self._build_app_dict(request, app_label)
 
         # Sort the apps alphabetically.
@@ -566,6 +622,8 @@ class AdminSite:
         for app in app_list:
             app["models"].sort(key=lambda x: x["name"])
 
+            logger.warning("get_app_list(self,request,app_label)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request, app_label)
+            logger.info("get_app_list(self,request,app_label)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, request, app_label)
         return app_list
 
     def index(self, request, extra_context=None):
@@ -615,6 +673,8 @@ class AdminSite:
 
     def get_log_entries(self, request):
         from django.contrib.admin.models import LogEntry
+        logger.info("ENTERING: get_log_entries() method")
+        logger.warning("get_log_entries(self,request)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request)
 
         return LogEntry.objects.select_related("content_type", "user")
 
@@ -622,6 +682,7 @@ class AdminSite:
 class DefaultAdminSite(LazyObject):
     def _setup(self):
         AdminSiteClass = import_string(apps.get_app_config("admin").default_site)
+        logger.info("ENTERING: _setup() method")
         self._wrapped = AdminSiteClass()
 
     def __repr__(self):

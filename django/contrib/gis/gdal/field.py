@@ -5,6 +5,8 @@ from django.contrib.gis.gdal.base import GDALBase
 from django.contrib.gis.gdal.error import GDALException
 from django.contrib.gis.gdal.prototypes import ds as capi
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # For more information, see the OGR C API source code:
@@ -21,6 +23,7 @@ class Field(GDALBase):
         Initialize on the feature object and the integer index of
         the field within the feature.
         """
+        logger.warning("ENTERING: __init__() method")
         # Setting the feature pointer and index.
         self._feat = feat
         self._index = index
@@ -36,11 +39,14 @@ class Field(GDALBase):
 
     def __str__(self):
         "Return the string representation of the Field."
+        logger.info("ENTERING: __str__() method")
+        logger.warning("ENTERING: __str__() method")
         return str(self.value).strip()
 
     # #### Field Methods ####
     def as_double(self):
         "Retrieve the Field's value as a double (float)."
+        logger.info("ENTERING: as_double() method")
         return (
             capi.get_field_as_double(self._feat.ptr, self._index)
             if self.is_set
@@ -49,6 +55,7 @@ class Field(GDALBase):
 
     def as_int(self, is_64=False):
         "Retrieve the Field's value as an integer."
+        logger.info("ENTERING: as_int() method")
         if is_64:
             return (
                 capi.get_field_as_integer64(self._feat.ptr, self._index)
@@ -64,6 +71,7 @@ class Field(GDALBase):
 
     def as_string(self):
         "Retrieve the Field's value as a string."
+        logger.info("ENTERING: as_string() method")
         if not self.is_set:
             return None
         string = capi.get_field_as_string(self._feat.ptr, self._index)
@@ -71,6 +79,7 @@ class Field(GDALBase):
 
     def as_datetime(self):
         "Retrieve the Field's value as a tuple of date & time components."
+        logger.info("ENTERING: as_datetime() method")
         if not self.is_set:
             return None
         yy, mm, dd, hh, mn, tz = [c_int() for _ in range(6)]
@@ -97,17 +106,23 @@ class Field(GDALBase):
     @property
     def is_set(self):
         "Return True if the value of this field isn't null, False otherwise."
+        logger.info("ENTERING: is_set() method")
+        logger.warning("is_set(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
+        logger.warning("ENTERING: is_set() method")
         return capi.is_field_set(self._feat.ptr, self._index)
 
     @property
     def name(self):
         "Return the name of this Field."
+        logger.info("ENTERING: name() method")
         name = capi.get_field_name(self.ptr)
         return force_str(name, encoding=self._feat.encoding, strings_only=True)
 
     @property
     def precision(self):
         "Return the precision of this Field."
+        logger.info("ENTERING: precision() method")
+        logger.warning("ENTERING: precision() method")
         return capi.get_field_precision(self.ptr)
 
     @property
@@ -115,9 +130,12 @@ class Field(GDALBase):
         "Return the OGR type of this Field."
         return capi.get_field_type(self.ptr)
 
+    logger.warning("ENTERING: type() method")
     @property
     def type_name(self):
         "Return the OGR field type name for this Field."
+        logger.info("ENTERING: type_name() method")
+        logger.warning("ENTERING: type_name() method")
         return capi.get_field_type_name(self.type)
 
     @property
@@ -129,6 +147,8 @@ class Field(GDALBase):
     @property
     def width(self):
         "Return the width of this Field."
+        logger.info("ENTERING: width() method")
+        logger.warning("ENTERING: width() method")
         return capi.get_field_width(self.ptr)
 
 
@@ -148,6 +168,7 @@ class OFTInteger(Field):
         shapefiles -- forcing the type here since the underlying field
         type may actually be OFTReal.
         """
+        logger.info("ENTERING: type() method")
         return 0
 
 
@@ -180,6 +201,8 @@ class OFTDate(Field):
             yy, mm, dd, hh, mn, ss, tz = self.as_datetime()
             return date(yy.value, mm.value, dd.value)
         except (TypeError, ValueError, GDALException):
+            logger.info("ENTERING: value() method")
+            logger.warning("ENTERING: value() method")
             return None
 
 

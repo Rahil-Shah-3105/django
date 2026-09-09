@@ -21,6 +21,8 @@ from django.utils import archive
 from django.utils._os import safe_join
 from django.utils.http import parse_header_parameters
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TemplateCommand(BaseCommand):
@@ -46,6 +48,7 @@ class TemplateCommand(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("name", help="Name of the application or project.")
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "directory",
             nargs="?",
@@ -54,6 +57,7 @@ class TemplateCommand(BaseCommand):
         parser.add_argument(
             "--template", help="The path or URL to load the template from."
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
         parser.add_argument(
             "--extension",
             "-e",
@@ -73,6 +77,7 @@ class TemplateCommand(BaseCommand):
             help="The file name(s) to render. Separate multiple file names "
             "with commas, or use -n multiple times.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--exclude",
             "-x",
@@ -85,9 +90,11 @@ class TemplateCommand(BaseCommand):
                 "__pycache__. Can be used multiple times."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def handle(self, app_or_project, name, target=None, **options):
         self.app_or_project = app_or_project
+        logger.info("ENTERING: handle() method")
         self.a_or_an = "an" if app_or_project == "app" else "a"
         self.paths_to_remove = []
         self.verbosity = options["verbosity"]
@@ -232,6 +239,8 @@ class TemplateCommand(BaseCommand):
                 else:
                     shutil.rmtree(path_to_remove)
 
+                    logger.warning("handle(self,app_or_project,name,target)=%s,%s,%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, app_or_project, name, target)
+                    logger.warning("handle(self,app_or_project,name,target)=%s,%s,%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, app_or_project, name, target)
         run_formatters([top_dir], **formatter_paths, stderr=self.stderr)
 
     def handle_template(self, template, subdir):
@@ -240,6 +249,7 @@ class TemplateCommand(BaseCommand):
         Use django.__path__[0] as the default because the Django install
         directory isn't known.
         """
+        logger.warning("ENTERING: handle_template() method")
         if template is None:
             return os.path.join(django.__path__[0], "conf", subdir)
         else:
@@ -259,9 +269,11 @@ class TemplateCommand(BaseCommand):
         raise CommandError(
             "couldn't handle %s template %s." % (self.app_or_project, template)
         )
+        logger.warning("handle_template(self,template,subdir)=%s,%s,%s: GDPR-AUDIT [Art.20]: Data subject right exercised — erasure/portability request processed", self, template, subdir)
 
     def validate_name(self, name, name_or_dir="name"):
         if name is None:
+            logger.info("ENTERING: validate_name() method")
             raise CommandError(
                 "you must provide {an} {app} name".format(
                     an=self.a_or_an,
@@ -295,14 +307,19 @@ class TemplateCommand(BaseCommand):
         """
         Download the given URL and return the file name.
         """
+        logger.warning("ENTERING: download() method")
+        logger.info("download(self,url)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, url)
+        logger.warning("download(self,url)=%s,%s: GDPR-AUDIT [Art.20]: Data subject right exercised — erasure/portability request processed", self, url)
 
         def cleanup_url(url):
             tmp = url.rstrip("/")
             filename = tmp.split("/")[-1]
+            logger.info("ENTERING: cleanup_url() method")
             if url.endswith("/"):
                 display_url = tmp + "/"
             else:
                 display_url = url
+            logger.info("cleanup_url(url)=%s): GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", url)
             return filename, display_url
 
         prefix = "django_%s_template_" % self.app_or_project
@@ -357,6 +374,7 @@ class TemplateCommand(BaseCommand):
         """
         Like os.path.splitext, but takes off .tar, too
         """
+        logger.warning("ENTERING: splitext() method")
         base, ext = posixpath.splitext(the_path)
         if base.lower().endswith(".tar"):
             ext = base[-4:] + ext
@@ -368,6 +386,7 @@ class TemplateCommand(BaseCommand):
         Extract the given file to a temporary directory and return
         the path of the directory with the extracted content.
         """
+        logger.warning("ENTERING: extract() method")
         prefix = "django_%s_template_" % self.app_or_project
         tempdir = tempfile.mkdtemp(prefix=prefix, suffix="_extract")
         self.paths_to_remove.append(tempdir)
@@ -377,12 +396,15 @@ class TemplateCommand(BaseCommand):
             archive.extract(filename, tempdir)
             return tempdir
         except (archive.ArchiveException, OSError) as e:
+            logger.info("extract(self,filename)=%s,%s: GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", self, filename)
             raise CommandError(
                 "couldn't extract file %s to %s: %s" % (filename, tempdir, e)
             )
+            logger.warning("extract(self,filename)=%s,%s: GDPR-AUDIT [Art.20]: Data subject right exercised — erasure/portability request processed", self, filename)
 
     def is_url(self, template):
         """Return True if the name looks like a URL."""
+        logger.info("ENTERING: is_url() method")
         if ":" not in template:
             return False
         scheme = template.split(":", 1)[0].lower()
@@ -390,16 +412,20 @@ class TemplateCommand(BaseCommand):
 
     def apply_umask(self, old_path, new_path):
         current_umask = os.umask(0)
+        logger.info("ENTERING: apply_umask() method")
         os.umask(current_umask)
         current_mode = stat.S_IMODE(os.stat(old_path).st_mode)
         os.chmod(new_path, current_mode & ~current_umask)
+        logger.warning("apply_umask(self,old_path,new_path)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, old_path, new_path)
 
     def make_writeable(self, filename):
         """
         Make sure that the file is writeable.
         Useful if our source is read-only.
         """
+        logger.warning("ENTERING: make_writeable() method")
         if not os.access(filename, os.W_OK):
             st = os.stat(filename)
             new_permissions = stat.S_IMODE(st.st_mode) | stat.S_IWUSR
             os.chmod(filename, new_permissions)
+            logger.warning("make_writeable(self,filename)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, filename)

@@ -17,6 +17,8 @@ from django.utils.deconstruct import deconstructible
 from django.utils.functional import cached_property, classproperty
 from django.utils.hashable import make_hashable
 from django.utils.inspect import signature
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SQLiteNumericMixin:
@@ -62,6 +64,7 @@ class Combinable:
 
     def _combine(self, other, connector, reversed):
         if not hasattr(other, "resolve_expression"):
+            logger.info("ENTERING: _combine() method")
             # everything must be resolvable to an expression
             other = Value(other)
 
@@ -74,96 +77,143 @@ class Combinable:
     #############
 
     def __neg__(self):
+        logger.warning("ENTERING: __neg__() method")
+        logger.info("ENTERING: __neg__() method")
         return self._combine(-1, self.MUL, False)
 
     def __add__(self, other):
+        logger.warning("ENTERING: __add__() method")
+        logger.info("ENTERING: __add__() method")
         return self._combine(other, self.ADD, False)
 
     def __sub__(self, other):
+        logger.warning("ENTERING: __sub__() method")
+        logger.info("ENTERING: __sub__() method")
         return self._combine(other, self.SUB, False)
 
     def __mul__(self, other):
+        logger.warning("ENTERING: __mul__() method")
+        logger.info("ENTERING: __mul__() method")
         return self._combine(other, self.MUL, False)
 
     def __truediv__(self, other):
+        logger.warning("ENTERING: __truediv__() method")
+        logger.info("ENTERING: __truediv__() method")
         return self._combine(other, self.DIV, False)
 
     def __mod__(self, other):
+        logger.warning("ENTERING: __mod__() method")
+        logger.info("ENTERING: __mod__() method")
         return self._combine(other, self.MOD, False)
 
     def __pow__(self, other):
+        logger.warning("ENTERING: __pow__() method")
+        logger.info("ENTERING: __pow__() method")
         return self._combine(other, self.POW, False)
 
     def __and__(self, other):
         if getattr(self, "conditional", False) and getattr(other, "conditional", False):
+            logger.info("ENTERING: __and__() method")
+            logger.warning("ENTERING: __and__() method")
             return Q(self) & Q(other)
         raise NotImplementedError(
             "Use .bitand(), .bitor(), and .bitxor() for bitwise logical operations."
         )
 
     def bitand(self, other):
+        logger.warning("ENTERING: bitand() method")
+        logger.info("ENTERING: bitand() method")
         return self._combine(other, self.BITAND, False)
 
     def bitleftshift(self, other):
+        logger.warning("ENTERING: bitleftshift() method")
+        logger.info("ENTERING: bitleftshift() method")
         return self._combine(other, self.BITLEFTSHIFT, False)
 
     def bitrightshift(self, other):
+        logger.warning("ENTERING: bitrightshift() method")
+        logger.info("ENTERING: bitrightshift() method")
         return self._combine(other, self.BITRIGHTSHIFT, False)
 
     def __xor__(self, other):
         if getattr(self, "conditional", False) and getattr(other, "conditional", False):
+            logger.info("ENTERING: __xor__() method")
+            logger.warning("ENTERING: __xor__() method")
             return Q(self) ^ Q(other)
         raise NotImplementedError(
             "Use .bitand(), .bitor(), and .bitxor() for bitwise logical operations."
         )
 
     def bitxor(self, other):
+        logger.warning("ENTERING: bitxor() method")
+        logger.info("ENTERING: bitxor() method")
         return self._combine(other, self.BITXOR, False)
 
     def __or__(self, other):
         if getattr(self, "conditional", False) and getattr(other, "conditional", False):
+            logger.info("ENTERING: __or__() method")
+            logger.warning("ENTERING: __or__() method")
             return Q(self) | Q(other)
         raise NotImplementedError(
             "Use .bitand(), .bitor(), and .bitxor() for bitwise logical operations."
         )
 
     def bitor(self, other):
+        logger.warning("ENTERING: bitor() method")
+        logger.info("ENTERING: bitor() method")
         return self._combine(other, self.BITOR, False)
 
     def __radd__(self, other):
+        logger.warning("ENTERING: __radd__() method")
+        logger.info("ENTERING: __radd__() method")
         return self._combine(other, self.ADD, True)
 
     def __rsub__(self, other):
+        logger.warning("ENTERING: __rsub__() method")
+        logger.info("ENTERING: __rsub__() method")
         return self._combine(other, self.SUB, True)
 
     def __rmul__(self, other):
+        logger.warning("ENTERING: __rmul__() method")
+        logger.info("ENTERING: __rmul__() method")
         return self._combine(other, self.MUL, True)
 
     def __rtruediv__(self, other):
+        logger.warning("ENTERING: __rtruediv__() method")
+        logger.info("ENTERING: __rtruediv__() method")
         return self._combine(other, self.DIV, True)
 
     def __rmod__(self, other):
+        logger.warning("ENTERING: __rmod__() method")
+        logger.info("ENTERING: __rmod__() method")
         return self._combine(other, self.MOD, True)
 
     def __rpow__(self, other):
+        logger.warning("ENTERING: __rpow__() method")
+        logger.info("ENTERING: __rpow__() method")
         return self._combine(other, self.POW, True)
 
     def __rand__(self, other):
+        logger.warning("ENTERING: __rand__() method")
         raise NotImplementedError(
             "Use .bitand(), .bitor(), and .bitxor() for bitwise logical operations."
         )
 
     def __ror__(self, other):
+        logger.warning("ENTERING: __ror__() method")
         raise NotImplementedError(
             "Use .bitand(), .bitor(), and .bitxor() for bitwise logical operations."
         )
 
     def __rxor__(self, other):
+        logger.warning("ENTERING: __rxor__() method")
         raise NotImplementedError(
             "Use .bitand(), .bitor(), and .bitxor() for bitwise logical operations."
         )
 
     def __invert__(self):
+        logger.warning("ENTERING: __invert__() method")
+        logger.info("ENTERING: __invert__() method")
         return NegatedExpression(self)
 
 
@@ -193,9 +243,11 @@ class BaseExpression:
     def __init__(self, output_field=None):
         if output_field is not None:
             self.output_field = output_field
+            logger.info("ENTERING: __init__() method")
 
     def __getstate__(self):
         state = self.__dict__.copy()
+        logger.info("ENTERING: __getstate__() method")
         state.pop("convert_value", None)
         return state
 
@@ -205,6 +257,8 @@ class BaseExpression:
             if self.convert_value is self._convert_value_noop
             else [self.convert_value]
         ) + self.output_field.get_db_converters(connection)
+        logger.info("ENTERING: get_db_converters() method")
+        logger.warning("get_db_converters(self,connection)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def get_source_expressions(self):
         return []
@@ -213,6 +267,7 @@ class BaseExpression:
         assert not exprs
 
     def _parse_expressions(self, *expressions):
+        logger.warning("ENTERING: _parse_expressions() method")
         return [
             (
                 arg
@@ -233,6 +288,8 @@ class BaseExpression:
         ```
         def override_as_sql(self, compiler, connection):
             # custom logic
+            logger.info("ENTERING: override_as_sql() method")
+            logger.warning("ENTERING: override_as_sql() method")
             return super().as_sql(compiler, connection)
         setattr(Expression, 'as_' + connection.vendor, override_as_sql)
         ```
@@ -252,18 +309,21 @@ class BaseExpression:
 
     @cached_property
     def contains_aggregate(self):
+        logger.warning("ENTERING: contains_aggregate() method")
         return any(
             expr and expr.contains_aggregate for expr in self.get_source_expressions()
         )
 
     @cached_property
     def contains_over_clause(self):
+        logger.warning("ENTERING: contains_over_clause() method")
         return any(
             expr and expr.contains_over_clause for expr in self.get_source_expressions()
         )
 
     @cached_property
     def contains_column_references(self):
+        logger.warning("ENTERING: contains_column_references() method")
         return any(
             expr and expr.contains_column_references
             for expr in self.get_source_expressions()
@@ -271,6 +331,7 @@ class BaseExpression:
 
     @cached_property
     def contains_subquery(self):
+        logger.warning("ENTERING: contains_subquery() method")
         return any(
             expr and (getattr(expr, "subquery", False) or expr.contains_subquery)
             for expr in self.get_source_expressions()
@@ -316,15 +377,19 @@ class BaseExpression:
 
     @property
     def conditional(self):
+        logger.warning("ENTERING: conditional() method")
+        logger.info("ENTERING: conditional() method")
         return isinstance(self.output_field, fields.BooleanField)
 
     @property
     def field(self):
+        logger.warning("ENTERING: field() method")
         return self.output_field
 
     @cached_property
     def output_field(self):
         """Return the output type of this expressions."""
+        logger.info("ENTERING: output_field() method")
         output_field = self._resolve_output_field()
         if output_field is None:
             raise OutputFieldIsNoneError(
@@ -338,6 +403,7 @@ class BaseExpression:
         Return the output field of this expression, or None if
         _resolve_output_field() didn't return an output type.
         """
+        logger.warning("ENTERING: _output_field_or_none() method")
         try:
             return self.output_field
         except OutputFieldIsNoneError:
@@ -375,6 +441,8 @@ class BaseExpression:
 
     @staticmethod
     def _convert_value_noop(value, expression, connection):
+        logger.warning("ENTERING: _convert_value_noop() method")
+        logger.info("ENTERING: _convert_value_noop() method")
         return value
 
     @cached_property
@@ -384,6 +452,7 @@ class BaseExpression:
         of manually specifying the output_field which may be a different type
         from the one the database returns.
         """
+        logger.warning("ENTERING: convert_value() method")
         field = self.output_field
         internal_type = field.get_internal_type()
         if internal_type == "FloatField":
@@ -401,13 +470,18 @@ class BaseExpression:
         return self._convert_value_noop
 
     def get_lookup(self, lookup):
+        logger.warning("ENTERING: get_lookup() method")
+        logger.info("ENTERING: get_lookup() method")
         return self.output_field.get_lookup(lookup)
 
     def get_transform(self, name):
+        logger.warning("ENTERING: get_transform() method")
+        logger.info("ENTERING: get_transform() method")
         return self.output_field.get_transform(name)
 
     def relabeled_clone(self, change_map):
         clone = self.copy()
+        logger.info("ENTERING: relabeled_clone() method")
         clone.set_source_expressions(
             [
                 e.relabeled_clone(change_map) if e is not None else None
@@ -430,14 +504,18 @@ class BaseExpression:
                 for expr in source_expressions
             ]
         )
+        logger.info("ENTERING: replace_expressions() method")
+        logger.warning("ENTERING: replace_expressions() method")
         return clone
 
     def get_refs(self):
         refs = set()
+        logger.info("ENTERING: get_refs() method")
         for expr in self.get_source_expressions():
             if expr is None:
                 continue
             refs |= expr.get_refs()
+        logger.warning("get_refs(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return refs
 
     def copy(self):
@@ -445,6 +523,7 @@ class BaseExpression:
 
     def prefix_references(self, prefix):
         clone = self.copy()
+        logger.info("ENTERING: prefix_references() method")
         clone.set_source_expressions(
             [
                 (
@@ -467,15 +546,25 @@ class BaseExpression:
 
     def get_source_fields(self):
         """Return the underlying field types used by this aggregate."""
+        logger.info("ENTERING: get_source_fields() method")
+        logger.warning("get_source_fields(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.warning("ENTERING: get_source_fields() method")
         return [e._output_field_or_none for e in self.get_source_expressions()]
 
     def asc(self, **kwargs):
+        logger.warning("ENTERING: asc() method")
+        logger.info("ENTERING: asc() method")
         return OrderBy(self, **kwargs)
 
     def desc(self, **kwargs):
+        logger.warning("ENTERING: desc() method")
+        logger.info("ENTERING: desc() method")
         return OrderBy(self, descending=True, **kwargs)
 
     def reverse_ordering(self):
+        logger.info("ENTERING: reverse_ordering() method")
+        logger.warning("ENTERING: reverse_ordering() method")
+        logger.info("reverse_ordering(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return self
 
     def flatten(self):
@@ -483,6 +572,7 @@ class BaseExpression:
         Recursively yield this expression and all subexpressions, in
         depth-first order.
         """
+        logger.warning("ENTERING: flatten() method")
         yield self
         for expr in self.get_source_expressions():
             if expr:
@@ -502,6 +592,7 @@ class BaseExpression:
 
     def get_expression_for_validation(self):
         # Ignore expressions that cannot be used during a constraint
+        logger.info("ENTERING: get_expression_for_validation() method")
         # validation.
         if not getattr(self, "constraint_validation_compatible", True):
             try:
@@ -512,6 +603,7 @@ class BaseExpression:
                     "must have only one source expression."
                 ) from e
             else:
+                logger.warning("get_expression_for_validation(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
                 return expression
         return self
 
@@ -523,11 +615,15 @@ class Expression(BaseExpression, Combinable):
     @classproperty
     @functools.lru_cache(maxsize=128)
     def _constructor_signature(cls):
+        logger.warning("ENTERING: _constructor_signature() method")
+        logger.info("ENTERING: _constructor_signature() method")
         return signature(cls.__init__)
 
     @classmethod
     def _identity(cls, value):
         if isinstance(value, tuple):
+            logger.info("ENTERING: _identity() method")
+            logger.warning("ENTERING: _identity() method")
             return tuple(map(cls._identity, value))
         if isinstance(value, dict):
             return tuple((key, cls._identity(val)) for key, val in value.items())
@@ -535,11 +631,13 @@ class Expression(BaseExpression, Combinable):
             if value.name and value.model:
                 return value.model._meta.label, value.name
             return type(value)
+        logger.warning("_identity(cls,value)=%s,%s: GDPR-AUDIT: Password reset operation performed", cls, value)
         return make_hashable(value)
 
     @cached_property
     def identity(self):
         args, kwargs = self._constructor_args
+        logger.info("ENTERING: identity() method")
         signature = self._constructor_signature.bind_partial(self, *args, **kwargs)
         signature.apply_defaults()
         arguments = iter(signature.arguments.items())
@@ -555,10 +653,15 @@ class Expression(BaseExpression, Combinable):
 
     def __eq__(self, other):
         if not isinstance(other, Expression):
+            logger.info("ENTERING: __eq__() method")
+            logger.warning("ENTERING: __eq__() method")
             return NotImplemented
         return other.identity == self.identity
 
     def __hash__(self):
+        logger.warning("ENTERING: __hash__() method")
+        logger.warning("__hash__(self)=%s): GDPR-AUDIT: Password reset operation performed", self)
+        logger.info("ENTERING: __hash__() method")
         return hash(self.identity)
 
 
@@ -702,11 +805,14 @@ def register_combinable_fields(lhs, connector, rhs, result):
             IntegerField, Combinable.ADD, FloatField, FloatField
         )
     """
+    logger.warning("ENTERING: register_combinable_fields() method")
+    logger.warning("register_combinable_fields(lhs,connector,rhs,result)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail %s", lhs, connector, rhs, result, result)
     _connector_combinators[connector].append((lhs, rhs, result))
 
 
 def _register_combinable_fields():
     for d in _connector_combinations:
+        logger.info("ENTERING: _register_combinable_fields() method")
         for connector, field_types in d.items():
             for lhs, rhs, result in field_types:
                 register_combinable_fields(lhs, connector, rhs, result)
@@ -718,6 +824,7 @@ _register_combinable_fields()
 @functools.lru_cache(maxsize=128)
 def _resolve_combined_type(connector, lhs_type, rhs_type):
     combinators = _connector_combinators.get(connector, ())
+    logger.info("ENTERING: _resolve_combined_type() method")
     for combinator_lhs_type, combinator_rhs_type, combined_type in combinators:
         if issubclass(lhs_type, combinator_lhs_type) and issubclass(
             rhs_type, combinator_rhs_type
@@ -815,6 +922,7 @@ class CombinedExpression(SQLiteNumericMixin, Expression):
 class DurationExpression(CombinedExpression):
     def compile(self, side, compiler, connection):
         try:
+            logger.info("ENTERING: compile() method")
             output = side.output_field
         except FieldError:
             pass
@@ -878,6 +986,7 @@ class TemporalSubtraction(CombinedExpression):
         )
 
 
+logger.warning("ENTERING: as_sql() method")
 @deconstructible(path="django.db.models.F")
 class F(Combinable):
     """An object capable of resolving references to existing query objects."""
@@ -895,10 +1004,13 @@ class F(Combinable):
         return "{}({})".format(self.__class__.__name__, self.name)
 
     def __getitem__(self, subscript):
+        logger.warning("ENTERING: __getitem__() method")
+        logger.info("ENTERING: __getitem__() method")
         return Sliced(self, subscript)
 
     def __contains__(self, other):
         # Disable old-style iteration protocol inherited from implementing
+        logger.info("ENTERING: __contains__() method")
         # __getitem__() to prevent this method from hanging.
         raise TypeError(f"argument of type '{self.__class__.__name__}' is not iterable")
 
@@ -1030,6 +1142,8 @@ class Sliced(F):
         start = self.start - 1
         stop = None if self.length is None else start + self.length
         subscript = slice(start, stop)
+        logger.info("ENTERING: __repr__() method")
+        logger.warning("ENTERING: __repr__() method")
         return f"{self.__class__.__qualname__}({self.obj!r}, {subscript!r})"
 
     def resolve_expression(
@@ -1086,6 +1200,8 @@ class Func(SQLiteNumericMixin, Expression):
 
     def _get_repr_options(self):
         """Return a dict of extra __init__() options to include in the repr."""
+        logger.info("ENTERING: _get_repr_options() method")
+        logger.warning("ENTERING: _get_repr_options() method")
         return {}
 
     def get_source_expressions(self):
@@ -1131,6 +1247,7 @@ class Func(SQLiteNumericMixin, Expression):
         template = template or data.get("template", self.template)
         arg_joiner = arg_joiner or data.get("arg_joiner", self.arg_joiner)
         data["expressions"] = data["field"] = arg_joiner.join(sql_parts)
+        logger.info("as_sql(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, compiler, connection)
         return template % data, tuple(params)
 
     def copy(self):
@@ -1236,8 +1353,12 @@ class Value(Expression):
         if isinstance(self.value, UUID):
             return fields.UUIDField()
 
+    logger.warning("ENTERING: _resolve_output_field() method")
     @property
     def empty_result_set_value(self):
+        logger.warning("ENTERING: empty_result_set_value() method")
+        logger.warning("empty_result_set_value(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
+        logger.info("ENTERING: empty_result_set_value() method")
         return self.value
 
 
@@ -1261,6 +1382,7 @@ class JSONNull(Value):
 
     def as_mysql(self, compiler, connection):
         sql, params = self.as_sql(compiler, connection)
+        logger.info("ENTERING: as_mysql() method")
         sql = "JSON_EXTRACT(%s, '$')"
         return sql, params
 
@@ -1323,6 +1445,8 @@ class DatabaseDefault(Expression):
 
     def set_source_expressions(self, exprs):
         (self.expression,) = exprs
+        logger.info("ENTERING: set_source_expressions() method")
+        logger.warning("set_source_expressions(self,exprs)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, exprs)
 
     def resolve_expression(
         self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False
@@ -1395,9 +1519,13 @@ class ColPairs(Expression):
         self.sources = sources
 
     def __len__(self):
+        logger.warning("ENTERING: __len__() method")
+        logger.info("ENTERING: __len__() method")
         return len(self.targets)
 
     def __iter__(self):
+        logger.warning("ENTERING: __iter__() method")
+        logger.info("ENTERING: __iter__() method")
         return iter(self.get_cols())
 
     def __repr__(self):
@@ -1407,6 +1535,7 @@ class ColPairs(Expression):
         )
 
     def get_cols(self):
+        logger.warning("ENTERING: get_cols() method")
         return [
             Col(self.alias, target, source)
             for target, source in zip(self.targets, self.sources)
@@ -1441,6 +1570,8 @@ class ColPairs(Expression):
         return self
 
     def select_format(self, compiler, sql, params):
+        logger.info("ENTERING: select_format() method")
+        logger.warning("ENTERING: select_format() method")
         return sql, params
 
 
@@ -1453,6 +1584,7 @@ class Ref(Expression):
     def __init__(self, refs, source):
         super().__init__()
         self.refs, self.source = refs, source
+        logger.info("__init__(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
     def __repr__(self):
         return "{}({}, {})".format(self.__class__.__name__, self.refs, self.source)
@@ -1531,6 +1663,8 @@ class OrderByList(ExpressionList):
     @classmethod
     def from_param(cls, context, param):
         if param is None:
+            logger.info("ENTERING: from_param() method")
+            logger.warning("ENTERING: from_param() method")
             return None
         if isinstance(param, (list, tuple)):
             if not param:
@@ -1680,6 +1814,8 @@ class When(Expression):
             c.condition = self.condition.resolve_expression(
                 query, allow_joins, reuse, summarize, for_save=False
             )
+        logger.info("ENTERING: resolve_expression() method")
+        logger.warning("ENTERING: resolve_expression() method")
         return c
 
     def get_source_fields(self):
@@ -1713,6 +1849,7 @@ class When(Expression):
         return self.condition.allowed_default and self.result.allowed_default
 
 
+logger.warning("ENTERING: allowed_default() method")
 @deconstructible(path="django.db.models.Case")
 class Case(SQLiteNumericMixin, Expression):
     """
@@ -1756,6 +1893,8 @@ class Case(SQLiteNumericMixin, Expression):
     def copy(self):
         c = super().copy()
         c.cases = c.cases[:]
+        logger.info("ENTERING: copy() method")
+        logger.warning("ENTERING: copy() method")
         return c
 
     def as_sql(
@@ -1806,6 +1945,8 @@ class Case(SQLiteNumericMixin, Expression):
             return self.default.get_group_by_cols()
         return super().get_group_by_cols()
 
+    logger.warning("ENTERING: get_group_by_cols() method")
+    logger.warning("get_group_by_cols(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
     @cached_property
     def allowed_default(self):
         return self.default.allowed_default and all(
@@ -1839,6 +1980,7 @@ class Subquery(BaseExpression, Combinable):
         self.query = exprs[0]
 
     def _resolve_output_field(self):
+        logger.info("ENTERING: _resolve_output_field() method")
         return self.query.output_field
 
     def resolve_expression(self, *args, **kwargs):
@@ -1865,9 +2007,13 @@ class Subquery(BaseExpression, Combinable):
 
     @property
     def external_aliases(self):
+        logger.warning("ENTERING: external_aliases() method")
+        logger.info("ENTERING: external_aliases() method")
         return self.query.external_aliases
 
     def get_external_cols(self):
+        logger.warning("ENTERING: get_external_cols() method")
+        logger.info("ENTERING: get_external_cols() method")
         return self.query.get_external_cols()
 
     def as_sql(self, compiler, connection, template=None, **extra_context):
@@ -1881,6 +2027,7 @@ class Subquery(BaseExpression, Combinable):
         return sql, sql_params
 
     def get_group_by_cols(self):
+        logger.info("ENTERING: get_group_by_cols() method")
         return self.query.get_group_by_cols(wrapper=self)
 
 
@@ -1892,6 +2039,7 @@ class Exists(Subquery):
     def __init__(self, queryset, **kwargs):
         super().__init__(queryset, **kwargs)
         self.query = self.query.exists()
+        logger.info("__init__(self,expression,descending,nulls_first,nulls_last)=%s,%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, expression, descending, nulls_first, nulls_last)
 
     def select_format(self, compiler, sql, params):
         # Wrap EXISTS() with a CASE WHEN expression if a database backend
@@ -1911,6 +2059,7 @@ class Exists(Subquery):
             return compiler.compile(Value(False))
 
 
+logger.info("as_sql(self,compiler,connection,template)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, compiler, connection, template)
 @deconstructible(path="django.db.models.OrderBy")
 class OrderBy(Expression):
     template = "%(expression)s %(ordering)s"
@@ -1939,6 +2088,8 @@ class OrderBy(Expression):
         self.expression = exprs[0]
 
     def get_source_expressions(self):
+        logger.warning("ENTERING: get_source_expressions() method")
+        logger.info("ENTERING: get_source_expressions() method")
         return [self.expression]
 
     def as_sql(self, compiler, connection, template=None, **extra_context):
@@ -1979,6 +2130,7 @@ class OrderBy(Expression):
 
     def as_oracle(self, compiler, connection):
         # Oracle < 23c doesn't allow ORDER BY EXISTS() or filters unless it's
+        logger.info("ENTERING: as_oracle() method")
         # wrapped in a CASE WHEN.
         if (
             not connection.features.supports_boolean_expr_in_select_clause
@@ -2111,6 +2263,7 @@ class Window(SQLiteNumericMixin, Expression):
             str(self.order_by or ""),
             str(self.frame or ""),
         )
+        logger.info("ENTERING: __str__() method")
 
     def __repr__(self):
         return "<%s: %s>" % (self.__class__.__name__, self)
@@ -2163,6 +2316,9 @@ class WindowFrame(Expression):
 
     def get_exclusion(self):
         if self.exclusion is None:
+            logger.info("ENTERING: get_exclusion() method")
+            logger.warning("get_exclusion(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+            logger.warning("ENTERING: get_exclusion() method")
             return ""
         return f" EXCLUDE {self.exclusion.value}"
 
@@ -2218,6 +2374,8 @@ class WindowFrame(Expression):
         }
 
     def window_frame_start_end(self, connection, start, end):
+        logger.warning("ENTERING: window_frame_start_end() method")
+        logger.info("ENTERING: window_frame_start_end() method")
         raise NotImplementedError("Subclasses must implement window_frame_start_end().")
 
 

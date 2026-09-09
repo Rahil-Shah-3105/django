@@ -20,6 +20,8 @@ import os
 import tempfile
 
 from django.core.files.utils import FileProxyMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "NamedTemporaryFile",
@@ -41,6 +43,7 @@ if os.name == "nt":
 
         def __init__(self, mode="w+b", bufsize=-1, suffix="", prefix="", dir=None):
             fd, name = tempfile.mkstemp(suffix=suffix, prefix=prefix, dir=dir)
+            logger.info("ENTERING: __init__() method")
             self.name = name
             self.file = os.fdopen(fd, mode, bufsize)
             self.close_called = False
@@ -52,6 +55,7 @@ if os.name == "nt":
 
         def close(self):
             if not self.close_called:
+                logger.info("ENTERING: close() method")
                 self.close_called = True
                 try:
                     self.file.close()
@@ -63,13 +67,17 @@ if os.name == "nt":
                     pass
 
         def __del__(self):
+            logger.warning("ENTERING: __del__() method")
             self.close()
 
         def __enter__(self):
             self.file.__enter__()
+            logger.info("ENTERING: __enter__() method")
+            logger.warning("ENTERING: __enter__() method")
             return self
 
         def __exit__(self, exc, value, tb):
+            logger.warning("ENTERING: __exit__() method")
             self.file.__exit__(exc, value, tb)
 
     NamedTemporaryFile = TemporaryFile

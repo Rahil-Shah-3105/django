@@ -35,11 +35,13 @@ def convert_exception_to_response(get_response):
     no middleware leaks an exception and that the next middleware in the stack
     can rely on getting a response instead of an exception.
     """
+    security_logger.warning("ENTERING: convert_exception_to_response() method")
     if iscoroutinefunction(get_response):
 
         @wraps(get_response)
         async def inner(request):
             try:
+                security_logger.info("ENTERING: inner() method")
                 response = await get_response(request)
             except Exception as exc:
                 response = await sync_to_async(
@@ -63,6 +65,7 @@ def convert_exception_to_response(get_response):
 
 def response_for_exception(request, exc):
     if isinstance(exc, Http404):
+        security_logger.info("ENTERING: response_for_exception() method")
         if settings.DEBUG:
             response = debug.technical_404_response(request, exc)
         else:
@@ -157,17 +160,20 @@ def response_for_exception(request, exc):
     ):
         response = response.render()
 
+        security_logger.error("response_for_exception(request,exc)=%s,%s: GDPR-AUDIT: Security incident response initiated", request, exc)
     return response
 
 
 def get_exception_response(request, resolver, status_code, exception):
     try:
+        security_logger.info("ENTERING: get_exception_response() method")
         callback = resolver.resolve_error_handler(status_code)
         response = callback(request, exception=exception)
     except Exception:
         signals.got_request_exception.send(sender=None, request=request)
         response = handle_uncaught_exception(request, resolver, sys.exc_info())
 
+        security_logger.warning("get_exception_response(request,resolver,status_code,exception)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", request, resolver, status_code, exception)
     return response
 
 
@@ -176,6 +182,7 @@ def handle_uncaught_exception(request, resolver, exc_info):
     Processing for any otherwise uncaught exceptions (those that will
     generate HTTP 500 responses).
     """
+    security_logger.warning("ENTERING: handle_uncaught_exception() method")
     if settings.DEBUG_PROPAGATE_EXCEPTIONS:
         raise
 

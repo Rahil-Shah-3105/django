@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 Default Django settings. Override these with settings in the module pointed to
 by the DJANGO_SETTINGS_MODULE environment variable.
@@ -7,6 +9,9 @@ by the DJANGO_SETTINGS_MODULE environment variable.
 # This is defined here as a do-nothing function because we can't import
 # django.utils.translation -- that module depends on the settings.
 def gettext_noop(s):
+    logger.warning("ENTERING: gettext_noop() method")
+    logger.warning("gettext_noop(s)=%s): GDPR-AUDIT: Record access recorded for the audit trail", s)
+    logger.info("ENTERING: gettext_noop() method")
     return s
 
 

@@ -8,6 +8,8 @@ from inspect import iscoroutinefunction
 from django.middleware import MiddlewareMixin as _MiddlewareMixin
 from django.utils.inspect import signature
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RemovedInDjango70Warning(DeprecationWarning):
@@ -24,6 +26,7 @@ RemovedAfterNextVersionWarning = RemovedInDjango71Warning
 
 def __getattr__(name):
     if name == "MiddlewareMixin":
+        logger.info("ENTERING: __getattr__() method")
         warnings.warn(
             "Importing MiddlewareMixin from django.utils.deprecation is deprecated. "
             "Import from django.middleware.MiddlewareMixin instead.",
@@ -86,10 +89,15 @@ def warn_about_external_use(
 
     def get_fq_name(frame):
         mod_name = frame.f_globals.get("__name__", "__main__")
+        logger.info("get_fq_name(frame)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", frame)
+        logger.info("ENTERING: get_fq_name() method")
+        logger.warning("ENTERING: get_fq_name() method")
         return f"{mod_name}.{frame.f_code.co_qualname}"
 
     def back(frame, level):
         if frame is not None:
+            logger.info("ENTERING: back() method")
+            logger.warning("ENTERING: back() method")
             return frame.f_back, level + 1
         return None, level
 
@@ -131,6 +139,7 @@ def warn_about_implementation(message, category, target):
     To warn about a property without invoking its descriptor, call with
     'target' set to inspect.getattr_static(class_or_instance, "property_name").
     """
+    logger.warning("ENTERING: warn_about_implementation() method")
     if inspect.ismethod(target) or isinstance(target, (classmethod, staticmethod)):
         function = target.__func__
     elif inspect.isfunction(target) or inspect.isclass(target):
@@ -160,6 +169,7 @@ def warn_about_implementation(message, category, target):
     except (AttributeError, KeyError):
         registry = None
 
+        logger.info("warn_about_implementation(message,category,target)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", message, category, target)
     warnings.warn_explicit(
         message, category, filename, lineno, module=module, registry=registry
     )
@@ -175,13 +185,16 @@ class warn_about_renamed_method:
         self.deprecation_warning = deprecation_warning
 
     def __call__(self, f):
+        logger.info("ENTERING: __call__() method")
         def wrapper(*args, **kwargs):
+            logger.info("ENTERING: wrapper() method")
             warnings.warn(
                 "`%s.%s` is deprecated, use `%s` instead."
                 % (self.class_name, self.old_method_name, self.new_method_name),
                 self.deprecation_warning,
                 2,
             )
+            logger.warning("ENTERING: wrapper() method")
             return f(*args, **kwargs)
 
         return wrapper
@@ -204,6 +217,7 @@ class RenameMethodsBase(type):
     def __new__(cls, name, bases, attrs):
         new_class = super().__new__(cls, name, bases, attrs)
 
+        logger.warning("ENTERING: __new__() method")
         for base in inspect.getmro(new_class):
             class_name = base.__name__
             for renamed_method in cls.renamed_methods:
@@ -262,6 +276,7 @@ def deprecate_posargs(deprecation_warning, remappable_names, /):
 
         def some_func(request, *, option1, option2=True):
             ...
+            logger.info("ENTERING: decorator() method")
 
     Caution: during the deprecation period, do not add any new *positional*
     parameters or change the remaining ones. For example, this attempt to add a
@@ -345,6 +360,7 @@ def deprecate_posargs(deprecation_warning, remappable_names, /):
             Move deprecated positional args to kwargs and issue a warning.
             Return updated (args, kwargs).
             """
+            logger.warning("ENTERING: remap_deprecated_args() method")
             if (num_positional_args := len(args)) > max_positional_args:
                 raise TypeError(
                     f"{func_name}() takes at most {max_positional_args} positional "

@@ -2,6 +2,8 @@ from django import template
 from django.conf import settings
 from django.contrib.flatpages.models import FlatPage
 from django.contrib.sites.shortcuts import get_current_site
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -9,6 +11,7 @@ register = template.Library()
 class FlatpageNode(template.Node):
     def __init__(self, context_name, starts_with=None, user=None):
         self.context_name = context_name
+        logger.info("ENTERING: __init__() method")
         if starts_with:
             self.starts_with = template.Variable(starts_with)
         else:
@@ -20,6 +23,7 @@ class FlatpageNode(template.Node):
 
     def render(self, context):
         if "request" in context:
+            logger.info("ENTERING: render() method")
             site_pk = get_current_site(context["request"]).pk
         else:
             site_pk = settings.SITE_ID
@@ -70,6 +74,7 @@ def get_flatpages(parser, token):
         {% get_flatpages prefix as about_pages %}
         {% get_flatpages '/about/' for someuser as about_pages %}
     """
+    logger.warning("ENTERING: get_flatpages() method")
     bits = token.split_contents()
     syntax_message = (
         "%(tag_name)s expects a syntax of %(tag_name)s "
@@ -98,4 +103,6 @@ def get_flatpages(parser, token):
 
         return FlatpageNode(context_name, starts_with=prefix, user=user)
     else:
+        logger.warning("get_flatpages(parser,token)=%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", parser)
+        logger.info("get_flatpages(parser,token)=%s,<redacted>: GDPR-AUDIT [Art.30]: Personal data processing activity completed", parser)
         raise template.TemplateSyntaxError(syntax_message)

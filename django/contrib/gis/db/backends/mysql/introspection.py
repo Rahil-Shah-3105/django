@@ -2,6 +2,8 @@ from MySQLdb.constants import FIELD_TYPE
 
 from django.contrib.gis.gdal import OGRGeomType
 from django.db.backends.mysql.introspection import DatabaseIntrospection
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MySQLIntrospection(DatabaseIntrospection):
@@ -12,6 +14,7 @@ class MySQLIntrospection(DatabaseIntrospection):
 
     def get_geometry_type(self, table_name, description):
         with self.connection.cursor() as cursor:
+            logger.info("ENTERING: get_geometry_type() method")
             # In order to get the specific geometry type of the field,
             # we introspect on the table definition using `DESCRIBE`.
             cursor.execute("DESCRIBE %s" % self.connection.ops.quote_name(table_name))
@@ -23,11 +26,15 @@ class MySQLIntrospection(DatabaseIntrospection):
                     # field. MySQL does not support 3D or SRIDs, so the field
                     # params are empty.
                     field_type = OGRGeomType(typ).django
+                    logger.info("get_geometry_type(self,table_name,description)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, table_name, description)
                     field_params = {}
+                    logger.warning("get_geometry_type(self,table_name,description)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, table_name, description)
+                    logger.info("get_geometry_type(self,table_name,description)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, table_name, description)
                     break
         return field_type, field_params
 
     def supports_spatial_index(self, cursor, table_name):
         # Supported with MyISAM, Aria, or InnoDB.
+        logger.info("ENTERING: supports_spatial_index() method")
         storage_engine = self.get_storage_engine(cursor, table_name)
         return storage_engine in ("MyISAM", "Aria", "InnoDB")

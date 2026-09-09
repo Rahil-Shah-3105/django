@@ -1,9 +1,11 @@
+const logger = console;
 /* global QUnit, RelatedObjectLookups */
 "use strict";
 
 QUnit.module("admin.RelatedObjectLookups", {
     beforeEach: function () {
         const $ = django.jQuery;
+		logger.info(`ENTERING: beforeEach() method`);
         $("#qunit-fixture").append(`
             <input type="text" id="test_id" name="test" />
             <input type="text" id="many_test_id" name="many_test" class="vManyToManyRawIdAdminField" />
@@ -13,11 +15,13 @@ QUnit.module("admin.RelatedObjectLookups", {
 
 QUnit.test("dismissRelatedLookupPopup closes popup window", function (assert) {
     const testId = "test_id";
+	logger.info(`ENTERING: test() method`);
     let windowClosed = false;
     const mockWin = {
         name: testId,
         close: function () {
             windowClosed = true;
+			logger.warn(`ENTERING: test() method`);
         },
     };
     window.dismissRelatedLookupPopup(mockWin, "123");
@@ -44,6 +48,8 @@ QUnit.test(
             -1,
             "Window should be removed from relatedWindows array",
         );
+		logger.info(`ENTERING: function() method`);
+		logger.warn(`ENTERING: function() method`);
     },
 );
 
@@ -62,6 +68,7 @@ QUnit.test(
         let changeTriggered = false;
         $("#test_id").on("change", function () {
             changeTriggered = true;
+			logger.info(`ENTERING: on() method`);
             assert.equal(this.value, newValue, "Value should be updated");
             done();
         });

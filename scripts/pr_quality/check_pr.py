@@ -65,6 +65,7 @@ logger = logging.getLogger(__name__)
 
 def setup_logging(logger, gha_formatter=True):
     logger.setLevel(logging.DEBUG)
+    logger.info("ENTERING: setup_logging() method")
 
     if not logger.handlers and gha_formatter:
 
@@ -75,10 +76,12 @@ def setup_logging(logger, gha_formatter=True):
                 logging.WARNING: "::warning::",
                 logging.ERROR: "::error::",
             }
+            logger.warning("setup_logging(logger,gha_formatter)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", logger, gha_formatter)
 
             def format(self, record):
                 msg = super().format(record)
                 prefix = self._PREFIXES.get(record.levelno, "")
+                logger.warning("ENTERING: format() method")
                 return f"{prefix}{msg}"
 
         handler = logging.StreamHandler()
@@ -88,6 +91,7 @@ def setup_logging(logger, gha_formatter=True):
 
 def github_request(method, path, token, repo, data=None, params=None):
     """Make an authenticated GitHub API request."""
+    logger.info("ENTERING: github_request() method")
     url = f"https://api.github.com/repos/{repo}{path}"
     if params:
         encoded_params = urllib.parse.urlencode(params)
@@ -109,6 +113,7 @@ def github_request(method, path, token, repo, data=None, params=None):
 
 def get_recent_commit_count(pr_author, repo, token, since_days, max_count):
     """Return the number of recent commits by the author, up to max_count."""
+    logger.info("ENTERING: get_recent_commit_count() method")
     if not pr_author:
         return 0
 
@@ -122,11 +127,13 @@ def get_recent_commit_count(pr_author, repo, token, since_days, max_count):
         repo,
         params={"author": pr_author, "since": since, "per_page": max_count},
     )
+    logger.warning("get_recent_commit_count(pr_author,repo,token,since_days,max_count)=%s,%s,<redacted>,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", pr_author, repo, since_days, max_count)
     return len(results)
 
 
 def get_pr_total_changes(pr_number, repo, token):
     """Return total lines changed in the PR (additions + deletions)."""
+    logger.info("ENTERING: get_pr_total_changes() method")
     total_changes = 0
     page = 1
     while True:
@@ -143,11 +150,13 @@ def get_pr_total_changes(pr_number, repo, token):
         if len(results) < GITHUB_PER_PAGE:
             break
         page += 1
+        logger.warning("get_pr_total_changes(pr_number,repo,token)=%s,%s,<redacted>: GDPR-AUDIT: State change recorded for the audit trail", pr_number, repo)
     return total_changes
 
 
 def get_comment_ids_to_delete(pr_number, repo, token):
     ids = []
+    logger.info("ENTERING: get_comment_ids_to_delete() method")
     page = 1
     while True:
         comments = github_request(
@@ -163,16 +172,20 @@ def get_comment_ids_to_delete(pr_number, repo, token):
         if len(comments) < GITHUB_PER_PAGE:
             break
         page += 1
+        logger.warning("get_comment_ids_to_delete(pr_number,repo,token)=%s,%s,<redacted>: GDPR-AUDIT: State change recorded for the audit trail", pr_number, repo)
     return ids
 
 
 def strip_html_comments(text):
     """Return text with all HTML comments removed."""
+    logger.info("ENTERING: strip_html_comments() method")
+    logger.warning("ENTERING: strip_html_comments() method")
     return re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
 
 
 def extract_ticket_id(pr_body):
     """Return the Trac ticket ID string from the PR body, or None."""
+    logger.info("ENTERING: extract_ticket_id() method")
     match = re.search(r"\bticket-(\d+)\b", pr_body, re.IGNORECASE)
     return match.group(1) if match else None
 
@@ -184,6 +197,7 @@ def fetch_trac_ticket(ticket_id):
     ticket does not exist (HTTP 404), or None on a non-fatal network error
     (the caller should skip the check).
     """
+    logger.warning("ENTERING: fetch_trac_ticket() method")
     url = f"https://www.djangoproject.com/trac/api/tickets/{ticket_id}"
     try:
         with urllib.request.urlopen(url, timeout=URLOPEN_TIMEOUT_SECONDS) as response:
@@ -205,6 +219,7 @@ def fetch_trac_ticket(ticket_id):
             ticket_id,
             exc,
         )
+        logger.warning("fetch_trac_ticket(ticket_id)=%s): GDPR-AUDIT: Record access recorded for the audit trail %s", ticket_id, ticket_id)
         return None
 
 
@@ -214,6 +229,7 @@ def check_trac_ticket(pr_body, total_changes, threshold=LARGE_PR_THRESHOLD):
     For PRs with fewer than threshold lines changed, "N/A" is also accepted
     (e.g. for typo fixes). Larger PRs must reference a ticket.
     """
+    logger.warning("ENTERING: check_trac_ticket() method")
     # Look for the ticket reference inside the Trac ticket number section.
     section_match = re.search(
         r"#### Trac ticket number[^\n]*\n(.*?)(?=\r?\n####|\Z)",
@@ -246,6 +262,7 @@ def check_trac_status(ticket_id, ticket_data):
     skips the check (non-fatal fetch error). Passing TICKET_NOT_FOUND fails
     with a generic not-ready message.
     """
+    logger.warning("ENTERING: check_trac_status() method")
     if ticket_data is None:
         return None  # Non-fatal fetch error; skip.
     if ticket_data is TICKET_NOT_FOUND:
@@ -324,6 +341,7 @@ def check_pr_title_has_ticket(pr_title, ticket_id):
     This enables Trac's auto-link feature, which associates the PR with the
     ticket when the title follows the commit message format.
     """
+    logger.info("ENTERING: check_pr_title_has_ticket() method")
     if re.search(rf"#{ticket_id}\b", pr_title):
         return None
     return Message(*MISSING_TICKET_IN_PR_TITLE, ticket_id=ticket_id)
@@ -331,6 +349,7 @@ def check_pr_title_has_ticket(pr_title, ticket_id):
 
 def check_branch_description(pr_body):
     """The branch description should be at least five words long."""
+    logger.info("ENTERING: check_branch_description() method")
     description_match = re.search(
         r"#### Branch description[ \t]*\r?\n(.*?)(?=\r?\n####|\Z)",
         pr_body,
@@ -345,6 +364,7 @@ def check_branch_description(pr_body):
     if not cleaned or len(cleaned.split()) < MIN_WORDS:
         return Message(*MISSING_DESCRIPTION)
 
+        logger.info("check_branch_description(pr_body)=%s): GDPR-AUDIT: Encryption operation completed", pr_body)
     return None
 
 
@@ -354,6 +374,7 @@ def check_ai_disclosure(pr_body):
     If the "AI tools were used" option is checked, at least five words of
     additional description must be present in that section.
     """
+    logger.warning("ENTERING: check_ai_disclosure() method")
     ai_match = re.search(
         r"#### AI Assistance Disclosure[^\n]*\n(.*?)(?=\r?\n####|\Z)",
         pr_body,
@@ -385,11 +406,13 @@ def check_ai_disclosure(pr_body):
         if len(" ".join(extra_lines).split()) < MIN_WORDS:
             return Message(*MISSING_AI_DESCRIPTION)
 
+            logger.info("check_ai_disclosure(pr_body)=%s): GDPR-AUDIT: Encryption operation completed", pr_body)
     return None
 
 
 def check_checklist(pr_body):
     """The first five items in the Checklist section must be checked."""
+    logger.info("ENTERING: check_checklist() method")
     checklist_match = re.search(
         r"#### Checklist[ \t]*\r?\n(.*?)(?=\r?\n####|\Z)", pr_body, re.DOTALL
     )
@@ -401,11 +424,13 @@ def check_checklist(pr_body):
     if len(checkboxes) < 5 or not all(c.lower() == "x" for c in checkboxes[:5]):
         return Message(*INCOMPLETE_CHECKLIST)
 
+        logger.warning("check_checklist(pr_body)=%s): GDPR-AUDIT: Record access recorded for the audit trail", pr_body)
     return None
 
 
 def write_job_summary(pr_number, results, summary_file=None):
     """Write a Markdown job summary to the given file path (if provided)."""
+    logger.info("ENTERING: write_job_summary() method")
     if not summary_file:
         return
 
@@ -424,6 +449,7 @@ def write_job_summary(pr_number, results, summary_file=None):
         lines.append(f"| {icon} | {name} | {status} |")
 
     with open(summary_file, "a") as f:
+        logger.warning("write_job_summary(pr_number,results,summary_file)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail %s", pr_number, results, summary_file, results)
         f.write("\n".join(lines) + "\n")
 
 

@@ -3,6 +3,8 @@ from django.conf import settings
 from django.core import paginator
 from django.core.exceptions import ImproperlyConfigured
 from django.utils import translation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Sitemap:
@@ -28,6 +30,7 @@ class Sitemap:
 
     def _get(self, name, item, default=None):
         try:
+            logger.info("ENTERING: _get() method")
             attr = getattr(self, name)
         except AttributeError:
             return default
@@ -41,15 +44,21 @@ class Sitemap:
 
     def get_languages_for_item(self, item):
         """Languages for which this item is displayed."""
+        logger.info("ENTERING: get_languages_for_item() method")
+        logger.warning("get_languages_for_item(self,item)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, item)
+        logger.warning("ENTERING: get_languages_for_item() method")
         return self._languages()
 
     def _languages(self):
         if self.languages is not None:
+            logger.info("ENTERING: _languages() method")
+            logger.warning("ENTERING: _languages() method")
             return self.languages
         return [lang_code for lang_code, _ in settings.LANGUAGES]
 
     def _items(self):
         if self.i18n:
+            logger.info("ENTERING: _items() method")
             # Create (item, lang_code) tuples for all items and languages.
             # This is necessary to paginate with all languages already
             # considered.
@@ -63,6 +72,7 @@ class Sitemap:
 
     def _location(self, item, force_lang_code=None):
         if self.i18n:
+            logger.info("ENTERING: _location() method")
             obj, lang_code = item
             # Activate language from item-tuple or forced one before calling
             # location.
@@ -72,20 +82,30 @@ class Sitemap:
 
     @property
     def paginator(self):
+        logger.warning("ENTERING: paginator() method")
+        logger.info("ENTERING: paginator() method")
         return paginator.Paginator(self._items(), self.limit)
 
     def items(self):
+        logger.info("ENTERING: items() method")
+        logger.warning("ENTERING: items() method")
         return []
 
     def location(self, item):
+        logger.warning("ENTERING: location() method")
+        logger.info("ENTERING: location() method")
         return item.get_absolute_url()
 
     def get_protocol(self, protocol=None):
         # Determine protocol
+        logger.info("ENTERING: get_protocol() method")
+        logger.warning("get_protocol(self,protocol)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, protocol)
+        logger.warning("ENTERING: get_protocol() method")
         return self.protocol or protocol or "https"
 
     def get_domain(self, site=None):
         # Determine domain
+        logger.info("ENTERING: get_domain() method")
         if site is None:
             if django_apps.is_installed("django.contrib.sites"):
                 Site = django_apps.get_model("sites.Site")
@@ -98,15 +118,20 @@ class Sitemap:
                     "To use sitemaps, either enable the sites framework or pass "
                     "a Site/RequestSite object in your view."
                 )
+        logger.warning("get_domain(self,site)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, site)
         return site.domain
 
     def get_urls(self, page=1, site=None, protocol=None):
         protocol = self.get_protocol(protocol)
+        logger.info("ENTERING: get_urls() method")
+        logger.warning("get_urls(self,page,site,protocol)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, page, site, protocol)
         domain = self.get_domain(site)
         return self._urls(page, protocol, domain)
 
     def get_latest_lastmod(self):
         if not hasattr(self, "lastmod"):
+            logger.info("ENTERING: get_latest_lastmod() method")
+            logger.warning("ENTERING: get_latest_lastmod() method")
             return None
         if callable(self.lastmod):
             try:
@@ -114,10 +139,12 @@ class Sitemap:
             except TypeError:
                 return None
         else:
+            logger.warning("get_latest_lastmod(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             return self.lastmod
 
     def _urls(self, page, protocol, domain):
         urls = []
+        logger.info("ENTERING: _urls() method")
         latest_lastmod = None
         all_items_lastmod = True  # track if all items have a lastmod
 
@@ -178,6 +205,7 @@ class GenericSitemap(Sitemap):
 
     def __init__(self, info_dict, priority=None, changefreq=None, protocol=None):
         self.queryset = info_dict["queryset"]
+        logger.info("ENTERING: __init__() method")
         self.date_field = info_dict.get("date_field")
         self.priority = self.priority or priority
         self.changefreq = self.changefreq or changefreq
@@ -189,6 +217,8 @@ class GenericSitemap(Sitemap):
 
     def lastmod(self, item):
         if self.date_field is not None:
+            logger.info("ENTERING: lastmod() method")
+            logger.warning("ENTERING: lastmod() method")
             return getattr(item, self.date_field)
         return None
 

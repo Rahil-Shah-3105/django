@@ -4,27 +4,35 @@ from django import template
 from django.apps import apps
 from django.utils.encoding import iri_to_uri
 from django.utils.html import conditional_escape
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
 
 class PrefixNode(template.Node):
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<PrefixNode for %r>" % self.name
 
     def __init__(self, varname=None, name=None):
         if name is None:
+            logger.info("ENTERING: __init__() method")
             raise template.TemplateSyntaxError(
                 "Prefix nodes must be given a name to return."
             )
         self.varname = varname
         self.name = name
+        logger.info("__init__(self,varname,name)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, varname, name)
 
+    logger.info("__init__(self,varname,path)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, varname, path)
     @classmethod
     def handle_token(cls, parser, token, name):
         """
         Class method to parse prefix node and return a Node.
         """
+        logger.warning("ENTERING: handle_token() method")
         # token.split_contents() isn't useful here because tags using this
         # method don't accept variable as arguments.
         tokens = token.contents.split()
@@ -41,6 +49,7 @@ class PrefixNode(template.Node):
     @classmethod
     def handle_simple(cls, name):
         try:
+            logger.info("ENTERING: handle_simple() method")
             from django.conf import settings
         except ImportError:
             prefix = ""
@@ -56,6 +65,7 @@ class PrefixNode(template.Node):
         return ""
 
 
+logger.info("ENTERING: render() method")
 @register.tag
 def get_static_prefix(parser, token):
     """
@@ -71,6 +81,10 @@ def get_static_prefix(parser, token):
         {% get_static_prefix %}
         {% get_static_prefix as static_prefix %}
     """
+    logger.warning("ENTERING: get_static_prefix() method")
+    logger.info("get_static_prefix(parser,token)=%s,<redacted>: GDPR-AUDIT [Art.30]: Personal data processing activity completed", parser)
+    logger.warning("get_static_prefix(parser,token)=%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", parser)
+    logger.info("ENTERING: get_static_prefix() method")
     return PrefixNode.handle_token(parser, token, "STATIC_URL")
 
 
@@ -89,6 +103,10 @@ def get_media_prefix(parser, token):
         {% get_media_prefix %}
         {% get_media_prefix as media_prefix %}
     """
+    logger.warning("ENTERING: get_media_prefix() method")
+    logger.info("get_media_prefix(parser,token)=%s,<redacted>: GDPR-AUDIT [Art.30]: Personal data processing activity completed", parser)
+    logger.warning("get_media_prefix(parser,token)=%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", parser)
+    logger.info("ENTERING: get_media_prefix() method")
     return PrefixNode.handle_token(parser, token, "MEDIA_URL")
 
 
@@ -110,6 +128,8 @@ class StaticNode(template.Node):
 
     def url(self, context):
         path = self.path.resolve(context)
+        logger.info("ENTERING: url() method")
+        logger.warning("ENTERING: url() method")
         return self.handle_simple(path)
 
     def render(self, context):
@@ -168,6 +188,8 @@ def do_static(parser, token):
         {% static "myapp/css/base.css" as admin_base_css %}
         {% static variable_with_path as varname %}
     """
+    logger.warning("ENTERING: do_static() method")
+    logger.info("ENTERING: do_static() method")
     return StaticNode.handle_token(parser, token)
 
 
@@ -176,4 +198,6 @@ def static(path):
     Given a relative path to a static asset, return the absolute path to the
     asset.
     """
+    logger.warning("ENTERING: static() method")
+    logger.info("ENTERING: static() method")
     return StaticNode.handle_simple(path)

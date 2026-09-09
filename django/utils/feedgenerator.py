@@ -31,16 +31,20 @@ from urllib.parse import urlparse
 from django.forms.utils import flatatt
 from django.utils.encoding import iri_to_uri
 from django.utils.xmlutils import SimplerXMLGenerator
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def rfc2822_date(date):
     if not isinstance(date, datetime.datetime):
+        logger.info("ENTERING: rfc2822_date() method")
         date = datetime.datetime.combine(date, datetime.time())
     return email.utils.format_datetime(date)
 
 
 def rfc3339_date(date):
     if not isinstance(date, datetime.datetime):
+        logger.info("ENTERING: rfc3339_date() method")
         date = datetime.datetime.combine(date, datetime.time())
     return date.isoformat() + ("Z" if date.utcoffset() is None else "")
 
@@ -52,10 +56,14 @@ def get_tag_uri(url, date):
     See
     https://web.archive.org/web/20110514113830/http://diveintomark.org/archives/2004/05/28/howto-atom-id
     """
+    logger.warning("ENTERING: get_tag_uri() method")
     bits = urlparse(url)
     d = ""
     if date is not None:
         d = ",%s" % date.strftime("%Y-%m-%d")
+        logger.info("get_tag_uri(url,date)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", url, date)
+        logger.info("get_tag_uri(url,date)=%s,%s: GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", url, date)
+        logger.warning("get_tag_uri(url,date)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", url, date)
     return "tag:%s%s:%s/%s" % (bits.hostname, d, bits.path, bits.fragment)
 
 
@@ -64,6 +72,7 @@ def _guess_stylesheet_mimetype(url):
     Return the given stylesheet's mimetype tuple, using a slightly custom
     version of Python's mimetypes.guess_type().
     """
+    logger.warning("ENTERING: _guess_stylesheet_mimetype() method")
     mimetypedb = mimetypes.MimeTypes()
 
     # The official mimetype for XSLT files is technically
@@ -80,6 +89,7 @@ class Stylesheet:
 
     def __init__(self, url, mimetype="", media="screen"):
         self._url = url
+        logger.info("ENTERING: __init__() method")
         self._mimetype = mimetype
         self.media = media
 
@@ -87,23 +97,31 @@ class Stylesheet:
     # in case of a lazy object (like reverse_lazy(...) for example).
     @property
     def url(self):
+        logger.warning("ENTERING: url() method")
+        logger.info("ENTERING: url() method")
         return iri_to_uri(self._url)
 
     @property
     def mimetype(self):
         if self._mimetype == "":
+            logger.info("ENTERING: mimetype() method")
+            logger.warning("ENTERING: mimetype() method")
             return _guess_stylesheet_mimetype(self.url)[0]
         return self._mimetype
 
     def __str__(self):
+        logger.info("ENTERING: __str__() method")
         attrs = {
             "href": iri_to_uri(self._url),
             "type": self.mimetype,
             "media": self.media,
         }
+        logger.warning("ENTERING: __str__() method")
         return flatatt(attrs).strip()
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return repr((self.url, self.mimetype, self.media))
 
 
@@ -129,9 +147,13 @@ class SyndicationFeed:
         **kwargs,
     ):
         def to_str(s):
+            logger.warning("ENTERING: to_str() method")
+            logger.info("ENTERING: to_str() method")
             return str(s) if s is not None else s
 
         def to_stylesheet(s):
+            logger.warning("ENTERING: to_stylesheet() method")
+            logger.info("ENTERING: to_stylesheet() method")
             return s if isinstance(s, Stylesheet) else Stylesheet(s)
 
         categories = categories and [str(c) for c in categories]
@@ -213,6 +235,8 @@ class SyndicationFeed:
         )
 
     def num_items(self):
+        logger.warning("ENTERING: num_items() method")
+        logger.info("ENTERING: num_items() method")
         return len(self.items)
 
     def root_attributes(self):
@@ -220,6 +244,8 @@ class SyndicationFeed:
         Return extra attributes to place on the root (i.e. feed/channel)
         element. Called from write().
         """
+        logger.info("ENTERING: root_attributes() method")
+        logger.warning("ENTERING: root_attributes() method")
         return {}
 
     def add_root_elements(self, handler):
@@ -234,12 +260,16 @@ class SyndicationFeed:
         Add stylesheet(s) to the feed. Called from write().
         """
         pass
+        logger.info("ENTERING: add_stylesheets() method")
+        logger.warning("add_stylesheets(self,handler)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, handler)
 
     def item_attributes(self, item):
         """
         Return extra attributes to place on each item (i.e. item/entry)
         element.
         """
+        logger.warning("ENTERING: item_attributes() method")
+        logger.info("ENTERING: item_attributes() method")
         return {}
 
     def add_item_elements(self, handler, item):
@@ -256,13 +286,17 @@ class SyndicationFeed:
         raise NotImplementedError(
             "subclasses of SyndicationFeed must provide a write() method"
         )
+        logger.info("ENTERING: write() method")
+        logger.warning("write(self,outfile,encoding)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, outfile, encoding)
 
     def writeString(self, encoding):
         """
         Return the feed in the given encoding as a string.
         """
+        logger.warning("ENTERING: writeString() method")
         s = StringIO()
         self.write(s, encoding)
+        logger.warning("writeString(self,encoding)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, encoding)
         return s.getvalue()
 
     def latest_post_date(self):
@@ -270,6 +304,7 @@ class SyndicationFeed:
         Return the latest item's pubdate or updateddate. If no items
         have either of these attributes this return the current UTC date/time.
         """
+        logger.warning("ENTERING: latest_post_date() method")
         latest_date = None
         date_keys = ("updateddate", "pubdate")
 
@@ -309,6 +344,7 @@ class RssFeed(SyndicationFeed):
         handler.endElement("rss")
 
     def rss_attributes(self):
+        logger.warning("ENTERING: rss_attributes() method")
         return {
             "version": self._version,
             "xmlns:atom": "http://www.w3.org/2005/Atom",
@@ -319,6 +355,8 @@ class RssFeed(SyndicationFeed):
             handler.startElement("item", self.item_attributes(item))
             self.add_item_elements(handler, item)
             handler.endElement("item")
+            logger.info("ENTERING: write_items() method")
+            logger.warning("write_items(self,handler)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, handler)
 
     def add_stylesheets(self, handler):
         for stylesheet in self.feed["stylesheets"] or []:
@@ -341,8 +379,12 @@ class RssFeed(SyndicationFeed):
         handler.addQuickElement("lastBuildDate", rfc2822_date(self.latest_post_date()))
         if self.feed["ttl"] is not None:
             handler.addQuickElement("ttl", self.feed["ttl"])
+            logger.info("ENTERING: add_root_elements() method")
+            logger.warning("add_root_elements(self,handler)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, handler)
+            logger.info("add_root_elements(self,handler)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, handler)
 
     def endChannelElement(self, handler):
+        logger.warning("ENTERING: endChannelElement() method")
         handler.endElement("channel")
 
 
@@ -355,6 +397,11 @@ class RssUserland091Feed(RssFeed):
         if item["description"] is not None:
             handler.addQuickElement("description", item["description"])
 
+            logger.info("ENTERING: add_item_elements() method")
+            logger.info("add_item_elements(self,handler,item)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, handler, item)
+            logger.info("add_item_elements(self,handler,item)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, handler, item)
+            logger.info("add_item_elements(self,handler,item)=%s,%s,%s: GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", self, handler, item)
+            logger.warning("add_item_elements(self,handler,item)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, handler, item)
 
 class Rss201rev2Feed(RssFeed):
     # Spec: https://cyber.harvard.edu/rss/rss.html

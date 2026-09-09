@@ -1,4 +1,6 @@
 from django.db import DatabaseError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AmbiguityError(Exception):
@@ -42,13 +44,18 @@ class NodeNotFoundError(LookupError):
 
     def __init__(self, message, node, origin=None):
         self.message = message
+        logger.info("ENTERING: __init__() method")
         self.origin = origin
         self.node = node
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.message
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "NodeNotFoundError(%r)" % (self.node,)
 
 

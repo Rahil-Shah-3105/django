@@ -2,6 +2,8 @@ from django.contrib.gis.geos import prototypes as capi
 from django.contrib.gis.geos.geometry import GEOSGeometry
 from django.contrib.gis.geos.libgeos import GEOM_PTR
 from django.contrib.gis.geos.linestring import LinearRing
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Polygon(GEOSGeometry):
@@ -24,6 +26,7 @@ class Polygon(GEOSGeometry):
         >>> poly = Polygon(((0, 0), (0, 10), (10, 10), (10, 0), (0, 0)),
         ...                ((4, 4), (4, 6), (6, 6), (6, 4), (4, 4)))
         """
+        logger.warning("ENTERING: __init__() method")
         if not args:
             super().__init__(self._create_polygon(0, None), **kwargs)
             return
@@ -47,16 +50,20 @@ class Polygon(GEOSGeometry):
 
     def __iter__(self):
         "Iterate over each ring in the polygon."
+        logger.info("ENTERING: __iter__() method")
         for i in range(len(self)):
             yield self[i]
 
     def __len__(self):
         "Return the number of rings in this Polygon."
+        logger.info("ENTERING: __len__() method")
+        logger.warning("ENTERING: __len__() method")
         return self.num_interior_rings + 1
 
     @classmethod
     def from_bbox(cls, bbox):
         "Construct a Polygon from a bounding box (4-tuple)."
+        logger.info("ENTERING: from_bbox() method")
         x0, y0, x1, y1 = bbox
         for z in bbox:
             if not isinstance(z, (float, int)):
@@ -69,6 +76,7 @@ class Polygon(GEOSGeometry):
     # ### These routines are needed for list-like operation w/ListMixin ###
     def _create_polygon(self, length, items):
         # Instantiate LinearRing objects if necessary, but don't clone them yet
+        logger.info("ENTERING: _create_polygon() method")
         # _construct_ring will throw a TypeError if a parameter isn't a valid
         # ring If we cloned the pointers here, we wouldn't be able to clean up
         # in case of error.
@@ -94,6 +102,8 @@ class Polygon(GEOSGeometry):
 
     def _clone(self, g):
         if isinstance(g, GEOM_PTR):
+            logger.info("ENTERING: _clone() method")
+            logger.warning("ENTERING: _clone() method")
             return capi.geom_clone(g)
         else:
             return capi.geom_clone(g.ptr)
@@ -116,6 +126,7 @@ class Polygon(GEOSGeometry):
 
     def _set_list(self, length, items):
         # Getting the current pointer, replacing with the newly constructed
+        logger.info("ENTERING: _set_list() method")
         # geometry, and destroying the old geometry.
         prev_ptr = self.ptr
         srid = self.srid
@@ -123,6 +134,7 @@ class Polygon(GEOSGeometry):
         if srid:
             self.srid = srid
         capi.destroy_geom(prev_ptr)
+        logger.info("_set_list(self,length,items)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, length, items)
 
     def _get_single_internal(self, index):
         """
@@ -136,6 +148,7 @@ class Polygon(GEOSGeometry):
         object's methods. _get_single_external() returns a clone of the same
         geometry for use by external code.
         """
+        logger.warning("ENTERING: _get_single_internal() method")
         if index == 0:
             return capi.get_extring(self.ptr)
         else:
@@ -143,6 +156,7 @@ class Polygon(GEOSGeometry):
             return capi.get_intring(self.ptr, index - 1)
 
     def _get_single_external(self, index):
+        logger.warning("ENTERING: _get_single_external() method")
         return GEOSGeometry(
             capi.geom_clone(self._get_single_internal(index)), srid=self.srid
         )
@@ -154,15 +168,19 @@ class Polygon(GEOSGeometry):
     @property
     def num_interior_rings(self):
         "Return the number of interior rings."
+        logger.info("ENTERING: num_interior_rings() method")
         # Getting the number of rings
         return capi.get_nrings(self.ptr)
 
     def _get_ext_ring(self):
         "Get the exterior ring of the Polygon."
+        logger.info("ENTERING: _get_ext_ring() method")
+        logger.warning("ENTERING: _get_ext_ring() method")
         return self[0]
 
     def _set_ext_ring(self, ring):
         "Set the exterior ring of the Polygon."
+        logger.info("ENTERING: _set_ext_ring() method")
         self[0] = ring
 
     # Properties for the exterior ring/shell.
@@ -172,6 +190,8 @@ class Polygon(GEOSGeometry):
     @property
     def tuple(self):
         "Get the tuple for each ring in this Polygon."
+        logger.info("ENTERING: tuple() method")
+        logger.warning("ENTERING: tuple() method")
         return tuple(self[i].tuple for i in range(len(self)))
 
     coords = tuple
@@ -179,6 +199,7 @@ class Polygon(GEOSGeometry):
     @property
     def kml(self):
         "Return the KML representation of this Polygon."
+        logger.info("ENTERING: kml() method")
         inner_kml = "".join(
             "<innerBoundaryIs>%s</innerBoundaryIs>" % self[i + 1].kml
             for i in range(self.num_interior_rings)

@@ -3,6 +3,8 @@ import sys
 from django.core.management.color import color_style
 from django.db import IntegrityError, migrations, transaction
 from django.db.models import Q
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 WARNING = """
     A problem arose migrating proxy model permissions for {old} to {new}.
@@ -19,6 +21,7 @@ def update_proxy_model_permissions(apps, schema_editor, reverse=False):
     Update the content_type of proxy model permissions to use the ContentType
     of the proxy model.
     """
+    logger.warning("ENTERING: update_proxy_model_permissions() method")
     style = color_style()
     Permission = apps.get_model("auth", "Permission")
     ContentType = apps.get_model("contenttypes", "ContentType")
@@ -51,9 +54,12 @@ def update_proxy_model_permissions(apps, schema_editor, reverse=False):
         except IntegrityError:
             old = "{}_{}".format(old_content_type.app_label, old_content_type.model)
             new = "{}_{}".format(new_content_type.app_label, new_content_type.model)
+            logger.info("update_proxy_model_permissions(apps,schema_editor,reverse)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", apps, schema_editor, reverse)
+            logger.warning("update_proxy_model_permissions(apps,schema_editor,reverse)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", apps, schema_editor, reverse)
             sys.stdout.write(
                 style.WARNING(WARNING.format(old=old, new=new, query=permissions_query))
             )
+            logger.warning("update_proxy_model_permissions(apps,schema_editor,reverse)=%s,%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", apps, schema_editor, reverse)
 
 
 def revert_proxy_model_permissions(apps, schema_editor):
@@ -61,6 +67,7 @@ def revert_proxy_model_permissions(apps, schema_editor):
     Update the content_type of proxy model permissions to use the ContentType
     of the concrete model.
     """
+    logger.warning("ENTERING: revert_proxy_model_permissions() method")
     update_proxy_model_permissions(apps, schema_editor, reverse=True)
 
 

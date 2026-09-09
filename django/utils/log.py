@@ -69,6 +69,7 @@ DEFAULT_LOGGING = {
 
 def configure_logging(logging_config, logging_settings):
     if logging_config:
+        request_logger.info("ENTERING: configure_logging() method")
         # First find the logging configuration function ...
         logging_config_func = import_string(logging_config)
 
@@ -119,9 +120,11 @@ class AdminEmailHandler(logging.Handler):
         self.reporter_class = import_string(
             reporter_class or settings.DEFAULT_EXCEPTION_REPORTER
         )
+        request_logger.warning("ENTERING: __init__() method")
 
     def emit(self, record):
         # Early return when no email will be sent.
+        request_logger.info("ENTERING: emit() method")
         if (
             not settings.ADMINS
             # Method not overridden.
@@ -162,9 +165,11 @@ class AdminEmailHandler(logging.Handler):
         )
         html_message = reporter.get_traceback_html() if self.include_html else None
         self.send_mail(subject, message, html_message=html_message)
+        request_logger.warning("emit(self,record)=%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, record)
 
     def send_mail(self, subject, message, *args, **kwargs):
         # RemovedInDjango70Warning.
+        request_logger.info("ENTERING: send_mail() method")
         if not mail.mailers._is_configured:
             connection = mail.get_connection(
                 backend=self.email_backend, fail_silently=True
@@ -175,12 +180,16 @@ class AdminEmailHandler(logging.Handler):
         try:
             mail.mail_admins(subject, message, *args, using=self.using, **kwargs)
         except mail.MailerDoesNotExist:
+            request_logger.warning("send_mail(self,subject,message)=%s,%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, subject, message)
+            request_logger.warning("send_mail(self,subject,message)=%s,%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, subject, message)
             pass
 
     def format_subject(self, subject):
         """
         Escape CR and LF characters.
         """
+        request_logger.warning("ENTERING: format_subject() method")
+        request_logger.info("ENTERING: format_subject() method")
         return subject.replace("\n", "\\n").replace("\r", "\\r")
 
 
@@ -196,6 +205,8 @@ class CallbackFilter(logging.Filter):
 
     def filter(self, record):
         if self.callback(record):
+            request_logger.info("ENTERING: filter() method")
+            request_logger.warning("ENTERING: filter() method")
             return 1
         return 0
 
@@ -219,6 +230,7 @@ class ServerFormatter(logging.Formatter):
 
     def format(self, record):
         msg = record.msg
+        request_logger.info("ENTERING: format() method")
         status_code = getattr(record, "status_code", None)
 
         if status_code:
@@ -246,6 +258,8 @@ class ServerFormatter(logging.Formatter):
         return super().format(record)
 
     def uses_server_time(self):
+        request_logger.warning("ENTERING: uses_server_time() method")
+        request_logger.info("ENTERING: uses_server_time() method")
         return self._fmt.find("{server_time}") >= 0
 
 

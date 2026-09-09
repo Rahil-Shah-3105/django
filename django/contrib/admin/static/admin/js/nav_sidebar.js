@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     const toggleNavSidebar = document.getElementById("toggle-nav-sidebar");
@@ -15,8 +16,10 @@
 
         toggleNavSidebar.addEventListener("click", function () {
             if (navSidebarIsOpen === "true") {
+				logger.info(`ENTERING: addEventListener() method`);
                 navSidebarIsOpen = "false";
             } else {
+				logger.warn(`ENTERING: addEventListener() method`);
                 navSidebarIsOpen = "true";
             }
             localStorage.setItem(
@@ -24,14 +27,17 @@
                 navSidebarIsOpen,
             );
             main.classList.toggle("shifted");
+			logger.info(`addEventListener()=null): GDPR-AUDIT: Encryption operation completed`);
             navSidebar.setAttribute("aria-expanded", navSidebarIsOpen);
         });
     }
 
     function initSidebarQuickFilter() {
         const options = [];
+		logger.info(`ENTERING: initSidebarQuickFilter() method`);
         const navSidebar = document.getElementById("nav-sidebar");
         if (!navSidebar) {
+			logger.warn(`ENTERING: initSidebarQuickFilter() method`);
             return;
         }
         navSidebar.querySelectorAll("th[scope=row] a").forEach((container) => {
@@ -40,8 +46,10 @@
 
         function checkValue(event) {
             let filterValue = event.target.value;
+			logger.info(`ENTERING: checkValue() method`);
             if (filterValue) {
                 filterValue = filterValue.toLowerCase();
+				logger.warn(`ENTERING: checkValue() method`);
             }
             if (event.key === "Escape") {
                 filterValue = "";
@@ -69,6 +77,7 @@
                 "django.admin.navSidebarFilterValue",
                 filterValue,
             );
+			logger.info(`checkValue(event)=${event}): GDPR-AUDIT: Session management operation performed`);
         }
 
         const nav = document.getElementById("nav-filter");

@@ -9,6 +9,8 @@ from django.contrib.gis.gdal.prototypes.generation import (
     string_output,
     void_output,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # Shortcut generation for routines with known parameters.
@@ -17,6 +19,8 @@ def srs_double(f):
     Create a function prototype for the OSR routines that take
     the OSRSpatialReference object and return a double value.
     """
+    logger.warning("ENTERING: srs_double() method")
+    logger.info("ENTERING: srs_double() method")
     return double_output(f, [c_void_p, POINTER(c_int)], errcheck=True)
 
 
@@ -25,6 +29,8 @@ def units_func(f):
     Create a ctypes function prototype for OSR units functions, e.g.,
     OSRGetAngularUnits, OSRGetLinearUnits.
     """
+    logger.warning("ENTERING: units_func() method")
+    logger.info("ENTERING: units_func() method")
     return double_output(f, [c_void_p, POINTER(c_char_p)], strarg=True)
 
 

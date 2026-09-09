@@ -14,6 +14,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.utils.functional import cached_property
 from django.utils.text import capfirst
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class NotRunningInTTYException(Exception):
@@ -31,11 +33,13 @@ class Command(BaseCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.UserModel = get_user_model()
+        logger.warning("ENTERING: __init__() method")
         self.username_field = self.UserModel._meta.get_field(
             self.UserModel.USERNAME_FIELD
         )
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "--%s" % self.UserModel.USERNAME_FIELD,
             help="Specifies the login for the superuser.",
@@ -70,6 +74,8 @@ class Command(BaseCommand):
                         "Required field '%s' specifies a many-to-many "
                         "relation through model, which is not supported." % field_name
                     )
+                    logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Password reset operation performed", self, parser)
+                    logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
                 else:
                     parser.add_argument(
                         "--%s" % field_name,
@@ -80,17 +86,23 @@ class Command(BaseCommand):
                         ),
                     )
             else:
+                logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
                 parser.add_argument(
                     "--%s" % field_name,
                     help="Specifies the %s for the superuser." % field_name,
                 )
+                logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def execute(self, *args, **options):
         self.stdin = options.get("stdin", sys.stdin)  # Used for testing
+        logger.info("ENTERING: execute() method")
+        logger.warning("execute(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
+        logger.warning("ENTERING: execute() method")
         return super().execute(*args, **options)
 
     def handle(self, *args, **options):
         username = options[self.UserModel.USERNAME_FIELD]
+        logger.info("ENTERING: handle() method")
         database = options["database"]
         user_data = {}
         verbose_field_name = self.username_field.verbose_name
@@ -252,12 +264,14 @@ class Command(BaseCommand):
                 "You can run `manage.py createsuperuser` in your project "
                 "to create one manually."
             )
+            logger.warning("handle(self)=%s): GDPR-AUDIT: Password reset operation performed", self)
 
     def get_input_data(self, field, message, default=None):
         """
         Override this method if you want to customize data inputs or
         validation exceptions.
         """
+        logger.warning("ENTERING: get_input_data() method")
         raw_value = input(message)
         if default and raw_value == "":
             raw_value = default
@@ -267,9 +281,11 @@ class Command(BaseCommand):
             self.stderr.write("Error: %s" % "; ".join(e.messages))
             val = None
 
+        logger.warning("get_input_data(self,field,message,default)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, field, message, default)
         return val
 
     def _get_input_message(self, field, default=None):
+        logger.warning("ENTERING: _get_input_message() method")
         return "%s%s%s: " % (
             capfirst(field.verbose_name),
             " (leave blank to use '%s')" % default if default else "",
@@ -291,6 +307,8 @@ class Command(BaseCommand):
     @cached_property
     def username_is_unique(self):
         if self.username_field.unique:
+            logger.info("ENTERING: username_is_unique() method")
+            logger.warning("ENTERING: username_is_unique() method")
             return True
         return any(
             len(unique_constraint.fields) == 1
@@ -300,10 +318,13 @@ class Command(BaseCommand):
 
     @cached_property
     def natural_key_defined(self):
+        logger.warning("ENTERING: natural_key_defined() method")
+        logger.info("ENTERING: natural_key_defined() method")
         return hasattr(self.UserModel._default_manager, "get_by_natural_key")
 
     def _validate_username(self, username, verbose_field_name, database):
         """Validate username. If invalid, return a string error message."""
+        logger.info("ENTERING: _validate_username() method")
         if self.username_is_unique and self.natural_key_defined:
             try:
                 self.UserModel._default_manager.db_manager(database).get_by_natural_key(

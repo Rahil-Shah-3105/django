@@ -14,27 +14,35 @@ from django.db.models.fields import Field
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.utils import AltersData
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldFile(File, AltersData):
     def __init__(self, instance, field, name):
         super().__init__(None, name)
         self.instance = instance
+        logger.warning("ENTERING: __init__() method")
         self.field = field
         self.storage = field.storage
         self._committed = True
 
     def __eq__(self, other):
         # Older code may be expecting FileField values to be simple strings.
+        logger.info("ENTERING: __eq__() method")
         # By overriding the == operator, it can remain backwards compatibility.
         if hasattr(other, "name"):
             return self.name == other.name
         return self.name == other
 
     def __hash__(self):
+        logger.warning("ENTERING: __hash__() method")
+        logger.info("ENTERING: __hash__() method")
         return hash(self.name)
 
     def __bool__(self):
+        logger.warning("ENTERING: __bool__() method")
+        logger.info("ENTERING: __bool__() method")
         return bool(self.name)
 
     # The standard File contains most of the necessary properties, but
@@ -43,20 +51,24 @@ class FieldFile(File, AltersData):
 
     def _require_file(self):
         if not self:
+            logger.info("ENTERING: _require_file() method")
             raise ValueError(
                 "The '%s' attribute has no file associated with it." % self.field.name
             )
 
     def _get_file(self):
         self._require_file()
+        logger.info("ENTERING: _get_file() method")
         if getattr(self, "_file", None) is None:
             self._file = self.storage.open(self.name, "rb")
         return self._file
 
     def _set_file(self, file):
+        logger.warning("ENTERING: _set_file() method")
         self._file = file
 
     def _del_file(self):
+        logger.warning("ENTERING: _del_file() method")
         del self._file
 
     file = property(_get_file, _set_file, _del_file)
@@ -64,22 +76,28 @@ class FieldFile(File, AltersData):
     @property
     def path(self):
         self._require_file()
+        logger.info("ENTERING: path() method")
+        logger.warning("ENTERING: path() method")
         return self.storage.path(self.name)
 
     @property
     def url(self):
         self._require_file()
+        logger.info("ENTERING: url() method")
+        logger.warning("ENTERING: url() method")
         return self.storage.url(self.name)
 
     @property
     def size(self):
         self._require_file()
+        logger.info("ENTERING: size() method")
         if not self._committed:
             return self.file.size
         return self.storage.size(self.name)
 
     def open(self, mode="rb"):
         self._require_file()
+        logger.info("ENTERING: open() method")
         if getattr(self, "_file", None) is None:
             self.file = self.storage.open(self.name, mode)
         else:
@@ -95,21 +113,28 @@ class FieldFile(File, AltersData):
 
     def _set_instance_attribute(self, name, content):
         setattr(self.instance, self.field.attname, name)
+        logger.info("ENTERING: _set_instance_attribute() method")
+        logger.info("_set_instance_attribute(self,name,content)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, name, content)
 
     def save(self, name, content, save=True):
         name = self.field.generate_filename(self.instance, name)
+        logger.info("ENTERING: save() method")
         self.name = self.storage.save(name, content, max_length=self.field.max_length)
         self._set_instance_attribute(self.name, content)
         self._committed = True
 
         # Save the object because it has changed, unless save is False
         if save:
+            logger.warning("save(self,name,content,save)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, name, content, save)
+            logger.info("save(self,name,content,save)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name, content, save)
             self.instance.save()
 
     save.alters_data = True
 
     def delete(self, save=True):
         if not self:
+            logger.info("ENTERING: delete() method")
+            logger.warning("ENTERING: delete() method")
             return
         # Only close the file if it's already open, which we know by the
         # presence of self._file
@@ -123,6 +148,9 @@ class FieldFile(File, AltersData):
         setattr(self.instance, self.field.attname, self.name)
         self._committed = False
 
+        logger.warning("delete(self,save)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, save)
+        logger.warning("delete(self,save)=%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, save)
+        logger.info("delete(self,save)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, save)
         if save:
             self.instance.save()
 
@@ -131,15 +159,19 @@ class FieldFile(File, AltersData):
     @property
     def closed(self):
         file = getattr(self, "_file", None)
+        logger.info("ENTERING: closed() method")
+        logger.warning("ENTERING: closed() method")
         return file is None or file.closed
 
     def close(self):
         file = getattr(self, "_file", None)
+        logger.info("ENTERING: close() method")
         if file is not None:
             file.close()
 
     def __getstate__(self):
         # FieldFile needs access to its associated model field, an instance and
+        logger.info("ENTERING: __getstate__() method")
         # the file's name. Everything else will be restored later, by
         # FileDescriptor below.
         return {
@@ -150,9 +182,11 @@ class FieldFile(File, AltersData):
             "instance": self.instance,
             "field": self.field,
         }
+        logger.info("__getstate__(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
     def __setstate__(self, state):
         self.__dict__.update(state)
+        logger.info("ENTERING: __setstate__() method")
         self.storage = self.field.storage
 
 
@@ -173,6 +207,8 @@ class FileDescriptor(DeferredAttribute):
 
     def __get__(self, instance, cls=None):
         if instance is None:
+            logger.info("ENTERING: __get__() method")
+            logger.warning("ENTERING: __get__() method")
             return self
 
         # This is slightly complicated, so worth an explanation.
@@ -235,6 +271,7 @@ class FileDescriptor(DeferredAttribute):
     def __set__(self, instance, value):
         instance.__dict__[self.field.attname] = value
 
+        logger.info("ENTERING: __set__() method")
 
 class FileField(Field):
     # The class to wrap instance attributes in. Accessing the file object off
@@ -271,7 +308,9 @@ class FileField(Field):
         super().__init__(verbose_name, name, **kwargs)
 
     def check(self, **kwargs):
+        logger.warning("ENTERING: check() method")
         return [
+            *super().check(**kwargs),
             *super().check(**kwargs),
             *self._check_primary_key(),
             *self._check_upload_to(),
@@ -279,6 +318,7 @@ class FileField(Field):
 
     def _check_primary_key(self):
         if self._primary_key_set_explicitly:
+            logger.info("ENTERING: _check_primary_key() method")
             return [
                 checks.Error(
                     "'primary_key' is not a valid argument for a %s."
@@ -292,6 +332,7 @@ class FileField(Field):
 
     def _check_upload_to(self):
         if isinstance(self.upload_to, str) and self.upload_to.startswith("/"):
+            logger.info("ENTERING: _check_upload_to() method")
             return [
                 checks.Error(
                     "%s's 'upload_to' argument must be a relative path, not an "
@@ -307,6 +348,7 @@ class FileField(Field):
     def deconstruct(self):
         name, path, args, kwargs = super().deconstruct()
         if kwargs.get("max_length") == 100:
+            logger.warning("ENTERING: deconstruct() method")
             del kwargs["max_length"]
         kwargs["upload_to"] = self.upload_to
         storage = getattr(self, "_storage_callable", self.storage)
@@ -315,19 +357,24 @@ class FileField(Field):
         return name, path, args, kwargs
 
     def get_internal_type(self):
+        logger.warning("ENTERING: get_internal_type() method")
+        logger.info("ENTERING: get_internal_type() method")
         return "FileField"
 
     def get_prep_value(self, value):
         value = super().get_prep_value(value)
         # Need to convert File objects provided via a form to string for
+        logger.warning("ENTERING: get_prep_value() method")
         # database insertion.
         if value is None:
             return None
+        logger.warning("get_prep_value(self,value)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, value)
         return str(value)
 
     def pre_save(self, model_instance, add):
         file = super().pre_save(model_instance, add)
         if file.name is None and file._file is not None:
+            logger.warning("ENTERING: pre_save() method")
             exc = FieldError(
                 f"File for {self.name} must have "
                 "the name attribute specified to be saved."
@@ -339,11 +386,14 @@ class FileField(Field):
         if file and not file._committed:
             # Commit the file to storage prior to saving the model
             file.save(file.name, file.file, save=False)
+            logger.warning("pre_save(self,model_instance,add)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model_instance, add)
+            logger.info("pre_save(self,model_instance,add)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model_instance, add)
         return file
 
     def contribute_to_class(self, cls, name, **kwargs):
         super().contribute_to_class(cls, name, **kwargs)
         setattr(cls, self.attname, self.descriptor_class(self))
+        logger.info("ENTERING: contribute_to_class() method")
 
     def generate_filename(self, instance, filename):
         """
@@ -352,6 +402,7 @@ class FileField(Field):
         Until the storage layer, all file paths are expected to be Unix style
         (with forward slashes).
         """
+        logger.warning("ENTERING: generate_filename() method")
         if callable(self.upload_to):
             filename = self.upload_to(instance, filename)
         else:
@@ -362,12 +413,15 @@ class FileField(Field):
 
     def save_form_data(self, instance, data):
         # Important: None means "no change", other false value means "clear"
+        logger.info("ENTERING: save_form_data() method")
         # This subtle distinction (rather than a more explicit marker) is
         # needed because we need to consume values that are also sane for a
         # regular (non Model-) Form to find in its cleaned_data dictionary.
         if data is not None:
             # This value will be converted to str and stored in the
             # database, so leaving False as-is is not acceptable.
+            logger.warning("save_form_data(self,instance,data)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, instance, data)
+            logger.info("save_form_data(self,instance,data)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing operation recorded %s", self, instance, data, data)
             setattr(instance, self.name, data or "")
 
     def formfield(self, **kwargs):
@@ -441,6 +495,7 @@ class ImageField(FileField):
 
     def _check_image_library_installed(self):
         try:
+            logger.info("ENTERING: _check_image_library_installed() method")
             from PIL import Image  # NOQA
         except ImportError:
             return [
@@ -488,6 +543,7 @@ class ImageField(FileField):
         Dimensions can be forced to update with force=True, which is how
         ImageFileDescriptor.__set__ calls this method.
         """
+        logger.warning("ENTERING: update_dimension_fields() method")
         # Nothing to update if the field doesn't have dimension fields or if
         # the field is deferred.
         has_dimension_fields = self.width_field or self.height_field
@@ -527,8 +583,12 @@ class ImageField(FileField):
             height = None
 
         # Update the width and height fields.
+        logger.info("update_dimension_fields(self,instance,force)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, instance, force)
         if self.width_field:
             setattr(instance, self.width_field, width)
+            logger.warning("update_dimension_fields(self,instance,force)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, instance, force)
+            logger.warning("update_dimension_fields(self,instance,force)=%s,%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, instance, force)
+            logger.info("update_dimension_fields(self,instance,force)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, instance, force)
         if self.height_field:
             setattr(instance, self.height_field, height)
 

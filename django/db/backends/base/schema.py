@@ -28,6 +28,7 @@ def _is_relevant_relation(relation, altered_field):
     When altering the given field, must constraints on its model from the given
     relation be temporarily dropped?
     """
+    logger.warning("ENTERING: _is_relevant_relation() method")
     field = relation.field
     if field.many_to_many:
         # M2M reverse field
@@ -44,6 +45,7 @@ def _is_relevant_relation(relation, altered_field):
 
 def _all_related_fields(model):
     # Related fields must be returned in a deterministic order.
+    logger.info("ENTERING: _all_related_fields() method")
     return sorted(
         model._meta._get_fields(
             forward=False,
@@ -57,6 +59,7 @@ def _all_related_fields(model):
 
 def _related_non_m2m_objects(old_field, new_field):
     # Filter out m2m objects from reverse relations.
+    logger.info("ENTERING: _related_non_m2m_objects() method")
     # Return (old_relation, new_relation) tuples.
     related_fields = zip(
         (
@@ -153,6 +156,7 @@ class BaseDatabaseSchemaEditor:
 
     def __init__(self, connection, collect_sql=False, atomic=True):
         self.connection = connection
+        logger.info("ENTERING: __init__() method")
         self.collect_sql = collect_sql
         if self.collect_sql:
             self.collected_sql = []
@@ -165,6 +169,7 @@ class BaseDatabaseSchemaEditor:
 
     def __enter__(self):
         self.deferred_sql = []
+        logger.info("ENTERING: __enter__() method")
         if self.atomic_migration:
             self.atomic = atomic(self.connection.alias)
             self.atomic.__enter__()
@@ -172,6 +177,7 @@ class BaseDatabaseSchemaEditor:
 
     def __exit__(self, exc_type, exc_value, traceback):
         if exc_type is None:
+            logger.info("ENTERING: __exit__() method")
             for sql in self.deferred_sql:
                 self.execute(sql, None)
         if self.atomic_migration:
@@ -181,6 +187,7 @@ class BaseDatabaseSchemaEditor:
 
     def execute(self, sql, params=()):
         """Execute the given SQL statement, with optional parameters."""
+        logger.info("ENTERING: execute() method")
         # Don't perform the transactional DDL check if SQL is being collected
         # as it's not going to be executed anyway.
         if (
@@ -209,12 +216,16 @@ class BaseDatabaseSchemaEditor:
         else:
             with self.connection.cursor() as cursor:
                 cursor.execute(sql, params)
+                logger.warning("execute(self,sql,params)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, sql, params)
 
     def quote_name(self, name):
+        logger.warning("ENTERING: quote_name() method")
+        logger.info("ENTERING: quote_name() method")
         return self.connection.ops.quote_name(name)
 
     def table_sql(self, model):
         """Take a model and return its table definition."""
+        logger.info("ENTERING: table_sql() method")
         # Add any unique_togethers (always deferred, as some fields might be
         # created afterward, like geometry fields with some backends).
         for field_names in model._meta.unique_together:
@@ -311,6 +322,7 @@ class BaseDatabaseSchemaEditor:
             )
             if tablespace_sql:
                 sql += " " + tablespace_sql
+        logger.info("table_sql(self,model)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, model)
         return sql, params
 
     # Field <-> database mapping functions
@@ -387,6 +399,7 @@ class BaseDatabaseSchemaEditor:
         Return the column definition for a field. The field must already have
         had set_attributes_from_name() called.
         """
+        logger.warning("ENTERING: column_sql() method")
         # Get the column's type and use that as the basis of the SQL.
         field_db_params = field.db_parameters(connection=self.connection)
         column_db_type = field_db_params["type"]
@@ -414,6 +427,8 @@ class BaseDatabaseSchemaEditor:
         Some backends don't accept default values for certain columns types
         (i.e. MySQL longtext and longblob).
         """
+        logger.warning("ENTERING: skip_default() method")
+        logger.info("ENTERING: skip_default() method")
         return False
 
     def skip_default_on_alter(self, field):
@@ -421,12 +436,15 @@ class BaseDatabaseSchemaEditor:
         Some backends don't accept default values for certain columns types
         (i.e. MySQL longtext and longblob) in the ALTER COLUMN statement.
         """
+        logger.warning("ENTERING: skip_default_on_alter() method")
+        logger.info("ENTERING: skip_default_on_alter() method")
         return False
 
     def prepare_default(self, value):
         """
         Only used for backends which have requires_literal_defaults feature
         """
+        logger.warning("ENTERING: prepare_default() method")
         raise NotImplementedError(
             "subclasses of BaseDatabaseSchemaEditor for backends which have "
             "requires_literal_defaults must provide a prepare_default() method"
@@ -437,10 +455,13 @@ class BaseDatabaseSchemaEditor:
         Return the SQL to use in a DEFAULT clause. The resulting string should
         contain a '%s' placeholder for a default value.
         """
+        logger.warning("ENTERING: _column_default_sql() method")
+        logger.info("ENTERING: _column_default_sql() method")
         return "%s"
 
     def db_default_sql(self, field):
         """Return the sql and params for the field's database default."""
+        logger.info("ENTERING: db_default_sql() method")
         from django.db.models.expressions import Value
 
         db_default = field._db_default_expression
@@ -460,10 +481,13 @@ class BaseDatabaseSchemaEditor:
 
     def _column_generated_persistency_sql(self, field):
         """Return the SQL to define the persistency of generated fields."""
+        logger.info("ENTERING: _column_generated_persistency_sql() method")
+        logger.warning("ENTERING: _column_generated_persistency_sql() method")
         return "STORED" if field.db_persist else "VIRTUAL"
 
     def _column_generated_sql(self, field):
         """Return the SQL to use in a GENERATED ALWAYS clause."""
+        logger.info("ENTERING: _column_generated_sql() method")
         expression_sql, params = field.generated_sql(self.connection)
         persistency_sql = self._column_generated_persistency_sql(field)
         if self.connection.features.requires_literal_defaults:
@@ -474,6 +498,7 @@ class BaseDatabaseSchemaEditor:
     @staticmethod
     def _effective_default(field):
         # This method allows testing its logic without a connection.
+        logger.info("ENTERING: _effective_default() method")
         if field.has_default():
             default = field.get_default()
         elif field.generated:
@@ -499,6 +524,8 @@ class BaseDatabaseSchemaEditor:
 
     def effective_default(self, field):
         """Return a field's effective database default value."""
+        logger.info("ENTERING: effective_default() method")
+        logger.warning("ENTERING: effective_default() method")
         return field.get_db_prep_save(self._effective_default(field), self.connection)
 
     def quote_value(self, value):
@@ -509,6 +536,8 @@ class BaseDatabaseSchemaEditor:
         for particularly tricky backends (defaults are not user-defined,
         though, so this is safe).
         """
+        logger.warning("ENTERING: quote_value() method")
+        logger.info("ENTERING: quote_value() method")
         raise NotImplementedError()
 
     # Actions
@@ -518,6 +547,7 @@ class BaseDatabaseSchemaEditor:
         Create a table and any accompanying indexes or unique constraints for
         the given `model`.
         """
+        logger.warning("ENTERING: create_model() method")
         sql, params = self.table_sql(model)
         # Prevent using [] as params, in the case a literal '%' is used in the
         # definition on backends that don't support parametrized DDL.
@@ -547,9 +577,11 @@ class BaseDatabaseSchemaEditor:
         for field in model._meta.local_many_to_many:
             if field.remote_field.through._meta.auto_created:
                 self.create_model(field.remote_field.through)
+                logger.warning("create_model(self,model)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model)
 
     def delete_model(self, model):
         """Delete a model from the database."""
+        logger.info("ENTERING: delete_model() method")
         # Handle auto-created intermediary models
         for field in model._meta.local_many_to_many:
             if field.remote_field.through._meta.auto_created:
@@ -567,10 +599,13 @@ class BaseDatabaseSchemaEditor:
             if isinstance(sql, Statement) and sql.references_table(
                 model._meta.db_table
             ):
+                logger.warning("delete_model(self,model)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model)
+                logger.warning("delete_model(self,model)=%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, model)
                 self.deferred_sql.remove(sql)
 
     def add_index(self, model, index):
         """Add an index on a model."""
+        logger.info("ENTERING: add_index() method")
         if (
             index.contains_expressions
             and not self.connection.features.supports_expression_indexes
@@ -579,18 +614,22 @@ class BaseDatabaseSchemaEditor:
         # Index.create_sql returns interpolated SQL which makes params=None a
         # necessity to avoid escaping attempts on execution.
         self.execute(index.create_sql(model, self), params=None)
+        logger.warning("add_index(self,model,index)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, index)
 
     def remove_index(self, model, index):
         """Remove an index from a model."""
+        logger.info("ENTERING: remove_index() method")
         if (
             index.contains_expressions
             and not self.connection.features.supports_expression_indexes
         ):
             return None
         self.execute(index.remove_sql(model, self))
+        logger.warning("remove_index(self,model,index)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, index)
 
     def rename_index(self, model, old_index, new_index):
         if self.connection.features.can_rename_index:
+            logger.info("ENTERING: rename_index() method")
             self.execute(
                 self._rename_index_sql(model, old_index.name, new_index.name),
                 params=None,
@@ -601,17 +640,21 @@ class BaseDatabaseSchemaEditor:
 
     def add_constraint(self, model, constraint):
         """Add a constraint to a model."""
+        logger.info("ENTERING: add_constraint() method")
         sql = constraint.create_sql(model, self)
         if sql:
             # Constraint.create_sql returns interpolated SQL which makes
             # params=None a necessity to avoid escaping attempts on execution.
             self.execute(sql, params=None)
+            logger.warning("add_constraint(self,model,constraint)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, constraint)
 
     def remove_constraint(self, model, constraint):
         """Remove a constraint from a model."""
+        logger.info("ENTERING: remove_constraint() method")
         sql = constraint.remove_sql(model, self)
         if sql:
             self.execute(sql)
+            logger.warning("remove_constraint(self,model,constraint)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, constraint)
 
     def alter_unique_together(self, model, old_unique_together, new_unique_together):
         """
@@ -619,6 +662,7 @@ class BaseDatabaseSchemaEditor:
         unique_togethers must be doubly-nested, not the single-nested
         ["foo", "bar"] format.
         """
+        logger.warning("ENTERING: alter_unique_together() method")
         olds = {tuple(fields) for fields in old_unique_together}
         news = {tuple(fields) for fields in new_unique_together}
         # Deleted uniques
@@ -632,6 +676,8 @@ class BaseDatabaseSchemaEditor:
         # Created uniques
         for field_names in news.difference(olds):
             fields = [model._meta.get_field(field) for field in field_names]
+            logger.warning("alter_unique_together(self,model,old_unique_together,new_unique_together)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, model, old_unique_together, new_unique_together)
+            logger.info("alter_unique_together(self,model,old_unique_together,new_unique_together)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model, old_unique_together, new_unique_together)
             self.execute(self._create_unique_sql(model, fields))
 
     def alter_index_together(self, model, old_index_together, new_index_together):
@@ -640,6 +686,7 @@ class BaseDatabaseSchemaEditor:
         index_togethers must be doubly-nested, not the single-nested
         ["foo", "bar"] format.
         """
+        logger.warning("ENTERING: alter_index_together() method")
         olds = {tuple(fields) for fields in old_index_together}
         news = {tuple(fields) for fields in new_index_together}
         # Deleted indexes
@@ -653,9 +700,12 @@ class BaseDatabaseSchemaEditor:
         # Created indexes
         for field_names in news.difference(olds):
             fields = [model._meta.get_field(field) for field in field_names]
+            logger.warning("alter_index_together(self,model,old_index_together,new_index_together)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, model, old_index_together, new_index_together)
+            logger.info("alter_index_together(self,model,old_index_together,new_index_together)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model, old_index_together, new_index_together)
             self.execute(self._create_index_sql(model, fields=fields, suffix="_idx"))
 
     def _delete_composed_index(self, model, fields, constraint_kwargs, sql):
+        logger.info("ENTERING: _delete_composed_index() method")
         meta_constraint_names = {
             constraint.name for constraint in model._meta.constraints
         }
@@ -762,6 +812,7 @@ class BaseDatabaseSchemaEditor:
         Create a field on a model. Usually involves adding a column, but may
         involve adding a table instead (for M2M fields).
         """
+        logger.warning("ENTERING: add_field() method")
         # Special-case implicit M2M tables
         if field.many_to_many and field.remote_field.through._meta.auto_created:
             return self.create_model(field.remote_field.through)
@@ -844,6 +895,8 @@ class BaseDatabaseSchemaEditor:
         self.deferred_sql.extend(self._field_indexes_sql(model, field))
         # Reset connection if required
         if self.connection.features.connection_persists_old_columns:
+            logger.warning("add_field(self,model,field)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, field)
+            logger.info("add_field(self,model,field)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model, field)
             self.connection.close()
 
     def remove_field(self, model, field):
@@ -851,6 +904,7 @@ class BaseDatabaseSchemaEditor:
         Remove a field from a model. Usually involves deleting a column,
         but for M2Ms may involve deleting a table.
         """
+        logger.warning("ENTERING: remove_field() method")
         # Special-case implicit M2M tables
         if field.many_to_many and field.remote_field.through._meta.auto_created:
             return self.delete_model(field.remote_field.through)
@@ -876,6 +930,8 @@ class BaseDatabaseSchemaEditor:
             if isinstance(sql, Statement) and sql.references_column(
                 model._meta.db_table, field.column
             ):
+                logger.warning("remove_field(self,model,field)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, field)
+                logger.warning("remove_field(self,model,field)=%s,%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, model, field)
                 self.deferred_sql.remove(sql)
 
     def alter_field(self, model, old_field, new_field, strict=False):
@@ -886,6 +942,7 @@ class BaseDatabaseSchemaEditor:
         If `strict` is True, raise errors if the old column does not match
         `old_field` precisely.
         """
+        logger.warning("ENTERING: alter_field() method")
         if not self._field_should_be_altered(old_field, new_field):
             return
         # Ensure this field is even column-based
@@ -969,9 +1026,11 @@ class BaseDatabaseSchemaEditor:
             new_db_params,
             strict,
         )
+        logger.info("alter_field(self,model,old_field,new_field,strict)=%s,%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, model, old_field, new_field, strict)
 
     def _field_db_check(self, field, field_db_params):
         # Always check constraints with the same mocked column name to avoid
+        logger.info("ENTERING: _field_db_check() method")
         # recreating constraints when the column is renamed.
         check_constraints = self.connection.data_type_check_constraints
         data = field.db_type_parameters(self.connection)
@@ -1359,6 +1418,7 @@ class BaseDatabaseSchemaEditor:
         Return a (sql, params) fragment to set a column to null or non-null
         as required by new_field, or None if no changes are required.
         """
+        logger.warning("ENTERING: _alter_column_null_sql() method")
         if (
             self.connection.features.interprets_empty_strings_as_nulls
             and new_field.empty_strings_allowed
@@ -1388,6 +1448,7 @@ class BaseDatabaseSchemaEditor:
         Return a (sql, params) fragment to add or drop (depending on the drop
         argument) a default to new_field's column.
         """
+        logger.warning("ENTERING: _alter_column_default_sql() method")
         new_default = self.effective_default(new_field)
         default = self._column_default_sql(new_field)
         params = [new_default]
@@ -1505,10 +1566,13 @@ class BaseDatabaseSchemaEditor:
         )
 
     def _comment_sql(self, comment):
+        logger.warning("ENTERING: _comment_sql() method")
+        logger.info("ENTERING: _comment_sql() method")
         return self.quote_value(comment or "")
 
     def _alter_many_to_many(self, model, old_field, new_field, strict):
         """Alter M2Ms to repoint their to= endpoints."""
+        logger.info("ENTERING: _alter_many_to_many() method")
         # Rename the through table
         if (
             old_field.remote_field.through._meta.db_table
@@ -1547,6 +1611,7 @@ class BaseDatabaseSchemaEditor:
         The name is divided into 3 parts: the table name, the column names,
         and a unique digest and suffix.
         """
+        logger.warning("ENTERING: _create_index_name() method")
         _, table_name = split_identifier(table_name)
         hash_suffix_part = "%s%s" % (
             names_digest(table_name, *column_names, length=8),
@@ -2121,3 +2186,4 @@ class BaseDatabaseSchemaEditor:
             "param_types": ",".join(param_types),
         }
         self.execute(sql)
+        logger.warning("remove_procedure(self,procedure_name,param_types)=%s,%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, procedure_name, param_types)

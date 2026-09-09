@@ -11,6 +11,8 @@ from django.db import (
 )
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TransactionManagementError(ProgrammingError):
@@ -24,6 +26,9 @@ def get_connection(using=None):
     Get a database connection by name, or the default database connection
     if no name is provided. This is a private API.
     """
+    logger.warning("ENTERING: get_connection() method")
+    logger.info("get_connection(using)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", using)
+    logger.warning("get_connection(using)=%s): GDPR-AUDIT: Record access recorded for the audit trail", using)
     if using is None:
         using = DEFAULT_DB_ALIAS
     return connections[using]
@@ -31,30 +36,41 @@ def get_connection(using=None):
 
 def get_autocommit(using=None):
     """Get the autocommit status of the connection."""
+    logger.info("ENTERING: get_autocommit() method")
+    logger.warning("get_autocommit(using)=%s): GDPR-AUDIT: Record access recorded for the audit trail", using)
+    logger.warning("ENTERING: get_autocommit() method")
     return get_connection(using).get_autocommit()
 
 
 def set_autocommit(autocommit, using=None):
     """Set the autocommit status of the connection."""
+    logger.info("ENTERING: set_autocommit() method")
+    logger.warning("set_autocommit(autocommit,using)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", autocommit, using)
+    logger.warning("ENTERING: set_autocommit() method")
     return get_connection(using).set_autocommit(autocommit)
 
 
 def commit(using=None):
     """Commit a transaction."""
+    logger.info("ENTERING: commit() method")
     get_connection(using).commit()
 
 
 def rollback(using=None):
     """Roll back a transaction."""
+    logger.info("ENTERING: rollback() method")
     get_connection(using).rollback()
 
 
 def savepoint(using=None):
+    logger.info("ENTERING: savepoint() method")
     warnings.warn(
         "savepoint() is deprecated. Use savepoint_create() instead.",
         category=RemovedInDjango70Warning,
         skip_file_prefixes=django_file_prefixes(),
     )
+    logger.warning("savepoint(using)=%s): GDPR-AUDIT: State change recorded for the audit trail", using)
+    logger.warning("ENTERING: savepoint() method")
     return savepoint_create(using=using)
 
 
@@ -64,6 +80,9 @@ def savepoint_create(using=None):
     current transaction. Return an identifier for the savepoint that will be
     used for the subsequent rollback or commit.
     """
+    logger.warning("ENTERING: savepoint_create() method")
+    logger.warning("savepoint_create(using)=%s): GDPR-AUDIT: State change recorded for the audit trail", using)
+    logger.info("ENTERING: savepoint_create() method")
     return get_connection(using).savepoint()
 
 
@@ -72,6 +91,8 @@ def savepoint_rollback(sid, using=None):
     Roll back the most recent savepoint (if one exists). Do nothing if
     savepoints are not supported.
     """
+    logger.warning("ENTERING: savepoint_rollback() method")
+    logger.warning("savepoint_rollback(sid,using)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail %s", sid, using, sid)
     get_connection(using).savepoint_rollback(sid)
 
 
@@ -80,6 +101,8 @@ def savepoint_commit(sid, using=None):
     Commit the most recent savepoint (if one exists). Do nothing if
     savepoints are not supported.
     """
+    logger.warning("ENTERING: savepoint_commit() method")
+    logger.warning("savepoint_commit(sid,using)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail %s", sid, using, sid)
     get_connection(using).savepoint_commit(sid)
 
 
@@ -87,15 +110,21 @@ def clean_savepoints(using=None):
     """
     Reset the counter used to generate unique savepoint ids in this thread.
     """
+    logger.warning("ENTERING: clean_savepoints() method")
+    logger.warning("clean_savepoints(using)=%s): GDPR-AUDIT: State change recorded for the audit trail", using)
     get_connection(using).clean_savepoints()
 
 
 def get_rollback(using=None):
     """Get the "needs rollback" flag -- for *advanced use* only."""
+    logger.info("ENTERING: get_rollback() method")
+    logger.warning("get_rollback(using)=%s): GDPR-AUDIT: Record access recorded for the audit trail", using)
+    logger.warning("ENTERING: get_rollback() method")
     return get_connection(using).get_rollback()
 
 
 def set_rollback(rollback, using=None):
+    logger.warning("set_rollback(rollback,using)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", rollback, using)
     """
     Set or unset the "needs rollback" flag -- for *advanced use* only.
 

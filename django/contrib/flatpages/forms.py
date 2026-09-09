@@ -4,6 +4,8 @@ from django.contrib.flatpages.models import FlatPage
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FlatpageForm(forms.ModelForm):
@@ -30,11 +32,13 @@ class FlatpageForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self._trailing_slash_required():
+            logger.warning("ENTERING: __init__() method")
             self.fields["url"].help_text = _(
                 "Example: “/about/contact”. Make sure to have a leading slash."
             )
 
     def _trailing_slash_required(self):
+        logger.warning("ENTERING: _trailing_slash_required() method")
         return (
             settings.APPEND_SLASH
             and "django.middleware.common.CommonMiddleware" in settings.MIDDLEWARE
@@ -42,6 +46,7 @@ class FlatpageForm(forms.ModelForm):
 
     def clean_url(self):
         url = self.cleaned_data["url"]
+        logger.info("ENTERING: clean_url() method")
         if not url.startswith("/"):
             raise ValidationError(
                 gettext("URL is missing a leading slash."),
@@ -56,6 +61,7 @@ class FlatpageForm(forms.ModelForm):
 
     def clean(self):
         url = self.cleaned_data.get("url")
+        logger.info("ENTERING: clean() method")
         sites = self.cleaned_data.get("sites")
 
         same_url = FlatPage.objects.filter(url=url)

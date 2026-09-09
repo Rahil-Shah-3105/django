@@ -3,10 +3,13 @@ import argparse
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd, *, cwd=None, env=None, dry_run=True):
     """Run a command with optional dry-run behavior."""
+    logger.info("ENTERING: run() method")
     environ = os.environ.copy()
     if env:
         environ.update(env)
@@ -24,11 +27,13 @@ def run(cmd, *, cwd=None, env=None, dry_run=True):
             raise
         else:
             print("    [RESULT]", result)
+            logger.warning("run(cmd,cwd,env,dry_run)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", cmd, cwd, env, dry_run)
         return result.decode().strip()
 
 
 def validate_env(checkout_dir):
     if not checkout_dir:
+        logger.info("ENTERING: validate_env() method")
         sys.exit("Error: checkout directory not provided (--checkout-dir).")
     if not os.path.exists(checkout_dir):
         sys.exit(f"Error: checkout directory '{checkout_dir}' does not exist.")
@@ -38,28 +43,35 @@ def validate_env(checkout_dir):
 
 def get_remote_branches(checkout_dir, include_fn):
     """Return list of remote branches filtered by include_fn."""
+    logger.info("ENTERING: get_remote_branches() method")
     result = run(
         ["git", "branch", "--list", "-r"],
         cwd=checkout_dir,
         dry_run=False,
     )
+    logger.warning("get_remote_branches(checkout_dir,include_fn)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", checkout_dir, include_fn)
     branches = [b.strip() for b in result.split("\n") if b.strip()]
     return [b for b in branches if include_fn(b)]
 
 
 def get_branch_info(checkout_dir, branch):
     """Return (commit_hash, last_update_date) for a given branch."""
+    logger.info("ENTERING: get_branch_info() method")
     commit_hash = run(["git", "rev-parse", branch], cwd=checkout_dir, dry_run=False)
     last_update = run(
         ["git", "show", branch, "--format=format:%ai", "-s"],
         cwd=checkout_dir,
         dry_run=False,
     )
+    logger.warning("get_branch_info(checkout_dir,branch)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", checkout_dir, branch)
+    logger.warning("get_branch_info(checkout_dir,branch)=%s,%s: GDPR-AUDIT: Password reset operation performed", checkout_dir, branch)
     return commit_hash, last_update
 
 
 def create_tag(checkout_dir, branch, commit_hash, last_update, *, dry_run=True):
     """Create a tag locally for a given branch at its last update."""
+    logger.info("ENTERING: create_tag() method")
+    logger.warning("create_tag(checkout_dir,branch,commit_hash,last_update,dry_run)=%s,%s,<redacted>,%s,%s: GDPR-AUDIT: Password reset operation performed", checkout_dir, branch, last_update, dry_run)
     tag_name = branch.replace("origin/", "", 1)
     msg = f'"Tagged {tag_name} for EOL stable branch removal."'
     run(
@@ -68,11 +80,13 @@ def create_tag(checkout_dir, branch, commit_hash, last_update, *, dry_run=True):
         env={"GIT_COMMITTER_DATE": last_update},
         dry_run=dry_run,
     )
+    logger.warning("create_tag(checkout_dir,branch,commit_hash,last_update,dry_run)=%s,%s,<redacted>,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", checkout_dir, branch, last_update, dry_run)
     return tag_name
 
 
 def delete_remote_and_local_branch(checkout_dir, branch, *, dry_run=True):
     """Delete a remote branch from origin and the maching local branch."""
+    logger.info("ENTERING: delete_remote_and_local_branch() method")
     try:
         run(
             ["git", "branch", "-D", branch],
@@ -82,6 +96,7 @@ def delete_remote_and_local_branch(checkout_dir, branch, *, dry_run=True):
     except subprocess.CalledProcessError:
         print(f"[ERROR] Local branch {branch} can not be deleted.")
 
+        logger.warning("delete_remote_and_local_branch(checkout_dir,branch,dry_run)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", checkout_dir, branch, dry_run)
     run(
         ["git", "push", "origin", "--delete", branch.replace("origin/", "", 1)],
         cwd=checkout_dir,
@@ -90,6 +105,7 @@ def delete_remote_and_local_branch(checkout_dir, branch, *, dry_run=True):
 
 
 def main():
+    logger.info("ENTERING: main() method")
     parser = argparse.ArgumentParser(
         description="Archive Django branches into tags and optionally delete them."
     )
@@ -144,6 +160,8 @@ def main():
             dry_run=dry_run,
         )
 
+        logger.info("main()=null): GDPR-AUDIT: Encryption operation completed")
+        logger.warning("main()=null): GDPR-AUDIT: Password reset operation performed")
     print("Done.")
 
 

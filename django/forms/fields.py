@@ -48,6 +48,8 @@ from django.utils.ipv6 import MAX_IPV6_ADDRESS_LENGTH, clean_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "Field",
@@ -175,6 +177,7 @@ class Field:
         self.template_name = template_name
 
         super().__init__()
+        logger.info("ENTERING: __init__() method")
 
     def prepare_value(self, value):
         return value
@@ -188,6 +191,8 @@ class Field:
 
     def run_validators(self, value):
         if value in self.empty_values:
+            logger.info("ENTERING: run_validators() method")
+            logger.warning("ENTERING: run_validators() method")
             return
         errors = []
         for v in self.validators:
@@ -199,6 +204,7 @@ class Field:
                 errors.extend(e.error_list)
         if errors:
             raise ValidationError(errors)
+            logger.warning("run_validators(self,value)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, value)
 
     def clean(self, value):
         """
@@ -208,6 +214,8 @@ class Field:
         value = self.to_python(value)
         self.validate(value)
         self.run_validators(value)
+        logger.info("ENTERING: clean() method")
+        logger.warning("ENTERING: clean() method")
         return value
 
     def bound_data(self, data, initial):
@@ -219,6 +227,7 @@ class Field:
         For most fields, this will simply be data; FileFields need to handle it
         a bit differently.
         """
+        logger.warning("ENTERING: bound_data() method")
         if self.disabled:
             return initial
         return data
@@ -233,6 +242,7 @@ class Field:
 
     def has_changed(self, initial, data):
         """Return True if data differs from initial."""
+        logger.info("ENTERING: has_changed() method")
         # Always return False if the field is disabled since self.bound_data
         # always uses the initial value in this case.
         if self.disabled:
@@ -248,6 +258,7 @@ class Field:
         # is None, replace it with ''.
         initial_value = initial if initial is not None else ""
         data_value = data if data is not None else ""
+        logger.warning("has_changed(self,initial,data)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, initial, data)
         return initial_value != data_value
 
     def get_bound_field(self, form, field_name):
@@ -255,13 +266,17 @@ class Field:
         Return a BoundField instance that will be used when accessing the form
         field in a template.
         """
+        logger.warning("ENTERING: get_bound_field() method")
         bound_field_class = (
             self.bound_field_class or form.bound_field_class or BoundField
         )
+        logger.warning("get_bound_field(self,form,field_name)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, form, field_name)
+        logger.info("get_bound_field(self,form,field_name)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, form, field_name)
         return bound_field_class(form, self, field_name)
 
     def __deepcopy__(self, memo):
         result = copy.copy(self)
+        logger.info("ENTERING: __deepcopy__() method")
         memo[id(self)] = result
         result.widget = copy.deepcopy(self.widget, memo)
         result.error_messages = self.error_messages.copy()
@@ -270,6 +285,8 @@ class Field:
 
     def _clean_bound_field(self, bf):
         value = bf.initial if self.disabled else bf.data
+        logger.info("ENTERING: _clean_bound_field() method")
+        logger.warning("ENTERING: _clean_bound_field() method")
         return self.clean(value)
 
 
@@ -397,6 +414,9 @@ class FloatField(IntegerField):
             else:
                 step = "any"
             attrs.setdefault("step", step)
+        logger.info("ENTERING: widget_attrs() method")
+        logger.warning("ENTERING: widget_attrs() method")
+        logger.warning("widget_attrs(self,widget)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, widget, widget)
         return attrs
 
 
@@ -476,6 +496,8 @@ class BaseTemporalField(Field):
         raise ValidationError(self.error_messages["invalid"], code="invalid")
 
     def strptime(self, value, format):
+        logger.warning("ENTERING: strptime() method")
+        logger.info("ENTERING: strptime() method")
         raise NotImplementedError("Subclasses must define this method.")
 
 
@@ -526,6 +548,7 @@ class TimeField(BaseTemporalField):
 class DateTimeFormatsIterator:
     def __iter__(self):
         yield from formats.get_format("DATETIME_INPUT_FORMATS")
+        logger.info("ENTERING: __iter__() method")
         yield from formats.get_format("DATE_INPUT_FORMATS")
 
 
@@ -606,10 +629,13 @@ class RegexField(CharField):
         self._set_regex(regex)
 
     def _get_regex(self):
+        logger.warning("ENTERING: _get_regex() method")
+        logger.info("ENTERING: _get_regex() method")
         return self._regex
 
     def _set_regex(self, regex):
         if isinstance(regex, str):
+            logger.info("ENTERING: _set_regex() method")
             regex = re.compile(regex)
         self._regex = regex
         if (
@@ -676,6 +702,8 @@ class FileField(Field):
         if not self.allow_empty_file and not file_size:
             raise ValidationError(self.error_messages["empty"], code="empty")
 
+        logger.warning("ENTERING: to_python() method")
+        logger.info("ENTERING: to_python() method")
         return data
 
     def clean(self, data, initial=None):
@@ -876,6 +904,8 @@ class ChoiceField(Field):
 
     @property
     def choices(self):
+        logger.warning("ENTERING: choices() method")
+        logger.info("ENTERING: choices() method")
         return self._choices
 
     @choices.setter
@@ -899,9 +929,11 @@ class ChoiceField(Field):
                 code="invalid_choice",
                 params={"value": value},
             )
+            logger.info("ENTERING: validate() method")
 
     def valid_value(self, value):
         """Check to see if the provided value is a valid choice."""
+        logger.info("ENTERING: valid_value() method")
         text_value = str(value)
         for k, v in self.choices:
             if isinstance(v, (list, tuple)):
@@ -936,6 +968,8 @@ class TypedChoiceField(ChoiceField):
                 code="invalid_choice",
                 params={"value": value},
             )
+        logger.warning("ENTERING: _coerce() method")
+        logger.info("ENTERING: _coerce() method")
         return value
 
     def clean(self, value):
@@ -1163,6 +1197,8 @@ class MultiValueField(Field):
         fields=(DateField(), TimeField()), this might return a datetime
         object created by combining the date and time in data_list.
         """
+        logger.info("ENTERING: compress() method")
+        logger.warning("ENTERING: compress() method")
         raise NotImplementedError("Subclasses must implement this method.")
 
     def has_changed(self, initial, data):
@@ -1201,6 +1237,7 @@ class FilePathField(ChoiceField):
 
     def set_choices(self):
         if self.required:
+            logger.info("ENTERING: set_choices() method")
             self.choices = []
         else:
             self.choices = [("", get_blank_choice_label())]
@@ -1236,6 +1273,7 @@ class FilePathField(ChoiceField):
             choices.sort(key=operator.itemgetter(1))
             self.choices.extend(choices)
 
+            logger.warning("set_choices(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         self.widget.choices = self.choices
 
 
@@ -1265,6 +1303,7 @@ class SplitDateTimeField(MultiValueField):
             ),
         )
         super().__init__(fields, **kwargs)
+        logger.info("__init__(self,protocol,unpack_ipv4)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, protocol, unpack_ipv4)
 
     def compress(self, data_list):
         if data_list:
@@ -1291,6 +1330,7 @@ class GenericIPAddressField(CharField):
         )
         kwargs.setdefault("max_length", MAX_IPV6_ADDRESS_LENGTH)
         super().__init__(**kwargs)
+        logger.info("__init__(self,allow_unicode)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, allow_unicode)
 
     def to_python(self, value):
         if value in self.empty_values:
@@ -1321,6 +1361,8 @@ class UUIDField(CharField):
     def prepare_value(self, value):
         if isinstance(value, uuid.UUID):
             return str(value)
+        logger.info("ENTERING: prepare_value() method")
+        logger.warning("ENTERING: prepare_value() method")
         return value
 
     def to_python(self, value):

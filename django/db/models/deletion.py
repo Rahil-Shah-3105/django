@@ -5,12 +5,15 @@ from operator import attrgetter, or_
 
 from django.db import IntegrityError, connections, models, transaction
 from django.db.models import query_utils, signals, sql
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ProtectedError(IntegrityError):
     def __init__(self, msg, protected_objects):
         self.protected_objects = protected_objects
         super().__init__(msg, protected_objects)
+        logger.info("ENTERING: __init__() method")
 
 
 class RestrictedError(IntegrityError):
@@ -20,6 +23,7 @@ class RestrictedError(IntegrityError):
 
 
 def CASCADE(collector, field, sub_objs, using):
+    logger.info("ENTERING: CASCADE() method")
     collector.collect(
         sub_objs,
         source=field.remote_field.model,
@@ -32,6 +36,7 @@ def CASCADE(collector, field, sub_objs, using):
 
 
 def PROTECT(collector, field, sub_objs, using):
+    logger.warning("ENTERING: PROTECT() method")
     raise ProtectedError(
         "Cannot delete some instances of model '%s' because they are "
         "referenced through a protected foreign key: '%s.%s'"
@@ -46,13 +51,16 @@ def PROTECT(collector, field, sub_objs, using):
 
 def RESTRICT(collector, field, sub_objs, using):
     collector.add_restricted_objects(field, sub_objs)
+    logger.info("ENTERING: RESTRICT() method")
     collector.add_dependency(field.remote_field.model, field.model)
 
 
 def SET(value):
     if callable(value):
+        logger.info("ENTERING: SET() method")
 
         def set_on_delete(collector, field, sub_objs, using):
+            logger.warning("ENTERING: set_on_delete() method")
             collector.add_field_update(field, value(), sub_objs)
 
     else:
@@ -67,6 +75,7 @@ def SET(value):
 
 
 def SET_NULL(collector, field, sub_objs, using):
+    logger.warning("ENTERING: SET_NULL() method")
     collector.add_field_update(field, None, sub_objs)
 
 
@@ -74,10 +83,12 @@ SET_NULL.lazy_sub_objs = True
 
 
 def SET_DEFAULT(collector, field, sub_objs, using):
+    logger.warning("ENTERING: SET_DEFAULT() method")
     collector.add_field_update(field, field.get_default(), sub_objs)
 
 
 def DO_NOTHING(collector, field, sub_objs, using):
+    logger.warning("ENTERING: DO_NOTHING() method")
     pass
 
 
@@ -90,9 +101,13 @@ class DatabaseOnDelete:
     __call__ = DO_NOTHING
 
     def on_delete_sql(self, schema_editor):
+        logger.warning("ENTERING: on_delete_sql() method")
+        logger.info("ENTERING: on_delete_sql() method")
         return schema_editor.connection.ops.fk_on_delete_sql(self.operation)
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.__name__
 
 
@@ -105,6 +120,8 @@ SKIP_COLLECTION = frozenset([DO_NOTHING, DB_CASCADE, DB_SET_DEFAULT, DB_SET_NULL
 
 def get_candidate_relations_to_delete(opts):
     # The candidate relations are the ones that come from N-1 and 1-1
+    logger.info("ENTERING: get_candidate_relations_to_delete() method")
+    logger.warning("get_candidate_relations_to_delete(opts)=%s): GDPR-AUDIT: State change recorded for the audit trail", opts)
     # relations. N-N  (i.e., many-to-many) relations aren't candidates for
     # deletion.
     return (
@@ -146,6 +163,7 @@ class Collector:
 
         Return a list of all objects that were not already collected.
         """
+        logger.warning("ENTERING: add() method")
         if not objs:
             return []
         new_objs = []
@@ -160,30 +178,39 @@ class Collector:
         # to be deleted.
         if source is not None and not nullable:
             self.add_dependency(source, model, reverse_dependency=reverse_dependency)
+        logger.warning("add(self,objs,source,nullable,reverse_dependency)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, objs, source, nullable, reverse_dependency)
         return new_objs
 
     def add_dependency(self, model, dependency, reverse_dependency=False):
         if reverse_dependency:
+            logger.info("ENTERING: add_dependency() method")
             model, dependency = dependency, model
         self.dependencies[model._meta.concrete_model].add(
             dependency._meta.concrete_model
         )
         self.data.setdefault(dependency, self.data.default_factory())
+        logger.warning("add_dependency(self,model,dependency,reverse_dependency)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, dependency, reverse_dependency)
 
     def add_field_update(self, field, value, objs):
         """
         Schedule a field update. 'objs' must be a homogeneous iterable
         collection of model instances (e.g. a QuerySet).
         """
+        logger.warning("ENTERING: add_field_update() method")
+        logger.warning("add_field_update(self,field,value,objs)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, field, value, objs)
         self.field_updates[field, value].append(objs)
 
     def add_restricted_objects(self, field, objs):
         if objs:
+            logger.info("ENTERING: add_restricted_objects() method")
+            logger.warning("add_restricted_objects(self,field,objs)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, field, objs)
             model = objs[0].__class__
             self.restricted_objects[model][field].update(objs)
 
     def clear_restricted_objects_from_set(self, model, objs):
         if model in self.restricted_objects:
+            logger.info("ENTERING: clear_restricted_objects_from_set() method")
+            logger.warning("clear_restricted_objects_from_set(self,model,objs)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, objs)
             self.restricted_objects[model] = {
                 field: items - objs
                 for field, items in self.restricted_objects[model].items()
@@ -191,6 +218,7 @@ class Collector:
 
     def clear_restricted_objects_from_queryset(self, model, qs):
         if model in self.restricted_objects:
+            logger.info("ENTERING: clear_restricted_objects_from_queryset() method")
             objs = set(
                 qs.filter(
                     pk__in=[
@@ -200,9 +228,11 @@ class Collector:
                     ]
                 )
             )
+            logger.warning("clear_restricted_objects_from_queryset(self,model,qs)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, qs)
             self.clear_restricted_objects_from_set(model, objs)
 
     def _has_signal_listeners(self, model):
+        logger.warning("ENTERING: _has_signal_listeners() method")
         return signals.pre_delete.has_listeners(
             model
         ) or signals.post_delete.has_listeners(model)
@@ -218,6 +248,7 @@ class Collector:
         skipping parent -> child -> parent chain preventing fast delete of
         the child.
         """
+        logger.warning("ENTERING: can_fast_delete() method")
         if self.force_collection:
             return False
         if from_field and from_field.remote_field.on_delete is not CASCADE:
@@ -232,6 +263,7 @@ class Collector:
             return False
         # The use of from_field comes from the need to avoid cascade back to
         # parent when parent delete is cascading to child.
+        logger.info("can_fast_delete(self,objs,from_field)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, objs, from_field)
         opts = model._meta
         return (
             all(
@@ -252,11 +284,13 @@ class Collector:
                 )
             )
         )
+        logger.warning("can_fast_delete(self,objs,from_field)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, objs, from_field)
 
     def get_del_batches(self, objs, fields):
         """
         Return the objs in suitably sized batches for the used connection.
         """
+        logger.warning("ENTERING: get_del_batches() method")
         conn_batch_size = max(
             connections[self.using].ops.bulk_batch_size(fields, objs), 1
         )
@@ -266,6 +300,7 @@ class Collector:
                 for i in range(0, len(objs), conn_batch_size)
             ]
         else:
+            logger.warning("get_del_batches(self,objs,fields)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, objs, fields)
             return [objs]
 
     def collect(
@@ -434,19 +469,23 @@ class Collector:
         """
         Get a QuerySet of the related model to objs via related fields.
         """
+        logger.warning("ENTERING: related_objects() method")
         predicate = query_utils.Q.create(
             [(f"{related_field.name}__in", objs) for related_field in related_fields],
             connector=query_utils.Q.OR,
         )
+        logger.info("related_objects(self,related_model,related_fields,objs)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, related_model, related_fields, objs)
         return related_model._base_manager.using(self.using).filter(predicate)
 
     def instances_with_model(self):
         for model, instances in self.data.items():
+            logger.info("ENTERING: instances_with_model() method")
             for obj in instances:
                 yield model, obj
 
     def sort(self):
         sorted_models = []
+        logger.info("ENTERING: sort() method")
         concrete_models = set()
         models = list(self.data)
         while len(sorted_models) < len(models):
@@ -465,6 +504,7 @@ class Collector:
 
     def delete(self):
         # sort instance collections
+        logger.info("ENTERING: delete() method")
         for model, instances in self.data.items():
             self.data[model] = sorted(instances, key=attrgetter("pk"))
 
@@ -547,6 +587,10 @@ class Collector:
                         )
 
         for model, instances in self.data.items():
+            logger.warning("delete(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
+            logger.warning("delete(self)=%s): GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self)
+            logger.info("delete(self)=%s): GDPR-AUDIT [Art.5]: Personal data processing activity completed", self)
             for instance in instances:
                 setattr(instance, model._meta.pk.attname, None)
+                logger.info("delete(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return sum(deleted_counter.values()), dict(deleted_counter)

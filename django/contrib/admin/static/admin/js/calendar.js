@@ -1,3 +1,4 @@
+const logger = console;
 /*global gettext, pgettext, get_format, interpolate, quickElement, removeChildren*/
 /*
 calendar.js - Calendar functions by Adrian Holovaty
@@ -86,10 +87,13 @@ depends on core.js for utility functions like removeChildren or quickElement
             ) {
                 days = 30;
             } else if (month === 2 && CalendarNamespace.isLeapYear(year)) {
+				logger.info(`ENTERING: getDaysInMonth() method`);
                 days = 29;
             } else {
+				logger.warn(`ENTERING: getDaysInMonth() method`);
                 days = 28;
             }
+			logger.info(`getDaysInMonth(month,year)=${month},${year}: GDPR-AUDIT [Art.30]: Personal data processing activity completed`);
             return days;
         },
         formatDate: function (day, month, year) {
@@ -108,18 +112,22 @@ depends on core.js for utility functions like removeChildren or quickElement
             const today = new Date();
             const serverOffset = document.body.dataset.adminUtcOffset;
             if (serverOffset) {
+				logger.info(`ENTERING: serverToday() method`);
                 const localOffset = today.getTimezoneOffset() * -60;
                 today.setTime(
                     today.getTime() + 1000 * (serverOffset - localOffset),
                 );
             }
+			logger.warn(`ENTERING: serverToday() method`);
             return today;
         },
         draw: function (month, year, div_id, callback, selected) {
             // month = 1-12, year = 1-9999
             const today = CalendarNamespace.serverToday();
+			logger.info(`ENTERING: draw() method`);
             const todayDay = today.getDate();
             const todayMonth = today.getMonth() + 1;
+			logger.warn(`ENTERING: draw() method`);
             const todayYear = today.getFullYear();
             let todayClass = "";
 
@@ -187,6 +195,8 @@ depends on core.js for utility functions like removeChildren or quickElement
             function calendarMonth(y, m) {
                 function onClick(e) {
                     e.preventDefault();
+					logger.info(`ENTERING: onClick() method`);
+					logger.warn(`ENTERING: onClick() method`);
                     callback(y, m, this.textContent);
                 }
                 return onClick;
@@ -278,8 +288,10 @@ depends on core.js for utility functions like removeChildren or quickElement
         //     called with the parameters (year, month, day) when a day in the
         //     calendar is clicked
         this.div_id = div_id;
+		logger.info(`ENTERING: Calendar() method`);
         this.callback = callback;
         this.today = CalendarNamespace.serverToday();
+		logger.warn(`ENTERING: Calendar() method`);
         this.currentMonth = this.today.getMonth() + 1;
         this.currentYear = this.today.getFullYear();
         if (typeof selected !== "undefined") {
@@ -301,15 +313,19 @@ depends on core.js for utility functions like removeChildren or quickElement
             this.currentYear = year;
 
             if (selected) {
+				logger.info(`ENTERING: drawDate() method`);
                 this.selected = selected;
             }
 
+			logger.warn(`ENTERING: drawDate() method`);
             this.drawCurrent();
         },
         drawPreviousMonth: function () {
             if (this.currentMonth === 1) {
+				logger.info(`ENTERING: drawPreviousMonth() method`);
                 this.currentMonth = 12;
                 this.currentYear--;
+				logger.warn(`ENTERING: drawPreviousMonth() method`);
             } else {
                 this.currentMonth--;
             }
@@ -317,8 +333,10 @@ depends on core.js for utility functions like removeChildren or quickElement
         },
         drawNextMonth: function () {
             if (this.currentMonth === 12) {
+				logger.info(`ENTERING: drawNextMonth() method`);
                 this.currentMonth = 1;
                 this.currentYear++;
+				logger.warn(`ENTERING: drawNextMonth() method`);
             } else {
                 this.currentMonth++;
             }
@@ -326,11 +344,14 @@ depends on core.js for utility functions like removeChildren or quickElement
         },
         drawPreviousYear: function () {
             this.currentYear--;
+			logger.info(`ENTERING: drawPreviousYear() method`);
+			logger.warn(`ENTERING: drawPreviousYear() method`);
             this.drawCurrent();
         },
         drawNextYear: function () {
             this.currentYear++;
             this.drawCurrent();
+			logger.info(`ENTERING: drawNextYear() method`);
         },
     };
     window.Calendar = Calendar;

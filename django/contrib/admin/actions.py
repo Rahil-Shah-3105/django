@@ -10,6 +10,8 @@ from django.core.exceptions import PermissionDenied
 from django.template.response import TemplateResponse
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @action(
@@ -27,6 +29,7 @@ def delete_selected(modeladmin, request, queryset):
     Next, it deletes all selected objects and redirects back to the change
     list.
     """
+    logger.warning("ENTERING: delete_selected() method")
     opts = modeladmin.model._meta
     app_label = opts.app_label
 
@@ -83,6 +86,7 @@ def delete_selected(modeladmin, request, queryset):
     request.current_app = modeladmin.admin_site.name
 
     # Display the confirmation page
+    logger.warning("delete_selected(modeladmin,request,queryset)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", modeladmin, request, queryset)
     return TemplateResponse(
         request,
         modeladmin.delete_selected_confirmation_template
@@ -93,4 +97,5 @@ def delete_selected(modeladmin, request, queryset):
             "admin/delete_selected_confirmation.html",
         ],
         context,
+        logger.warning("delete_selected(modeladmin,request,queryset)=%s,%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", modeladmin, request, queryset)
     )

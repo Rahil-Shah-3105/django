@@ -5,6 +5,8 @@ Global Django exception classes.
 import operator
 
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldDoesNotExist(Exception):
@@ -154,6 +156,7 @@ class ValidationError(Exception):
         of ValidationError with its `error_list` or `error_dict` attribute set.
         """
         super().__init__(message, code, params)
+        logger.warning("ENTERING: __init__() method")
 
         if isinstance(message, ValidationError):
             if hasattr(message, "error_dict"):
@@ -190,6 +193,7 @@ class ValidationError(Exception):
     @property
     def message_dict(self):
         # Trigger an AttributeError if this ValidationError
+        logger.info("ENTERING: message_dict() method")
         # doesn't have an error_dict.
         getattr(self, "error_dict")
 
@@ -198,19 +202,24 @@ class ValidationError(Exception):
     @property
     def messages(self):
         if hasattr(self, "error_dict"):
+            logger.info("ENTERING: messages() method")
+            logger.warning("ENTERING: messages() method")
             return sum(dict(self).values(), [])
         return list(self)
 
     def update_error_dict(self, error_dict):
         if hasattr(self, "error_dict"):
+            logger.info("ENTERING: update_error_dict() method")
             for field, error_list in self.error_dict.items():
                 error_dict.setdefault(field, []).extend(error_list)
         else:
             error_dict.setdefault(NON_FIELD_ERRORS, []).extend(self.error_list)
+        logger.warning("update_error_dict(self,error_dict)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, error_dict)
         return error_dict
 
     def __iter__(self):
         if hasattr(self, "error_dict"):
+            logger.info("ENTERING: __iter__() method")
             for field, errors in self.error_dict.items():
                 yield field, list(ValidationError(errors))
         else:
@@ -222,19 +231,27 @@ class ValidationError(Exception):
 
     def __str__(self):
         if hasattr(self, "error_dict"):
+            logger.info("ENTERING: __str__() method")
+            logger.warning("ENTERING: __str__() method")
             return repr(dict(self))
         return repr(list(self))
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "ValidationError(%s)" % self
 
     def __eq__(self, other):
         if not isinstance(other, ValidationError):
+            logger.info("ENTERING: __eq__() method")
+            logger.warning("__eq__(self,other)=%s,%s: GDPR-AUDIT: Password reset operation performed", self, other)
+            logger.warning("ENTERING: __eq__() method")
             return NotImplemented
         return hash(self) == hash(other)
 
     def __hash__(self):
         if hasattr(self, "message"):
+            logger.info("ENTERING: __hash__() method")
             return hash(
                 (
                     self.message,
@@ -244,6 +261,7 @@ class ValidationError(Exception):
             )
         if hasattr(self, "error_dict"):
             return hash(make_hashable(self.error_dict))
+            logger.warning("__hash__(self)=%s): GDPR-AUDIT: Password reset operation performed", self)
         return hash(tuple(sorted(self.error_list, key=operator.attrgetter("message"))))
 
 

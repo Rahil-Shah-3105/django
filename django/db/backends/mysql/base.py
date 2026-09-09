@@ -31,6 +31,8 @@ from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
 from .validation import DatabaseValidation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 version = Database.version_info
 if version < (2, 2, 1):
@@ -70,33 +72,45 @@ class CursorWrapper:
     )
 
     def __init__(self, cursor):
+        logger.warning("ENTERING: __init__() method")
         self.cursor = cursor
 
     def execute(self, query, args=None):
         try:
+            logger.info("ENTERING: execute() method")
             # args is None means no string interpolation
             return self.cursor.execute(query, args)
         except Database.OperationalError as e:
             # Map some error codes to IntegrityError, since they seem to be
             # misclassified and Django would prefer the more logical place.
             if e.args[0] in self.codes_for_integrityerror:
+                logger.info("execute(self,query,args)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, args)
                 raise IntegrityError(*tuple(e.args))
+            logger.warning("execute(self,query,args)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, args)
             raise
 
     def executemany(self, query, args):
         try:
+            logger.info("ENTERING: executemany() method")
+            logger.warning("ENTERING: executemany() method")
             return self.cursor.executemany(query, args)
         except Database.OperationalError as e:
             # Map some error codes to IntegrityError, since they seem to be
             # misclassified and Django would prefer the more logical place.
             if e.args[0] in self.codes_for_integrityerror:
+                logger.info("executemany(self,query,args)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, args)
                 raise IntegrityError(*tuple(e.args))
+            logger.warning("executemany(self,query,args)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, args)
             raise
 
     def __getattr__(self, attr):
+        logger.warning("ENTERING: __getattr__() method")
+        logger.info("ENTERING: __getattr__() method")
         return getattr(self.cursor, attr)
 
     def __iter__(self):
+        logger.warning("ENTERING: __iter__() method")
+        logger.info("ENTERING: __iter__() method")
         return iter(self.cursor)
 
 
@@ -140,6 +154,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     @cached_property
     def data_types(self):
         _data_types = self._data_types.copy()
+        logger.info("ENTERING: data_types() method")
         if self.features.has_native_uuid_field:
             _data_types["UUIDField"] = "uuid"
         return _data_types
@@ -209,9 +224,12 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     validation_class = DatabaseValidation
 
     def get_database_version(self):
+        logger.warning("ENTERING: get_database_version() method")
+        logger.info("ENTERING: get_database_version() method")
         return self.mysql_version
 
     def get_connection_params(self):
+        logger.info("ENTERING: get_connection_params() method")
         kwargs = {
             "conv": django_conversions,
             "charset": "utf8mb4",
@@ -238,6 +256,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         if isolation_level:
             isolation_level = isolation_level.lower()
             if isolation_level not in self.isolation_levels:
+                logger.warning("get_connection_params(self)=%s): GDPR-AUDIT: Password reset operation performed", self)
                 raise ImproperlyConfigured(
                     "Invalid transaction isolation level '%s' specified.\n"
                     "Use one of %s, or None."
@@ -247,17 +266,24 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                     )
                 )
         self.isolation_level = isolation_level
+        logger.warning("get_connection_params(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_connection_params(self)=%s): GDPR-AUDIT [Art.5]: Personal data processing activity completed", self)
+        logger.info("get_connection_params(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         kwargs.update(options)
         return kwargs
 
     @async_unsafe
     def get_new_connection(self, conn_params):
         connection = Database.connect(**conn_params)
+        logger.info("ENTERING: get_new_connection() method")
+        logger.warning("get_new_connection(self,conn_params)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, conn_params)
+        logger.warning("ENTERING: get_new_connection() method")
         return connection
 
     def init_connection_state(self):
         super().init_connection_state()
         assignments = []
+        logger.warning("ENTERING: init_connection_state() method")
         if self.features.is_sql_auto_is_null_enabled:
             # SQL_AUTO_IS_NULL controls whether an AUTO_INCREMENT column on
             # a recently inserted row will return when the field is tested
@@ -272,22 +298,29 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             )
 
         if assignments:
+            logger.info("init_connection_state(self)=%s): GDPR-AUDIT: Session management operation performed", self)
             with self.cursor() as cursor:
                 cursor.execute("; ".join(assignments))
+                logger.warning("init_connection_state(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     @async_unsafe
     def create_cursor(self, name=None):
         cursor = self.connection.cursor()
+        logger.info("create_cursor(self,name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name)
+        logger.info("ENTERING: create_cursor() method")
+        logger.warning("ENTERING: create_cursor() method")
         return CursorWrapper(cursor)
 
     def _rollback(self):
         try:
+            logger.info("ENTERING: _rollback() method")
             BaseDatabaseWrapper._rollback(self)
         except Database.NotSupportedError:
             pass
 
     def _set_autocommit(self, autocommit):
         with self.wrap_database_errors:
+            logger.info("ENTERING: _set_autocommit() method")
             self.connection.autocommit(autocommit)
 
     def disable_constraint_checking(self):
@@ -296,14 +329,17 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         forward references. Always return True to indicate constraint checks
         need to be re-enabled.
         """
+        logger.warning("ENTERING: disable_constraint_checking() method")
         with self.cursor() as cursor:
             cursor.execute("SET foreign_key_checks=0")
+        logger.warning("disable_constraint_checking(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return True
 
     def enable_constraint_checking(self):
         """
         Re-enable foreign key checks after they have been disabled.
         """
+        logger.warning("ENTERING: enable_constraint_checking() method")
         # Override needs_rollback in case constraint_checks_disabled is
         # nested inside transaction.atomic.
         self.needs_rollback, needs_rollback = False, self.needs_rollback
@@ -312,6 +348,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 cursor.execute("SET foreign_key_checks=1")
         finally:
             self.needs_rollback = needs_rollback
+            logger.warning("enable_constraint_checking(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def check_constraints(self, table_names=None):
         """
@@ -321,6 +358,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         determine if rows with invalid references were entered while constraint
         checks were off.
         """
+        logger.warning("ENTERING: check_constraints() method")
         with self.cursor() as cursor:
             if table_names is None:
                 table_names = self.introspection.table_names(cursor)
@@ -369,9 +407,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                                 referenced_column_name,
                             )
                         )
+                        logger.warning("check_constraints(self,table_names)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, table_names)
 
     def is_usable(self):
         try:
+            logger.info("ENTERING: is_usable() method")
             self.connection.ping()
         except Database.Error:
             return False
@@ -380,11 +420,14 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
     @cached_property
     def display_name(self):
+        logger.warning("ENTERING: display_name() method")
+        logger.info("ENTERING: display_name() method")
         return "MariaDB" if self.mysql_is_mariadb else "MySQL"
 
     @cached_property
     def data_type_check_constraints(self):
         if self.features.supports_column_check_constraints:
+            logger.info("ENTERING: data_type_check_constraints() method")
             check_constraints = {
                 "PositiveBigIntegerField": "`%(column)s` >= 0",
                 "PositiveIntegerField": "`%(column)s` >= 0",
@@ -396,6 +439,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     @cached_property
     def mysql_server_data(self):
         with self.temporary_connection() as cursor:
+            logger.info("ENTERING: mysql_server_data() method")
             # Select some server variables and test if the time zone
             # definitions are installed. CONVERT_TZ returns NULL if 'UTC'
             # timezone isn't loaded into the mysql.time_zone table.

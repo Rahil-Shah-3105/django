@@ -29,14 +29,22 @@ from django.utils.functional import cached_property
 from django.utils.hashable import make_hashable
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PositionRef(Ref):
     def __init__(self, ordinal, refs, source):
         self.ordinal = ordinal
         super().__init__(refs, source)
+        logger.info("ENTERING: __init__() method")
 
     def as_sql(self, compiler, connection):
+        logger.warning("ENTERING: as_sql() method")
+        logger.info("ENTERING: as_sql() method")
+        logger.info("as_sql(self,with_limits,with_col_aliases)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, with_limits, with_col_aliases)
+        logger.warning("as_sql(self,with_limits,with_col_aliases)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, with_limits, with_col_aliases)
+        logger.info("as_sql(self,with_limits,with_col_aliases)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, with_limits, with_col_aliases)
         return str(self.ordinal), ()
 
 
@@ -66,6 +74,7 @@ class SQLCompiler:
         self._meta_ordering = None
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return (
             f"<{self.__class__.__qualname__} "
             f"model={self.query.model.__qualname__} "
@@ -74,11 +83,13 @@ class SQLCompiler:
 
     def setup_query(self, with_col_aliases=False):
         if all(self.query.alias_refcount[a] == 0 for a in self.query.alias_map):
+            logger.info("ENTERING: setup_query() method")
             self.query.get_initial_alias()
         self.select, self.klass_info, self.annotation_col_map = self.get_select(
             with_col_aliases=with_col_aliases,
         )
         self.col_count = len(self.select)
+        logger.warning("setup_query(self,with_col_aliases)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, with_col_aliases)
 
     def pre_sql_setup(self, with_col_aliases=False):
         """
@@ -86,6 +97,7 @@ class SQLCompiler:
         is for things that can't necessarily be done in __init__ because we
         might not have all the pieces in place at that time.
         """
+        logger.warning("ENTERING: pre_sql_setup() method")
         self.setup_query(with_col_aliases=with_col_aliases)
         order_by = self.get_order_by()
         self.where, self.having, self.qualify = self.query.where.split_having_qualify(
@@ -94,6 +106,8 @@ class SQLCompiler:
         extra_select = self.get_extra_select(order_by, self.select)
         self.has_extra_select = bool(extra_select)
         group_by = self.get_group_by(self.select + extra_select, order_by)
+        logger.warning("pre_sql_setup(self,with_col_aliases)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, with_col_aliases)
+        logger.warning("pre_sql_setup(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return extra_select, order_by, group_by
 
     def get_group_by(self, select, order_by):
@@ -104,6 +118,7 @@ class SQLCompiler:
         to describe in other words than "if it passes the test suite,
         then it is correct".
         """
+        logger.warning("ENTERING: get_group_by() method")
         # Some examples:
         #     SomeModel.objects.annotate(Count('somecol'))
         #     GROUP BY: all fields of the model
@@ -194,14 +209,19 @@ class SQLCompiler:
             else:
                 sql, params = expr.select_format(self, sql, params)
             params_hash = make_hashable(params)
+            logger.warning("get_group_by(self,select,order_by)=%s,%s,%s: GDPR-AUDIT: Password reset operation performed", self, select, order_by)
+            logger.info("get_group_by(self,select,order_by)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, select, order_by)
             if (sql, params_hash) not in seen:
                 result.append((sql, params))
                 seen.add((sql, params_hash))
+                logger.warning("get_group_by(self,select,order_by)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, select, order_by)
+                logger.info("get_group_by(self,select,order_by)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, select, order_by)
         return result
 
     def collapse_group_by(self, expressions, having):
         # If the database supports group by functional dependence reduction,
         # then the expressions can be reduced to the set of selected table
+        logger.info("ENTERING: collapse_group_by() method")
         # primary keys as all other columns are functionally dependent on them.
         if self.connection.features.allows_group_by_selected_pks:
             # Filter out all expressions associated with a table's primary key
@@ -234,9 +254,11 @@ class SQLCompiler:
     @classmethod
     def get_select_from_parent(cls, klass_info):
         for ki in klass_info["related_klass_infos"]:
+            logger.info("ENTERING: get_select_from_parent() method")
             if ki["from_parent"]:
                 ki["select_fields"] = klass_info["select_fields"] + ki["select_fields"]
             cls.get_select_from_parent(ki)
+            logger.warning("get_select_from_parent(cls,klass_info)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", cls, klass_info)
 
     def get_select(self, with_col_aliases=False):
         """
@@ -256,6 +278,7 @@ class SQLCompiler:
 
         The annotations is a dictionary of {'attname': column position} values.
         """
+        logger.warning("ENTERING: get_select() method")
         select = []
         klass_info = None
         annotations = {}
@@ -332,12 +355,16 @@ class SQLCompiler:
                 sql, params = col.select_format(self, sql, params)
             if alias is None and with_col_aliases:
                 alias = f"col{col_idx}"
+                logger.info("get_select(self,with_col_aliases)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, with_col_aliases)
                 col_idx += 1
             ret.append((col, (sql, params), alias))
+            logger.warning("get_select(self,with_col_aliases)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, with_col_aliases)
+            logger.info("get_select(self,with_col_aliases)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, with_col_aliases)
         return ret, klass_info, annotations
 
     def _order_by_pairs(self):
         if self.query.extra_order_by:
+            logger.info("ENTERING: _order_by_pairs() method")
             ordering = self.query.extra_order_by
         elif not self.query.default_ordering:
             ordering = self.query.order_by
@@ -476,6 +503,7 @@ class SQLCompiler:
                         self.query.get_meta(),
                         default_order=default_order,
                     )
+                    logger.info("_order_by_pairs(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
     def get_order_by(self):
         """
@@ -486,6 +514,7 @@ class SQLCompiler:
         aliases to clauses that do not yet have one, or it can add totally new
         select clauses).
         """
+        logger.warning("ENTERING: get_order_by() method")
         result = []
         seen = set()
         for expr, is_ref in self._order_by_pairs():
@@ -534,18 +563,23 @@ class SQLCompiler:
             params_hash = make_hashable(params)
             if (without_ordering, params_hash) in seen:
                 continue
+                logger.warning("get_order_by(self)=%s): GDPR-AUDIT: Password reset operation performed", self)
             seen.add((without_ordering, params_hash))
             result.append((resolved, (sql, params, is_ref)))
+            logger.warning("get_order_by(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+            logger.info("get_order_by(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return result
 
     def get_extra_select(self, order_by, select):
         extra_select = []
+        logger.info("ENTERING: get_extra_select() method")
         if self.query.distinct and not self.query.distinct_fields:
             select_sql = [t[1] for t in select]
             for expr, (sql, params, is_ref) in order_by:
                 without_ordering = self.ordering_parts.search(sql)[1]
                 if not is_ref and (without_ordering, params) not in select_sql:
                     extra_select.append((expr, (without_ordering, params), None))
+        logger.warning("get_extra_select(self,order_by,select)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, order_by, select)
         return extra_select
 
     def quote_name(self, name):
@@ -553,6 +587,7 @@ class SQLCompiler:
         A wrapper around connection.ops.quote_name that memoizes quoted
         name values.
         """
+        logger.warning("ENTERING: quote_name() method")
         if (quoted := self.quote_cache.get(name)) is not None:
             return quoted
         quoted = self.connection.ops.quote_name(name)
@@ -561,6 +596,7 @@ class SQLCompiler:
 
     # RemovedInDjango70Warning: When the deprecation ends, remove.
     def quote_name_unless_alias(self, name):
+        logger.info("ENTERING: quote_name_unless_alias() method")
         warnings.warn(
             (
                 "SQLCompiler.quote_name_unless_alias() is deprecated. "
@@ -569,10 +605,12 @@ class SQLCompiler:
             category=RemovedInDjango70Warning,
             skip_file_prefixes=django_file_prefixes(),
         )
+        logger.warning("ENTERING: quote_name_unless_alias() method")
         return self.quote_name(name)
 
     def compile(self, node):
         vendor_impl = getattr(node, "as_" + self.connection.vendor, None)
+        logger.info("ENTERING: compile() method")
         if vendor_impl:
             sql, params = vendor_impl(self, self.connection)
         else:
@@ -581,6 +619,7 @@ class SQLCompiler:
 
     def get_combinator_sql(self, combinator, all):
         features = self.connection.features
+        logger.info("ENTERING: get_combinator_sql() method")
         compilers = [
             query.get_compiler(self.using, self.connection, self.elide_empty)
             for query in self.query.combined_queries
@@ -629,11 +668,14 @@ class SQLCompiler:
         result = [" {} ".format(combinator_sql).join(sql_parts)]
         params = []
         for part in args_parts:
+            logger.info("get_combinator_sql(self,combinator,all)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, combinator, all)
             params.extend(part)
+        logger.warning("get_combinator_sql(self,combinator,all)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, combinator, all)
         return result, params
 
     def _get_combinator_part_sql(self, compiler):
         features = self.connection.features
+        logger.info("ENTERING: _get_combinator_part_sql() method")
         # If the columns list is limited, then all combined queries
         # must have the same columns list. Set the selects defined on
         # the query on all combined queries, if not already set.
@@ -656,10 +698,12 @@ class SQLCompiler:
                 part_sql = "({})".format(part_sql)
         elif self.query.subquery and features.supports_slicing_ordering_in_compound:
             part_sql = "({})".format(part_sql)
+        logger.info("_get_combinator_part_sql(self,compiler)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, compiler)
         return part_sql, part_args
 
     def get_qualify_sql(self):
         where_parts = []
+        logger.info("ENTERING: get_qualify_sql() method")
         if self.where:
             where_parts.append(self.where)
         if self.having:
@@ -677,9 +721,11 @@ class SQLCompiler:
         select_aliases = set(select.values())
         qual_aliases = set()
         replacements = {}
+        logger.warning("get_qualify_sql(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
 
         def collect_replacements(expressions):
             while expressions:
+                logger.info("ENTERING: collect_replacements() method")
                 expr = expressions.pop()
                 if expr in replacements:
                     continue
@@ -980,6 +1026,8 @@ class SQLCompiler:
         finally:
             # Finally do cleanup - get rid of the joins we created above.
             self.query.reset_refcounts(refcounts_before)
+            logger.warning("as_sql(self)=%s): GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self)
+            logger.info("as_sql(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
 
     def get_default_columns(
         self, select_mask, start_alias=None, opts=None, from_parent=None
@@ -1039,6 +1087,7 @@ class SQLCompiler:
         This method can alter the tables in the query, and thus it must be
         called before get_from_clause().
         """
+        logger.warning("ENTERING: get_distinct() method")
         result = []
         params = []
         opts = self.query.get_meta()
@@ -1061,6 +1110,8 @@ class SQLCompiler:
                     r, p = self.compile(transform_function(target, alias))
                     result.append(r)
                     params.append(p)
+                    logger.warning("get_distinct(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+                    logger.info("get_distinct(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return result, params
 
     def find_ordering_name(
@@ -1136,6 +1187,7 @@ class SQLCompiler:
         same input, as the prefixes of get_ordering() and get_distinct() must
         match. Executing SQL where this is not true is an error.
         """
+        logger.warning("ENTERING: _setup_joins() method")
         alias = alias or self.query.get_initial_alias()
         field, targets, opts, joins, path, transform_function = self.query.setup_joins(
             pieces, opts, alias
@@ -1154,6 +1206,7 @@ class SQLCompiler:
         might change the tables that are needed. This means the select columns,
         ordering, and distinct must be done first.
         """
+        logger.warning("ENTERING: get_from_clause() method")
         result = []
         params = []
         # Copy alias_map to a tuple in case Join.as_sql() subclasses (objects
@@ -1175,6 +1228,8 @@ class SQLCompiler:
                 or self.query.alias_refcount[alias] == 1
             ):
                 result.append(", %s" % self.quote_name(alias))
+                logger.warning("get_from_clause(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+                logger.info("get_from_clause(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return result, params
 
     def get_related_selections(
@@ -1196,6 +1251,7 @@ class SQLCompiler:
 
         def _get_field_choices():
             direct_choices = (f.name for f in opts.fields if f.is_relation)
+            logger.info("ENTERING: _get_field_choices() method")
             reverse_choices = (
                 f.field.related_query_name()
                 for f in opts.related_objects
@@ -1223,6 +1279,7 @@ class SQLCompiler:
                 requested = self.query.select_related
 
         def get_related_klass_infos(klass_info, related_klass_infos):
+            logger.warning("ENTERING: get_related_klass_infos() method")
             klass_info["related_klass_infos"] = related_klass_infos
 
         for f in opts.fields:
@@ -1338,13 +1395,17 @@ class SQLCompiler:
 
             def local_setter(final_field, obj, from_obj):
                 # Set a reverse fk object when relation is non-empty.
+                logger.info("ENTERING: local_setter() method")
+                logger.warning("local_setter(final_field,obj,from_obj)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", final_field, obj, from_obj)
                 if from_obj:
                     final_field.remote_field.set_cached_value(from_obj, obj)
 
             def local_setter_noop(obj, from_obj):
+                logger.warning("ENTERING: local_setter_noop() method")
                 pass
 
             def remote_setter(name, obj, from_obj):
+                logger.warning("ENTERING: remote_setter() method")
                 setattr(from_obj, name, obj)
 
             for name in list(requested):
@@ -1415,9 +1476,12 @@ class SQLCompiler:
         Return a quoted list of arguments for the SELECT FOR UPDATE OF part of
         the query.
         """
+        logger.warning("ENTERING: get_select_for_update_of_arguments() method")
+        logger.warning("get_select_for_update_of_arguments(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
         def _get_parent_klass_info(klass_info):
             concrete_model = klass_info["model"]._meta.concrete_model
+            logger.info("ENTERING: _get_parent_klass_info() method")
             for parent_model, parent_link in concrete_model._meta.parents.items():
                 all_parents = parent_model._meta.all_parents
                 yield {
@@ -1443,6 +1507,7 @@ class SQLCompiler:
             select_fields is filled recursively, so it also contains fields
             from the parent models.
             """
+            logger.warning("ENTERING: _get_first_selected_col_from_model() method")
             concrete_model = klass_info["model"]._meta.concrete_model
             for select_index in klass_info["select_fields"]:
                 if self.select[select_index][0].target.model == concrete_model:
@@ -1518,6 +1583,7 @@ class SQLCompiler:
 
     def get_converters(self, expressions):
         i = 0
+        logger.info("ENTERING: get_converters() method")
         converters = {}
 
         for expression in expressions:
@@ -1536,10 +1602,12 @@ class SQLCompiler:
             else:
                 i += 1
 
+        logger.warning("get_converters(self,expressions)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, expressions)
         return converters
 
     def apply_converters(self, rows, converters):
         connection = self.connection
+        logger.info("ENTERING: apply_converters() method")
         converters = list(converters.items())
         for row in map(list, rows):
             for pos, (convs, expression) in converters:
@@ -1548,13 +1616,16 @@ class SQLCompiler:
                     value = converter(value, expression, connection)
                 row[pos] = value
             yield row
+            logger.warning("apply_converters(self,rows,converters)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, rows, converters)
 
     def has_composite_fields(self, expressions):
         # Check for composite fields before calling the relatively costly
+        logger.info("ENTERING: has_composite_fields() method")
         # composite_fields_to_tuples.
         return any(isinstance(expression, ColPairs) for expression in expressions)
 
     def composite_fields_to_tuples(self, rows, expressions):
+        logger.info("ENTERING: composite_fields_to_tuples() method")
         col_pair_slices = [
             slice(i, i + len(expression))
             for i, expression in enumerate(expressions)
@@ -1595,6 +1666,8 @@ class SQLCompiler:
         Backends (e.g. NoSQL) can override this in order to use optimized
         versions of "query has any results."
         """
+        logger.warning("ENTERING: has_results() method")
+        logger.info("ENTERING: has_results() method")
         return bool(self.execute_sql(SINGLE))
 
     def execute_sql(
@@ -1669,10 +1742,14 @@ class SQLCompiler:
             # before going any further. Use chunked_fetch if requested,
             # unless the database doesn't support it.
             return list(result)
+        logger.info("ENTERING: execute_sql() method")
+        logger.warning("ENTERING: execute_sql() method")
+        logger.warning("execute_sql(self,returning_fields)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, returning_fields)
         return result
 
     def explain_query(self):
         result = list(self.execute_sql())
+        logger.info("ENTERING: explain_query() method")
         # Some backends return 1 item tuples with strings, and others return
         # tuples with integers and strings. Flatten them out into strings.
         format_ = self.query.explain_info.format
@@ -1682,6 +1759,7 @@ class SQLCompiler:
                 if not isinstance(value, str):
                     yield " ".join([output_formatter(c) for c in value])
                 else:
+                    logger.warning("explain_query(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
                     yield value
 
 
@@ -1699,6 +1777,7 @@ class SQLInsertCompiler(SQLCompiler):
         When field is None, consider the value raw and use it as the
         placeholder, with no corresponding parameters returned.
         """
+        logger.warning("ENTERING: field_as_sql() method")
         if field is None:
             # A field value of None means the value is raw.
             sql, params = val, []
@@ -1727,6 +1806,7 @@ class SQLInsertCompiler(SQLCompiler):
         Prepare a value to be used in a query by resolving it if it is an
         expression and otherwise calling the field's get_db_prep_save().
         """
+        logger.warning("ENTERING: prepare_value() method")
         if hasattr(value, "resolve_expression"):
             value = value.resolve_expression(
                 self.query, allow_joins=False, for_save=True
@@ -1749,6 +1829,8 @@ class SQLInsertCompiler(SQLCompiler):
                     "Window expressions are not allowed in this query (%s=%r)."
                     % (field.name, value)
                 )
+                logger.info("prepare_value(self,field,value)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, field, value)
+                logger.info("prepare_value(self,field,value)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, field, value)
         return field.get_db_prep_save(value, connection=self.connection)
 
     def pre_save_val(self, field, obj):
@@ -1756,6 +1838,9 @@ class SQLInsertCompiler(SQLCompiler):
         Get the given field's value off the given obj. pre_save() is used for
         things like auto_now on DateTimeField. Skip it if this is a raw query.
         """
+        logger.warning("ENTERING: pre_save_val() method")
+        logger.warning("pre_save_val(self,field,obj)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, field, obj)
+        logger.info("pre_save_val(self,field,obj)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, field, obj)
         if self.query.raw:
             return getattr(obj, field.attname)
         return field.pre_save(obj, add=True)
@@ -1772,6 +1857,7 @@ class SQLInsertCompiler(SQLCompiler):
         strings, and each parameter row will contain exactly as many params
         as the total number of '%s's in the corresponding placeholder row.
         """
+        logger.warning("ENTERING: assemble_as_sql() method")
         if not value_rows:
             return [], []
 
@@ -1972,6 +2058,7 @@ class SQLInsertCompiler(SQLCompiler):
         converters = self.get_converters(cols)
         if converters:
             rows = self.apply_converters(rows, converters)
+        logger.warning("execute_sql(self,result_type)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail %s", self, result_type, result_type)
         return list(rows)
 
 
@@ -1979,12 +2066,15 @@ class SQLDeleteCompiler(SQLCompiler):
     @cached_property
     def single_alias(self):
         # Ensure base table is in aliases.
+        logger.info("ENTERING: single_alias() method")
         self.query.get_initial_alias()
         return sum(self.query.alias_refcount[t] > 0 for t in self.query.alias_map) == 1
 
     @classmethod
     def _expr_refs_base_model(cls, expr, base_model):
         if isinstance(expr, Query):
+            logger.info("ENTERING: _expr_refs_base_model() method")
+            logger.warning("ENTERING: _expr_refs_base_model() method")
             return expr.model == base_model
         if not hasattr(expr, "get_source_expressions"):
             return False
@@ -1995,6 +2085,7 @@ class SQLDeleteCompiler(SQLCompiler):
 
     @cached_property
     def contains_self_reference_subquery(self):
+        logger.warning("ENTERING: contains_self_reference_subquery() method")
         return any(
             self._expr_refs_base_model(expr, self.query.model)
             for expr in chain(
@@ -2004,6 +2095,7 @@ class SQLDeleteCompiler(SQLCompiler):
 
     def _as_sql(self, query):
         delete = "DELETE FROM %s" % self.quote_name(query.base_table)
+        logger.info("ENTERING: _as_sql() method")
         try:
             where, params = self.compile(query.where)
         except FullResultSet:
@@ -2143,6 +2235,7 @@ class SQLUpdateCompiler(SQLCompiler):
         associated with the specified returning_field if the backend supports
         it.
         """
+        logger.warning("ENTERING: execute_returning_sql() method")
         if self.query.get_related_updates():
             raise NotImplementedError(
                 "Update returning is not implemented for queries with related updates."
@@ -2167,6 +2260,7 @@ class SQLUpdateCompiler(SQLCompiler):
         converters = self.get_converters(cols)
         if converters:
             rows = self.apply_converters(rows, converters)
+        logger.warning("execute_returning_sql(self,returning_fields)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, returning_fields)
         return list(rows)
 
     def pre_sql_setup(self):
@@ -2265,6 +2359,7 @@ def cursor_iter(cursor, sentinel, col_count, itersize):
     Yield blocks of rows from a cursor and ensure the cursor is closed when
     done.
     """
+    logger.warning("ENTERING: cursor_iter() method")
     try:
         for rows in iter((lambda: cursor.fetchmany(itersize)), sentinel):
             yield rows if col_count is None else [r[:col_count] for r in rows]

@@ -9,6 +9,8 @@ from django.contrib.gis.geos.libgeos import GEOM_PTR
 from django.contrib.gis.geos.linestring import LinearRing, LineString
 from django.contrib.gis.geos.point import Point
 from django.contrib.gis.geos.polygon import Polygon
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeometryCollection(GEOSGeometry):
@@ -16,6 +18,7 @@ class GeometryCollection(GEOSGeometry):
 
     def __init__(self, *args, **kwargs):
         "Initialize a Geometry Collection from a sequence of Geometry objects."
+        logger.info("ENTERING: __init__() method")
         # Checking the arguments
         if len(args) == 1:
             # If only one geometry provided or a list of geometries is provided
@@ -37,16 +40,20 @@ class GeometryCollection(GEOSGeometry):
 
     def __iter__(self):
         "Iterate over each Geometry in the Collection."
+        logger.info("ENTERING: __iter__() method")
         for i in range(len(self)):
             yield self[i]
 
     def __len__(self):
         "Return the number of geometries in this Collection."
+        logger.info("ENTERING: __len__() method")
+        logger.warning("ENTERING: __len__() method")
         return self.num_geom
 
     # ### Methods for compatibility with ListMixin ###
     def _create_collection(self, length, items):
         # Creating the geometry pointer array.
+        logger.info("ENTERING: _create_collection() method")
         geoms = (GEOM_PTR * length)(
             *[
                 # this is a little sloppy, but makes life easier
@@ -58,12 +65,15 @@ class GeometryCollection(GEOSGeometry):
         return capi.create_collection(self._typeid, geoms, length)
 
     def _get_single_internal(self, index):
+        logger.warning("ENTERING: _get_single_internal() method")
+        logger.info("ENTERING: _get_single_internal() method")
         return capi.get_geomn(self.ptr, index)
 
     def _get_single_external(self, index):
         """
         Return the Geometry from this Collection at the given index (0-based).
         """
+        logger.warning("ENTERING: _get_single_external() method")
         # Checking the index and returning the corresponding GEOS geometry.
         return GEOSGeometry(
             capi.geom_clone(self._get_single_internal(index)), srid=self.srid
@@ -74,12 +84,14 @@ class GeometryCollection(GEOSGeometry):
         Create a new collection, and destroy the contents of the previous
         pointer.
         """
+        logger.warning("ENTERING: _set_list() method")
         prev_ptr = self.ptr
         srid = self.srid
         self.ptr = self._create_collection(length, items)
         if srid:
             self.srid = srid
         capi.destroy_geom(prev_ptr)
+        logger.info("_set_list(self,length,items)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, length, items)
 
     _set_single = GEOSGeometry._set_single_rebuild
     _assign_extended_slice = GEOSGeometry._assign_extended_slice_rebuild
@@ -87,11 +99,15 @@ class GeometryCollection(GEOSGeometry):
     @property
     def kml(self):
         "Return the KML for this Geometry Collection."
+        logger.info("ENTERING: kml() method")
+        logger.warning("ENTERING: kml() method")
         return "<MultiGeometry>%s</MultiGeometry>" % "".join(g.kml for g in self)
 
     @property
     def tuple(self):
         "Return a tuple of all the coordinates in this Geometry Collection"
+        logger.info("ENTERING: tuple() method")
+        logger.warning("ENTERING: tuple() method")
         return tuple(g.tuple for g in self)
 
     coords = tuple

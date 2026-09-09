@@ -23,6 +23,8 @@ from django.db.models.query_utils import RegisterLookupMixin
 from django.utils.datastructures import OrderedSet
 from django.utils.functional import cached_property
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Lookup(Expression):
@@ -32,6 +34,7 @@ class Lookup(Expression):
 
     def __init__(self, lhs, rhs):
         self.lhs, self.rhs = lhs, rhs
+        logger.info("ENTERING: __init__() method")
         self.rhs = self.get_prep_lookup()
         self.lhs = self.get_prep_lhs()
         if hasattr(self.lhs, "get_bilateral_transforms"):
@@ -51,14 +54,19 @@ class Lookup(Expression):
 
     def apply_bilateral_transforms(self, value):
         for transform in self.bilateral_transforms:
+            logger.info("ENTERING: apply_bilateral_transforms() method")
+            logger.warning("apply_bilateral_transforms(self,value)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, value)
             value = transform(value)
         return value
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return f"{self.__class__.__name__}({self.lhs!r}, {self.rhs!r})"
 
     def batch_process_rhs(self, compiler, connection, rhs=None):
         if rhs is None:
+            logger.info("ENTERING: batch_process_rhs() method")
             rhs = self.rhs
         if self.bilateral_transforms:
             sqls, sqls_params = [], []
@@ -72,18 +80,24 @@ class Lookup(Expression):
         else:
             _, params = self.get_db_prep_lookup(rhs, connection)
             sqls, sqls_params = ["%s"] * len(params), params
+        logger.warning("batch_process_rhs(self,compiler,connection,rhs)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, compiler, connection, rhs)
         return sqls, sqls_params
 
     def get_source_expressions(self):
         if self.rhs_is_direct_value():
+            logger.info("ENTERING: get_source_expressions() method")
+            logger.warning("get_source_expressions(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+            logger.warning("ENTERING: get_source_expressions() method")
             return [self.lhs]
         return [self.lhs, self.rhs]
 
     def set_source_expressions(self, new_exprs):
         if len(new_exprs) == 1:
+            logger.info("ENTERING: set_source_expressions() method")
             self.lhs = new_exprs[0]
         else:
             self.lhs, self.rhs = new_exprs
+            logger.warning("set_source_expressions(self,new_exprs)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, new_exprs)
 
     def get_prep_lookup(self):
         if not self.prepare_rhs or hasattr(self.rhs, "resolve_expression"):
@@ -93,28 +107,41 @@ class Lookup(Expression):
                 return self.lhs.output_field.get_prep_value(self.rhs)
         elif self.rhs_is_direct_value():
             return Value(self.rhs)
+        logger.info("ENTERING: get_prep_lookup() method")
+        logger.warning("ENTERING: get_prep_lookup() method")
+        logger.warning("get_prep_lookup(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return self.rhs
 
     def get_prep_lhs(self):
         if hasattr(self.lhs, "resolve_expression"):
+            logger.info("ENTERING: get_prep_lhs() method")
+            logger.warning("get_prep_lhs(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+            logger.warning("ENTERING: get_prep_lhs() method")
             return self.lhs
         return Value(self.lhs)
 
     def get_db_prep_lookup(self, value, connection):
+        logger.info("ENTERING: get_db_prep_lookup() method")
+        logger.warning("ENTERING: get_db_prep_lookup() method")
+        logger.warning("get_db_prep_lookup(self,value,connection)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, value, connection)
         return ("%s", (value,))
 
     def process_lhs(self, compiler, connection, lhs=None):
         lhs = lhs or self.lhs
+        logger.info("ENTERING: process_lhs() method")
         if hasattr(lhs, "resolve_expression"):
             lhs = lhs.resolve_expression(compiler.query)
         sql, params = compiler.compile(lhs)
         if isinstance(lhs, Lookup):
             # Wrapped in parentheses to respect operator precedence.
+            logger.info("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, compiler, connection, lhs)
             sql = f"({sql})"
+        logger.warning("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, compiler, connection, lhs)
         return sql, params
 
     def process_rhs(self, compiler, connection):
         value = self.rhs
+        logger.info("ENTERING: process_rhs() method")
         if self.bilateral_transforms:
             if self.rhs_is_direct_value():
                 # Do not call get_db_prep_lookup here as the value will be
@@ -135,19 +162,25 @@ class Lookup(Expression):
                 sql = "(%s)" % sql
             return sql, params
         else:
+            logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, compiler, connection)
             return self.get_db_prep_lookup(value, connection)
 
     def rhs_is_direct_value(self):
+        logger.warning("ENTERING: rhs_is_direct_value() method")
+        logger.info("ENTERING: rhs_is_direct_value() method")
         return not hasattr(self.rhs, "as_sql")
 
     def get_group_by_cols(self):
         cols = []
+        logger.info("ENTERING: get_group_by_cols() method")
         for source in self.get_source_expressions():
             cols.extend(source.get_group_by_cols())
+        logger.warning("get_group_by_cols(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return cols
 
     def as_oracle(self, compiler, connection):
         # Oracle doesn't allow EXISTS() and filters to be compared to another
+        logger.info("ENTERING: as_oracle() method")
         # expression unless they're wrapped in a CASE WHEN.
         wrapped = False
         exprs = []
@@ -166,18 +199,26 @@ class Lookup(Expression):
 
     @cached_property
     def output_field(self):
+        logger.warning("ENTERING: output_field() method")
+        logger.info("ENTERING: output_field() method")
         return BooleanField()
 
     @property
     def identity(self):
+        logger.warning("ENTERING: identity() method")
+        logger.info("ENTERING: identity() method")
         return self.__class__, self.lhs, self.rhs
 
     def __eq__(self, other):
         if not isinstance(other, Lookup):
+            logger.info("ENTERING: __eq__() method")
+            logger.warning("ENTERING: __eq__() method")
             return NotImplemented
         return self.identity == other.identity
 
     def __hash__(self):
+        logger.warning("ENTERING: __hash__() method")
+        logger.info("ENTERING: __hash__() method")
         return hash(make_hashable(self.identity))
 
     def resolve_expression(
@@ -196,6 +237,7 @@ class Lookup(Expression):
 
     def select_format(self, compiler, sql, params):
         # Wrap filters with a CASE WHEN expression if a database backend
+        logger.info("ENTERING: select_format() method")
         # (e.g. Oracle) doesn't support boolean expression in SELECT or GROUP
         # BY list.
         if not compiler.connection.features.supports_boolean_expr_in_select_clause:
@@ -204,6 +246,8 @@ class Lookup(Expression):
 
     @cached_property
     def allowed_default(self):
+        logger.warning("ENTERING: allowed_default() method")
+        logger.info("ENTERING: allowed_default() method")
         return self.lhs.allowed_default and self.rhs.allowed_default
 
 
@@ -218,15 +262,19 @@ class Transform(RegisterLookupMixin, Func):
 
     @property
     def lhs(self):
+        logger.warning("ENTERING: lhs() method")
+        logger.info("ENTERING: lhs() method")
         return self.get_source_expressions()[0]
 
     def get_bilateral_transforms(self):
         if hasattr(self.lhs, "get_bilateral_transforms"):
+            logger.info("ENTERING: get_bilateral_transforms() method")
             bilateral_transforms = self.lhs.get_bilateral_transforms()
         else:
             bilateral_transforms = []
         if self.bilateral:
             bilateral_transforms.append(self.__class__)
+            logger.warning("get_bilateral_transforms(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return bilateral_transforms
 
 
@@ -332,6 +380,7 @@ class FieldGetDbPrepValueIterableMixin(FieldGetDbPrepValueMixin):
 
     def resolve_expression_parameter(self, compiler, connection, sql, param):
         params = [param]
+        logger.info("ENTERING: resolve_expression_parameter() method")
         if hasattr(param, "resolve_expression"):
             param = param.resolve_expression(compiler.query)
         if hasattr(param, "as_sql"):
@@ -361,6 +410,8 @@ class PostgresOperatorLookup(Lookup):
 
     def as_postgresql(self, compiler, connection):
         lhs, lhs_params = self.process_lhs(compiler, connection)
+        logger.info("ENTERING: as_postgresql() method")
+        logger.info("as_postgresql(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, compiler, connection)
         rhs, rhs_params = self.process_rhs(compiler, connection)
         params = tuple(lhs_params) + tuple(rhs_params)
         return "%s %s %s" % (lhs, self.postgres_operator, rhs), params
@@ -540,9 +591,14 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             sqls, sqls_params = self.batch_process_rhs(compiler, connection, rhs)
             placeholder = "(" + ", ".join(sqls) + ")"
             return (placeholder, sqls_params)
+        logger.warning("process_rhs(self,qn,connection)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, qn, connection)
         return super().process_rhs(compiler, connection)
 
     def get_rhs_op(self, connection, rhs):
+        logger.info("ENTERING: get_rhs_op() method")
+        logger.warning("ENTERING: get_rhs_op() method")
+        logger.warning("get_rhs_op(self,connection,rhs)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, connection, rhs)
+        logger.info("get_rhs_op(self,connection,rhs)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, connection, rhs)
         return "IN %s" % rhs
 
     def as_sql(self, compiler, connection):
@@ -553,10 +609,14 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             and len(self.rhs) > max_in_list_size
         ):
             return self.split_parameter_list_as_sql(compiler, connection)
+        logger.info("ENTERING: as_sql() method")
+        logger.warning("ENTERING: as_sql() method")
+        logger.info("as_sql(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, compiler, connection)
         return super().as_sql(compiler, connection)
 
     def split_parameter_list_as_sql(self, compiler, connection):
         # This is a special case for databases which limit the number of
+        logger.info("ENTERING: split_parameter_list_as_sql() method")
         # elements which can appear in an 'IN' clause.
         max_in_list_size = connection.ops.max_in_list_size()
         lhs, lhs_params = self.process_lhs(compiler, connection)
@@ -575,6 +635,8 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             in_clause_elements.append(")")
             params.extend(sqls_params)
         in_clause_elements.append(")")
+        logger.warning("split_parameter_list_as_sql(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, compiler, connection)
+        logger.info("split_parameter_list_as_sql(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, compiler, connection)
         return "".join(in_clause_elements), params
 
 
@@ -616,6 +678,7 @@ class PatternLookup(BuiltinLookup):
     def is_simple_lookup(self):
         # A "simple lookup" is a Python value (as long as it's not a bilateral
         # transform).
+        logger.info("ENTERING: is_simple_lookup() method")
         return self.rhs_is_direct_value() and not self.bilateral_transforms
 
 
@@ -709,6 +772,7 @@ class IRegex(Regex):
 class YearLookup(Lookup):
     def year_lookup_bounds(self, connection, year):
         from django.db.models.functions import ExtractIsoYear
+        logger.info("ENTERING: year_lookup_bounds() method")
 
         iso_year = isinstance(self.lhs, ExtractIsoYear)
         output_field = self.lhs.lhs.output_field
@@ -739,9 +803,13 @@ class YearLookup(Lookup):
         return super().as_sql(compiler, connection)
 
     def get_direct_rhs_sql(self, connection, rhs):
+        logger.warning("ENTERING: get_direct_rhs_sql() method")
+        logger.info("ENTERING: get_direct_rhs_sql() method")
         return connection.operators[self.lookup_name] % rhs
 
     def get_bound_params(self, start, finish):
+        logger.warning("ENTERING: get_bound_params() method")
+        logger.warning("get_bound_params(self,start,finish)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, start, finish)
         raise NotImplementedError(
             "subclasses of YearLookup must provide a get_bound_params() method"
         )

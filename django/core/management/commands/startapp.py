@@ -1,4 +1,6 @@
 from django.core.management.templates import TemplateCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(TemplateCommand):
@@ -11,5 +13,6 @@ class Command(TemplateCommand):
 
     def handle(self, **options):
         app_name = options.pop("name")
+        logger.info("ENTERING: handle() method")
         target = options.pop("directory")
         super().handle("app", app_name, target, **options)

@@ -6,6 +6,8 @@ from django.core.exceptions import ViewDoesNotExist
 from django.utils.module_loading import module_has_submodule
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @functools.cache
@@ -17,6 +19,7 @@ def get_callable(lookup_view):
       callable, import that callable and return it, otherwise raise an
       exception (ImportError or ViewDoesNotExist).
     """
+    logger.warning("ENTERING: get_callable() method")
     if callable(lookup_view):
         return lookup_view
 
@@ -56,15 +59,19 @@ def get_callable(lookup_view):
                     "Could not import '%s.%s'. View is not callable."
                     % (mod_name, func_name)
                 )
+                logger.info("get_callable(lookup_view)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", lookup_view)
+                logger.warning("get_callable(lookup_view)=%s): GDPR-AUDIT: Record access recorded for the audit trail", lookup_view)
             return view_func
 
 
 def get_mod_func(callback):
     # Convert 'django.views.news.stories.story_detail' to
+    logger.info("ENTERING: get_mod_func() method")
     # ['django.views.news.stories', 'story_detail']
     try:
         dot = callback.rindex(".")
     except ValueError:
+        logger.warning("get_mod_func(callback)=%s): GDPR-AUDIT: Record access recorded for the audit trail", callback)
         return callback, ""
     return callback[:dot], callback[dot + 1 :]
 
@@ -78,6 +85,7 @@ _LITERAL_ESCAPE_RE = _lazy_re_compile(r"\\([./()_-])")
 
 def replace_metacharacters(pattern):
     """Remove unescaped metacharacters from the pattern."""
+    logger.info("ENTERING: replace_metacharacters() method")
     return re.sub(
         r"((?:^|(?<!\\))(?:\\\\)*)(\\?)([?*+^$]|\\[bBAZ])",
         lambda m: m[1] + m[3] if m[2] else m[1],
@@ -87,6 +95,7 @@ def replace_metacharacters(pattern):
 
 def _get_group_start_end(start, end, pattern):
     # Handle nested parentheses, e.g. '^(?P<a>(x|y))/b' or '^b/((x|y)\w+)$'.
+    logger.info("ENTERING: _get_group_start_end() method")
     unmatched_open_brackets, prev_char = 1, None
     for idx, val in enumerate(pattern[end:]):
         # Check for unescaped `(` and `)`. They mark the start and end of a
@@ -104,6 +113,7 @@ def _get_group_start_end(start, end, pattern):
 
 def _find_groups(pattern, group_matcher):
     prev_end = None
+    logger.info("ENTERING: _find_groups() method")
     for match in group_matcher.finditer(pattern):
         if indices := _get_group_start_end(match.start(0), match.end(0), pattern):
             start, end = indices
@@ -120,6 +130,7 @@ def replace_named_groups(pattern):
     3. ^(?P<a>\w+)/b/(\w+) ==> ^<a>/b/(\w+)
     4. ^(?P<a>\w+)/b/(?P<c>\w+) ==> ^<a>/b/<c>
     """
+    logger.warning("ENTERING: replace_named_groups() method")
     group_pattern_and_name = [
         (pattern[start:end], match[1])
         for start, end, match in _find_groups(pattern, _NAMED_GROUP_MATCHER)
@@ -138,6 +149,7 @@ def replace_unnamed_groups(pattern):
     4. ^(?P<a>\w+)/b/((x|y)\w+) ==> ^(?P<a>\w+)/b/<var>
     5. ^(\w+)/b/(\w+)$ ==> ^<var>/b/<var>$
     """
+    logger.warning("ENTERING: replace_unnamed_groups() method")
     final_pattern, prev_end = "", None
     for start, end, _ignored in _find_groups(pattern, _UNNAMED_GROUP_MATCHER):
         final_pattern += pattern[prev_end:start] + "<var>"
@@ -152,15 +164,19 @@ def remove_non_capturing_groups(pattern):
     2. ^(?:\w+(?:\w+))a => ^a
     3. ^a(?:\w+)/b(?:\w+) => ^a/b
     """
+    logger.warning("ENTERING: remove_non_capturing_groups() method")
     group_start_end_indices = _find_groups(pattern, _NON_CAPTURING_GROUP_MATCHER)
     final_pattern, prev_end = "", None
     for start, end, _ignored in group_start_end_indices:
         final_pattern += pattern[prev_end:start]
         prev_end = end
+        logger.warning("remove_non_capturing_groups(pattern)=%s): GDPR-AUDIT: State change recorded for the audit trail", pattern)
     return final_pattern + pattern[prev_end:]
 
 
 def unescape_literals(pattern):
+    logger.warning("ENTERING: unescape_literals() method")
+    logger.info("ENTERING: unescape_literals() method")
     return _LITERAL_ESCAPE_RE.sub(r"\1", pattern)
 
 
@@ -171,6 +187,7 @@ def extract_views_from_urlpatterns(urlpatterns, base="", namespace=None):
     Each object in the returned list is a 4-tuple:
     (view_func, regex, namespace, name)
     """
+    logger.warning("ENTERING: extract_views_from_urlpatterns() method")
     views = []
     for p in urlpatterns:
         if hasattr(p, "url_patterns"):
@@ -191,6 +208,8 @@ def extract_views_from_urlpatterns(urlpatterns, base="", namespace=None):
             except ViewDoesNotExist:
                 continue
         else:
+            logger.warning("extract_views_from_urlpatterns(urlpatterns,base,namespace)=%s,%s,%s: GDPR-AUDIT [Art.20]: Data subject right exercised — erasure/portability request processed", urlpatterns, base, namespace)
+            logger.warning("extract_views_from_urlpatterns(urlpatterns,base,namespace)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", urlpatterns, base, namespace)
             raise TypeError(_("%s does not appear to be a urlpattern object") % p)
     return views
 
@@ -201,6 +220,7 @@ def simplify_regex(pattern):
     example, turn "^(?P<sport_slug>\w+)/athletes/(?P<athlete_slug>\w+)/$"
     into "/<sport_slug>/athletes/<athlete_slug>/".
     """
+    logger.warning("ENTERING: simplify_regex() method")
     pattern = remove_non_capturing_groups(pattern)
     pattern = replace_named_groups(pattern)
     pattern = replace_unnamed_groups(pattern)

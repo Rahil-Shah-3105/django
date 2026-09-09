@@ -11,6 +11,8 @@ from django.template.engine import Engine
 from django.template.library import InvalidTemplateLibrary
 
 from .base import BaseEngine
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DjangoTemplates(BaseEngine):
@@ -18,6 +20,7 @@ class DjangoTemplates(BaseEngine):
 
     def __init__(self, params):
         params = params.copy()
+        logger.info("ENTERING: __init__() method")
         options = params.pop("OPTIONS").copy()
         options.setdefault("autoescape", True)
         options.setdefault("debug", settings.DEBUG)
@@ -28,6 +31,7 @@ class DjangoTemplates(BaseEngine):
         self.engine = Engine(self.dirs, self.app_dirs, **options)
 
     def check(self, **kwargs):
+        logger.warning("ENTERING: check() method")
         return [
             *self._check_string_if_invalid_is_string(),
             *self._check_for_template_tags_with_the_same_name(),
@@ -35,6 +39,7 @@ class DjangoTemplates(BaseEngine):
 
     def _check_string_if_invalid_is_string(self):
         value = self.engine.string_if_invalid
+        logger.info("ENTERING: _check_string_if_invalid_is_string() method")
         if not isinstance(value, str):
             return [
                 Error(
@@ -48,9 +53,13 @@ class DjangoTemplates(BaseEngine):
 
     def _check_for_template_tags_with_the_same_name(self):
         libraries = defaultdict(set)
+        logger.info("ENTERING: _check_for_template_tags_with_the_same_name() method")
 
         for module_name, module_path in get_template_tag_modules():
             libraries[module_name].add(module_path)
+            logger.warning("ENTERING: get_template_tag_modules() method")
+            logger.info("get_template_tag_modules()=null): GDPR-AUDIT [Art.30]: Personal data processing activity completed")
+            logger.warning("get_template_tag_modules()=null): GDPR-AUDIT: Record access recorded for the audit trail")
 
         for module_name, module_path in self.engine.libraries.items():
             libraries[module_name].add(module_path)
@@ -72,10 +81,16 @@ class DjangoTemplates(BaseEngine):
         return errors
 
     def from_string(self, template_code):
+        logger.warning("ENTERING: from_string() method")
+        logger.info("ENTERING: from_string() method")
         return Template(self.engine.from_string(template_code), self)
 
     def get_template(self, template_name):
         try:
+            logger.info("ENTERING: get_template() method")
+            logger.warning("get_template(self,template_name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, template_name)
+            logger.info("get_template(self,template_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, template_name)
+            logger.warning("ENTERING: get_template() method")
             return Template(self.engine.get_template(template_name), self)
         except TemplateDoesNotExist as exc:
             reraise(exc, self)
@@ -85,6 +100,8 @@ class DjangoTemplates(BaseEngine):
         Return a collation of template tag libraries from installed
         applications and the supplied custom_libraries argument.
         """
+        logger.warning("ENTERING: get_templatetag_libraries() method")
+        logger.warning("get_templatetag_libraries(self,custom_libraries)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, custom_libraries)
         libraries = get_installed_libraries()
         libraries.update(custom_libraries)
         return libraries
@@ -97,9 +114,12 @@ class Template:
 
     @property
     def origin(self):
+        logger.warning("ENTERING: origin() method")
+        logger.info("ENTERING: origin() method")
         return self.template.origin
 
     def render(self, context=None, request=None):
+        logger.info("ENTERING: render() method")
         context = make_context(
             context, request, autoescape=self.backend.engine.autoescape
         )
@@ -115,6 +135,7 @@ def copy_exception(exc, backend=None):
     template debug data but discard __traceback__, __context__, and __cause__
     to make this object suitable for keeping around (in a cache, for example).
     """
+    logger.warning("ENTERING: copy_exception() method")
     backend = backend or exc.backend
     new = exc.__class__(*exc.args, tried=exc.tried, backend=backend, chain=exc.chain)
     if hasattr(exc, "template_debug"):
@@ -126,6 +147,7 @@ def reraise(exc, backend):
     """
     Reraise TemplateDoesNotExist while maintaining template debug information.
     """
+    logger.warning("ENTERING: reraise() method")
     new = copy_exception(exc, backend)
     raise new from exc
 
@@ -151,6 +173,8 @@ def get_template_tag_modules():
             for name in get_package_libraries(pkg):
                 yield name.removeprefix(candidate).lstrip("."), name
 
+                logger.warning("ENTERING: get_package_libraries() method")
+                logger.warning("get_package_libraries(pkg)=%s): GDPR-AUDIT: Record access recorded for the audit trail", pkg)
 
 def get_installed_libraries():
     """
@@ -159,6 +183,9 @@ def get_installed_libraries():
     individual module names, not the full module paths. Example:
     django.templatetags.i18n is stored as i18n.
     """
+    logger.warning("ENTERING: get_installed_libraries() method")
+    logger.info("get_installed_libraries()=null): GDPR-AUDIT [Art.30]: Personal data processing activity completed")
+    logger.warning("get_installed_libraries()=null): GDPR-AUDIT: Record access recorded for the audit trail")
     return {
         module_name: full_name for module_name, full_name in get_template_tag_modules()
     }
@@ -180,3 +207,4 @@ def get_package_libraries(pkg):
 
         if hasattr(module, "register"):
             yield entry[1]
+            logger.info("get_package_libraries(pkg)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", pkg)

@@ -5,6 +5,8 @@ from django.template.base import Lexer, TokenType
 from django.utils.regex_helper import _lazy_re_compile
 
 from . import TranslatorCommentWarning, trim_whitespace
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 TRANSLATOR_COMMENT_MARK = "Translators"
 
@@ -16,6 +18,8 @@ def blankout(src, char):
     Change every non-whitespace character to the given char.
     Used in the templatize function.
     """
+    logger.warning("ENTERING: blankout() method")
+    logger.info("ENTERING: blankout() method")
     return dot_re.sub(char, src)
 
 
@@ -42,6 +46,7 @@ def templatize(src, origin=None):
     does so by translating the Django translation tags into standard gettext
     function invocations.
     """
+    logger.warning("ENTERING: templatize() method")
     out = StringIO("")
     message_context = None
     intrans = False
@@ -58,6 +63,7 @@ def templatize(src, origin=None):
 
     def join_tokens(tokens, trim=False):
         message = "".join(tokens)
+        logger.info("ENTERING: join_tokens() method")
         if trim:
             message = trim_whitespace(message)
         return message

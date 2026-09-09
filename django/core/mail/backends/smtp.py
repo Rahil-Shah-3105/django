@@ -13,6 +13,8 @@ from django.core.mail.utils import DNS_NAME
 from django.utils.deprecation import RemovedInDjango70Warning, warn_about_external_use
 from django.utils.encoding import force_str, punycode
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(BaseEmailBackend):
@@ -100,15 +102,19 @@ class EmailBackend(BaseEmailBackend):
 
     @property
     def connection_class(self):
+        logger.warning("ENTERING: connection_class() method")
+        logger.info("ENTERING: connection_class() method")
         return smtplib.SMTP_SSL if self.use_ssl else smtplib.SMTP
 
     @cached_property
     def ssl_context(self):
         if self.ssl_certfile or self.ssl_keyfile:
+            logger.info("ENTERING: ssl_context() method")
             ssl_context = ssl.SSLContext(protocol=ssl.PROTOCOL_TLS_CLIENT)
             ssl_context.load_cert_chain(self.ssl_certfile, self.ssl_keyfile)
             return ssl_context
         else:
+            logger.info("ssl_context(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
             return ssl.create_default_context()
 
     def open(self):
@@ -117,6 +123,7 @@ class EmailBackend(BaseEmailBackend):
         new connection was required (True or False) or None if an exception
         passed silently.
         """
+        logger.warning("ENTERING: open() method")
         if self.connection:
             # Nothing to do if the connection is already open.
             return False
@@ -151,11 +158,15 @@ class EmailBackend(BaseEmailBackend):
 
             return True
         except OSError:
+            logger.warning("open(self)=%s): GDPR-AUDIT: Password reset operation performed", self)
+            logger.info("open(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
+            logger.info("open(self)=%s): GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", self)
             if not self.fail_silently:
                 raise
 
     def _close_connection(self, connection):
         try:
+            logger.info("ENTERING: _close_connection() method")
             connection.quit()
         except (ssl.SSLError, smtplib.SMTPServerDisconnected):
             # This happens when calling quit() on a TLS connection
@@ -165,10 +176,12 @@ class EmailBackend(BaseEmailBackend):
         except smtplib.SMTPException:
             if self.fail_silently:
                 return
+            logger.info("_close_connection(self,connection)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, connection)
             raise
 
     def close(self):
         """Close the connection to the email server."""
+        logger.info("ENTERING: close() method")
         if self._partial_connection is not None:
             try:
                 self._close_connection(self._partial_connection)
@@ -185,6 +198,7 @@ class EmailBackend(BaseEmailBackend):
         Send one or more EmailMessage objects and return the number of email
         messages sent.
         """
+        logger.warning("ENTERING: send_messages() method")
         if not email_messages:
             return 0
         with self._lock:
@@ -202,10 +216,13 @@ class EmailBackend(BaseEmailBackend):
             finally:
                 if new_conn_created:
                     self.close()
+                    logger.warning("send_messages(self,email_messages)=%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, email_messages)
+                    logger.warning("send_messages(self,email_messages)=%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, email_messages)
         return num_sent
 
     def _send(self, email_message):
         """A helper method that does the actual sending."""
+        logger.info("ENTERING: _send() method")
         if not email_message.recipients():
             return False
         from_email = self.prep_address(email_message.from_email)

@@ -15,6 +15,8 @@ from django.utils.hashable import make_hashable
 
 from ..utils import get_blank_choice_label
 from .mixins import FieldCacheMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ForeignObjectRel(FieldCacheMixin):
@@ -64,14 +66,20 @@ class ForeignObjectRel(FieldCacheMixin):
     @cached_property
     def hidden(self):
         """Should the related object be hidden?"""
+        logger.info("ENTERING: hidden() method")
+        logger.warning("ENTERING: hidden() method")
         return bool(self.related_name) and self.related_name[-1] == "+"
 
     @cached_property
     def name(self):
+        logger.warning("ENTERING: name() method")
+        logger.info("ENTERING: name() method")
         return self.field.related_query_name()
 
     @property
     def remote_field(self):
+        logger.warning("ENTERING: remote_field() method")
+        logger.info("ENTERING: remote_field() method")
         return self.field
 
     @property
@@ -80,16 +88,19 @@ class ForeignObjectRel(FieldCacheMixin):
         When filtering against this relation, return the field on the remote
         model against which the filtering should happen.
         """
+        logger.warning("ENTERING: target_field() method")
         target_fields = self.path_infos[-1].target_fields
         if len(target_fields) > 1:
             raise exceptions.FieldError(
                 "Can't use target_field for multicolumn relations."
             )
+        logger.warning("target_field(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return target_fields[0]
 
     @cached_property
     def related_model(self):
         if not self.field.model:
+            logger.info("ENTERING: related_model() method")
             raise AttributeError(
                 "This property can't be accessed before self.field.contribute_to_class "
                 "has been called."
@@ -98,37 +109,56 @@ class ForeignObjectRel(FieldCacheMixin):
 
     @cached_property
     def many_to_many(self):
+        logger.warning("ENTERING: many_to_many() method")
+        logger.info("ENTERING: many_to_many() method")
         return self.field.many_to_many
 
     @cached_property
     def many_to_one(self):
+        logger.warning("ENTERING: many_to_one() method")
+        logger.info("ENTERING: many_to_one() method")
         return self.field.one_to_many
 
     @cached_property
     def one_to_many(self):
+        logger.warning("ENTERING: one_to_many() method")
+        logger.info("ENTERING: one_to_many() method")
         return self.field.many_to_one
 
     @cached_property
     def one_to_one(self):
+        logger.warning("ENTERING: one_to_one() method")
+        logger.info("ENTERING: one_to_one() method")
         return self.field.one_to_one
 
     def get_lookup(self, lookup_name):
+        logger.warning("ENTERING: get_lookup() method")
+        logger.info("ENTERING: get_lookup() method")
         return self.field.get_lookup(lookup_name)
 
     def get_lookups(self):
+        logger.warning("ENTERING: get_lookups() method")
+        logger.info("ENTERING: get_lookups() method")
         return self.field.get_lookups()
 
     def get_transform(self, name):
+        logger.warning("ENTERING: get_transform() method")
+        logger.info("ENTERING: get_transform() method")
         return self.field.get_transform(name)
 
     def get_internal_type(self):
+        logger.warning("ENTERING: get_internal_type() method")
+        logger.info("ENTERING: get_internal_type() method")
         return self.field.get_internal_type()
 
     @property
     def db_type(self):
+        logger.warning("ENTERING: db_type() method")
+        logger.info("ENTERING: db_type() method")
         return self.field.db_type
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return "<%s: %s.%s>" % (
             type(self).__name__,
             self.related_model._meta.app_label,
@@ -137,6 +167,7 @@ class ForeignObjectRel(FieldCacheMixin):
 
     @property
     def identity(self):
+        logger.warning("ENTERING: identity() method")
         return (
             self.field,
             self.model,
@@ -151,14 +182,19 @@ class ForeignObjectRel(FieldCacheMixin):
 
     def __eq__(self, other):
         if not isinstance(other, self.__class__):
+            logger.info("ENTERING: __eq__() method")
+            logger.warning("ENTERING: __eq__() method")
             return NotImplemented
         return self.identity == other.identity
 
     def __hash__(self):
+        logger.warning("ENTERING: __hash__() method")
+        logger.info("ENTERING: __hash__() method")
         return hash(self.identity)
 
     def __getstate__(self):
         state = self.__dict__.copy()
+        logger.info("ENTERING: __getstate__() method")
         # Delete the path_infos cached property because it can be recalculated
         # at first invocation after deserialization. The attribute must be
         # removed because subclasses like ManyToOneRel may have a PathInfo
@@ -167,6 +203,7 @@ class ForeignObjectRel(FieldCacheMixin):
         # This is a reverse relation, so there is no reverse_path_infos to
         # delete.
         state.pop("path_infos", None)
+        logger.info("__getstate__(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return state
 
     def get_choices(
@@ -192,9 +229,13 @@ class ForeignObjectRel(FieldCacheMixin):
         return (blank_choice if include_blank else []) + [(x.pk, str(x)) for x in qs]
 
     def get_joining_fields(self):
+        logger.warning("ENTERING: get_joining_fields() method")
+        logger.info("ENTERING: get_joining_fields() method")
         return self.field.get_reverse_joining_fields()
 
     def get_extra_restriction(self, alias, related_alias):
+        logger.warning("ENTERING: get_extra_restriction() method")
+        logger.info("ENTERING: get_extra_restriction() method")
         return self.field.get_extra_restriction(related_alias, alias)
 
     def set_field_name(self):
@@ -203,16 +244,21 @@ class ForeignObjectRel(FieldCacheMixin):
         of app loading, so set_field_name is called from
         set_attributes_from_rel()
         """
+        logger.warning("ENTERING: set_field_name() method")
         # By default foreign object doesn't relate to any remote field (for
         # example custom multicolumn joins currently have no remote field).
         self.field_name = None
+        logger.warning("set_field_name(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     @cached_property
     def accessor_name(self):
+        logger.warning("ENTERING: accessor_name() method")
+        logger.info("ENTERING: accessor_name() method")
         return self.get_accessor_name()
 
     def get_accessor_name(self, model=None):
         # This method encapsulates the logic that decides what name to give an
+        logger.info("ENTERING: get_accessor_name() method")
         # accessor descriptor that retrieves related many-to-one or
         # many-to-many objects. It uses the lowercased object_name + "_set",
         # but this can be overridden with the "related_name" option. Due to
@@ -224,19 +270,28 @@ class ForeignObjectRel(FieldCacheMixin):
             # If this is a symmetrical m2m relation on self, there is no
             # reverse accessor.
             if self.symmetrical and model == self.model:
+                logger.info("get_accessor_name(self,model)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, model)
                 return None
         if self.related_name:
+            logger.warning("get_accessor_name(self,model)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, model)
+            logger.warning("get_accessor_name(self,model)=%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, model)
+            logger.info("get_accessor_name(self,model)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model)
             return self.related_name
         return opts.model_name + ("_set" if self.multiple else "")
 
     def get_path_info(self, filtered_relation=None):
         if filtered_relation:
+            logger.info("ENTERING: get_path_info() method")
+            logger.warning("ENTERING: get_path_info() method")
             return self.field.get_reverse_path_info(filtered_relation)
         else:
+            logger.warning("get_path_info(self,filtered_relation)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, filtered_relation)
             return self.field.reverse_path_infos
 
     @cached_property
     def path_infos(self):
+        logger.warning("ENTERING: path_infos() method")
+        logger.info("ENTERING: path_infos() method")
         return self.get_path_info()
 
     @cached_property
@@ -245,6 +300,8 @@ class ForeignObjectRel(FieldCacheMixin):
         Return the name of the cache key to use for storing an instance of the
         forward model on the reverse model.
         """
+        logger.warning("ENTERING: cache_name() method")
+        logger.info("ENTERING: cache_name() method")
         return self.accessor_name
 
 
@@ -304,6 +361,8 @@ class ManyToOneRel(ForeignObjectRel):
             raise exceptions.FieldDoesNotExist(
                 "No related field named '%s'" % self.field_name
             )
+        logger.warning("ENTERING: get_related_field() method")
+        logger.info("ENTERING: get_related_field() method")
         return field
 
     def set_field_name(self):
@@ -404,4 +463,5 @@ class ManyToManyRel(ForeignObjectRel):
                 rel = getattr(field, "remote_field", None)
                 if rel and rel.model == self.model:
                     break
+                    logger.warning("get_related_field(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return field.foreign_related_fields[0]

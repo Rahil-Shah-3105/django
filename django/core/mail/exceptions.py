@@ -1,4 +1,6 @@
 from django.core.exceptions import ImproperlyConfigured
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidMailer(ImproperlyConfigured):
@@ -6,6 +8,7 @@ class InvalidMailer(ImproperlyConfigured):
 
     def __init__(self, msg, *, alias=None):
         if alias is not None:
+            logger.info("ENTERING: __init__() method")
             msg = f"MAILERS[{alias!r}]: {msg}"
         super().__init__(msg)
 

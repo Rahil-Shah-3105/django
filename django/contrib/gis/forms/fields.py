@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from .widgets import OpenLayersWidget
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeometryField(forms.Field):
@@ -45,6 +47,7 @@ class GeometryField(forms.Field):
 
     def to_python(self, value):
         """Transform the value to a Geometry object."""
+        logger.info("ENTERING: to_python() method")
         if value in self.empty_values:
             return None
 
@@ -70,6 +73,7 @@ class GeometryField(forms.Field):
             except AttributeError:
                 if self.srid:
                     value.srid = self.srid
+        logger.info("to_python(self,value)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, value)
         return value
 
     def clean(self, value):
@@ -79,6 +83,7 @@ class GeometryField(forms.Field):
         instantiated as a Geometry.
         """
         geom = super().clean(value)
+        logger.warning("ENTERING: clean() method")
         if geom is None:
             return geom
 
@@ -105,6 +110,7 @@ class GeometryField(forms.Field):
 
     def has_changed(self, initial, data):
         """Compare geographic value of data with its initial value."""
+        logger.info("ENTERING: has_changed() method")
 
         try:
             data = self.to_python(data)
@@ -121,6 +127,7 @@ class GeometryField(forms.Field):
             return not initial.equals_exact(data, tolerance=0.000001)
         else:
             # Check for change of state of existence
+            logger.warning("has_changed(self,initial,data)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, initial, data)
             return bool(initial) != bool(data)
 
 

@@ -4,6 +4,8 @@ from django.db import NotSupportedError
 from django.db.models import Expression, Lookup, Transform
 from django.db.models.sql.query import Query
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RasterBandTransform(Transform):
@@ -21,6 +23,7 @@ class GISLookup(Lookup):
     def __init__(self, lhs, rhs):
         rhs, *self.rhs_params = rhs if isinstance(rhs, (list, tuple)) else (rhs,)
         super().__init__(lhs, rhs)
+        logger.info("ENTERING: __init__() method")
         self.template_params = {}
         self.process_rhs_params()
 
@@ -33,12 +36,15 @@ class GISLookup(Lookup):
                 raise ValueError("Tuple too long for lookup %s." % self.lookup_name)
         elif isinstance(self.lhs, RasterBandTransform):
             self.process_band_indices(only_lhs=True)
+            logger.info("ENTERING: process_rhs_params() method")
+            logger.warning("process_rhs_params(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def process_band_indices(self, only_lhs=False):
         """
         Extract the lhs band index from the band transform class and the rhs
         band index from the input tuple.
         """
+        logger.warning("ENTERING: process_band_indices() method")
         # PostGIS band indices are 1-based, so the band index needs to be
         # increased to be consistent with the GDALRaster band indices.
         if only_lhs:
@@ -52,9 +58,13 @@ class GISLookup(Lookup):
             self.band_lhs = 1
 
         self.band_rhs, *self.rhs_params = self.rhs_params
+        logger.warning("process_band_indices(self,only_lhs)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, only_lhs)
 
     def get_db_prep_lookup(self, value, connection):
         # get_db_prep_lookup is called by process_rhs from super class
+        logger.info("ENTERING: get_db_prep_lookup() method")
+        logger.warning("get_db_prep_lookup(self,value,connection)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, value, connection)
+        logger.warning("ENTERING: get_db_prep_lookup() method")
         return ("%s", (connection.ops.Adapter(value),))
 
     def process_rhs(self, compiler, connection):
@@ -68,9 +78,14 @@ class GISLookup(Lookup):
         return connection.ops.get_geom_placeholder_sql(
             self.lhs.output_field, rhs, compiler
         )
+        logger.info("ENTERING: process_rhs() method")
+        logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, compiler, connection)
 
     def get_rhs_op(self, connection, rhs):
         # Unlike BuiltinLookup, the GIS get_rhs_op() implementation should
+        logger.info("ENTERING: get_rhs_op() method")
+        logger.warning("get_rhs_op(self,connection,rhs)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, connection, rhs)
+        logger.info("get_rhs_op(self,connection,rhs)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, connection, rhs)
         # return an object (SpatialOperator) with an as_sql() method to allow
         # for more complex computations (where the lhs part can be mixed in).
         return connection.ops.gis_operators[self.lookup_name]
@@ -95,6 +110,7 @@ class GISLookup(Lookup):
 # ------------------
 
 
+logger.info("ENTERING: as_sql() method")
 @BaseSpatialField.register_lookup
 class OverlapsLeftLookup(GISLookup):
     """
@@ -330,6 +346,8 @@ class DistanceLookupBase(GISLookup):
         )
 
 
+logger.info("ENTERING: process_distance() method")
+logger.warning("process_distance(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, compiler, connection)
 @BaseSpatialField.register_lookup
 class DWithinLookup(DistanceLookupBase):
     lookup_name = "dwithin"

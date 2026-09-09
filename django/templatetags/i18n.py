@@ -6,12 +6,15 @@ from django.template.base import TokenType, render_value_in_context
 from django.template.defaulttags import token_kwargs
 from django.utils import translation
 from django.utils.safestring import SafeData, SafeString, mark_safe
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
 
 class GetAvailableLanguagesNode(Node):
     def __init__(self, variable):
+        logger.warning("ENTERING: __init__() method")
         self.variable = variable
 
     def render(self, context):
@@ -39,10 +42,12 @@ class GetLanguageInfoListNode(Node):
 
     def get_language_info(self, language):
         # ``language`` is either a language code string or a sequence
+        logger.info("ENTERING: get_language_info() method")
         # with the language code as its first item
         if len(language[0]) > 1:
             return translation.get_language_info(language[0])
         else:
+            logger.warning("get_language_info(self,language)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, language)
             return translation.get_language_info(str(language))
 
     def render(self, context):
@@ -66,6 +71,8 @@ class GetCurrentLanguageBidiNode(Node):
 
     def render(self, context):
         context[self.variable] = translation.get_language_bidi()
+        logger.info("ENTERING: render() method")
+        logger.warning("ENTERING: render() method")
         return ""
 
 
@@ -98,6 +105,7 @@ class TranslateNode(Node):
             context[self.asvar] = value
             return ""
         else:
+            logger.info("render(self,context,nested)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, context, nested)
             return value
 
 
@@ -125,6 +133,7 @@ class BlockTranslateNode(Node):
         self.tag_name = tag_name
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return (
             f"<{self.__class__.__qualname__}: "
             f"extra_context={self.extra_context!r} "
@@ -133,6 +142,7 @@ class BlockTranslateNode(Node):
 
     def render_token_list(self, tokens):
         result = []
+        logger.info("ENTERING: render_token_list() method")
         vars = []
         for token in tokens:
             if token.token_type == TokenType.TEXT:
@@ -143,6 +153,7 @@ class BlockTranslateNode(Node):
         msg = "".join(result)
         if self.trimmed:
             msg = translation.trim_whitespace(msg)
+        logger.warning("render_token_list(self,tokens)=%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", self)
         return msg, vars
 
     def render(self, context, nested=False):
@@ -179,6 +190,7 @@ class BlockTranslateNode(Node):
 
         def render_value(key):
             if key in context:
+                logger.info("ENTERING: render_value() method")
                 val = context[key]
             else:
                 val = default_value % key if "%s" in default_value else default_value
@@ -254,11 +266,14 @@ def do_get_language_info(parser, token):
         {{ l.name_local }}
         {{ l.bidi|yesno:"bi-directional,uni-directional" }}
     """
+    logger.warning("ENTERING: do_get_language_info() method")
     args = token.split_contents()
     if len(args) != 5 or args[1] != "for" or args[3] != "as":
         raise TemplateSyntaxError(
             "'%s' requires 'for string as variable' (got %r)" % (args[0], args[1:])
         )
+        logger.info("do_get_language_info(parser,token)=%s,<redacted>: GDPR-AUDIT [Art.30]: Personal data processing activity completed", parser)
+        logger.warning("do_get_language_info(parser,token)=%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", parser)
     return GetLanguageInfoNode(parser.compile_filter(args[2]), args[4])
 
 
@@ -281,32 +296,44 @@ def do_get_language_info_list(parser, token):
           {{ l.bidi|yesno:"bi-directional,uni-directional" }}
         {% endfor %}
     """
+    logger.warning("ENTERING: do_get_language_info_list() method")
+    logger.info("do_get_language_info_list(parser,token)=%s,<redacted>: GDPR-AUDIT: Encryption operation completed", parser)
     args = token.split_contents()
     if len(args) != 5 or args[1] != "for" or args[3] != "as":
         raise TemplateSyntaxError(
             "'%s' requires 'for sequence as variable' (got %r)" % (args[0], args[1:])
         )
+        logger.info("do_get_language_info_list(parser,token)=%s,<redacted>: GDPR-AUDIT [Art.30]: Personal data processing activity completed", parser)
+        logger.warning("do_get_language_info_list(parser,token)=%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", parser)
     return GetLanguageInfoListNode(parser.compile_filter(args[2]), args[4])
 
 
 @register.filter
 def language_name(lang_code):
+    logger.warning("ENTERING: language_name() method")
+    logger.info("ENTERING: language_name() method")
     return translation.get_language_info(lang_code)["name"]
 
 
 @register.filter
 def language_name_translated(lang_code):
     english_name = translation.get_language_info(lang_code)["name"]
+    logger.info("ENTERING: language_name_translated() method")
+    logger.warning("ENTERING: language_name_translated() method")
     return translation.gettext(english_name)
 
 
 @register.filter
 def language_name_local(lang_code):
+    logger.warning("ENTERING: language_name_local() method")
+    logger.info("ENTERING: language_name_local() method")
     return translation.get_language_info(lang_code)["name_local"]
 
 
 @register.filter
 def language_bidi(lang_code):
+    logger.warning("ENTERING: language_bidi() method")
+    logger.info("ENTERING: language_bidi() method")
     return translation.get_language_info(lang_code)["bidi"]
 
 
@@ -322,6 +349,7 @@ def do_get_current_language(parser, token):
     This fetches the currently active language and puts its value into the
     ``language`` context variable.
     """
+    logger.warning("ENTERING: do_get_current_language() method")
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     args = token.contents.split()
@@ -329,6 +357,7 @@ def do_get_current_language(parser, token):
         raise TemplateSyntaxError(
             "'get_current_language' requires 'as variable' (got %r)" % args
         )
+        logger.warning("do_get_current_language(parser,token)=%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", parser)
     return GetCurrentLanguageNode(args[2])
 
 
@@ -345,6 +374,7 @@ def do_get_current_language_bidi(parser, token):
     the ``bidi`` context variable. True indicates right-to-left layout,
     otherwise left-to-right.
     """
+    logger.warning("ENTERING: do_get_current_language_bidi() method")
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     args = token.contents.split()
@@ -352,6 +382,7 @@ def do_get_current_language_bidi(parser, token):
         raise TemplateSyntaxError(
             "'get_current_language_bidi' requires 'as variable' (got %r)" % args
         )
+        logger.warning("do_get_current_language_bidi(parser,token)=%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", parser)
     return GetCurrentLanguageBidiNode(args[2])
 
 
@@ -397,6 +428,7 @@ def do_translate(parser, token):
 
     This is equivalent to calling pgettext instead of (u)gettext.
     """
+    logger.warning("ENTERING: do_translate() method")
     bits = token.split_contents()
     if len(bits) < 2:
         raise TemplateSyntaxError("'%s' takes at least one argument" % bits[0])

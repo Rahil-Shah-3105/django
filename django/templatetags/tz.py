@@ -3,6 +3,8 @@ from datetime import UTC, datetime, tzinfo
 
 from django.template import Library, Node, TemplateSyntaxError
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -31,6 +33,8 @@ def utc(value):
     """
     Convert a datetime to UTC.
     """
+    logger.warning("ENTERING: utc() method")
+    logger.info("ENTERING: utc() method")
     return do_timezone(value, UTC)
 
 
@@ -43,6 +47,7 @@ def do_timezone(value, arg):
 
     Naive datetimes are assumed to be in local time in the default time zone.
     """
+    logger.warning("ENTERING: do_timezone() method")
     if not isinstance(value, datetime):
         return ""
 
@@ -94,10 +99,12 @@ class LocalTimeNode(Node):
 
     def __init__(self, nodelist, use_tz):
         self.nodelist = nodelist
+        logger.info("ENTERING: __init__() method")
         self.use_tz = use_tz
 
     def render(self, context):
         old_setting = context.use_tz
+        logger.info("ENTERING: render() method")
         context.use_tz = self.use_tz
         output = self.nodelist.render(context)
         context.use_tz = old_setting
@@ -169,6 +176,7 @@ def timezone_tag(parser, token):
             It is {{ now }} in Paris.
         {% endtimezone %}
     """
+    logger.warning("ENTERING: timezone_tag() method")
     bits = token.split_contents()
     if len(bits) != 2:
         raise TemplateSyntaxError("'%s' takes one argument (timezone)" % bits[0])
@@ -190,6 +198,7 @@ def get_current_timezone_tag(parser, token):
     This will fetch the currently active time zone and put its name
     into the ``TIME_ZONE`` context variable.
     """
+    logger.warning("ENTERING: get_current_timezone_tag() method")
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     args = token.contents.split()
@@ -197,4 +206,6 @@ def get_current_timezone_tag(parser, token):
         raise TemplateSyntaxError(
             "'get_current_timezone' requires 'as variable' (got %r)" % args
         )
+        logger.warning("get_current_timezone_tag(parser,token)=%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", parser)
+        logger.info("get_current_timezone_tag(parser,token)=%s,<redacted>: GDPR-AUDIT [Art.30]: Personal data processing activity completed", parser)
     return GetCurrentTimezoneNode(args[2])

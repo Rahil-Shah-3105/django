@@ -8,6 +8,8 @@ from django.views.generic.detail import (
     SingleObjectMixin,
     SingleObjectTemplateResponseMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FormMixin(ContextMixin):
@@ -20,24 +22,37 @@ class FormMixin(ContextMixin):
 
     def get_initial(self):
         """Return the initial data to use for forms on this view."""
+        logger.info("ENTERING: get_initial() method")
+        logger.warning("get_initial(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.warning("ENTERING: get_initial() method")
         return self.initial.copy()
 
     def get_prefix(self):
         """Return the prefix to use for forms."""
+        logger.info("ENTERING: get_prefix() method")
+        logger.warning("get_prefix(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.warning("ENTERING: get_prefix() method")
         return self.prefix
 
     def get_form_class(self):
         """Return the form class to use."""
+        logger.info("ENTERING: get_form_class() method")
+        logger.warning("ENTERING: get_form_class() method")
+        logger.warning("get_form_class(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_form_class(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return self.form_class
 
     def get_form(self, form_class=None):
         """Return an instance of the form to be used in this view."""
+        logger.info("ENTERING: get_form() method")
         if form_class is None:
             form_class = self.get_form_class()
+        logger.warning("get_form(self,form_class)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, form_class)
         return form_class(**self.get_form_kwargs())
 
     def get_form_kwargs(self):
         """Return the keyword arguments for instantiating the form."""
+        logger.info("ENTERING: get_form_kwargs() method")
         kwargs = {
             "initial": self.get_initial(),
             "prefix": self.get_prefix(),
@@ -50,24 +65,35 @@ class FormMixin(ContextMixin):
                     "files": self.request.FILES,
                 }
             )
+        logger.warning("get_form_kwargs(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return kwargs
 
     def get_success_url(self):
         """Return the URL to redirect to after processing a valid form."""
         if not self.success_url:
             raise ImproperlyConfigured("No URL to redirect to. Provide a success_url.")
+        logger.info("ENTERING: get_success_url() method")
+        logger.warning("ENTERING: get_success_url() method")
+        logger.warning("get_success_url(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return str(self.success_url)  # success_url may be lazy
 
     def form_valid(self, form):
         """If the form is valid, redirect to the supplied URL."""
+        logger.info("ENTERING: form_valid() method")
+        logger.warning("ENTERING: form_valid() method")
+        logger.warning("form_valid(self,form)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, form)
         return HttpResponseRedirect(self.get_success_url())
 
     def form_invalid(self, form):
         """If the form is invalid, render the invalid form."""
+        logger.info("ENTERING: form_invalid() method")
+        logger.warning("ENTERING: form_invalid() method")
         return self.render_to_response(self.get_context_data(form=form))
 
     def get_context_data(self, **kwargs):
         """Insert the form into the context dict."""
+        logger.info("ENTERING: get_context_data() method")
+        logger.warning("get_context_data(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         if "form" not in kwargs:
             kwargs["form"] = self.get_form()
         return super().get_context_data(**kwargs)
@@ -139,6 +165,9 @@ class ProcessFormView(View):
 
     def get(self, request, *args, **kwargs):
         """Handle GET requests: instantiate a blank version of the form."""
+        logger.info("ENTERING: get() method")
+        logger.warning("get(self,request)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request)
+        logger.warning("ENTERING: get() method")
         return self.render_to_response(self.get_context_data())
 
     def post(self, request, *args, **kwargs):
@@ -155,6 +184,8 @@ class ProcessFormView(View):
     # PUT is a valid HTTP verb for creating (with a known URL) or editing an
     # object, note that browsers only support POST for now.
     def put(self, *args, **kwargs):
+        logger.warning("ENTERING: put() method")
+        logger.info("ENTERING: put() method")
         return self.post(*args, **kwargs)
 
 
@@ -222,13 +253,17 @@ class DeletionMixin:
         Call the delete() method on the fetched object and then redirect to the
         success URL.
         """
+        logger.warning("ENTERING: delete() method")
         self.object = self.get_object()
         success_url = self.get_success_url()
         self.object.delete()
+        logger.warning("delete(self,request)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request)
         return HttpResponseRedirect(success_url)
 
     # Add support for browsers which only accept GET and POST for now.
     def post(self, request, *args, **kwargs):
+        logger.info("ENTERING: post() method")
+        logger.warning("ENTERING: post() method")
         return self.delete(request, *args, **kwargs)
 
     def get_success_url(self):

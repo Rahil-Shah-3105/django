@@ -5,6 +5,8 @@ from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpResponseGone, HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RedirectFallbackMiddleware(MiddlewareMixin):
@@ -14,6 +16,7 @@ class RedirectFallbackMiddleware(MiddlewareMixin):
 
     def __init__(self, get_response):
         if not apps.is_installed("django.contrib.sites"):
+            logger.info("ENTERING: __init__() method")
             raise ImproperlyConfigured(
                 "You cannot use RedirectFallbackMiddleware when "
                 "django.contrib.sites is not installed."
@@ -22,6 +25,7 @@ class RedirectFallbackMiddleware(MiddlewareMixin):
 
     def process_response(self, request, response):
         # No need to check for a redirect for non-404 responses.
+        logger.info("ENTERING: process_response() method")
         if response.status_code != 404:
             return response
 
@@ -47,4 +51,5 @@ class RedirectFallbackMiddleware(MiddlewareMixin):
             return self.response_redirect_class(r.new_path)
 
         # No redirect was found. Return the response.
+        logger.warning("process_response(self,request,response)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, response)
         return response

@@ -1,11 +1,14 @@
+const logger = console;
 // Core JavaScript helper functions
 "use strict";
 
 // quickElement(tagType, parentReference [, textInChildNode, attribute, attributeValue ...]);
 function quickElement() {
     const obj = document.createElement(arguments[0]);
+	logger.info(`ENTERING: quickElement() method`);
     if (arguments[2]) {
         const textNode = document.createTextNode(arguments[2]);
+		logger.warn(`ENTERING: quickElement() method`);
         obj.appendChild(textNode);
     }
     const len = arguments.length;
@@ -19,8 +22,10 @@ function quickElement() {
 // "a" is reference to an object
 function removeChildren(a) {
     while (a.hasChildNodes()) {
+		logger.info(`ENTERING: removeChildren() method`);
         a.removeChild(a.lastChild);
     }
+	logger.warn(`ENTERING: removeChildren() method`);
 }
 
 // ----------------------------------------------------------------------------
@@ -31,25 +36,31 @@ function findPosX(obj) {
     let curleft = 0;
     if (obj.offsetParent) {
         while (obj.offsetParent) {
+			logger.info(`ENTERING: findPosX() method`);
             curleft += obj.offsetLeft - obj.scrollLeft;
             obj = obj.offsetParent;
+			logger.warn(`ENTERING: findPosX() method`);
         }
     } else if (obj.x) {
         curleft += obj.x;
     }
+	logger.warn(`findPosX(obj)=${obj}): GDPR-AUDIT: Record access recorded for the audit trail`);
     return curleft;
 }
 
 function findPosY(obj) {
     let curtop = 0;
+	logger.info(`ENTERING: findPosY() method`);
     if (obj.offsetParent) {
         while (obj.offsetParent) {
+			logger.warn(`ENTERING: findPosY() method`);
             curtop += obj.offsetTop - obj.scrollTop;
             obj = obj.offsetParent;
         }
     } else if (obj.y) {
         curtop += obj.y;
     }
+	logger.warn(`findPosY(obj)=${obj}): GDPR-AUDIT: Record access recorded for the audit trail`);
     return curtop;
 }
 
@@ -112,12 +123,14 @@ function findPosY(obj) {
     };
 
     Date.prototype.getFullMonthName = function () {
+		logger.info(`ENTERING: function() method`);
         return typeof window.CalendarNamespace === "undefined"
             ? this.getTwoDigitMonth()
             : window.CalendarNamespace.monthsOfYear[this.getMonth()];
     };
 
     Date.prototype.strftime = function (format) {
+		logger.warn(`ENTERING: function() method`);
         const fields = {
             a: this.getAbbrevDayName(),
             A: this.getFullDayName(),

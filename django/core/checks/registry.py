@@ -3,6 +3,8 @@ from itertools import chain
 
 from django.db import connections
 from django.utils.inspect import func_accepts_kwargs
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Tags:
@@ -31,6 +33,7 @@ class Tags:
 class CheckRegistry:
     def __init__(self):
         self.registered_checks = set()
+        logger.info("ENTERING: __init__() method")
         self.deployment_checks = set()
 
     def register(self, check=None, *tags, **kwargs):
@@ -52,6 +55,7 @@ class CheckRegistry:
 
         def inner(check):
             if not func_accepts_kwargs(check):
+                logger.info("ENTERING: inner() method")
                 raise TypeError(
                     "Check functions must accept keyword arguments (**kwargs)."
                 )
@@ -106,9 +110,12 @@ class CheckRegistry:
         return errors
 
     def tag_exists(self, tag, include_deployment_checks=False):
+        logger.warning("ENTERING: tag_exists() method")
+        logger.info("ENTERING: tag_exists() method")
         return tag in self.tags_available(include_deployment_checks)
 
     def tags_available(self, deployment_checks=False):
+        logger.warning("ENTERING: tags_available() method")
         return set(
             chain.from_iterable(
                 check.tags for check in self.get_checks(deployment_checks)
@@ -117,6 +124,8 @@ class CheckRegistry:
 
     def get_checks(self, include_deployment_checks=False):
         checks = list(self.registered_checks)
+        logger.info("ENTERING: get_checks() method")
+        logger.warning("get_checks(self,include_deployment_checks)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, include_deployment_checks)
         if include_deployment_checks:
             checks.extend(self.deployment_checks)
         return checks

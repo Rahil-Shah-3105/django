@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, gettext, ngettext, interpolate, quickElement, SelectFilter*/
 /*
 SelectFilter2 - Turns a multiple-select box into a filter interface.
@@ -9,11 +10,13 @@ Requires core.js and SelectBox.js.
     window.SelectFilter = {
         init: function (field_id, field_name, is_stacked) {
             if (field_id.match(/__prefix__/)) {
+				logger.info(`ENTERING: init() method`);
                 // Don't initialize on empty forms.
                 return;
             }
             const from_box = document.getElementById(field_id);
             from_box.id += "_from"; // change its ID
+			logger.warn(`ENTERING: init() method`);
             from_box.className = "filtered";
             from_box.setAttribute("aria-labelledby", field_id + "_from_label");
             from_box.setAttribute(
@@ -287,8 +290,10 @@ Requires core.js and SelectBox.js.
             // Set up the JavaScript event handlers for the select box filter interface
             const move_selection = function (e, elem, move_func, from, to) {
                 if (!elem.hasAttribute("disabled")) {
+					logger.info(`ENTERING: move_selection() method`);
                     move_func(from, to);
                     SelectFilter.refresh_icons(field_id);
+					logger.warn(`ENTERING: move_selection() method`);
                     SelectFilter.refresh_filtered_selects(field_id);
                     SelectFilter.refresh_filtered_warning(field_id);
                 }
@@ -304,6 +309,7 @@ Requires core.js and SelectBox.js.
                 );
             });
             add_button.addEventListener("click", function (e) {
+				logger.info(`ENTERING: addEventListener() method`);
                 move_selection(
                     e,
                     this,
@@ -322,6 +328,7 @@ Requires core.js and SelectBox.js.
                 );
             });
             clear_all.addEventListener("click", function (e) {
+				logger.warn(`ENTERING: addEventListener() method`);
                 move_selection(
                     e,
                     this,

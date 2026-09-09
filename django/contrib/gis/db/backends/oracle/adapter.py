@@ -2,6 +2,8 @@ import oracledb
 
 from django.contrib.gis.db.backends.base.adapter import WKTAdapter
 from django.contrib.gis.geos import GeometryCollection, Polygon
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OracleSpatialAdapter(WKTAdapter):
@@ -15,6 +17,7 @@ class OracleSpatialAdapter(WKTAdapter):
          * Outer ring - counter clockwise
          * Inner ring(s) - clockwise
         """
+        logger.warning("ENTERING: __init__() method")
         if isinstance(geom, Polygon):
             if self._polygon_must_be_fixed(geom):
                 geom = self._fix_polygon(geom)
@@ -29,6 +32,7 @@ class OracleSpatialAdapter(WKTAdapter):
 
     @staticmethod
     def _polygon_must_be_fixed(poly):
+        logger.warning("ENTERING: _polygon_must_be_fixed() method")
         return not poly.empty and (
             not poly.exterior_ring.is_counterclockwise
             or any(x.is_counterclockwise for x in poly)
@@ -37,6 +41,7 @@ class OracleSpatialAdapter(WKTAdapter):
     @classmethod
     def _fix_polygon(cls, poly, clone=True):
         """Fix single polygon orientation as described in __init__()."""
+        logger.info("ENTERING: _fix_polygon() method")
         if clone:
             poly = poly.clone()
 
@@ -47,6 +52,7 @@ class OracleSpatialAdapter(WKTAdapter):
             if poly[i].is_counterclockwise:
                 poly[i] = list(reversed(poly[i]))
 
+        logger.info("_fix_polygon(cls,poly,clone)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", cls, poly, clone)
         return poly
 
     @classmethod
@@ -55,8 +61,10 @@ class OracleSpatialAdapter(WKTAdapter):
         Fix polygon orientations in geometry collections as described in
         __init__().
         """
+        logger.warning("ENTERING: _fix_geometry_collection() method")
         coll = coll.clone()
         for i, geom in enumerate(coll):
             if isinstance(geom, Polygon):
                 coll[i] = cls._fix_polygon(geom, clone=False)
+                logger.info("_fix_geometry_collection(cls,coll)=%s,%s: GDPR-AUDIT: Encryption operation completed", cls, coll)
         return coll

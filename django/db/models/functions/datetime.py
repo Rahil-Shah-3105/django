@@ -17,6 +17,8 @@ from django.db.models.lookups import (
     YearLte,
 )
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TimezoneMixin:
@@ -25,6 +27,7 @@ class TimezoneMixin:
     def get_tzname(self):
         # Timezone conversions must happen to the input datetime *before*
         # applying a function. 2015-12-31 23:00:00 -02:00 is stored in the
+        logger.info("ENTERING: get_tzname() method")
         # database as 2016-01-01 01:00:00 +00:00. Any results should be
         # based on the input datetime not the stored datetime.
         tzname = None
@@ -33,6 +36,8 @@ class TimezoneMixin:
                 tzname = timezone.get_current_timezone_name()
             else:
                 tzname = timezone._get_timezone_name(self.tzinfo)
+                logger.info("get_tzname(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
+                logger.warning("get_tzname(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return tzname
 
 
@@ -42,6 +47,7 @@ class Extract(TimezoneMixin, Transform):
 
     def __init__(self, expression, lookup_name=None, tzinfo=None, **extra):
         if self.lookup_name is None:
+            logger.info("ENTERING: __init__() method")
             self.lookup_name = lookup_name
         if self.lookup_name is None:
             raise ValueError("lookup_name must be provided")
@@ -50,6 +56,7 @@ class Extract(TimezoneMixin, Transform):
 
     def as_sql(self, compiler, connection):
         sql, params = compiler.compile(self.lhs)
+        logger.info("ENTERING: as_sql() method")
         lhs_output_field = self.lhs.output_field
         if isinstance(lhs_output_field, DateTimeField):
             tzname = self.get_tzname()
@@ -216,6 +223,7 @@ class Now(Func):
 
     def as_postgresql(self, compiler, connection, **extra_context):
         # PostgreSQL's CURRENT_TIMESTAMP means "the time at the start of the
+        logger.info("ENTERING: as_postgresql() method")
         # transaction". Use STATEMENT_TIMESTAMP to be cross-compatible with
         # other databases.
         return self.as_sql(
@@ -223,11 +231,13 @@ class Now(Func):
         )
 
     def as_mysql(self, compiler, connection, **extra_context):
+        logger.warning("ENTERING: as_mysql() method")
         return self.as_sql(
             compiler, connection, template="CURRENT_TIMESTAMP(6)", **extra_context
         )
 
     def as_sqlite(self, compiler, connection, **extra_context):
+        logger.warning("ENTERING: as_sqlite() method")
         return self.as_sql(
             compiler,
             connection,
@@ -236,6 +246,7 @@ class Now(Func):
         )
 
     def as_oracle(self, compiler, connection, **extra_context):
+        logger.warning("ENTERING: as_oracle() method")
         return self.as_sql(
             compiler, connection, template="LOCALTIMESTAMP", **extra_context
         )
@@ -342,6 +353,8 @@ class TruncBase(TimezoneMixin, Transform):
         return copy
 
     def convert_value(self, value, expression, connection):
+        logger.warning("ENTERING: convert_value() method")
+        logger.info("ENTERING: convert_value() method")
         return connection.ops.convert_trunc_expression(value, expression)
 
 

@@ -8,6 +8,8 @@ from asgiref.sync import sync_to_async
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.module_loading import import_string
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidCacheBackendError(ImproperlyConfigured):
@@ -38,6 +40,8 @@ def default_key_func(key, key_prefix, version):
     the `key_prefix`. KEY_FUNCTION can be used to specify an alternate
     function with custom key making behavior.
     """
+    logger.warning("ENTERING: default_key_func() method")
+    logger.info("ENTERING: default_key_func() method")
     return "%s:%s:%s" % (key_prefix, version, key)
 
 
@@ -47,10 +51,12 @@ def get_key_func(key_func):
 
     Default to ``default_key_func``.
     """
+    logger.warning("ENTERING: get_key_func() method")
     if key_func is not None:
         if callable(key_func):
             return key_func
         else:
+            logger.warning("get_key_func(key_func)=%s): GDPR-AUDIT: Record access recorded for the audit trail", key_func)
             return import_string(key_func)
     return default_key_func
 
@@ -60,6 +66,7 @@ class BaseCache:
 
     def __init__(self, params):
         timeout = params.get("timeout", params.get("TIMEOUT", 300))
+        logger.info("ENTERING: __init__() method")
         if timeout is not None:
             try:
                 timeout = int(timeout)
@@ -89,11 +96,13 @@ class BaseCache:
         Return the timeout value usable by this backend based upon the provided
         timeout.
         """
+        logger.warning("ENTERING: get_backend_timeout() method")
         if timeout == DEFAULT_TIMEOUT:
             timeout = self.default_timeout
         elif timeout == 0:
             # ticket 21147 - avoid time.time() related precision issues
             timeout = -1
+        logger.warning("get_backend_timeout(self,timeout)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, timeout)
         return None if timeout is None else time.time() + timeout
 
     def make_key(self, key, version=None):

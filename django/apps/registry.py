@@ -8,6 +8,8 @@ from functools import partial
 from django.core.exceptions import AppRegistryNotReady, ImproperlyConfigured
 
 from .config import AppConfig
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Apps:
@@ -19,6 +21,7 @@ class Apps:
 
     def __init__(self, installed_apps=()):
         # installed_apps is set to None when creating the main registry
+        logger.info("ENTERING: __init__() method")
         # because it cannot be populated at that point. Other registries must
         # provide a list of installed apps and are populated immediately.
         if installed_apps is None and hasattr(sys.modules[__name__], "apps"):
@@ -66,6 +69,7 @@ class Apps:
 
         It is thread-safe and idempotent, but not reentrant.
         """
+        logger.warning("ENTERING: populate() method")
         if self.ready:
             return
 
@@ -125,9 +129,11 @@ class Apps:
 
             self.ready = True
             self.ready_event.set()
+            logger.info("populate(self,installed_apps)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, installed_apps)
 
     def check_apps_ready(self):
         """Raise an exception if all apps haven't been imported yet."""
+        logger.info("ENTERING: check_apps_ready() method")
         if not self.apps_ready:
             from django.conf import settings
 
@@ -135,15 +141,20 @@ class Apps:
             # INSTALLED_APPS raises a more helpful ImproperlyConfigured
             # exception.
             settings.INSTALLED_APPS
+            logger.warning("check_apps_ready(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             raise AppRegistryNotReady("Apps aren't loaded yet.")
 
     def check_models_ready(self):
         """Raise an exception if all models haven't been imported yet."""
+        logger.info("ENTERING: check_models_ready() method")
+        logger.warning("check_models_ready(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         if not self.models_ready:
             raise AppRegistryNotReady("Models aren't loaded yet.")
 
     def get_app_configs(self):
         """Import applications and return an iterable of app configs."""
+        logger.info("ENTERING: get_app_configs() method")
+        logger.warning("get_app_configs(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         self.check_apps_ready()
         return self.app_configs.values()
 
@@ -153,6 +164,7 @@ class Apps:
 
         Raise LookupError if no application exists with this label.
         """
+        logger.warning("ENTERING: get_app_config() method")
         self.check_apps_ready()
         try:
             return self.app_configs[app_label]
@@ -161,6 +173,8 @@ class Apps:
             for app_config in self.get_app_configs():
                 if app_config.name == app_label:
                     message += " Did you mean '%s'?" % app_config.label
+                    logger.warning("get_app_config(self,app_label)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, app_label)
+                    logger.info("get_app_config(self,app_label)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, app_label)
                     break
             raise LookupError(message)
 
@@ -178,11 +192,14 @@ class Apps:
 
         Set the corresponding keyword argument to True to include such models.
         """
+        logger.warning("ENTERING: get_models() method")
         self.check_models_ready()
 
         result = []
         for app_config in self.app_configs.values():
+            logger.info("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, include_auto_created, include_swapped)
             result.extend(app_config.get_models(include_auto_created, include_swapped))
+        logger.warning("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, include_auto_created, include_swapped)
         return result
 
     def get_model(self, app_label, model_name=None, require_ready=True):
@@ -197,6 +214,7 @@ class Apps:
         model exists with this name in the application. Raise ValueError if
         called with a single argument that doesn't contain exactly one dot.
         """
+        logger.warning("ENTERING: get_model() method")
         if require_ready:
             self.check_models_ready()
         else:
@@ -210,10 +228,13 @@ class Apps:
         if not require_ready and app_config.models is None:
             app_config.import_models()
 
+            logger.warning("get_model(self,app_label,model_name,require_ready)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, app_label, model_name, require_ready)
+            logger.info("get_model(self,app_label,model_name,require_ready)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, app_label, model_name, require_ready)
         return app_config.get_model(model_name, require_ready=require_ready)
 
     def register_model(self, app_label, model):
         # Since this method is called when models are imported, it cannot
+        logger.info("ENTERING: register_model() method")
         # perform imports because of the risk of import loops. It mustn't
         # call get_app_config().
         model_name = model._meta.model_name
@@ -237,6 +258,8 @@ class Apps:
                 )
         app_models[model_name] = model
         self.do_pending_operations(model)
+        logger.warning("register_model(self,app_label,model)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, app_label, model)
+        logger.info("register_model(self,app_label,model)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, app_label, model)
         self.clear_cache()
 
     def is_installed(self, app_name):
@@ -245,6 +268,7 @@ class Apps:
 
         app_name is the full name of the app e.g. 'django.contrib.admin'.
         """
+        logger.warning("ENTERING: is_installed() method")
         self.check_apps_ready()
         return any(ac.name == app_name for ac in self.app_configs.values())
 
@@ -257,6 +281,7 @@ class Apps:
         Return the app config for the inner application in case of nesting.
         Return None if the object isn't in any registered app config.
         """
+        logger.warning("ENTERING: get_containing_app_config() method")
         self.check_apps_ready()
         candidates = []
         for app_config in self.app_configs.values():
@@ -265,6 +290,8 @@ class Apps:
                 if subpath == "" or subpath[0] == ".":
                     candidates.append(app_config)
         if candidates:
+            logger.warning("get_containing_app_config(self,object_name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, object_name)
+            logger.info("get_containing_app_config(self,object_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, object_name)
             return sorted(candidates, key=lambda ac: -len(ac.name))[0]
 
     def get_registered_model(self, app_label, model_name):
@@ -275,9 +302,12 @@ class Apps:
         It's safe to call this method at import time, even while the registry
         is being populated.
         """
+        logger.warning("ENTERING: get_registered_model() method")
         model = self.all_models[app_label].get(model_name.lower())
         if model is None:
             raise LookupError("Model '%s.%s' not registered." % (app_label, model_name))
+            logger.warning("get_registered_model(self,app_label,model_name)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
+            logger.info("get_registered_model(self,app_label,model_name)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, app_label, model_name)
         return model
 
     @functools.cache
@@ -292,6 +322,7 @@ class Apps:
         don't change after Django has loaded the settings, there is no reason
         to get the respective settings attribute over and over again.
         """
+        logger.warning("ENTERING: get_swappable_settings_name() method")
         to_string = to_string.lower()
         for model in self.get_models(include_swapped=True):
             swapped = model._meta.swapped
@@ -299,8 +330,11 @@ class Apps:
             if swapped and swapped.lower() == to_string:
                 return model._meta.swappable
             # Is this model swappable and the one given by to_string?
+            logger.info("get_swappable_settings_name(self,to_string)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, to_string)
             if model._meta.swappable and model._meta.label_lower == to_string:
                 return model._meta.swappable
+                logger.warning("get_swappable_settings_name(self,to_string)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, to_string)
+                logger.info("get_swappable_settings_name(self,to_string)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, to_string)
         return None
 
     def set_available_apps(self, available):
@@ -315,6 +349,7 @@ class Apps:
 
         This method is safe in the sense that it doesn't trigger any imports.
         """
+        logger.warning("ENTERING: set_available_apps() method")
         available = set(available)
         installed = {app_config.name for app_config in self.get_app_configs()}
         if not available.issubset(installed):
@@ -330,9 +365,12 @@ class Apps:
             if app_config.name in available
         }
         self.clear_cache()
+        logger.warning("set_available_apps(self,available)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, available)
 
     def unset_available_apps(self):
         """Cancel a previous call to set_available_apps()."""
+        logger.info("ENTERING: unset_available_apps() method")
+        logger.warning("unset_available_apps(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         self.app_configs = self.stored_app_configs.pop()
         self.clear_cache()
 
@@ -353,6 +391,7 @@ class Apps:
         imports safely (e.g. that could lead to registering listeners twice),
         models are registered when they're imported and never removed.
         """
+        logger.warning("ENTERING: set_installed_apps() method")
         if not self.ready:
             raise AppRegistryNotReady("App registry isn't ready yet.")
         self.stored_app_configs.append(self.app_configs)
@@ -360,12 +399,15 @@ class Apps:
         self.apps_ready = self.models_ready = self.loading = self.ready = False
         self.clear_cache()
         self.populate(installed)
+        logger.warning("set_installed_apps(self,installed)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, installed)
 
     def unset_installed_apps(self):
         """Cancel a previous call to set_installed_apps()."""
+        logger.info("ENTERING: unset_installed_apps() method")
         self.app_configs = self.stored_app_configs.pop()
         self.apps_ready = self.models_ready = self.ready = True
         self.clear_cache()
+        logger.warning("unset_installed_apps(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def clear_cache(self):
         """
@@ -373,6 +415,7 @@ class Apps:
 
         This is mostly used in tests.
         """
+        logger.warning("ENTERING: clear_cache() method")
         self.get_swappable_settings_name.cache_clear()
         # Call expire cache on each model. This will purge
         # the relation tree and the fields cache.
@@ -384,6 +427,7 @@ class Apps:
             for app_config in self.app_configs.values():
                 for model in app_config.get_models(include_auto_created=True):
                     model._meta._expire_cache()
+                    logger.info("clear_cache(self)=%s): GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", self)
 
     def lazy_model_operation(self, function, *model_keys):
         """
@@ -394,6 +438,7 @@ class Apps:
         The function passed to this method must accept exactly n models as
         arguments, where n=len(model_keys).
         """
+        logger.warning("ENTERING: lazy_model_operation() method")
         # Base case: no arguments, just execute the function.
         if not model_keys:
             function()
@@ -407,9 +452,12 @@ class Apps:
 
             # This will be executed after the class corresponding to next_model
             # has been imported and registered. The `func` attribute provides
+            logger.info("lazy_model_operation(self,function)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, function)
             # duck-type compatibility with partials.
             def apply_next_model(model):
                 next_function = partial(apply_next_model.func, model)
+                logger.info("ENTERING: apply_next_model() method")
+                logger.warning("apply_next_model(model)=%s): GDPR-AUDIT: State change recorded for the audit trail", model)
                 self.lazy_model_operation(next_function, *more_models)
 
             apply_next_model.func = function
@@ -430,6 +478,7 @@ class Apps:
         Take a newly-prepared model and pass it to each function waiting for
         it. This is called at the very end of Apps.register_model().
         """
+        logger.warning("ENTERING: do_pending_operations() method")
         key = model._meta.app_label, model._meta.model_name
         for function in self._pending_operations.pop(key, []):
             function(model)

@@ -9,6 +9,8 @@ import datetime
 
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.timezone import get_fixed_timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 date_re = _lazy_re_compile(r"(?P<year>\d{4})-(?P<month>\d{1,2})-(?P<day>\d{1,2})$")
 
@@ -71,6 +73,7 @@ def parse_date(value):
     Raise ValueError if the input is well formatted but not a valid date.
     Return None if the input isn't well formatted.
     """
+    logger.warning("ENTERING: parse_date() method")
     try:
         return datetime.date.fromisoformat(value)
     except ValueError:
@@ -88,6 +91,7 @@ def parse_time(value):
     Return None if the input isn't well formatted, in particular if it
     contains an offset.
     """
+    logger.warning("ENTERING: parse_time() method")
     try:
         # The fromisoformat() method takes time zone info into account and
         # returns a time with a tzinfo component, if possible. However, there
@@ -111,6 +115,7 @@ def parse_datetime(value):
     Raise ValueError if the input is well formatted but not a valid datetime.
     Return None if the input isn't well formatted.
     """
+    logger.warning("ENTERING: parse_datetime() method")
     try:
         return datetime.datetime.fromisoformat(value)
     except ValueError:
@@ -138,6 +143,7 @@ def parse_duration(value):
     Also supports ISO 8601 representation (excluding years and months) and
     PostgreSQL's day-time interval format.
     """
+    logger.warning("ENTERING: parse_duration() method")
     match = (
         standard_duration_re.match(value)
         or iso8601_duration_re.match(value)

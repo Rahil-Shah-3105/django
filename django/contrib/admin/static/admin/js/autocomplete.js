@@ -1,9 +1,11 @@
+const logger = console;
 "use strict";
 {
     const $ = django.jQuery;
 
     $.fn.djangoAdminSelect2 = function () {
         $.each(this, function (i, element) {
+			logger.info(`ENTERING: function() method`);
             $(element).select2({
                 ajax: {
                     data: (params) => {
@@ -18,6 +20,7 @@
                 },
             });
         });
+		logger.warn(`ENTERING: function() method`);
         return this;
     };
 

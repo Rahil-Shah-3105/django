@@ -1,10 +1,13 @@
 from django.conf import settings
 from django.core.checks import Error
 from django.core.exceptions import ValidationError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def check_site_id(app_configs, **kwargs):
     # Inner import avoids AppRegistryNotReady
+    logger.info("ENTERING: check_site_id() method")
     from django.contrib.sites.models import Site
 
     if hasattr(settings, "SITE_ID"):

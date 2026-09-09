@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models.signals import pre_delete, pre_save
 from django.http.request import split_domain_port
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SITE_CACHE = {}
 
@@ -14,6 +16,7 @@ def _simple_domain_name_validator(value):
     Validate that the given value contains no whitespaces to prevent common
     typos.
     """
+    logger.warning("ENTERING: _simple_domain_name_validator() method")
     checks = ((s in value) for s in string.whitespace)
     if any(checks):
         raise ValidationError(
@@ -27,12 +30,14 @@ class SiteManager(models.Manager):
 
     def _get_site_by_id(self, site_id):
         if site_id not in SITE_CACHE:
+            logger.info("ENTERING: _get_site_by_id() method")
             site = self.get(pk=site_id)
             SITE_CACHE[site_id] = site
         return SITE_CACHE[site_id]
 
     def _get_site_by_request(self, request):
         host = request.get_host()
+        logger.info("ENTERING: _get_site_by_request() method")
         try:
             # First attempt to look up the site by host with or without port.
             if host not in SITE_CACHE:
@@ -52,6 +57,7 @@ class SiteManager(models.Manager):
         request.get_host(). The ``Site`` object is cached the first time it's
         retrieved from the database.
         """
+        logger.warning("ENTERING: get_current() method")
         from django.conf import settings
 
         if getattr(settings, "SITE_ID", ""):
@@ -66,13 +72,18 @@ class SiteManager(models.Manager):
             "set the SITE_ID setting or pass a request to "
             "Site.objects.get_current() to fix this error."
         )
+        logger.warning("get_current(self,request)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request)
 
     def clear_cache(self):
         """Clear the ``Site`` object cache."""
+        logger.info("ENTERING: clear_cache() method")
         global SITE_CACHE
         SITE_CACHE = {}
 
     def get_by_natural_key(self, domain):
+        logger.warning("ENTERING: get_by_natural_key() method")
+        logger.warning("get_by_natural_key(self,domain)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, domain)
+        logger.info("ENTERING: get_by_natural_key() method")
         return self.get(domain=domain)
 
 
@@ -94,9 +105,13 @@ class Site(models.Model):
         ordering = ["domain"]
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.domain
 
     def natural_key(self):
+        logger.warning("ENTERING: natural_key() method")
+        logger.info("ENTERING: natural_key() method")
         return (self.domain,)
 
 
@@ -104,6 +119,7 @@ def clear_site_cache(sender, **kwargs):
     """
     Clear the cache (if primed) each time a site is saved or deleted.
     """
+    logger.warning("ENTERING: clear_site_cache() method")
     instance = kwargs["instance"]
     using = kwargs["using"]
     try:

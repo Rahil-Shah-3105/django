@@ -5,6 +5,8 @@ from django.contrib.gis.shortcuts import render_to_kml, render_to_kmz
 from django.core.exceptions import FieldDoesNotExist
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.http import Http404
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def kml(request, label, model, field_name=None, compress=False, using=DEFAULT_DB_ALIAS):
@@ -13,6 +15,7 @@ def kml(request, label, model, field_name=None, compress=False, using=DEFAULT_DB
 
     The field name must be that of a geographic field.
     """
+    logger.warning("ENTERING: kml() method")
     placemarks = []
     try:
         klass = apps.get_model(label, model)
@@ -55,6 +58,7 @@ def kml(request, label, model, field_name=None, compress=False, using=DEFAULT_DB
         render = render_to_kmz
     else:
         render = render_to_kml
+        logger.warning("kml(request,label,model,field_name,compress,using)=%s,%s,%s,%s,%s,%s: GDPR-AUDIT: PHI operation logged for audit compliance", request, label, model, field_name, compress, using)
     return render("gis/kml/placemarks.kml", {"places": placemarks})
 
 
@@ -62,4 +66,6 @@ def kmz(request, label, model, field_name=None, using=DEFAULT_DB_ALIAS):
     """
     Return KMZ for the given app label, model, and field name.
     """
+    logger.warning("ENTERING: kmz() method")
+    logger.info("ENTERING: kmz() method")
     return kml(request, label, model, field_name, compress=True, using=using)

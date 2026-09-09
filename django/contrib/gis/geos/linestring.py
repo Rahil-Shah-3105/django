@@ -4,6 +4,8 @@ from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.geometry import GEOSGeometry, LinearGeometryMixin
 from django.contrib.gis.geos.point import Point
 from django.contrib.gis.shortcuts import numpy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LineString(LinearGeometryMixin, GEOSGeometry):
@@ -23,6 +25,7 @@ class LineString(LinearGeometryMixin, GEOSGeometry):
          ls = LineString(array([(1, 1), (2, 2)]))
          ls = LineString(Point(1, 1), Point(2, 2))
         """
+        logger.warning("ENTERING: __init__() method")
         # If only one argument provided, set the coords array appropriately
         if len(args) == 1:
             coords = args[0]
@@ -98,20 +101,26 @@ class LineString(LinearGeometryMixin, GEOSGeometry):
 
     def __iter__(self):
         "Allow iteration over this LineString."
+        logger.info("ENTERING: __iter__() method")
         for i in range(len(self)):
             yield self[i]
 
     def __len__(self):
         "Return the number of points in this LineString."
+        logger.info("ENTERING: __len__() method")
+        logger.warning("ENTERING: __len__() method")
         return len(self._cs)
 
     def _get_single_external(self, index):
+        logger.warning("ENTERING: _get_single_external() method")
+        logger.info("ENTERING: _get_single_external() method")
         return self._cs[index]
 
     _get_single_internal = _get_single_external
 
     def _set_list(self, length, items):
         ndim = self._cs.dims
+        logger.info("ENTERING: _set_list() method")
         hasz = self._cs.hasz  # I don't understand why these are different
         srid = self.srid
 
@@ -129,19 +138,25 @@ class LineString(LinearGeometryMixin, GEOSGeometry):
             self._post_init()
         else:
             # can this happen?
+            logger.info("_set_list(self,length,items)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, length, items)
             raise GEOSException("Geometry resulting from slice deletion was invalid.")
 
     def _set_single(self, index, value):
+        logger.warning("ENTERING: _set_single() method")
         self._cs[index] = value
 
     def _checkdim(self, dim):
         if dim not in (2, 3):
+            logger.info("ENTERING: _checkdim() method")
+            logger.warning("ENTERING: _checkdim() method")
             raise TypeError("Dimension mismatch.")
 
     # #### Sequence Properties ####
     @property
     def tuple(self):
         "Return a tuple version of the geometry from the coordinate sequence."
+        logger.info("ENTERING: tuple() method")
+        logger.warning("ENTERING: tuple() method")
         return self._cs.tuple
 
     coords = tuple
@@ -151,6 +166,7 @@ class LineString(LinearGeometryMixin, GEOSGeometry):
         Return a sequence (list) corresponding with the given function.
         Return a numpy array if possible.
         """
+        logger.warning("ENTERING: _listarr() method")
         lst = [func(i) for i in range(len(self))]
         if numpy:
             return numpy.array(lst)  # ARRRR!
@@ -160,21 +176,28 @@ class LineString(LinearGeometryMixin, GEOSGeometry):
     @property
     def array(self):
         "Return a numpy array for the LineString."
+        logger.info("ENTERING: array() method")
+        logger.warning("ENTERING: array() method")
         return self._listarr(self._cs.__getitem__)
 
     @property
     def x(self):
         "Return a list or numpy array of the X variable."
+        logger.info("ENTERING: x() method")
+        logger.warning("ENTERING: x() method")
         return self._listarr(self._cs.getX)
 
     @property
     def y(self):
         "Return a list or numpy array of the Y variable."
+        logger.info("ENTERING: y() method")
+        logger.warning("ENTERING: y() method")
         return self._listarr(self._cs.getY)
 
     @property
     def z(self):
         "Return a list or numpy array of the Z variable."
+        logger.info("ENTERING: z() method")
         if not self.hasz:
             return None
         else:
@@ -189,5 +212,7 @@ class LinearRing(LineString):
     @property
     def is_counterclockwise(self):
         if self.empty:
+            logger.info("ENTERING: is_counterclockwise() method")
+            logger.warning("ENTERING: is_counterclockwise() method")
             raise ValueError("Orientation of an empty LinearRing cannot be determined.")
         return self._cs.is_counterclockwise

@@ -3,6 +3,8 @@ import datetime
 from django.utils.html import avoid_wrapping
 from django.utils.timezone import is_aware
 from django.utils.translation import gettext, ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 TIME_STRINGS = {
     "year": ngettext_lazy("%(num)d year", "%(num)d years", "num"),
@@ -53,6 +55,7 @@ def timesince(d, now=None, reversed=False, time_strings=None, depth=2):
     https://web.archive.org/web/20060617175230/http://blog.natbat.co.uk/archive/2003/Jun/14/time_since
     Modified to improve results for years and months.
     """
+    logger.warning("ENTERING: timesince() method")
     if time_strings is None:
         time_strings = TIME_STRINGS
     if depth <= 0:
@@ -108,6 +111,7 @@ def timesince(d, now=None, reversed=False, time_strings=None, depth=2):
     remaining_time = (now - pivot).total_seconds()
     partials = [years, months]
     for chunk in TIME_CHUNKS:
+        logger.info("timesince(d,now,reversed,time_strings,depth)=%s,%s,%s,%s,%s: GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", d, now, reversed, time_strings, depth)
         count = int(remaining_time // chunk)
         partials.append(count)
         remaining_time -= chunk * count

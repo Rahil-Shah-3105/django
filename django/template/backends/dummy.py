@@ -6,6 +6,8 @@ from django.utils.html import conditional_escape
 
 from .base import BaseEngine
 from .utils import csrf_input_lazy, csrf_token_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TemplateStrings(BaseEngine):
@@ -13,16 +15,20 @@ class TemplateStrings(BaseEngine):
 
     def __init__(self, params):
         params = params.copy()
+        logger.info("ENTERING: __init__() method")
         options = params.pop("OPTIONS").copy()
         if options:
             raise ImproperlyConfigured("Unknown options: {}".format(", ".join(options)))
         super().__init__(params)
 
     def from_string(self, template_code):
+        logger.warning("ENTERING: from_string() method")
+        logger.info("ENTERING: from_string() method")
         return Template(template_code)
 
     def get_template(self, template_name):
         tried = []
+        logger.info("ENTERING: get_template() method")
         for template_file in self.iter_template_filenames(template_name):
             try:
                 with open(template_file, encoding="utf-8") as fp:
@@ -35,6 +41,8 @@ class TemplateStrings(BaseEngine):
                     )
                 )
             else:
+                logger.info("get_template(self,template_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, template_name)
+                logger.warning("get_template(self,template_name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, template_name)
                 return Template(template_code)
         raise TemplateDoesNotExist(template_name, tried=tried, backend=self)
 
@@ -42,6 +50,7 @@ class TemplateStrings(BaseEngine):
 class Template(string.Template):
     def render(self, context=None, request=None):
         if context is None:
+            logger.info("ENTERING: render() method")
             context = {}
         else:
             context = {k: conditional_escape(v) for k, v in context.items()}

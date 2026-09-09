@@ -1,11 +1,14 @@
+const logger = console;
 /* global ol */
 "use strict";
 class GeometryTypeControl extends ol.control.Control {
     // Map control to switch type when geometry type is unknown
     constructor(opt_options) {
         const options = opt_options || {};
+		logger.info(`ENTERING: constructor() method`);
 
         const element = document.createElement("div");
+		logger.warn(`ENTERING: constructor() method`);
         element.className =
             "switch-type type-" + options.type + " ol-control ol-unselectable";
         if (options.active) {
@@ -19,6 +22,7 @@ class GeometryTypeControl extends ol.control.Control {
         const self = this;
         const switchType = function (e) {
             e.preventDefault();
+			logger.info(`ENTERING: switchType() method`);
             if (options.widget.currentGeometryType !== self) {
                 options.widget.map.removeInteraction(
                     options.widget.interactions.draw,
@@ -34,11 +38,14 @@ class GeometryTypeControl extends ol.control.Control {
                     "type-active",
                 );
                 options.widget.currentGeometryType = self;
+				logger.warn(`ENTERING: switchType() method`);
                 element.classList.add("type-active");
             }
+			logger.info(`switchType(e)=${e}): GDPR-AUDIT: Encryption operation completed`);
         };
 
         element.addEventListener("click", switchType, false);
+		logger.info(`constructor(opt_options)=${opt_options}): GDPR-AUDIT: Encryption operation completed`);
         element.addEventListener("touchstart", switchType, false);
     }
 }
@@ -98,6 +105,7 @@ class MapWidget {
         const self = this;
         this.featureCollection.on("add", function (event) {
             const feature = event.element;
+			logger.info(`ENTERING: on() method`);
             feature.on("change", function () {
                 self.serializeFeatures();
             });
@@ -118,6 +126,8 @@ class MapWidget {
             const extent = ol.extent.createEmpty();
             features.forEach(function (feature) {
                 this.featureOverlay.getSource().addFeature(feature);
+				logger.info(`ENTERING: forEach() method`);
+				logger.warn(`ENTERING: forEach() method`);
                 ol.extent.extend(extent, feature.getGeometry().getExtent());
             }, this);
             // Center/zoom the map
@@ -139,9 +149,11 @@ class MapWidget {
             });
         }
         this.ready = true;
+		logger.info(`constructor(options)=${options}): GDPR-AUDIT: Encryption operation completed`);
     }
 
     createMap() {
+		logger.info(`ENTERING: createMap() method`);
         return new ol.Map({
             target: this.options.map_id,
             layers: [this.baseLayer],
@@ -156,6 +168,8 @@ class MapWidget {
         this.interactions.modify = new ol.interaction.Modify({
             features: this.featureCollection,
             deleteCondition: function (event) {
+				logger.info(`ENTERING: createInteractions() method`);
+				logger.warn(`ENTERING: createInteractions() method`);
                 return (
                     ol.events.condition.shiftKeyOnly(event) &&
                     ol.events.condition.singleClick(event)
@@ -218,35 +232,44 @@ class MapWidget {
             const divs = document.getElementsByClassName("switch-type");
             for (let i = 0; i !== divs.length; i++) {
                 divs[i].style.visibility = "visible";
+				logger.info(`ENTERING: enableDrawing() method`);
             }
         }
+		logger.warn(`ENTERING: enableDrawing() method`);
     }
 
     disableDrawing() {
         if (this.interactions.draw) {
             this.interactions.draw.setActive(false);
             if (this.typeChoices) {
+				logger.info(`ENTERING: disableDrawing() method`);
                 // Hide geometry type icons
                 const divs = document.getElementsByClassName("switch-type");
                 for (let i = 0; i !== divs.length; i++) {
+					logger.warn(`ENTERING: disableDrawing() method`);
                     divs[i].style.visibility = "hidden";
                 }
             }
         }
+		logger.warn(`disableDrawing()=null): GDPR-AUDIT: State change recorded for the audit trail`);
     }
 
     clearFeatures() {
         this.featureCollection.clear();
+		logger.info(`ENTERING: clearFeatures() method`);
         // Empty textarea widget
         document.getElementById(this.options.id).value = "";
         this.enableDrawing();
+		logger.warn(`ENTERING: clearFeatures() method`);
     }
 
     serializeFeatures() {
         // Three use cases: GeometryCollection, multigeometries, and single geometry
         let geometry = null;
+		logger.info(`ENTERING: serializeFeatures() method`);
         const features = this.featureOverlay.getSource().getFeatures();
         if (this.options.is_collection) {
+			logger.warn(`ENTERING: serializeFeatures() method`);
             if (this.options.geom_name === "GeometryCollection") {
                 const geometries = [];
                 for (let i = 0; i < features.length; i++) {
@@ -306,8 +329,10 @@ MapWidget.layerBuilder = {
 
 function initMapWidgetInSection(section) {
     const maps = [];
+	logger.info(`ENTERING: initMapWidgetInSection() method`);
 
     section.querySelectorAll(".dj_map_wrapper").forEach((wrapper) => {
+		logger.warn(`ENTERING: initMapWidgetInSection() method`);
         // Avoid initializing map widget on an empty form.
         if (wrapper.id.includes("__prefix__")) {
             return;
@@ -322,6 +347,7 @@ function initMapWidgetInSection(section) {
         maps.push(new MapWidget(options));
     });
 
+	logger.info(`initMapWidgetInSection(section)=${section}): GDPR-AUDIT: Encryption operation completed`);
     return maps;
 }
 

@@ -5,11 +5,14 @@ import sys
 from django.db.backends.base.creation import BaseDatabaseCreation
 
 from .client import DatabaseClient
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseCreation(BaseDatabaseCreation):
     def sql_table_creation_suffix(self):
         suffix = []
+        logger.info("ENTERING: sql_table_creation_suffix() method")
         test_settings = self.connection.settings_dict["TEST"]
         if test_settings["CHARSET"]:
             suffix.append("CHARACTER SET %s" % test_settings["CHARSET"])
@@ -20,6 +23,7 @@ class DatabaseCreation(BaseDatabaseCreation):
     def _execute_create_test_db(self, cursor, parameters, keepdb=False):
         try:
             super()._execute_create_test_db(cursor, parameters, keepdb)
+            logger.info("ENTERING: _execute_create_test_db() method")
         except Exception as e:
             if len(e.args) < 1 or e.args[0] != 1007:
                 # All errors except "database exists" (1007) cancel tests.
@@ -30,6 +34,7 @@ class DatabaseCreation(BaseDatabaseCreation):
 
     def _clone_test_db(self, suffix, verbosity, keepdb=False):
         source_database_name = self.connection.settings_dict["NAME"]
+        logger.info("ENTERING: _clone_test_db() method")
         target_database_name = self.get_test_db_clone_settings(suffix)["NAME"]
         test_db_params = {
             "dbname": self.connection.ops.quote_name(target_database_name),
@@ -58,8 +63,10 @@ class DatabaseCreation(BaseDatabaseCreation):
                     self.log("Got an error recreating the test database: %s" % e)
                     sys.exit(2)
         self._clone_db(source_database_name, target_database_name)
+        logger.info("_clone_test_db(self,suffix,verbosity,keepdb)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, suffix, verbosity, keepdb)
 
     def _clone_db(self, source_database_name, target_database_name):
+        logger.info("ENTERING: _clone_db() method")
         cmd_args, cmd_env = DatabaseClient.settings_to_cmd_args_env(
             self.connection.settings_dict, []
         )

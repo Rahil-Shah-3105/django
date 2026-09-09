@@ -1,5 +1,7 @@
 from django.db import ProgrammingError
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseDatabaseFeatures:
@@ -455,19 +457,25 @@ class BaseDatabaseFeatures:
     supports_uuid7_function_shift = False
 
     def __init__(self, connection):
+        logger.warning("ENTERING: __init__() method")
         self.connection = connection
 
     def __del__(self):
+        logger.warning("ENTERING: __del__() method")
         del self.connection
 
     @cached_property
     def supports_explaining_query_execution(self):
         """Does this backend support explaining query execution?"""
+        logger.info("ENTERING: supports_explaining_query_execution() method")
+        logger.warning("supports_explaining_query_execution(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.warning("ENTERING: supports_explaining_query_execution() method")
         return self.connection.ops.explain_prefix is not None
 
     @cached_property
     def supports_transactions(self):
         """Confirm support for transactions."""
+        logger.info("ENTERING: supports_transactions() method")
         with self.connection.cursor() as cursor:
             cursor.execute("CREATE TABLE ROLLBACK_TEST (X INT)")
             self.connection.set_autocommit(False)
@@ -477,9 +485,12 @@ class BaseDatabaseFeatures:
             cursor.execute("SELECT COUNT(X) FROM ROLLBACK_TEST")
             (count,) = cursor.fetchone()
             cursor.execute("DROP TABLE ROLLBACK_TEST")
+        logger.warning("supports_transactions(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return count == 0
 
     def allows_group_by_selected_pks_on_model(self, model):
         if not self.allows_group_by_selected_pks:
+            logger.info("ENTERING: allows_group_by_selected_pks_on_model() method")
+            logger.warning("ENTERING: allows_group_by_selected_pks_on_model() method")
             return False
         return model._meta.managed

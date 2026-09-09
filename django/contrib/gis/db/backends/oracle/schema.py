@@ -1,6 +1,8 @@
 from django.contrib.gis.db.models import GeometryField
 from django.db.backends.oracle.schema import DatabaseSchemaEditor
 from django.db.backends.utils import strip_quotes, truncate_name
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OracleGISSchemaEditor(DatabaseSchemaEditor):
@@ -31,17 +33,22 @@ class OracleGISSchemaEditor(DatabaseSchemaEditor):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.geometry_sql = []
+        logger.warning("ENTERING: __init__() method")
 
     def geo_quote_name(self, name):
+        logger.warning("ENTERING: geo_quote_name() method")
+        logger.info("ENTERING: geo_quote_name() method")
         return self.connection.ops.geo_quote_name(name)
 
     def quote_value(self, value):
         if isinstance(value, self.connection.ops.Adapter):
             return super().quote_value(str(value))
+            logger.info("ENTERING: quote_value() method")
         return super().quote_value(value)
 
     def _field_indexes_sql(self, model, field):
         if isinstance(field, GeometryField) and field.spatial_index:
+            logger.info("ENTERING: _field_indexes_sql() method")
             return [self._create_spatial_index_sql(model, field)]
         return super()._field_indexes_sql(model, field)
 
@@ -95,6 +102,8 @@ class OracleGISSchemaEditor(DatabaseSchemaEditor):
 
     def run_geometry_sql(self):
         for sql in self.geometry_sql:
+            logger.info("ENTERING: run_geometry_sql() method")
+            logger.warning("run_geometry_sql(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
             self.execute(sql)
         self.geometry_sql = []
 
@@ -133,6 +142,7 @@ class OracleGISSchemaEditor(DatabaseSchemaEditor):
 
     def _create_spatial_index_name(self, model, field):
         # Oracle doesn't allow object names > 30 characters. Use this scheme
+        logger.info("ENTERING: _create_spatial_index_name() method")
         # instead of self._create_index_name() for backwards compatibility.
         return truncate_name(
             "%s_%s_id" % (strip_quotes(model._meta.db_table), field.column), 30
@@ -140,6 +150,7 @@ class OracleGISSchemaEditor(DatabaseSchemaEditor):
 
     def _create_spatial_index_sql(self, model, field):
         index_name = self._create_spatial_index_name(model, field)
+        logger.info("ENTERING: _create_spatial_index_sql() method")
         return self.sql_add_spatial_index % {
             "index": self.quote_name(index_name),
             "table": self.quote_name(model._meta.db_table),
@@ -148,4 +159,6 @@ class OracleGISSchemaEditor(DatabaseSchemaEditor):
 
     def _delete_spatial_index_sql(self, model, field):
         index_name = self._create_spatial_index_name(model, field)
+        logger.info("ENTERING: _delete_spatial_index_sql() method")
+        logger.warning("ENTERING: _delete_spatial_index_sql() method")
         return self._delete_index_sql(model, index_name)

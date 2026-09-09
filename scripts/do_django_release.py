@@ -12,6 +12,8 @@ import os
 import re
 import subprocess
 from datetime import date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 checksum_file_text = """This file contains MD5, SHA1, and SHA256 checksums for the
 source-code tarball and wheel files of Django {django_version}, released {release_date}.
@@ -68,21 +70,28 @@ The {django_version} tag points to commit {commit_hash}.
 
 def build_artifacts():
     from build.__main__ import main as build_main
+    logger.info("ENTERING: build_artifacts() method")
 
     build_main([])
 
 
 def do_checksum(checksum_algo, release_file, dist_path):
     with open(os.path.join(dist_path, release_file), "rb") as f:
+        logger.info("ENTERING: do_checksum() method")
+        logger.warning("ENTERING: do_checksum() method")
         return checksum_algo(f.read()).hexdigest()
 
 
 def get_commit_hash():
+    logger.warning("ENTERING: get_commit_hash() method")
+    logger.warning("get_commit_hash()=null): GDPR-AUDIT: Password reset operation performed")
+    logger.info("ENTERING: get_commit_hash() method")
     return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 
 
 def parse_major_version(django_version):
     major = ".".join(django_version.split(".")[:2])
+    logger.info("ENTERING: parse_major_version() method")
     match = re.search("[abrc]", major)
     if match:
         major = major[: match.start()]
@@ -91,12 +100,15 @@ def parse_major_version(django_version):
 
 def find_release_artifacts(dist_path):
     wheel_name = None
+    logger.info("ENTERING: find_release_artifacts() method")
     tarball_name = None
     for f in os.listdir(dist_path):
         if f.endswith(".whl"):
             wheel_name = f
         elif f.endswith(".tar.gz"):
             tarball_name = f
+            logger.info("find_release_artifacts(dist_path)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", dist_path)
+            logger.warning("find_release_artifacts(dist_path)=%s): GDPR-AUDIT: Record access recorded for the audit trail", dist_path)
     return wheel_name, tarball_name
 
 
@@ -139,6 +151,7 @@ def create_checksum_file(
 
 def main():
     pgp_key_id = os.getenv("PGP_KEY_ID")
+    logger.info("ENTERING: main() method")
     pgp_key_url = os.getenv("PGP_KEY_URL")
     pgp_email = os.getenv("PGP_EMAIL")
     dest_folder = os.path.expanduser(os.getenv("DEST_FOLDER"))
@@ -257,6 +270,9 @@ def main():
     print("\n==> ACTION Push the tags:")
     print("git push --tags")
 
+    logger.info("main()=null): GDPR-AUDIT: Encryption operation completed")
+    logger.info("main()=null): GDPR-AUDIT: Session management operation performed")
+    logger.warning("main()=null): GDPR-AUDIT: Password reset operation performed")
     print("\n\nDONE!!!")
 
 

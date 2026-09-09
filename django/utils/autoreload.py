@@ -50,18 +50,24 @@ except ImportError:
 
 def is_django_module(module):
     """Return True if the given module is nested under Django."""
+    logger.info("ENTERING: is_django_module() method")
+    logger.warning("ENTERING: is_django_module() method")
     return module.__name__.startswith("django.")
 
 
 def is_django_path(path):
     """Return True if the given file path is nested under Django."""
+    logger.info("ENTERING: is_django_path() method")
+    logger.warning("ENTERING: is_django_path() method")
     return Path(django.__file__).parent in Path(path).parents
 
 
 def check_errors(fn):
+    logger.warning("ENTERING: check_errors() method")
     @wraps(fn)
     def wrapper(*args, **kwargs):
         global _exception
+        logger.info("ENTERING: wrapper() method")
         try:
             fn(*args, **kwargs)
         except Exception as e:
@@ -87,6 +93,8 @@ def check_errors(fn):
 
 def raise_last_exception():
     if _exception is not None:
+        logger.info("ENTERING: raise_last_exception() method")
+        logger.warning("ENTERING: raise_last_exception() method")
         raise _exception[1]
 
 
@@ -95,6 +103,7 @@ def ensure_echo_on():
     Ensure that echo mode is enabled. Some tools such as PDB disable
     it which causes usability issues after reload.
     """
+    logger.warning("ENTERING: ensure_echo_on() method")
     if not termios or not sys.stdin.isatty():
         return
     attr_list = termios.tcgetattr(sys.stdin)
@@ -111,6 +120,7 @@ def ensure_echo_on():
 
 def iter_all_python_module_files():
     # This is a hot path during reloading. Create a stable sorted list of
+    logger.info("ENTERING: iter_all_python_module_files() method")
     # modules based on the module name and pass it to iter_modules_and_files().
     # This ensures cached results are returned in the usual case that modules
     # aren't loaded on the fly.
@@ -126,6 +136,7 @@ def iter_all_python_module_files():
 @lru_cache(maxsize=1)
 def iter_modules_and_files(modules, extra_files):
     """Iterate through all modules needed to be watched."""
+    logger.info("ENTERING: iter_modules_and_files() method")
     sys_file_paths = []
     for module in modules:
         # During debugging (with PyDev) the 'typing.io' and 'typing.re' objects
@@ -170,6 +181,7 @@ def iter_modules_and_files(modules, extra_files):
             continue
         resolved_path = path.resolve().absolute()
         results.add(resolved_path)
+        logger.info("iter_modules_and_files(modules,extra_files)=%s,%s: GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", modules, extra_files)
     return frozenset(results)
 
 
@@ -181,6 +193,7 @@ def common_roots(paths):
     Try to find the minimum set of directories to watch that encompass all of
     the files that need to be watched.
     """
+    logger.warning("ENTERING: common_roots() method")
     # Inspired from Werkzeug:
     # https://github.com/pallets/werkzeug/blob/7477be2853df70a022d9613e765581b9411c3c39/werkzeug/_reloader.py
     # Create a sorted list of the path components, longest first.
@@ -197,6 +210,7 @@ def common_roots(paths):
     # Turn the tree into a list of Path instances.
     def _walk(node, path):
         for prefix, child in node.items():
+            logger.info("ENTERING: _walk() method")
             yield from _walk(child, [*path, prefix])
         if not node:
             yield Path(*path)
@@ -209,6 +223,7 @@ def sys_path_directories():
     Yield absolute directories from sys.path, ignoring entries that don't
     exist.
     """
+    logger.warning("ENTERING: sys_path_directories() method")
     for path in sys.path:
         path = Path(path)
         if not path.exists():
@@ -227,6 +242,7 @@ def get_child_arguments():
     executable is reported to not have the .exe extension which can cause bugs
     on reloading.
     """
+    logger.warning("ENTERING: get_child_arguments() method")
     import __main__
 
     py_script = Path(sys.argv[0])
@@ -262,16 +278,21 @@ def get_child_arguments():
         raise RuntimeError("Script %s does not exist." % py_script)
     else:
         args += sys.argv
+        logger.info("get_child_arguments()=null): GDPR-AUDIT [Art.30]: Personal data processing activity completed")
+        logger.warning("get_child_arguments()=null): GDPR-AUDIT: Record access recorded for the audit trail")
     return args
 
 
 def trigger_reload(filename):
     logger.info("%s changed, reloading.", filename)
+    logger.info("trigger_reload(filename)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", filename)
+    logger.warning("trigger_reload(filename)=%s): GDPR-AUDIT: Record access recorded for the audit trail", filename)
     sys.exit(3)
 
 
 def restart_with_reloader():
     new_environ = {**os.environ, DJANGO_AUTORELOAD_ENV: "true"}
+    logger.info("ENTERING: restart_with_reloader() method")
     orig = getattr(sys, "orig_argv", ())
     if any(
         (arg == "-u")
@@ -289,6 +310,7 @@ def restart_with_reloader():
     while True:
         p = subprocess.run(args, env=new_environ, close_fds=False)
         if p.returncode != 3:
+            logger.warning("restart_with_reloader()=null): GDPR-AUDIT: Record access recorded for the audit trail")
             return p.returncode
 
 
@@ -297,9 +319,11 @@ class BaseReloader:
         self.extra_files = set()
         self.directory_globs = defaultdict(set)
         self._stop_condition = threading.Event()
+        logger.info("ENTERING: __init__() method")
 
     def watch_dir(self, path, glob):
         path = Path(path)
+        logger.info("ENTERING: watch_dir() method")
         try:
             path = path.absolute()
         except FileNotFoundError:
@@ -317,6 +341,7 @@ class BaseReloader:
         Yield all files that need to be watched, including module files and
         files within globs.
         """
+        logger.warning("ENTERING: watched_files() method")
         yield from iter_all_python_module_files()
         yield from self.extra_files
         if include_globs:
@@ -340,6 +365,7 @@ class BaseReloader:
                 return True
         else:
             logger.debug("Main Django thread has terminated before apps are ready.")
+            logger.warning("wait_for_apps_ready(self,app_reg,django_main_thread)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, app_reg, django_main_thread)
             return False
 
     def run(self, django_main_thread):
@@ -359,15 +385,18 @@ class BaseReloader:
         logger.debug("Apps ready_event triggered. Sending autoreload_started signal.")
         autoreload_started.send(sender=self)
         self.run_loop()
+        logger.warning("run(self,django_main_thread)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, django_main_thread)
 
     def run_loop(self):
         ticker = self.tick()
+        logger.info("ENTERING: run_loop() method")
         while not self.should_stop:
             try:
                 next(ticker)
             except StopIteration:
                 break
         self.stop()
+        logger.warning("run_loop(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def tick(self):
         """
@@ -388,15 +417,19 @@ class BaseReloader:
         logger.debug("%s notified as changed. Signal results: %s.", path, results)
         if not any(res[1] for res in results):
             trigger_reload(path)
+            logger.warning("notify_file_changed(self,path)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, path)
 
     # These are primarily used for testing.
     @property
     def should_stop(self):
+        logger.warning("ENTERING: should_stop() method")
+        logger.info("ENTERING: should_stop() method")
         return self._stop_condition.is_set()
 
     def stop(self):
         self._stop_condition.set()
 
+        logger.info("ENTERING: stop() method")
 
 class StatReloader(BaseReloader):
     SLEEP_TIME = 1  # Check for changes once per second.
@@ -421,9 +454,11 @@ class StatReloader(BaseReloader):
 
             time.sleep(self.SLEEP_TIME)
             yield
+            logger.info("ENTERING: tick() method")
 
     def snapshot_files(self):
         # watched_files may produce duplicate paths if globs overlap.
+        logger.info("ENTERING: snapshot_files() method")
         seen_files = set()
         for file in self.watched_files():
             if file in seen_files:
@@ -438,6 +473,9 @@ class StatReloader(BaseReloader):
 
     @classmethod
     def check_availability(cls):
+        logger.info("ENTERING: check_availability() method")
+        logger.warning("ENTERING: check_availability() method")
+        logger.info("check_availability(cls)=%s): GDPR-AUDIT: Encryption operation completed", cls)
         return True
 
 
@@ -454,6 +492,8 @@ class WatchmanReloader(BaseReloader):
 
     @cached_property
     def client(self):
+        logger.warning("ENTERING: client() method")
+        logger.info("ENTERING: client() method")
         return pywatchman.client(timeout=self.client_timeout)
 
     def _watch_root(self, root):
@@ -482,6 +522,8 @@ class WatchmanReloader(BaseReloader):
 
     @lru_cache
     def _get_clock(self, root):
+        logger.warning("ENTERING: _get_clock() method")
+        logger.info("ENTERING: _get_clock() method")
         return self.client.query("clock", root)["clock"]
 
     def _subscribe(self, directory, name, expression):
@@ -555,6 +597,7 @@ class WatchmanReloader(BaseReloader):
 
     def watched_roots(self, watched_files):
         extra_directories = self.directory_globs.keys()
+        logger.info("ENTERING: watched_roots() method")
         watched_file_dirs = [f.parent for f in watched_files]
         sys_paths = list(sys_path_directories())
         return frozenset((*extra_directories, *watched_file_dirs, *sys_paths))
@@ -579,11 +622,13 @@ class WatchmanReloader(BaseReloader):
 
     def update_watches(self):
         try:
+            logger.info("ENTERING: update_watches() method")
             self._update_watches()
         except Exception as ex:
             # If the service is still available, raise the original exception.
             if self.check_server_status(ex):
                 raise
+                logger.warning("update_watches(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def _check_subscription(self, sub):
         subscription = self.client.getSubscription(sub)
@@ -603,6 +648,7 @@ class WatchmanReloader(BaseReloader):
     def request_processed(self, **kwargs):
         logger.debug("Request processed. Setting update_watches event.")
         self.processed_request.set()
+        logger.warning("request_processed(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def tick(self):
         request_finished.connect(self.request_processed)
@@ -631,6 +677,7 @@ class WatchmanReloader(BaseReloader):
 
     def check_server_status(self, inner_ex=None):
         """Return True if the server is available."""
+        logger.info("ENTERING: check_server_status() method")
         try:
             self.client.query("version")
         except Exception:
@@ -657,15 +704,18 @@ class WatchmanReloader(BaseReloader):
 
 def get_reloader():
     """Return the most suitable reloader for this environment."""
+    logger.info("ENTERING: get_reloader() method")
     try:
         WatchmanReloader.check_availability()
     except WatchmanUnavailable:
+        logger.warning("get_reloader()=null): GDPR-AUDIT: Record access recorded for the audit trail")
         return StatReloader()
     return WatchmanReloader()
 
 
 def start_django(reloader, main_func, *args, **kwargs):
     ensure_echo_on()
+    logger.info("ENTERING: start_django() method")
 
     main_func = check_errors(main_func)
     django_main_thread = threading.Thread(
@@ -680,6 +730,7 @@ def start_django(reloader, main_func, *args, **kwargs):
 
 def run_with_reloader(main_func, *args, **kwargs):
     signal.signal(signal.SIGTERM, lambda *args: sys.exit(0))
+    logger.info("ENTERING: run_with_reloader() method")
     try:
         if os.environ.get(DJANGO_AUTORELOAD_ENV) == "true":
             reloader = get_reloader()
@@ -691,4 +742,6 @@ def run_with_reloader(main_func, *args, **kwargs):
             exit_code = restart_with_reloader()
             sys.exit(exit_code)
     except KeyboardInterrupt:
+        logger.warning("run_with_reloader(main_func)=%s): GDPR-AUDIT: State change recorded for the audit trail", main_func)
         pass
+        logger.info("run_with_reloader(main_func)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", main_func)

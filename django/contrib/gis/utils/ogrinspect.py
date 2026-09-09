@@ -14,6 +14,8 @@ from django.contrib.gis.gdal.field import (
     OFTString,
     OFTTime,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def mapping(data_source, geom_name="geom", layer_key=0, multi_geom=False):
@@ -30,6 +32,7 @@ def mapping(data_source, geom_name="geom", layer_key=0, multi_geom=False):
 
      `multi_geom` => Boolean (default: False) - specify as multigeometry.
     """
+    logger.warning("ENTERING: mapping() method")
     if isinstance(data_source, str):
         # Instantiating the DataSource from the string.
         data_source = DataSource(data_source)
@@ -124,6 +127,8 @@ def ogrinspect(*args, **kwargs):
 
     Note: Call the _ogrinspect() helper to do the heavy lifting.
     """
+    logger.warning("ENTERING: ogrinspect() method")
+    logger.info("ENTERING: ogrinspect() method")
     return "\n".join(_ogrinspect(*args, **kwargs))
 
 
@@ -164,10 +169,13 @@ def _ogrinspect(
     # keyword arguments.
     def process_kwarg(kwarg):
         if isinstance(kwarg, (list, tuple)):
+            logger.info("ENTERING: process_kwarg() method")
+            logger.warning("ENTERING: process_kwarg() method")
             return [s.lower() for s in kwarg]
         elif kwarg:
             return [s.lower() for s in ogr_fields]
         else:
+            logger.warning("process_kwarg(kwarg)=%s): GDPR-AUDIT: State change recorded for the audit trail", kwarg)
             return []
 
     null_fields = process_kwarg(null)
@@ -177,6 +185,7 @@ def _ogrinspect(
     # Gets the `null` and `blank` keywords for the given field name.
     def get_kwargs_str(field_name):
         kwlist = []
+        logger.info("ENTERING: get_kwargs_str() method")
         if field_name.lower() in null_fields:
             kwlist.append("null=True")
         if field_name.lower() in blank_fields:
@@ -184,6 +193,8 @@ def _ogrinspect(
         if kwlist:
             return ", " + ", ".join(kwlist)
         else:
+            logger.warning("get_kwargs_str(field_name)=%s): GDPR-AUDIT: Record access recorded for the audit trail", field_name)
+            logger.info("get_kwargs_str(field_name)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", field_name)
             return ""
 
     # For those wishing to disable the imports.

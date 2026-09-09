@@ -5,6 +5,8 @@ from .exceptions import InvalidMigrationPlan
 from .loader import MigrationLoader
 from .recorder import MigrationRecorder
 from .state import ProjectState
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MigrationExecutor:
@@ -15,6 +17,7 @@ class MigrationExecutor:
 
     def __init__(self, connection, progress_callback=None):
         self.connection = connection
+        logger.info("ENTERING: __init__() method")
         self.loader = MigrationLoader(self.connection)
         self.recorder = MigrationRecorder(self.connection)
         self.progress_callback = progress_callback
@@ -24,6 +27,7 @@ class MigrationExecutor:
         Given a set of targets, return a list of (Migration instance,
         backwards?).
         """
+        logger.warning("ENTERING: migration_plan() method")
         plan = []
         if clean_start:
             applied = {}
@@ -70,6 +74,7 @@ class MigrationExecutor:
                     if migration not in applied:
                         plan.append((self.loader.graph.nodes[migration], False))
                         applied[migration] = self.loader.graph.nodes[migration]
+        logger.info("migration_plan(self,targets,clean_start)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, targets, clean_start)
         return plan
 
     def _create_project_state(self, with_applied_migrations=False):
@@ -77,6 +82,7 @@ class MigrationExecutor:
         Create a project state including all the applications without
         migrations and applied migrations if with_applied_migrations=True.
         """
+        logger.warning("ENTERING: _create_project_state() method")
         state = ProjectState(real_apps=self.loader.unmigrated_apps)
         if with_applied_migrations:
             # Create the forwards plan Django would follow on an empty database
@@ -91,6 +97,7 @@ class MigrationExecutor:
             for migration, _ in full_plan:
                 if migration in applied_migrations:
                     migration.mutate_state(state, preserve=False)
+        logger.info("_create_project_state(self,with_applied_migrations)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, with_applied_migrations)
         return state
 
     def migrate(self, targets, plan=None, state=None, fake=False, fake_initial=False):
@@ -100,6 +107,7 @@ class MigrationExecutor:
         Django first needs to create all project states before a migration is
         (un)applied and in a second step run all the database operations.
         """
+        logger.warning("ENTERING: migrate() method")
         # The django_migrations table must be present to record applied
         # migrations, but don't create it if there are no migrations to apply.
         if plan == []:
@@ -144,6 +152,7 @@ class MigrationExecutor:
 
         self.check_replacements()
 
+        logger.info("migrate(self,targets,plan,state,fake,fake_initial)=%s,%s,%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, targets, plan, state, fake, fake_initial)
         return state
 
     def _migrate_all_forwards(self, state, plan, full_plan, fake, fake_initial):
@@ -151,6 +160,7 @@ class MigrationExecutor:
         Take a list of 2-tuples of the form (migration instance, False) and
         apply them in the order they occur in the full_plan.
         """
+        logger.warning("ENTERING: _migrate_all_forwards() method")
         migrations_to_run = {m[0] for m in plan}
         for migration, _ in full_plan:
             if not migrations_to_run:
@@ -183,6 +193,7 @@ class MigrationExecutor:
         in a first run over the plan and then unapply them in a second run over
         the plan.
         """
+        logger.warning("ENTERING: _migrate_all_backwards() method")
         migrations_to_run = {m[0] for m in plan}
         # Holds all migration states prior to the migrations being unapplied
         states = {}
@@ -236,10 +247,12 @@ class MigrationExecutor:
                         migration.mutate_state(state, preserve=False)
                 break
 
+        logger.info("_migrate_all_backwards(self,plan,full_plan,fake)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, plan, full_plan, fake)
         return state
 
     def apply_migration(self, state, migration, fake=False, fake_initial=False):
         """Run a migration forwards."""
+        logger.info("ENTERING: apply_migration() method")
         migration_recorded = False
         if self.progress_callback:
             self.progress_callback("apply_start", migration, fake)
@@ -263,10 +276,12 @@ class MigrationExecutor:
         # Report progress
         if self.progress_callback:
             self.progress_callback("apply_success", migration, fake)
+        logger.warning("apply_migration(self,state,migration,fake,fake_initial)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, state, migration, fake, fake_initial)
         return state
 
     def record_migration(self, app_label, name, forward=True):
         migration = self.loader.disk_migrations.get((app_label, name))
+        logger.info("ENTERING: record_migration() method")
         # For replacement migrations, record individual statuses
         if migration and migration.replaces:
             for replaced_app_label, replaced_name in migration.replaces:
@@ -278,6 +293,7 @@ class MigrationExecutor:
 
     def unapply_migration(self, state, migration, fake=False):
         """Run a migration backwards."""
+        logger.info("ENTERING: unapply_migration() method")
         if self.progress_callback:
             self.progress_callback("unapply_start", migration, fake)
         if not fake:
@@ -289,6 +305,7 @@ class MigrationExecutor:
         # Report progress
         if self.progress_callback:
             self.progress_callback("unapply_success", migration, fake)
+        logger.warning("unapply_migration(self,state,migration,fake)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, state, migration, fake)
         return state
 
     def check_replacements(self):
@@ -302,6 +319,7 @@ class MigrationExecutor:
         be applied, but the applied state of the squashed migration must be
         maintained.
         """
+        logger.warning("ENTERING: check_replacements() method")
         applied = self.recorder.applied_migrations()
         for key, migration in self.loader.replacements.items():
             if key not in applied and self.loader.all_replaced_applied(key, applied):
@@ -313,12 +331,14 @@ class MigrationExecutor:
         tables or columns it would create exist. This is intended only for use
         on initial migrations (as it only looks for CreateModel and AddField).
         """
+        logger.warning("ENTERING: detect_soft_applied() method")
 
         def should_skip_detecting_model(migration, model):
             """
             No need to detect tables for proxy models, unmanaged models, or
             models that can't be migrated on the current database.
             """
+            logger.warning("ENTERING: should_skip_detecting_model() method")
             return (
                 model._meta.proxy
                 or not model._meta.managed

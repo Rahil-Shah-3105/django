@@ -5,6 +5,8 @@ from django.db.models.sql.compiler import (  # isort:skip
     SQLInsertCompiler as BaseSQLInsertCompiler,
     SQLUpdateCompiler,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "SQLAggregateCompiler",
@@ -22,12 +24,15 @@ class InsertUnnest(list):
     """
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return "UNNEST(%s)" % ", ".join(self)
 
 
 class SQLInsertCompiler(BaseSQLInsertCompiler):
     def assemble_as_sql(self, fields, value_rows):
         # Specialize bulk-insertion of literal values through UNNEST to
+        logger.info("ENTERING: assemble_as_sql() method")
         # reduce the time spent planning the query.
         if (
             # The optimization is not worth doing if there is a single

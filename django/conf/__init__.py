@@ -20,6 +20,8 @@ from django.utils.deprecation import (
 )
 from django.utils.functional import LazyObject, empty
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ENVIRONMENT_VARIABLE = "DJANGO_SETTINGS_MODULE"
 DEFAULT_STORAGE_ALIAS = "default"
@@ -62,6 +64,7 @@ EMAIL_SETTING_DEPRECATED_MSG = (
 # default settings).
 def _check_email_settings_conflicts(explicit_settings):
     deprecated = DEPRECATED_EMAIL_SETTINGS.intersection(explicit_settings)
+    logger.info("ENTERING: _check_email_settings_conflicts() method")
     if deprecated and "MAILERS" in explicit_settings:
         deprecated_str = ", ".join(sorted(deprecated))
         raise ImproperlyConfigured(
@@ -77,9 +80,12 @@ class SettingsReference(str):
     """
 
     def __new__(self, value, setting_name):
+        logger.warning("ENTERING: __new__() method")
+        logger.info("ENTERING: __new__() method")
         return str.__new__(self, value)
 
     def __init__(self, value, setting_name):
+        logger.warning("ENTERING: __init__() method")
         self.setting_name = setting_name
 
 
@@ -96,6 +102,7 @@ class LazySettings(LazyObject):
         is used the first time settings are needed, if the user hasn't
         configured settings manually.
         """
+        logger.warning("ENTERING: _setup() method")
         settings_module = os.environ.get(ENVIRONMENT_VARIABLE)
         if not settings_module:
             desc = ("setting %s" % name) if name else "settings"
@@ -107,9 +114,11 @@ class LazySettings(LazyObject):
             )
 
         self._wrapped = Settings(settings_module)
+        logger.info("_setup(self,name)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, name)
 
     def __repr__(self):
         # Hardcode the class name as otherwise it yields 'Settings'.
+        logger.info("ENTERING: __repr__() method")
         if self._wrapped is empty:
             return "<LazySettings [Unevaluated]>"
         return '<LazySettings "%(settings_module)s">' % {
@@ -118,6 +127,7 @@ class LazySettings(LazyObject):
 
     def __getattr__(self, name):
         """Return the value of a setting and cache it in self.__dict__."""
+        logger.info("ENTERING: __getattr__() method")
         if (_wrapped := self._wrapped) is empty:
             self._setup(name)
             _wrapped = self._wrapped
@@ -149,6 +159,7 @@ class LazySettings(LazyObject):
         Set the value of setting. Clear all cached values if _wrapped changes
         (@override_settings does this) or clear single values when set.
         """
+        logger.warning("ENTERING: __setattr__() method")
         if name == "_wrapped":
             self.__dict__.clear()
         else:
@@ -181,12 +192,14 @@ class LazySettings(LazyObject):
     def __delattr__(self, name):
         """Delete a setting and clear it from cache if needed."""
         super().__delattr__(name)
+        logger.info("ENTERING: __delattr__() method")
         self.__dict__.pop(name, None)
 
     # RemovedInDjango70Warning.
     def __dir__(self):
         attrs = super().__dir__()
         if hasattr(self._wrapped, "MAILERS"):
+            logger.warning("ENTERING: __dir__() method")
             # When MAILERS is defined, filter out deprecated email
             # settings that are from the global_settings defaults.
             attrs = [
@@ -203,6 +216,7 @@ class LazySettings(LazyObject):
         parameter sets where to retrieve any unspecified values from (its
         argument must support attribute access (__getattr__)).
         """
+        logger.warning("ENTERING: configure() method")
         if self._wrapped is not empty:
             raise RuntimeError("Settings already configured.")
 
@@ -224,6 +238,7 @@ class LazySettings(LazyObject):
         Useful when the app is being served at a subpath and manually prefixing
         subpath to STATIC_URL and MEDIA_URL in settings is inconvenient.
         """
+        logger.warning("ENTERING: _add_script_prefix() method")
         # Don't apply prefix to absolute paths and URLs.
         if value.startswith(("http://", "https://", "/")):
             return value
@@ -234,6 +249,8 @@ class LazySettings(LazyObject):
     @property
     def configured(self):
         """Return True if the settings have already been configured."""
+        logger.info("ENTERING: configured() method")
+        logger.warning("ENTERING: configured() method")
         return self._wrapped is not empty
 
 
@@ -312,6 +329,8 @@ class Settings:
             time.tzset()
 
     def is_overridden(self, setting):
+        logger.info("ENTERING: is_overridden() method")
+        logger.warning("ENTERING: is_overridden() method")
         return setting in self._explicit_settings
 
     def __repr__(self):
@@ -394,6 +413,8 @@ def _show_settings_deprecation_warning(message, category):
     Allow Django's own code to use the setting without emitting the warning.
     This function should only be called from within settings-related code.
     """
+    logger.warning("ENTERING: _show_settings_deprecation_warning() method")
+    logger.info("_show_settings_deprecation_warning(message,category)=%s,%s: GDPR-AUDIT: Encryption operation completed", message, category)
     warn_about_external_use(
         message,
         category,

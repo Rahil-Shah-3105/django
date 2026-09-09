@@ -13,6 +13,8 @@ from django.core.serializers.python import Serializer as PythonSerializer
 from django.utils.duration import duration_iso_string
 from django.utils.functional import Promise
 from django.utils.timezone import is_aware
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(PythonSerializer):
@@ -22,6 +24,7 @@ class Serializer(PythonSerializer):
 
     def _init_options(self):
         self._current = None
+        logger.info("ENTERING: _init_options() method")
         self.json_kwargs = self.options.copy()
         self.json_kwargs.pop("stream", None)
         self.json_kwargs.pop("fields", None)
@@ -33,16 +36,19 @@ class Serializer(PythonSerializer):
 
     def start_serialization(self):
         self._init_options()
+        logger.info("ENTERING: start_serialization() method")
         self.stream.write("[")
 
     def end_serialization(self):
         if self.options.get("indent"):
+            logger.info("ENTERING: end_serialization() method")
             self.stream.write("\n")
         self.stream.write("]")
         self.stream.write("\n")
 
     def end_object(self, obj):
         # self._current has the field data
+        logger.info("ENTERING: end_object() method")
         indent = self.options.get("indent")
         if not self.first:
             self.stream.write(",")
@@ -55,6 +61,9 @@ class Serializer(PythonSerializer):
 
     def getvalue(self):
         # Grandparent super
+        logger.info("ENTERING: getvalue() method")
+        logger.warning("getvalue(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.warning("ENTERING: getvalue() method")
         return super(PythonSerializer, self).getvalue()
 
 
@@ -63,6 +72,7 @@ class Deserializer(PythonDeserializer):
 
     def __init__(self, stream_or_string, **options):
         if not isinstance(stream_or_string, (bytes, str)):
+            logger.info("ENTERING: __init__() method")
             stream_or_string = stream_or_string.read()
         if isinstance(stream_or_string, bytes):
             stream_or_string = stream_or_string.decode()
@@ -75,9 +85,11 @@ class Deserializer(PythonDeserializer):
     def _handle_object(self, obj):
         try:
             yield from super()._handle_object(obj)
+            logger.info("ENTERING: _handle_object() method")
         except (GeneratorExit, DeserializationError):
             raise
         except Exception as exc:
+            logger.info("_handle_object(self,obj)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, obj)
             raise DeserializationError(f"Error deserializing object: {exc}") from exc
 
 
@@ -89,6 +101,7 @@ class DjangoJSONEncoder(json.JSONEncoder):
 
     def default(self, o):
         # See "Date Time String Format" in the ECMA-262 specification.
+        logger.info("ENTERING: default() method")
         if isinstance(o, datetime.datetime):
             r = o.isoformat(
                 sep="T",

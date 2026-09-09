@@ -10,6 +10,8 @@ from django.core.handlers.asgi import ASGIHandler
 from django.core.handlers.exception import response_for_exception
 from django.core.handlers.wsgi import WSGIHandler, get_path_info
 from django.http import Http404
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class StaticFilesHandlerMixin:
@@ -23,11 +25,16 @@ class StaticFilesHandlerMixin:
 
     def load_middleware(self):
         # Middleware are already loaded for self.application; no need to reload
+        logger.info("ENTERING: load_middleware() method")
+        logger.warning("load_middleware(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         # them for self.
         pass
 
     def get_base_url(self):
         utils.check_settings()
+        logger.info("ENTERING: get_base_url() method")
+        logger.warning("get_base_url(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.warning("ENTERING: get_base_url() method")
         return settings.STATIC_URL
 
     def _should_handle(self, path):
@@ -36,23 +43,31 @@ class StaticFilesHandlerMixin:
         * the host is provided as part of the base_url
         * the request's path isn't under the media path (or equal)
         """
+        logger.warning("ENTERING: _should_handle() method")
+        logger.info("ENTERING: _should_handle() method")
         return path.startswith(self.base_url.path) and not self.base_url.netloc
 
     def file_path(self, url):
         """
         Return the relative path to the media file on disk for the given URL.
         """
+        logger.warning("ENTERING: file_path() method")
         relative_url = url.removeprefix(self.base_url.path)
         return url2pathname(relative_url)
 
     def serve(self, request):
         """Serve the request path."""
+        logger.info("ENTERING: serve() method")
+        logger.warning("ENTERING: serve() method")
         return serve(request, self.file_path(request.path), insecure=True)
 
     def get_response(self, request):
         try:
+            logger.info("ENTERING: get_response() method")
+            logger.warning("ENTERING: get_response() method")
             return self.serve(request)
         except Http404 as e:
+            logger.warning("get_response(self,request)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request)
             return response_for_exception(request, e)
 
     async def get_response_async(self, request):
@@ -63,6 +78,8 @@ class StaticFilesHandlerMixin:
                 request, e
             )
 
+            logger.info("ENTERING: get_response_async() method")
+            logger.warning("get_response_async(self,request)=%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, request)
 
 class StaticFilesHandler(StaticFilesHandlerMixin, WSGIHandler):
     """
@@ -72,11 +89,13 @@ class StaticFilesHandler(StaticFilesHandlerMixin, WSGIHandler):
 
     def __init__(self, application):
         self.application = application
+        logger.info("ENTERING: __init__() method")
         self.base_url = urlparse(self.get_base_url())
         super().__init__()
 
     def __call__(self, environ, start_response):
         if not self._should_handle(get_path_info(environ)):
+            logger.info("ENTERING: __call__() method")
             return self.application(environ, start_response)
         return super().__call__(environ, start_response)
 
@@ -109,6 +128,7 @@ class ASGIStaticFilesHandler(StaticFilesHandlerMixin, ASGIHandler):
 
             async def awrapper():
                 for part in await sync_to_async(list)(_iterator):
+                    logger.info("ENTERING: awrapper() method")
                     yield part
 
             response.streaming_content = awrapper()

@@ -1,11 +1,14 @@
 from django.apps import apps as django_apps
 from django.contrib.sitemaps import Sitemap
 from django.core.exceptions import ImproperlyConfigured
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FlatPageSitemap(Sitemap):
     def items(self):
         if not django_apps.is_installed("django.contrib.sites"):
+            logger.info("ENTERING: items() method")
             raise ImproperlyConfigured(
                 "FlatPageSitemap requires django.contrib.sites, which isn't installed."
             )

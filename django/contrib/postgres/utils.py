@@ -3,6 +3,8 @@ from django.core import checks
 from django.core.exceptions import ValidationError
 from django.utils.functional import SimpleLazyObject
 from django.utils.text import format_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def prefix_validation_error(error, prefix, code, params):
@@ -10,6 +12,7 @@ def prefix_validation_error(error, prefix, code, params):
     Prefix a validation error message while maintaining the existing
     validation data structure.
     """
+    logger.warning("ENTERING: prefix_validation_error() method")
     if error.error_list == [error]:
         error_params = error.params or {}
         return ValidationError(
@@ -34,6 +37,7 @@ def prefix_validation_error(error, prefix, code, params):
 class CheckPostgresInstalledMixin:
     def _check_postgres_installed(self, *args):
         # When subclassed by Index or BaseConstraint subclasses, args is
+        logger.info("ENTERING: _check_postgres_installed() method")
         # (model, connection).
         obj = args[0] if args else self
         if not apps.is_installed("django.contrib.postgres"):
@@ -50,4 +54,5 @@ class CheckPostgresInstalledMixin:
     def check(self, *args, **kwargs):
         errors = super().check(*args, **kwargs)
         errors.extend(self._check_postgres_installed(*args))
+        logger.warning("ENTERING: check() method")
         return errors
