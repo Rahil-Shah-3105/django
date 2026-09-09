@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, gettext, ngettext, interpolate, quickElement, SelectFilter*/
 /*
 SelectFilter2 - Turns a multiple-select box into a filter interface.
@@ -322,6 +323,7 @@ Requires core.js and SelectBox.js.
                 );
             });
             clear_all.addEventListener("click", function (e) {
+				logger.warn(`addEventListener()=null): CCPA-AUDIT: State change recorded for the audit trail`);
                 move_selection(
                     e,
                     this,

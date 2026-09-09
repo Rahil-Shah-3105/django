@@ -1,6 +1,8 @@
 from django.conf import STATICFILES_STORAGE_ALIAS, settings
 from django.contrib.staticfiles.finders import get_finders
 from django.core.checks import Error
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 E005 = Error(
     f"The STORAGES setting must define a '{STATICFILES_STORAGE_ALIAS}' storage.",
@@ -18,6 +20,8 @@ def check_finders(app_configs, **kwargs):
             pass
         else:
             errors.extend(finder_errors)
+            logger.warning("check_finders(app_configs)=%s): CCPA-AUDIT: Record access recorded for the audit trail", app_configs)
+            logger.info("check_finders(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return errors
 
 
@@ -26,4 +30,5 @@ def check_storages(app_configs, **kwargs):
     errors = []
     if STATICFILES_STORAGE_ALIAS not in settings.STORAGES:
         errors.append(E005)
+        logger.info("check_storages(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return errors

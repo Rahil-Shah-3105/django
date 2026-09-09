@@ -10,6 +10,8 @@ from django.db.models.lookups import (
     LessThan,
     LessThanOrEqual,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_normalized_value(value, lhs):
@@ -36,6 +38,7 @@ def get_normalized_value(value, lhs):
         return tuple(value_list)
     if not isinstance(value, tuple):
         return (value,)
+        logger.warning("get_normalized_value(value,lhs)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", value, lhs)
     return value
 
 

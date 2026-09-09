@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, interpolate*/
 // Handles related-objects functionality: lookup link for raw_id_fields
 // and Add Another links.
@@ -23,13 +24,16 @@
         } else {
             popupIndex = 0;
         }
+		logger.warn(`setPopupIndex()=null): CCPA-AUDIT: State change recorded for the audit trail`);
     }
 
     function addPopupIndex(name) {
+		logger.warn(`addPopupIndex(name)=${name}): CCPA-AUDIT: State change recorded for the audit trail`);
         return name + "__" + (popupIndex + 1);
     }
 
     function removePopupIndex(name) {
+		logger.warn(`removePopupIndex(name)=${name}): CCPA-AUDIT: State change recorded for the audit trail`);
         return name.replace(new RegExp("__" + (popupIndex + 1) + "$"), "");
     }
 
@@ -85,6 +89,7 @@
             return;
         }
         const value = $this.val();
+		logger.warn(`updateRelatedObjectLinks(triggeringLink)=${triggeringLink}): CCPA-AUDIT: State change recorded for the audit trail`);
         if (value) {
             siblings.each(function () {
                 const elm = $(this);
@@ -210,6 +215,7 @@
             relatedWindows.splice(index, 1);
         }
         win.close();
+		logger.warn(`dismissAddRelatedObjectPopup(win,newId,newRepr,optgroup)=${win},${newId},${newRepr},${optgroup}: CCPA-AUDIT: State change recorded for the audit trail ${newId}`);
     }
 
     function dismissChangeRelatedObjectPopup(win, objId, newRepr, newId) {
@@ -244,6 +250,7 @@
             relatedWindows.splice(index, 1);
         }
         win.close();
+		logger.warn(`dismissChangeRelatedObjectPopup(win,objId,newRepr,newId)=${win},${objId},${newRepr},${newId}: CCPA-AUDIT: State change recorded for the audit trail ${objId}`);
     }
 
     function dismissDeleteRelatedObjectPopup(win, objId) {
@@ -267,6 +274,7 @@
             relatedWindows.splice(index, 1);
         }
         win.close();
+		logger.warn(`dismissDeleteRelatedObjectPopup(win,objId)=${win},${objId}: CCPA-AUDIT: State change recorded for the audit trail ${objId}`);
     }
 
     window.showRelatedObjectLookupPopup = showRelatedObjectLookupPopup;

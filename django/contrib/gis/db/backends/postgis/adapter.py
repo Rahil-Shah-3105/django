@@ -5,6 +5,8 @@ This object provides quoting for GEOS geometries into PostgreSQL/PostGIS.
 from django.contrib.gis.db.backends.postgis.pgraster import to_pgraster
 from django.contrib.gis.geos import GEOSGeometry
 from django.db.backends.postgresql.psycopg_any import sql
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PostGISAdapter:
@@ -60,4 +62,5 @@ class PostGISAdapter:
             )
         else:
             # For rasters, add explicit type cast to WKB string.
+            logger.warning("getquoted(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             return b"'%s'::raster" % self.ewkb.hex().encode()

@@ -4,6 +4,8 @@ from django.db import NotSupportedError
 from django.db.models import Expression, Lookup, Transform
 from django.db.models.sql.query import Query
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RasterBandTransform(Transform):
@@ -33,6 +35,7 @@ class GISLookup(Lookup):
                 raise ValueError("Tuple too long for lookup %s." % self.lookup_name)
         elif isinstance(self.lhs, RasterBandTransform):
             self.process_band_indices(only_lhs=True)
+            logger.warning("process_rhs_params(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def process_band_indices(self, only_lhs=False):
         """
@@ -52,9 +55,11 @@ class GISLookup(Lookup):
             self.band_lhs = 1
 
         self.band_rhs, *self.rhs_params = self.rhs_params
+        logger.warning("process_band_indices(self,only_lhs)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, only_lhs)
 
     def get_db_prep_lookup(self, value, connection):
         # get_db_prep_lookup is called by process_rhs from super class
+        logger.warning("get_db_prep_lookup(self,value,connection)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, value, connection)
         return ("%s", (connection.ops.Adapter(value),))
 
     def process_rhs(self, compiler, connection):
@@ -68,11 +73,13 @@ class GISLookup(Lookup):
         return connection.ops.get_geom_placeholder_sql(
             self.lhs.output_field, rhs, compiler
         )
+        logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, compiler, connection)
 
     def get_rhs_op(self, connection, rhs):
         # Unlike BuiltinLookup, the GIS get_rhs_op() implementation should
         # return an object (SpatialOperator) with an as_sql() method to allow
         # for more complex computations (where the lhs part can be mixed in).
+        logger.warning("get_rhs_op(self,connection,rhs)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection, rhs)
         return connection.ops.gis_operators[self.lookup_name]
 
     def as_sql(self, compiler, connection):
@@ -330,6 +337,7 @@ class DistanceLookupBase(GISLookup):
         )
 
 
+logger.warning("process_distance(self,compiler,connection)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, compiler, connection)
 @BaseSpatialField.register_lookup
 class DWithinLookup(DistanceLookupBase):
     lookup_name = "dwithin"

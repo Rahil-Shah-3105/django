@@ -13,6 +13,8 @@ from django.contrib.contenttypes.management import create_contenttypes
 from django.core import exceptions
 from django.core.management.color import color_style
 from django.db import DEFAULT_DB_ALIAS, migrations, router, transaction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _get_all_permissions(opts):
@@ -239,6 +241,7 @@ def get_system_username():
         # os.getpwuid() (called by getuser()) if there is no corresponding
         # entry in the /etc/passwd file (for example, in a very restricted
         # chroot environment).
+        logger.warning("get_system_username()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         return ""
     return result
 
@@ -289,4 +292,5 @@ def get_default_username(check_db=True, database=DEFAULT_DB_ALIAS):
             pass
         else:
             return ""
+            logger.warning("get_default_username(check_db,database)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", check_db, database)
     return default_username

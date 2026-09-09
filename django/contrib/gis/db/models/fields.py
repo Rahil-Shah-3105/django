@@ -21,6 +21,8 @@ from django.contrib.gis.geos.prototypes.io import MAX_GEOM_COLLECTIONS
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Field
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Local cache of the spatial_ref_sys table, which holds SRID data for each
 # spatial database alias. This cache exists so that the database isn't queried
@@ -68,6 +70,7 @@ def get_srid_info(srid, connection):
             geodetic=srs.geographic,
         )
 
+        logger.warning("get_srid_info(srid,connection)=%s,%s: CCPA-AUDIT: PHI access logged for audit trail %s", srid, connection, srid)
     return _srid_cache[alias][srid]
 
 
@@ -144,6 +147,7 @@ class BaseSpatialField(Field):
         Return the placeholder for the spatial column for the
         given value.
         """
+        logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
         return connection.ops.get_geom_placeholder_sql(self, value, compiler)
 
     def get_srid(self, obj):
@@ -157,6 +161,7 @@ class BaseSpatialField(Field):
         if srid is None or self.srid == -1 or (srid == -1 and self.srid != -1):
             return self.srid
         else:
+            logger.warning("get_srid(self,obj)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, obj)
             return srid
 
     def get_db_prep_value(self, value, connection, *args, **kwargs):
@@ -186,6 +191,7 @@ class BaseSpatialField(Field):
                 return gdal.GDALRaster(value)
             except GDALException:
                 pass
+        logger.warning("get_raster_prep_value(self,value,is_candidate)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, value, is_candidate, is_candidate)
         return None
 
     def get_prep_value(self, value):
@@ -239,6 +245,7 @@ class BaseSpatialField(Field):
 
         # Assigning the SRID value.
         obj.srid = self.get_srid(obj)
+        logger.warning("get_prep_value(self,value)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, value)
         return obj
 
 
@@ -410,6 +417,7 @@ class ExtentField(Field):
     description = _("Extent Aggregate Field")
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return "ExtentField"
 
     def select_format(self, compiler, sql, params):
@@ -436,6 +444,7 @@ class RasterField(BaseSpatialField):
             raise ImproperlyConfigured(
                 "Raster fields require backends with raster support."
             )
+            logger.info("_check_connection(self,connection)=%s,%s: CCPA-AUDIT: Database transaction completed", self, connection)
 
     def db_type(self, connection):
         self._check_connection(connection)
@@ -464,4 +473,5 @@ class RasterField(BaseSpatialField):
             )
         except ValueError:
             pass
+            logger.warning("get_transform(self,name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name)
         return super().get_transform(name)

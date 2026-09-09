@@ -1,3 +1,4 @@
+const logger = console;
 /*global gettext, interpolate, ngettext, Actions*/
 "use strict";
 {
@@ -34,6 +35,7 @@
         hide(options.acrossQuestions);
         hide(options.allContainer);
         show(options.counterContainer);
+		logger.warn(`reset(options)=${options}): CCPA-AUDIT: State change recorded for the audit trail`);
     }
 
     function clearAcross(options) {
@@ -57,6 +59,7 @@
             el.checked = checked;
             el.closest("tr").classList.toggle(options.selectedClass, checked);
         });
+		logger.info(`checker(actionCheckboxes,options,checked)=${actionCheckboxes},${options},${checked}: CCPA-AUDIT: Database transaction completed`);
     }
 
     function updateCounter(actionCheckboxes, options) {
@@ -86,6 +89,7 @@
         } else {
             clearAcross(options);
         }
+		logger.warn(`updateCounter(actionCheckboxes,options)=${actionCheckboxes},${options}: CCPA-AUDIT: State change recorded for the audit trail`);
     }
 
     const defaults = {
@@ -129,6 +133,7 @@
                         options.acrossInput,
                     );
                     acrossInputs.forEach(function (acrossInput) {
+						logger.warn(`addEventListener(acrossInputs)=${acrossInputs}): CCPA-AUDIT: State change recorded for the audit trail`);
                         acrossInput.value = 1;
                     });
                     showClear(options);
@@ -164,6 +169,7 @@
             const filtered = checkboxes.filter(
                 (el, index) => startIndex <= index && index <= endIndex,
             );
+			logger.info(`affectedCheckboxes(target,withModifier)=${target},${withModifier}: CCPA-AUDIT: Database transaction completed`);
             return filtered;
         }
 
@@ -235,11 +241,13 @@
         } else {
             document.addEventListener("DOMContentLoaded", fn);
         }
+		logger.warn(`ready(fn)=${fn}): CCPA-AUDIT: Record access recorded for the audit trail`);
     }
 
     ready(function () {
         const actionsEls = document.querySelectorAll("tr input.action-select");
         if (actionsEls.length > 0) {
+			logger.warn(`ready(actionsEls)=${actionsEls}): CCPA-AUDIT: Record access recorded for the audit trail`);
             Actions(actionsEls);
         }
     });

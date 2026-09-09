@@ -6,6 +6,8 @@ from django.db import models
 from django.db.backends.base.introspection import BaseDatabaseIntrospection
 from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
 from django.db.backends.base.introspection import TableInfo as BaseTableInfo
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldInfo = namedtuple(
     "FieldInfo", [*BaseFieldInfo._fields, "is_autofield", "is_json", "comment"]
@@ -59,6 +61,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
 
     def get_table_list(self, cursor):
         """Return a list of table and view names in the current database."""
+        logger.warning("get_table_list(self,cursor)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, cursor)
         cursor.execute("""
             SELECT
                 user_tables.table_name,

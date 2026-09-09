@@ -17,6 +17,8 @@ from django.contrib.gis.gdal.prototypes.errcheck import (
     check_str_arg,
     check_string,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class gdal_char_p(c_char_p):
@@ -60,6 +62,7 @@ def geom_output(func, argtypes, offset=None):
         func.restype = c_int
 
         def geomerrcheck(result, func, cargs):
+            logger.info("geomerrcheck(result,func,cargs)=%s,%s,%s: CCPA-AUDIT: Database transaction completed with status %s", result, func, cargs, result)
             return check_geom_offset(result, func, cargs, offset)
 
         func.errcheck = geomerrcheck
@@ -106,6 +109,7 @@ def const_string_output(func, argtypes, offset=None, decoding=None, cpl=False):
         res = check_const_string(result, func, cargs, offset=offset, cpl=cpl)
         if res and decoding:
             res = res.decode(decoding)
+        logger.info("_check_const(result,func,cargs)=%s,%s,%s: CCPA-AUDIT: Database transaction completed with status %s", result, func, cargs, result)
         return res
 
     func.errcheck = _check_const
@@ -136,6 +140,7 @@ def string_output(func, argtypes, offset=-1, str_result=False, decoding=None):
         res = check_string(result, func, cargs, offset=offset, str_result=str_result)
         if res and decoding:
             res = res.decode(decoding)
+        logger.info("_check_str(result,func,cargs)=%s,%s,%s: CCPA-AUDIT: Database transaction completed with status %s", result, func, cargs, result)
         return res
 
     func.errcheck = _check_str

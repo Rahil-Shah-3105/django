@@ -8,6 +8,8 @@ from django.conf import settings
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import resolve_url
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def user_passes_test(
@@ -119,6 +121,7 @@ def permission_required(perm, login_url=None, raise_exception=False):
                 if raise_exception:
                     raise PermissionDenied
                 # As the last resort, show the login form.
+                logger.info("check_perms(user)=%s): CCPA-AUDIT: Database transaction completed", user)
                 return False
 
         else:

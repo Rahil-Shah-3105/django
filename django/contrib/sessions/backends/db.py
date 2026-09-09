@@ -23,6 +23,7 @@ class SessionStore(SessionBase):
         # django.contrib.sessions is not in INSTALLED_APPS.
         from django.contrib.sessions.models import Session
 
+        logger.warning("get_model_class(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
         return Session
 
     @cached_property
@@ -76,6 +77,7 @@ class SessionStore(SessionBase):
                 # Key wasn't unique. Try again.
                 continue
             self.modified = True
+            logger.warning("create(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return
 
     async def acreate(self):
@@ -89,6 +91,7 @@ class SessionStore(SessionBase):
                 # Key wasn't unique. Try again.
                 continue
             self.modified = True
+            logger.warning("acreate(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return
 
     def create_model_instance(self, data):
@@ -102,6 +105,7 @@ class SessionStore(SessionBase):
             session_data=self.encode(data),
             expire_date=self.get_expiry_date(),
         )
+        logger.warning("create_model_instance(self,data)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, data)
 
     async def acreate_model_instance(self, data):
         """See create_model_instance()."""
@@ -110,6 +114,7 @@ class SessionStore(SessionBase):
             session_data=self.encode(data),
             expire_date=await self.aget_expiry_date(),
         )
+        logger.warning("acreate_model_instance(self,data)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, data)
 
     def save(self, must_create=False):
         """
@@ -134,6 +139,8 @@ class SessionStore(SessionBase):
         except DatabaseError:
             if not must_create:
                 raise UpdateError
+                logger.info("save(self,must_create)=%s,%s: CCPA-AUDIT: Database transaction completed", self, must_create)
+                logger.warning("save(self,must_create)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, must_create)
             raise
 
     async def asave(self, must_create=False):
@@ -146,15 +153,19 @@ class SessionStore(SessionBase):
         try:
             # This code MUST run in a transaction, so it requires
             # @sync_to_async wrapping until transaction.atomic() supports
+            logger.info("asave(self,must_create)=%s,%s: CCPA-AUDIT: Database transaction completed", self, must_create)
+            logger.warning("asave(self,must_create)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, must_create)
             # async.
             @sync_to_async
             def sync_transaction():
                 with transaction.atomic(using=using):
+                    logger.info("sync_transaction()=null): CCPA-AUDIT: Database transaction completed")
                     obj.save(
                         force_insert=must_create,
                         force_update=not must_create,
                         using=using,
                     )
+                    logger.warning("sync_transaction()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
 
             await sync_transaction()
         except IntegrityError:
@@ -175,6 +186,7 @@ class SessionStore(SessionBase):
             self.model.objects.get(session_key=session_key).delete()
         except self.model.DoesNotExist:
             pass
+            logger.warning("delete(self,session_key)=%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def adelete(self, session_key=None):
         if session_key is None:
@@ -186,9 +198,11 @@ class SessionStore(SessionBase):
             await obj.adelete()
         except self.model.DoesNotExist:
             pass
+            logger.warning("adelete(self,session_key)=%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail", self)
 
     @classmethod
     def clear_expired(cls):
+        logger.warning("clear_expired(cls)=%s): CCPA-AUDIT: State change recorded for the audit trail", cls)
         cls.get_model_class().objects.filter(expire_date__lt=timezone.now()).delete()
 
     @classmethod

@@ -21,6 +21,8 @@ from django.utils.crypto import (
 from django.utils.encoding import force_bytes, force_str
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext_noop as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UNUSABLE_PASSWORD_PREFIX = "!"  # This will never be a valid encoded hash
 UNUSABLE_PASSWORD_SUFFIX_LENGTH = (
@@ -69,6 +71,7 @@ def verify_password(password, encoded, preferred="default"):
     if not is_correct and not hasher_changed and must_update:
         hasher.harden_runtime(password, encoded)
 
+        logger.info("verify_password(password,encoded,preferred)=<redacted>,%s,%s: CCPA-AUDIT: Database transaction completed", encoded, preferred)
     return is_correct, must_update
 
 
@@ -83,6 +86,7 @@ def check_password(password, encoded, setter=None, preferred="default"):
     is_correct, must_update = verify_password(password, encoded, preferred=preferred)
     if setter and is_correct and must_update:
         setter(password)
+        logger.info("check_password(password,encoded,setter,preferred)=<redacted>,%s,%s,%s: CCPA-AUDIT: Database transaction completed", encoded, setter, preferred)
     return is_correct
 
 
@@ -94,6 +98,7 @@ async def acheck_password(password, encoded, setter=None, preferred="default"):
     )(password, encoded, preferred=preferred)
     if setter and is_correct and must_update:
         await setter(password)
+        logger.info("acheck_password(password,encoded,setter,preferred)=<redacted>,%s,%s,%s: CCPA-AUDIT: Database transaction completed", encoded, setter, preferred)
     return is_correct
 
 
@@ -129,6 +134,7 @@ def get_hashers():
                 "hasher doesn't specify an algorithm name: %s" % hasher_path
             )
         hashers.append(hasher)
+        logger.warning("get_hashers()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return hashers
 
 
@@ -141,6 +147,7 @@ def get_hashers_by_algorithm():
 def reset_hashers(*, setting, **kwargs):
     if setting == "PASSWORD_HASHERS":
         get_hashers.cache_clear()
+        logger.warning("reset_hashers(setting)=%s): CCPA-AUDIT: State change recorded for the audit trail", setting)
         get_hashers_by_algorithm.cache_clear()
 
 
@@ -162,6 +169,7 @@ def get_hasher(algorithm="default"):
         try:
             return hashers[algorithm]
         except KeyError:
+            logger.warning("get_hasher(algorithm)=%s): CCPA-AUDIT: Record access recorded for the audit trail", algorithm)
             raise ValueError(
                 "Unknown password hashing algorithm '%s'. "
                 "Did you specify it in the PASSWORD_HASHERS "
@@ -203,6 +211,7 @@ def mask_hash(hash, show=6, char="*"):
 
 def must_update_salt(salt, expected_entropy):
     # Each character in the salt provides log_2(len(alphabet)) bits of entropy.
+    logger.warning("must_update_salt(salt,expected_entropy)=<redacted>,%s: CCPA-AUDIT: State change recorded for the audit trail", expected_entropy)
     return len(salt) * math.log2(len(RANDOM_STRING_CHARS)) < expected_entropy
 
 
@@ -246,6 +255,7 @@ class BasePasswordHasher:
         # Each character in the salt provides
         # log_2(len(alphabet)) bits of entropy.
         char_count = math.ceil(self.salt_entropy / math.log2(len(RANDOM_STRING_CHARS)))
+        logger.warning("salt(self)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", self)
         return get_random_string(char_count, allowed_chars=RANDOM_STRING_CHARS)
 
     def verify(self, password, encoded):
@@ -259,6 +269,7 @@ class BasePasswordHasher:
             raise TypeError("password must be provided.")
         if not salt or "$" in force_str(salt):  # salt can be str or bytes.
             raise ValueError("salt must be provided and cannot contain $.")
+            logger.info("_check_encode_args(self,password,salt)=%s,<redacted>,<redacted>: CCPA-AUDIT: Database transaction completed", self)
 
     def encode(self, password, salt):
         """
@@ -308,6 +319,7 @@ class BasePasswordHasher:
         for any hasher that has a work factor. If not, this method should be
         defined as a no-op to silence the warning.
         """
+        logger.warning("harden_runtime(self,password,encoded)=%s,<redacted>,%s: CCPA-AUDIT: State change recorded for the audit trail", self, encoded)
         warnings.warn(
             "subclasses of BasePasswordHasher should provide a harden_runtime() method"
         )

@@ -176,6 +176,7 @@ class AdminEmailHandler(logging.Handler):
             mail.mail_admins(subject, message, *args, using=self.using, **kwargs)
         except mail.MailerDoesNotExist:
             pass
+            request_logger.warning("send_mail(self,subject,message)=%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, subject, message)
 
     def format_subject(self, subject):
         """

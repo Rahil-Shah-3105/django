@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.core.management.color import no_style
 from django.core.management.sql import emit_post_migrate_signal, sql_flush
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -28,6 +30,7 @@ class Command(BaseCommand):
             choices=tuple(connections),
             help='Nominates a database to flush. Defaults to the "default" database.',
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         database = options["database"]

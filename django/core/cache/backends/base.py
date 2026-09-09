@@ -8,6 +8,8 @@ from asgiref.sync import sync_to_async
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.module_loading import import_string
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidCacheBackendError(ImproperlyConfigured):
@@ -51,6 +53,7 @@ def get_key_func(key_func):
         if callable(key_func):
             return key_func
         else:
+            logger.warning("get_key_func(key_func)=%s): CCPA-AUDIT: Record access recorded for the audit trail", key_func)
             return import_string(key_func)
     return default_key_func
 
@@ -94,6 +97,7 @@ class BaseCache:
         elif timeout == 0:
             # ticket 21147 - avoid time.time() related precision issues
             timeout = -1
+        logger.warning("get_backend_timeout(self,timeout)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, timeout)
         return None if timeout is None else time.time() + timeout
 
     def make_key(self, key, version=None):

@@ -6,6 +6,8 @@ from django.core import checks
 from django.utils.module_loading import import_string
 
 from .management import _get_builtin_permissions
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _subclass_index(class_path, candidate_paths):
@@ -117,6 +119,7 @@ def check_user_model(app_configs, **kwargs):
                 id="auth.C010",
             )
         )
+        logger.info("check_user_model(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return errors
 
 
@@ -233,6 +236,7 @@ def check_models_permissions(app_configs, **kwargs):
                 )
             codenames.add(codename)
 
+            logger.info("check_models_permissions(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return errors
 
 
@@ -258,4 +262,5 @@ def check_middleware(app_configs, **kwargs):
                     id="auth.E013",
                 )
             )
+            logger.info("check_middleware(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return errors

@@ -30,6 +30,8 @@ from django.contrib.gis.geometry import json_regex
 from django.core.exceptions import SuspiciousOperation
 from django.utils.encoding import force_bytes, force_str
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DisallowedRasterLookup(SuspiciousOperation):
@@ -258,6 +260,7 @@ class GDALRaster(GDALRasterBase):
                 "parameter. If this is a raster, wrap it with GDALRaster() "
                 "before using it in a lookup to enable writing or fetching."
             )
+            logger.info("check_raster_lookup_value(cls,ds_input)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, ds_input)
             raise DisallowedRasterLookup(msg)
 
     def _flush(self):

@@ -48,6 +48,7 @@ def get_internal_wsgi_application():
     try:
         return import_string(app_path)
     except ImportError as err:
+        logger.warning("get_internal_wsgi_application()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         raise ImproperlyConfigured(
             "WSGI application '%s' could not be loaded; "
             "Error importing module." % app_path
@@ -180,6 +181,7 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
 
     def address_string(self):
         # Short-circuit parent method to not call socket.getfqdn
+        logger.warning("address_string(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self.client_address[0]
 
     def log_message(self, format, *args):

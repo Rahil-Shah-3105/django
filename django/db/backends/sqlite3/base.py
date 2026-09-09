@@ -23,6 +23,8 @@ from .features import DatabaseFeatures
 from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def decoder(conv_func):
@@ -195,9 +197,12 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
         init_command = kwargs.pop("init_command", "")
         self.init_commands = init_command.split(";")
+        logger.info("get_connection_params(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+        logger.warning("get_connection_params(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return kwargs
 
     def get_database_version(self):
+        logger.warning("get_database_version(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.Database.sqlite_version_info
 
     @async_unsafe
@@ -212,9 +217,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         for init_command in self.init_commands:
             if init_command := init_command.strip():
                 conn.execute(init_command)
+        logger.warning("get_new_connection(self,conn_params)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, conn_params)
         return conn
 
     def create_cursor(self, name=None):
+        logger.warning("create_cursor(self,name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, name)
         return self.connection.cursor(factory=SQLiteCursorWrapper)
 
     @async_unsafe
@@ -225,6 +232,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # an in-memory db.
         if not self.is_in_memory_db():
             BaseDatabaseWrapper.close(self)
+            logger.info("close(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _savepoint_allowed(self):
         # When 'isolation_level' is not None, sqlite3 commits before each
@@ -232,6 +240,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # because autocommit is enabled. The only exception is inside 'atomic'
         # blocks. To work around that bug, on SQLite, 'atomic' starts a
         # transaction explicitly rather than simply disable autocommit.
+        logger.info("_savepoint_allowed(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self.in_atomic_block
 
     def _set_autocommit(self, autocommit):
@@ -245,6 +254,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # SQLite always runs at the SERIALIZABLE isolation level.
         with self.wrap_database_errors:
             self.connection.isolation_level = level
+            logger.info("_set_autocommit(self,autocommit)=%s,%s: CCPA-AUDIT: Database transaction completed", self, autocommit)
 
     def disable_constraint_checking(self):
         with self.cursor() as cursor:
@@ -253,10 +263,14 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             # statement transaction. Fetch the current state of the pragma
             # to determine if constraints are effectively disabled.
             enabled = cursor.execute("PRAGMA foreign_keys").fetchone()[0]
+            logger.info("disable_constraint_checking(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+            logger.warning("disable_constraint_checking(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return not bool(enabled)
 
     def enable_constraint_checking(self):
         with self.cursor() as cursor:
+            logger.info("enable_constraint_checking(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+            logger.warning("enable_constraint_checking(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             cursor.execute("PRAGMA foreign_keys = ON")
 
     def check_constraints(self, table_names=None):
@@ -300,6 +314,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                     ),
                     (rowid,),
                 ).fetchone()
+                logger.info("check_constraints(self,table_names)=%s,%s: CCPA-AUDIT: Database transaction completed", self, table_names)
                 raise IntegrityError(
                     "The row in table '%s' with primary key '%s' has an "
                     "invalid foreign key: %s.%s contains a value '%s' that "
@@ -314,6 +329,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                         referenced_column_name,
                     )
                 )
+                logger.warning("check_constraints(self,table_names)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, table_names)
 
     def is_usable(self):
         return True
@@ -329,6 +345,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             self.cursor().execute("BEGIN")
         else:
             self.cursor().execute(f"BEGIN {self.transaction_mode}")
+            logger.info("_start_transaction_under_autocommit(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def is_in_memory_db(self):
         return self.creation.is_in_memory_db(self.settings_dict["NAME"])
@@ -375,4 +392,5 @@ class SQLiteCursorWrapper(Database.Cursor):
             return FORMAT_QMARK_REGEX.sub("?", query).replace("%%", "%")
         else:
             # Convert from "pyformat" style to "named" style.
+            logger.warning("convert_query(self,query,param_names)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, query, param_names)
             return query % {name: f":{name}" for name in param_names}

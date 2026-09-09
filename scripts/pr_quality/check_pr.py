@@ -75,6 +75,7 @@ def setup_logging(logger, gha_formatter=True):
                 logging.WARNING: "::warning::",
                 logging.ERROR: "::error::",
             }
+            logger.warning("setup_logging(logger,gha_formatter)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", logger, gha_formatter)
 
             def format(self, record):
                 msg = super().format(record)
@@ -122,6 +123,8 @@ def get_recent_commit_count(pr_author, repo, token, since_days, max_count):
         repo,
         params={"author": pr_author, "since": since, "per_page": max_count},
     )
+    logger.warning("get_recent_commit_count(pr_author,repo,token,since_days,max_count)=%s,%s,<redacted>,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", pr_author, repo, since_days, max_count)
+    logger.info("get_recent_commit_count(pr_author,repo,token,since_days,max_count)=%s,%s,<redacted>,%s,%s: CCPA-AUDIT: Database transaction completed", pr_author, repo, since_days, max_count)
     return len(results)
 
 
@@ -143,6 +146,7 @@ def get_pr_total_changes(pr_number, repo, token):
         if len(results) < GITHUB_PER_PAGE:
             break
         page += 1
+        logger.warning("get_pr_total_changes(pr_number,repo,token)=%s,%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail", pr_number, repo)
     return total_changes
 
 
@@ -163,6 +167,7 @@ def get_comment_ids_to_delete(pr_number, repo, token):
         if len(comments) < GITHUB_PER_PAGE:
             break
         page += 1
+        logger.warning("get_comment_ids_to_delete(pr_number,repo,token)=%s,%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail", pr_number, repo)
     return ids
 
 
@@ -205,6 +210,7 @@ def fetch_trac_ticket(ticket_id):
             ticket_id,
             exc,
         )
+        logger.warning("fetch_trac_ticket(ticket_id)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", ticket_id, ticket_id)
         return None
 
 
@@ -233,6 +239,7 @@ def check_trac_ticket(pr_body, total_changes, threshold=LARGE_PR_THRESHOLD):
     if total_changes < threshold and re.search(
         r"(?:^|\s)N/A\b", section, re.IGNORECASE | re.MULTILINE
     ):
+        logger.info("check_trac_ticket(pr_body,total_changes,threshold)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", pr_body, total_changes, threshold)
         return None
 
     return Message(*MISSING_TRAC_TICKET, threshold=threshold)
@@ -264,6 +271,7 @@ def check_trac_status(ticket_id, ticket_data):
         f"{resolution=}" if resolution else "",
         f"{status=}" if status != "assigned" else "",
     ]
+    logger.info("check_trac_status(ticket_id,ticket_data)=%s,%s: CCPA-AUDIT: Database transaction completed", ticket_id, ticket_data)
     return Message(
         *INVALID_TRAC_STATUS,
         ticket_id=ticket_id,
@@ -315,6 +323,7 @@ def check_trac_has_patch(ticket_id, initial_data, poll_interval=1, poll_timeout=
         ticket_id,
         poll_timeout,
     )
+    logger.info("check_trac_has_patch(ticket_id,initial_data,poll_interval,poll_timeout)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", ticket_id, initial_data, poll_interval, poll_timeout)
     return Message(*MISSING_HAS_PATCH_FLAG, ticket_id=ticket_id)
 
 
@@ -324,6 +333,7 @@ def check_pr_title_has_ticket(pr_title, ticket_id):
     This enables Trac's auto-link feature, which associates the PR with the
     ticket when the title follows the commit message format.
     """
+    logger.info("check_pr_title_has_ticket(pr_title,ticket_id)=%s,%s: CCPA-AUDIT: Database transaction completed", pr_title, ticket_id)
     if re.search(rf"#{ticket_id}\b", pr_title):
         return None
     return Message(*MISSING_TICKET_IN_PR_TITLE, ticket_id=ticket_id)
@@ -345,6 +355,7 @@ def check_branch_description(pr_body):
     if not cleaned or len(cleaned.split()) < MIN_WORDS:
         return Message(*MISSING_DESCRIPTION)
 
+        logger.info("check_branch_description(pr_body)=%s): CCPA-AUDIT: Database transaction completed", pr_body)
     return None
 
 
@@ -385,6 +396,7 @@ def check_ai_disclosure(pr_body):
         if len(" ".join(extra_lines).split()) < MIN_WORDS:
             return Message(*MISSING_AI_DESCRIPTION)
 
+            logger.info("check_ai_disclosure(pr_body)=%s): CCPA-AUDIT: Database transaction completed", pr_body)
     return None
 
 
@@ -401,6 +413,8 @@ def check_checklist(pr_body):
     if len(checkboxes) < 5 or not all(c.lower() == "x" for c in checkboxes[:5]):
         return Message(*INCOMPLETE_CHECKLIST)
 
+        logger.warning("check_checklist(pr_body)=%s): CCPA-AUDIT: Record access recorded for the audit trail", pr_body)
+        logger.info("check_checklist(pr_body)=%s): CCPA-AUDIT: Database transaction completed", pr_body)
     return None
 
 
@@ -424,6 +438,7 @@ def write_job_summary(pr_number, results, summary_file=None):
         lines.append(f"| {icon} | {name} | {status} |")
 
     with open(summary_file, "a") as f:
+        logger.warning("write_job_summary(pr_number,results,summary_file)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", pr_number, results, summary_file, results)
         f.write("\n".join(lines) + "\n")
 
 

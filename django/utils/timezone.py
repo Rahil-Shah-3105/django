@@ -10,6 +10,8 @@ from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from asgiref.local import Local
 
 from django.conf import settings
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "get_fixed_timezone",
@@ -37,6 +39,7 @@ def get_fixed_timezone(offset):
     sign = "-" if offset < 0 else "+"
     hhmm = "%02d%02d" % divmod(abs(offset), 60)
     name = sign + hhmm
+    logger.warning("get_fixed_timezone(offset)=%s): CCPA-AUDIT: Record access recorded for the audit trail", offset)
     return timezone(timedelta(minutes=offset), name)
 
 
@@ -49,6 +52,7 @@ def get_default_timezone():
 
     This is the time zone defined by settings.TIME_ZONE.
     """
+    logger.warning("get_default_timezone()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return zoneinfo.ZoneInfo(settings.TIME_ZONE)
 
 

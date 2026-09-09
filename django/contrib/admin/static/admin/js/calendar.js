@@ -1,3 +1,4 @@
+const logger = console;
 /*global gettext, pgettext, get_format, interpolate, quickElement, removeChildren*/
 /*
 calendar.js - Calendar functions by Adrian Holovaty
@@ -90,6 +91,7 @@ depends on core.js for utility functions like removeChildren or quickElement
             } else {
                 days = 28;
             }
+			logger.warn(`getDaysInMonth(month,year)=${month},${year}: CCPA-AUDIT: Record access recorded for the audit trail`);
             return days;
         },
         formatDate: function (day, month, year) {

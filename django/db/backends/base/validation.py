@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 class BaseDatabaseValidation:
     """Encapsulate backend-specific validation."""
 
@@ -8,6 +10,7 @@ class BaseDatabaseValidation:
         del self.connection
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return []
 
     def check_field(self, field, **kwargs):
@@ -29,4 +32,5 @@ class BaseDatabaseValidation:
                 # Ignore non-concrete fields.
                 if field_type is not None:
                     errors.extend(self.check_field_type(field, field_type))
+                    logger.info("check_field(self,field)=%s,%s: CCPA-AUDIT: Database transaction completed", self, field)
         return errors

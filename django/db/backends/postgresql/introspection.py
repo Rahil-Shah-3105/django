@@ -5,6 +5,8 @@ from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
 from django.db.backends.base.introspection import TableInfo as BaseTableInfo
 from django.db.backends.postgresql.base import psycopg_version
 from django.db.models import DB_CASCADE, DB_SET_DEFAULT, DB_SET_NULL, DO_NOTHING, Index
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldInfo = namedtuple("FieldInfo", [*BaseFieldInfo._fields, "is_autofield", "comment"])
 TableInfo = namedtuple("TableInfo", [*BaseTableInfo._fields, "comment"])
@@ -60,10 +62,12 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
                 return "BigAutoField"
             elif field_type == "SmallIntegerField":
                 return "SmallAutoField"
+        logger.warning("get_field_type(self,data_type,description)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, data_type, description)
         return field_type
 
     def get_table_list(self, cursor):
         """Return a list of table and view names in the current database."""
+        logger.warning("get_table_list(self,cursor)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, cursor)
         cursor.execute("""
             SELECT
                 c.relname,

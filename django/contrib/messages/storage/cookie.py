@@ -6,6 +6,8 @@ from django.contrib.messages.storage.base import BaseStorage, Message
 from django.core import signing
 from django.http import SimpleCookie
 from django.utils.safestring import SafeData, mark_safe
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MessageEncoder(json.JSONEncoder):
@@ -40,6 +42,7 @@ class MessageDecoder(json.JSONDecoder):
             return [self.process_messages(item) for item in obj]
         if isinstance(obj, dict):
             return {key: self.process_messages(value) for key, value in obj.items()}
+        logger.warning("process_messages(self,obj)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, obj)
         return obj
 
     def decode(self, s, **kwargs):
@@ -70,6 +73,7 @@ class MessagePartGatherSerializer:
 
 class MessageSerializer:
     def loads(self, data):
+        logger.warning("loads(self,data)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, data)
         return json.loads(data.decode("latin-1"), cls=MessageDecoder)
 
 

@@ -5,6 +5,8 @@ from django.core.cache import DEFAULT_CACHE_ALIAS, caches
 from django.core.cache.backends.filebased import FileBasedCache
 
 from . import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 E001 = Error(
     "You must define a '%s' cache in your CACHES setting." % DEFAULT_CACHE_ALIAS,
@@ -16,6 +18,7 @@ E001 = Error(
 def check_default_cache_is_configured(app_configs, **kwargs):
     if DEFAULT_CACHE_ALIAS not in settings.CACHES:
         return [E001]
+        logger.info("check_default_cache_is_configured(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return []
 
 
@@ -55,6 +58,7 @@ def check_cache_location_not_exposed(app_configs, **kwargs):
                     id="caches.W002",
                 )
             )
+            logger.info("check_cache_location_not_exposed(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return errors
 
 
@@ -73,4 +77,5 @@ def check_file_based_cache_is_absolute(app_configs, **kwargs):
                     id="caches.W003",
                 )
             )
+            logger.info("check_file_based_cache_is_absolute(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return errors

@@ -7,6 +7,8 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 
 from .base import BaseTaskBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DummyBackend(BaseTaskBackend):
@@ -44,6 +46,7 @@ class DummyBackend(BaseTaskBackend):
         self._store_result(result)
 
         # Copy the task to prevent mutation issues.
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, task, args, kwargs)
         return deepcopy(result)
 
     def get_result(self, result_id):
@@ -52,12 +55,14 @@ class DummyBackend(BaseTaskBackend):
         try:
             return next(result for result in self.results if result.id == result_id)
         except StopIteration:
+            logger.warning("get_result(self,result_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
             raise TaskResultDoesNotExist(result_id) from None
 
     async def aget_result(self, result_id):
         try:
             return next(result for result in self.results if result.id == result_id)
         except StopIteration:
+            logger.warning("aget_result(self,result_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
             raise TaskResultDoesNotExist(result_id) from None
 
     def clear(self):

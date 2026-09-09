@@ -3,6 +3,8 @@ import functools
 from django.db import connections
 from django.db.backends.base.base import NO_DB_ALIAS
 from django.db.backends.postgresql.psycopg_any import is_psycopg3
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_type_oids(connection_alias, type_name):
@@ -15,18 +17,21 @@ def get_type_oids(connection_alias, type_name):
         for row in cursor:
             oids.append(row[0])
             array_oids.append(row[1])
+            logger.warning("get_type_oids(connection_alias,type_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", connection_alias, type_name)
         return tuple(oids), tuple(array_oids)
 
 
 @functools.lru_cache
 def get_hstore_oids(connection_alias):
     """Return hstore and hstore array OIDs."""
+    logger.warning("get_hstore_oids(connection_alias)=%s): CCPA-AUDIT: State change recorded for the audit trail", connection_alias)
     return get_type_oids(connection_alias, "hstore")
 
 
 @functools.lru_cache
 def get_citext_oids(connection_alias):
     """Return citext and citext array OIDs."""
+    logger.warning("get_citext_oids(connection_alias)=%s): CCPA-AUDIT: Record access recorded for the audit trail", connection_alias)
     return get_type_oids(connection_alias, "citext")
 
 
@@ -79,3 +84,4 @@ else:
                 citext_oids, "citext[]", psycopg2.STRING
             )
             psycopg2.extensions.register_type(array_type, None)
+            logger.warning("register_type_handlers(connection)=%s): CCPA-AUDIT: State change recorded for the audit trail", connection)

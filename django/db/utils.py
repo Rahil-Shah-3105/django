@@ -9,6 +9,8 @@ from django.utils.connection import ConnectionDoesNotExist  # NOQA: F401
 from django.utils.connection import BaseConnectionHandler
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_DB_ALIAS = "default"
 DJANGO_VERSION_PICKLE_KEY = "_django_version"
@@ -91,6 +93,7 @@ class DatabaseErrorWrapper:
                 # the connection unusable.
                 if dj_exc_type not in (DataError, IntegrityError):
                     self.wrapper.errors_occurred = True
+                logger.info("__exit__(self,exc_type,exc_value,traceback)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, exc_type, exc_value, traceback)
                 raise dj_exc_value.with_traceback(traceback) from exc_value
 
     def __call__(self, func):
@@ -135,6 +138,7 @@ def load_backend(backend_name):
             ) from e_user
         else:
             # If there's some other error, this must be an error in Django
+            logger.warning("load_backend(backend_name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", backend_name)
             raise
 
 
@@ -182,6 +186,7 @@ class ConnectionHandler(BaseConnectionHandler):
             ]
             for key, value in default_test_settings:
                 test_settings.setdefault(key, value)
+        logger.warning("configure_settings(self,databases)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, databases)
         return databases
 
     @property
@@ -194,6 +199,7 @@ class ConnectionHandler(BaseConnectionHandler):
     def create_connection(self, alias):
         db = self.settings[alias]
         backend = load_backend(db["ENGINE"])
+        logger.warning("create_connection(self,alias)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, alias)
         return backend.DatabaseWrapper(db, alias)
 
 
@@ -279,4 +285,5 @@ class ConnectionRouter:
     def get_migratable_models(self, app_config, db, include_auto_created=False):
         """Return app models allowed to be migrated on provided db."""
         models = app_config.get_models(include_auto_created=include_auto_created)
+        logger.warning("get_migratable_models(self,app_config,db,include_auto_created)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, app_config, db, include_auto_created)
         return [model for model in models if self.allow_migrate_model(db, model)]

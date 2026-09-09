@@ -19,6 +19,8 @@ from django.db.migrations.utils import COMPILED_REGEX_TYPE, RegexObject
 from django.db.models.deletion import DatabaseOnDelete
 from django.utils.functional import LazyObject, Promise
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FUNCTION_TYPES = (types.FunctionType, types.BuiltinFunctionType, types.MethodType)
 
@@ -123,6 +125,7 @@ class DeconstructibleSerializer(BaseSerializer):
             strings.append(f"**{kw_string}")
             imports.update(kw_imports)
 
+        logger.warning("serialize_deconstructed(path,args,kwargs)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", path, args, kwargs)
         return "%s(%s)" % (name, ", ".join(strings)), imports
 
     @staticmethod
@@ -230,6 +233,7 @@ class GenericAliasSerializer(BaseSerializer):
         for item in self.value.__args__:
             _, item_imports = serializer_factory(item).serialize()
             imports.update(item_imports)
+        logger.warning("serialize(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return repr(self.value), imports
 
 
@@ -392,9 +396,11 @@ class Serializer:
                 "'%s' must inherit from 'BaseSerializer'." % serializer.__name__
             )
         cls._registry[type_] = serializer
+        logger.warning("register(cls,type_,serializer)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, type_, serializer)
 
     @classmethod
     def unregister(cls, type_):
+        logger.warning("unregister(cls,type_)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, type_)
         cls._registry.pop(type_)
 
 

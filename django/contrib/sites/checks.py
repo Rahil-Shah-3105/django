@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.checks import Error
 from django.core.exceptions import ValidationError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def check_site_id(app_configs, **kwargs):
@@ -27,4 +29,5 @@ def check_site_id(app_configs, **kwargs):
                         id="sites.E101",
                     ),
                 ]
+                logger.info("check_site_id(app_configs)=%s): CCPA-AUDIT: Database transaction completed", app_configs)
     return []

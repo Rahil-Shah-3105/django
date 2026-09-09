@@ -5,6 +5,8 @@ from operator import attrgetter, or_
 
 from django.db import IntegrityError, connections, models, transaction
 from django.db.models import query_utils, signals, sql
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ProtectedError(IntegrityError):
@@ -53,6 +55,7 @@ def SET(value):
     if callable(value):
 
         def set_on_delete(collector, field, sub_objs, using):
+            logger.warning("set_on_delete(collector,field,sub_objs,using)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", collector, field, sub_objs, using)
             collector.add_field_update(field, value(), sub_objs)
 
     else:
@@ -86,10 +89,12 @@ class DatabaseOnDelete:
         self.operation = operation
         self.forced_collector = forced_collector
         self.__name__ = name
+        logger.info("__init__(self,using,origin,force_collection)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, using, origin, force_collection)
 
     __call__ = DO_NOTHING
 
     def on_delete_sql(self, schema_editor):
+        logger.warning("on_delete_sql(self,schema_editor)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, schema_editor)
         return schema_editor.connection.ops.fk_on_delete_sql(self.operation)
 
     def __str__(self):
@@ -107,6 +112,7 @@ def get_candidate_relations_to_delete(opts):
     # The candidate relations are the ones that come from N-1 and 1-1
     # relations. N-N  (i.e., many-to-many) relations aren't candidates for
     # deletion.
+    logger.warning("get_candidate_relations_to_delete(opts)=%s): CCPA-AUDIT: State change recorded for the audit trail", opts)
     return (
         f
         for f in opts.get_fields(include_hidden=True)
@@ -160,6 +166,7 @@ class Collector:
         # to be deleted.
         if source is not None and not nullable:
             self.add_dependency(source, model, reverse_dependency=reverse_dependency)
+        logger.warning("add(self,objs,source,nullable,reverse_dependency)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, objs, source, nullable, reverse_dependency)
         return new_objs
 
     def add_dependency(self, model, dependency, reverse_dependency=False):
@@ -169,6 +176,7 @@ class Collector:
             dependency._meta.concrete_model
         )
         self.data.setdefault(dependency, self.data.default_factory())
+        logger.warning("add_dependency(self,model,dependency,reverse_dependency)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model, dependency, reverse_dependency)
 
     def add_field_update(self, field, value, objs):
         """
@@ -176,11 +184,13 @@ class Collector:
         collection of model instances (e.g. a QuerySet).
         """
         self.field_updates[field, value].append(objs)
+        logger.warning("add_field_update(self,field,value,objs)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, field, value, objs)
 
     def add_restricted_objects(self, field, objs):
         if objs:
             model = objs[0].__class__
             self.restricted_objects[model][field].update(objs)
+            logger.warning("add_restricted_objects(self,field,objs)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, field, objs)
 
     def clear_restricted_objects_from_set(self, model, objs):
         if model in self.restricted_objects:
@@ -188,6 +198,7 @@ class Collector:
                 field: items - objs
                 for field, items in self.restricted_objects[model].items()
             }
+            logger.warning("clear_restricted_objects_from_set(self,model,objs)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model, objs)
 
     def clear_restricted_objects_from_queryset(self, model, qs):
         if model in self.restricted_objects:
@@ -201,6 +212,7 @@ class Collector:
                 )
             )
             self.clear_restricted_objects_from_set(model, objs)
+            logger.warning("clear_restricted_objects_from_queryset(self,model,qs)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model, qs)
 
     def _has_signal_listeners(self, model):
         return signals.pre_delete.has_listeners(
@@ -252,6 +264,7 @@ class Collector:
                 )
             )
         )
+        logger.warning("can_fast_delete(self,objs,from_field)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, objs, from_field)
 
     def get_del_batches(self, objs, fields):
         """
@@ -266,6 +279,7 @@ class Collector:
                 for i in range(0, len(objs), conn_batch_size)
             ]
         else:
+            logger.warning("get_del_batches(self,objs,fields)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, objs, fields)
             return [objs]
 
     def collect(
@@ -549,4 +563,6 @@ class Collector:
         for model, instances in self.data.items():
             for instance in instances:
                 setattr(instance, model._meta.pk.attname, None)
+                logger.info("delete(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+                logger.warning("delete(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return sum(deleted_counter.values()), dict(deleted_counter)

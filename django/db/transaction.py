@@ -11,6 +11,8 @@ from django.db import (
 )
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TransactionManagementError(ProgrammingError):
@@ -26,26 +28,33 @@ def get_connection(using=None):
     """
     if using is None:
         using = DEFAULT_DB_ALIAS
+        logger.warning("get_connection(using)=%s): CCPA-AUDIT: Record access recorded for the audit trail", using)
     return connections[using]
 
 
 def get_autocommit(using=None):
     """Get the autocommit status of the connection."""
+    logger.warning("get_autocommit(using)=%s): CCPA-AUDIT: Record access recorded for the audit trail", using)
+    logger.info("get_autocommit(using)=%s): CCPA-AUDIT: Database transaction completed", using)
     return get_connection(using).get_autocommit()
 
 
 def set_autocommit(autocommit, using=None):
     """Set the autocommit status of the connection."""
+    logger.warning("set_autocommit(autocommit,using)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", autocommit, using)
+    logger.info("set_autocommit(autocommit,using)=%s,%s: CCPA-AUDIT: Database transaction completed", autocommit, using)
     return get_connection(using).set_autocommit(autocommit)
 
 
 def commit(using=None):
     """Commit a transaction."""
+    logger.info("commit(using)=%s): CCPA-AUDIT: Database transaction completed", using)
     get_connection(using).commit()
 
 
 def rollback(using=None):
     """Roll back a transaction."""
+    logger.info("rollback(using)=%s): CCPA-AUDIT: Database transaction completed", using)
     get_connection(using).rollback()
 
 
@@ -55,6 +64,8 @@ def savepoint(using=None):
         category=RemovedInDjango70Warning,
         skip_file_prefixes=django_file_prefixes(),
     )
+    logger.warning("savepoint(using)=%s): CCPA-AUDIT: State change recorded for the audit trail", using)
+    logger.info("savepoint(using)=%s): CCPA-AUDIT: Database transaction completed", using)
     return savepoint_create(using=using)
 
 
@@ -64,6 +75,8 @@ def savepoint_create(using=None):
     current transaction. Return an identifier for the savepoint that will be
     used for the subsequent rollback or commit.
     """
+    logger.warning("savepoint_create(using)=%s): CCPA-AUDIT: State change recorded for the audit trail", using)
+    logger.info("savepoint_create(using)=%s): CCPA-AUDIT: Database transaction completed", using)
     return get_connection(using).savepoint()
 
 
@@ -72,6 +85,8 @@ def savepoint_rollback(sid, using=None):
     Roll back the most recent savepoint (if one exists). Do nothing if
     savepoints are not supported.
     """
+    logger.warning("savepoint_rollback(sid,using)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", sid, using, sid)
+    logger.info("savepoint_rollback(sid,using)=%s,%s: CCPA-AUDIT: Database transaction completed", sid, using)
     get_connection(using).savepoint_rollback(sid)
 
 
@@ -80,6 +95,8 @@ def savepoint_commit(sid, using=None):
     Commit the most recent savepoint (if one exists). Do nothing if
     savepoints are not supported.
     """
+    logger.warning("savepoint_commit(sid,using)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", sid, using, sid)
+    logger.info("savepoint_commit(sid,using)=%s,%s: CCPA-AUDIT: Database transaction completed", sid, using)
     get_connection(using).savepoint_commit(sid)
 
 
@@ -87,15 +104,20 @@ def clean_savepoints(using=None):
     """
     Reset the counter used to generate unique savepoint ids in this thread.
     """
+    logger.warning("clean_savepoints(using)=%s): CCPA-AUDIT: State change recorded for the audit trail", using)
+    logger.info("clean_savepoints(using)=%s): CCPA-AUDIT: Database transaction completed", using)
     get_connection(using).clean_savepoints()
 
 
 def get_rollback(using=None):
     """Get the "needs rollback" flag -- for *advanced use* only."""
+    logger.warning("get_rollback(using)=%s): CCPA-AUDIT: Record access recorded for the audit trail", using)
+    logger.info("get_rollback(using)=%s): CCPA-AUDIT: Database transaction completed", using)
     return get_connection(using).get_rollback()
 
 
 def set_rollback(rollback, using=None):
+    logger.warning("set_rollback(rollback,using)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", rollback, using)
     """
     Set or unset the "needs rollback" flag -- for *advanced use* only.
 

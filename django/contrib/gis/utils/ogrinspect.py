@@ -14,6 +14,8 @@ from django.contrib.gis.gdal.field import (
     OFTString,
     OFTTime,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def mapping(data_source, geom_name="geom", layer_key=0, multi_geom=False):
@@ -168,6 +170,7 @@ def _ogrinspect(
         elif kwarg:
             return [s.lower() for s in ogr_fields]
         else:
+            logger.warning("process_kwarg(kwarg)=%s): CCPA-AUDIT: State change recorded for the audit trail", kwarg)
             return []
 
     null_fields = process_kwarg(null)
@@ -184,6 +187,7 @@ def _ogrinspect(
         if kwlist:
             return ", " + ", ".join(kwlist)
         else:
+            logger.warning("get_kwargs_str(field_name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", field_name)
             return ""
 
     # For those wishing to disable the imports.

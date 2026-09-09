@@ -7,6 +7,8 @@ from django.contrib.gis.geos.prototypes.io import wkb_r
 from django.contrib.gis.measure import Distance
 from django.db.backends.mysql.operations import DatabaseOperations
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
@@ -62,6 +64,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
                 del operators["coveredby"]
         else:
             operators["covers"] = SpatialOperator(func="MBRCovers")
+        logger.info("gis_operators(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return operators
 
     @cached_property
@@ -130,6 +133,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
             )
         else:
             dist_param = value
+        logger.warning("get_distance(self,f,value,lookup_type)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, f, value, lookup_type)
         return [dist_param]
 
     def get_geometry_converter(self, expression):
@@ -138,6 +142,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
         if srid == -1:
             srid = None
         geom_class = expression.output_field.geom_class
+        logger.warning("get_geometry_converter(self,expression)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, expression)
 
         def converter(value, expression, connection):
             if value is not None:

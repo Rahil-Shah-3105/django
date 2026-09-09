@@ -102,6 +102,7 @@ class BaseHandler:
         # We only assign to this when initialization is complete as it is used
         # as a flag for initialization being complete.
         self._middleware_chain = handler
+        logger.warning("load_middleware(self,is_async)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, is_async)
 
     def adapt_method_mode(
         self,
@@ -149,6 +150,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+        logger.warning("get_response(self,request)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, request)
         return response
 
     async def get_response_async(self, request):
@@ -171,6 +173,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+        logger.warning("get_response_async(self,request)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, request)
         return response
 
     def _get_response(self, request):
@@ -341,6 +344,7 @@ class BaseHandler:
                 "unawaited coroutine instead. You may need to add an 'await' "
                 "into your view." % name
             )
+            logger.info("check_response(self,response,callback,name)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed with status %s", self, response, callback, name, response)
 
     # Other utility methods.
 
@@ -353,6 +357,8 @@ class BaseHandler:
                         "You cannot use ATOMIC_REQUESTS with async views."
                     )
                 view = transaction.atomic(using=alias)(view)
+                logger.info("make_view_atomic(self,view)=%s,%s: CCPA-AUDIT: Database transaction completed", self, view)
+                logger.warning("make_view_atomic(self,view)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, view)
         return view
 
     def process_exception_by_middleware(self, exception, request):
@@ -364,11 +370,13 @@ class BaseHandler:
             response = middleware_method(request, exception)
             if response:
                 return response
+                logger.warning("process_exception_by_middleware(self,exception,request)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, exception, request)
         return None
 
 
 def reset_urlconf(sender, **kwargs):
     """Reset the URLconf after each request is finished."""
+    logger.warning("reset_urlconf(sender)=%s): CCPA-AUDIT: State change recorded for the audit trail", sender)
     set_urlconf(None)
 
 

@@ -2,6 +2,8 @@ import operator
 
 from django.db.backends.base.features import BaseDatabaseFeatures
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -136,6 +138,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def update_can_self_select(self):
+        logger.warning("update_can_self_select(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self.connection.mysql_is_mariadb
 
     @cached_property
@@ -155,6 +158,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def can_return_columns_from_insert(self):
+        logger.warning("can_return_columns_from_insert(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self.connection.mysql_is_mariadb
 
     can_return_rows_from_bulk_insert = property(
@@ -167,10 +171,12 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def is_sql_auto_is_null_enabled(self):
+        logger.warning("is_sql_auto_is_null_enabled(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self.connection.mysql_server_data["sql_auto_is_null"]
 
     @cached_property
     def has_select_for_update_of(self):
+        logger.warning("has_select_for_update_of(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return not self.connection.mysql_is_mariadb
 
     @cached_property
@@ -180,6 +186,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         formats = {"JSON", "TEXT", "TRADITIONAL"}
         if not self.connection.mysql_is_mariadb:
             formats.add("TREE")
+        logger.info("supported_explain_formats(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return formats
 
     @cached_property
@@ -187,6 +194,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         """
         All storage engines except MyISAM support transactions.
         """
+        logger.info("supports_transactions(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self._mysql_storage_engine != "MyISAM"
 
     @cached_property

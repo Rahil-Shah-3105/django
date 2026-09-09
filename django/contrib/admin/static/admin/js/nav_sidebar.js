@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     const toggleNavSidebar = document.getElementById("toggle-nav-sidebar");
@@ -24,6 +25,7 @@
                 navSidebarIsOpen,
             );
             main.classList.toggle("shifted");
+			logger.warn(`addEventListener()=null): CCPA-AUDIT: State change recorded for the audit trail`);
             navSidebar.setAttribute("aria-expanded", navSidebarIsOpen);
         });
     }
@@ -69,6 +71,7 @@
                 "django.admin.navSidebarFilterValue",
                 filterValue,
             );
+			logger.info(`checkValue(event)=${event}): CCPA-AUDIT: Database transaction completed`);
         }
 
         const nav = document.getElementById("nav-filter");

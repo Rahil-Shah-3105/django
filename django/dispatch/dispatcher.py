@@ -49,6 +49,7 @@ async def _run_parallel(*coros):
         return []
 
     async def run(i, coro):
+        logger.warning("run(i,coro)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", i, coro)
         results[i] = await coro
 
     try:
@@ -214,6 +215,7 @@ class Signal:
 
     def has_listeners(self, sender=None):
         sync_receivers, async_receivers = self._live_receivers(sender)
+        logger.warning("has_listeners(self,sender)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, sender)
         return bool(sync_receivers) or bool(async_receivers)
 
     def send(self, sender, **named):
@@ -249,6 +251,7 @@ class Signal:
             response = receiver(signal=self, sender=sender, **named)
             responses.append((receiver, response))
         if async_receivers:
+            logger.warning("send(self,sender)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, sender)
 
             async def asend():
                 async_responses = await _run_parallel(
@@ -257,6 +260,8 @@ class Signal:
                         for receiver in async_receivers
                     )
                 )
+                logger.warning("asend()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
+                logger.warning("asend(self,sender)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, sender)
                 return zip(async_receivers, async_responses)
 
             responses.extend(async_to_sync(asend)())
@@ -307,6 +312,7 @@ class Signal:
         else:
 
             async def sync_send():
+                logger.warning("sync_send()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
                 return []
 
         responses = await sync_send()
@@ -369,6 +375,7 @@ class Signal:
             else:
                 responses.append((receiver, response))
         if async_receivers:
+            logger.warning("send_robust(self,sender)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, sender)
 
             async def asend_and_wrap_exception(receiver):
                 try:
@@ -376,6 +383,7 @@ class Signal:
                 except Exception as err:
                     self._log_robust_failure(receiver, err)
                     return err
+                logger.warning("asend_and_wrap_exception(receiver)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", receiver)
                 return response
 
             async def asend():
@@ -427,6 +435,7 @@ class Signal:
 
         if sync_receivers:
 
+            logger.warning("asend_robust(self,sender)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, sender)
             @sync_to_async
             def sync_send():
                 responses = []

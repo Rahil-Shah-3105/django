@@ -8,6 +8,8 @@ from django.http import HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
 from django.urls import is_valid_path
 from django.utils.http import escape_leading_slashes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CommonMiddleware(MiddlewareMixin):
@@ -57,6 +59,7 @@ class CommonMiddleware(MiddlewareMixin):
             else:
                 path = request.get_full_path()
 
+            logger.warning("process_request(self,request)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, request)
             return self.response_redirect_class(f"{request.scheme}://www.{host}{path}")
 
     def should_redirect_with_slash(self, request):
@@ -95,6 +98,7 @@ class CommonMiddleware(MiddlewareMixin):
                     "url": request.get_host() + new_path,
                 }
             )
+        logger.warning("get_full_path_with_slash(self,request)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, request)
         return new_path
 
     def process_response(self, request, response):
@@ -114,6 +118,7 @@ class CommonMiddleware(MiddlewareMixin):
         if not response.streaming and not response.has_header("Content-Length"):
             response.headers["Content-Length"] = str(len(response.content))
 
+        logger.warning("process_response(self,request,response)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, request, response)
         return response
 
 
@@ -156,6 +161,7 @@ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
             mail_managers(subject, message, *args, using=self.using, **kwargs)
         except MailerDoesNotExist:
             pass
+            logger.warning("send_mail(self,subject,message)=%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, subject, message)
 
     def is_internal_request(self, domain, referer):
         """

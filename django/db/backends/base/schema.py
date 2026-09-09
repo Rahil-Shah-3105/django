@@ -160,6 +160,7 @@ class BaseDatabaseSchemaEditor:
             # name in the database, so introspection must target the old name.
             self.collected_table_renames = {}
         self.atomic_migration = self.connection.features.can_rollback_ddl and atomic
+        logger.info("__init__(self,connection,collect_sql,atomic)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, connection, collect_sql, atomic)
 
     # State-managing methods
 
@@ -208,6 +209,8 @@ class BaseDatabaseSchemaEditor:
                 self.collected_sql.append(sql + ending)
         else:
             with self.connection.cursor() as cursor:
+                logger.info("execute(self,sql,params)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, sql, params)
+                logger.warning("execute(self,sql,params)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, sql, params)
                 cursor.execute(sql, params)
 
     def quote_name(self, name):
@@ -547,6 +550,7 @@ class BaseDatabaseSchemaEditor:
         for field in model._meta.local_many_to_many:
             if field.remote_field.through._meta.auto_created:
                 self.create_model(field.remote_field.through)
+                logger.warning("create_model(self,model)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model)
 
     def delete_model(self, model):
         """Delete a model from the database."""
@@ -568,6 +572,7 @@ class BaseDatabaseSchemaEditor:
                 model._meta.db_table
             ):
                 self.deferred_sql.remove(sql)
+                logger.warning("delete_model(self,model)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model)
 
     def add_index(self, model, index):
         """Add an index on a model."""
@@ -579,6 +584,7 @@ class BaseDatabaseSchemaEditor:
         # Index.create_sql returns interpolated SQL which makes params=None a
         # necessity to avoid escaping attempts on execution.
         self.execute(index.create_sql(model, self), params=None)
+        logger.warning("add_index(self,model,index)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model, index)
 
     def remove_index(self, model, index):
         """Remove an index from a model."""
@@ -588,6 +594,7 @@ class BaseDatabaseSchemaEditor:
         ):
             return None
         self.execute(index.remove_sql(model, self))
+        logger.warning("remove_index(self,model,index)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model, index)
 
     def rename_index(self, model, old_index, new_index):
         if self.connection.features.can_rename_index:
@@ -606,12 +613,14 @@ class BaseDatabaseSchemaEditor:
             # Constraint.create_sql returns interpolated SQL which makes
             # params=None a necessity to avoid escaping attempts on execution.
             self.execute(sql, params=None)
+            logger.warning("add_constraint(self,model,constraint)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model, constraint)
 
     def remove_constraint(self, model, constraint):
         """Remove a constraint from a model."""
         sql = constraint.remove_sql(model, self)
         if sql:
             self.execute(sql)
+            logger.warning("remove_constraint(self,model,constraint)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model, constraint)
 
     def alter_unique_together(self, model, old_unique_together, new_unique_together):
         """
@@ -633,6 +642,7 @@ class BaseDatabaseSchemaEditor:
         for field_names in news.difference(olds):
             fields = [model._meta.get_field(field) for field in field_names]
             self.execute(self._create_unique_sql(model, fields))
+            logger.warning("alter_unique_together(self,model,old_unique_together,new_unique_together)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, model, old_unique_together, new_unique_together)
 
     def alter_index_together(self, model, old_index_together, new_index_together):
         """
@@ -654,6 +664,7 @@ class BaseDatabaseSchemaEditor:
         for field_names in news.difference(olds):
             fields = [model._meta.get_field(field) for field in field_names]
             self.execute(self._create_index_sql(model, fields=fields, suffix="_idx"))
+            logger.warning("alter_index_together(self,model,old_index_together,new_index_together)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, model, old_index_together, new_index_together)
 
     def _delete_composed_index(self, model, fields, constraint_kwargs, sql):
         meta_constraint_names = {
@@ -845,6 +856,7 @@ class BaseDatabaseSchemaEditor:
         # Reset connection if required
         if self.connection.features.connection_persists_old_columns:
             self.connection.close()
+            logger.warning("add_field(self,model,field)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model, field)
 
     def remove_field(self, model, field):
         """
@@ -877,6 +889,7 @@ class BaseDatabaseSchemaEditor:
                 model._meta.db_table, field.column
             ):
                 self.deferred_sql.remove(sql)
+                logger.warning("remove_field(self,model,field)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model, field)
 
     def alter_field(self, model, old_field, new_field, strict=False):
         """
@@ -979,6 +992,7 @@ class BaseDatabaseSchemaEditor:
         try:
             return check_constraints[field.get_internal_type()] % data
         except KeyError:
+            logger.info("_field_db_check(self,field,field_db_params)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, field, field_db_params)
             return None
 
     def _alter_field(

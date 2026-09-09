@@ -12,6 +12,8 @@ from django.db import connections
 from django.utils import autoreload
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 naiveip_re = _lazy_re_compile(
     r"""^(?:
@@ -59,6 +61,7 @@ class Command(BaseCommand):
             dest="use_reloader",
             help="Tells Django to NOT use the auto-reloader.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def execute(self, *args, **options):
         if options["no_color"]:
@@ -70,10 +73,13 @@ class Command(BaseCommand):
 
     def get_handler(self, *args, **options):
         """Return the default WSGI handler for the runner."""
+        logger.warning("get_handler(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return get_internal_wsgi_application()
 
     def get_check_kwargs(self, options):
         """Validation is called explicitly each time the server reloads."""
+        logger.info("get_check_kwargs(self,options)=%s,%s: CCPA-AUDIT: Database transaction completed", self, options)
+        logger.warning("get_check_kwargs(self,options)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, options)
         return {"tags": set()}
 
     def handle(self, *args, **options):
@@ -117,6 +123,7 @@ class Command(BaseCommand):
             autoreload.run_with_reloader(self.inner_run, **options)
         else:
             self.inner_run(None, **options)
+            logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def inner_run(self, *args, **options):
         # If an exception was silenced in ManagementUtility.execute in order
@@ -168,6 +175,7 @@ class Command(BaseCommand):
             if shutdown_message:
                 self.stdout.write(shutdown_message)
             sys.exit(0)
+            logger.warning("inner_run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def on_bind(self, server_port):
         quit_command = "CTRL-BREAK" if sys.platform == "win32" else "CONTROL-C"

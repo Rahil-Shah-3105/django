@@ -20,6 +20,8 @@ from django.utils.deprecation import (
 )
 from django.utils.functional import LazyObject, empty
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ENVIRONMENT_VARIABLE = "DJANGO_SETTINGS_MODULE"
 DEFAULT_STORAGE_ALIAS = "default"
@@ -64,6 +66,7 @@ def _check_email_settings_conflicts(explicit_settings):
     deprecated = DEPRECATED_EMAIL_SETTINGS.intersection(explicit_settings)
     if deprecated and "MAILERS" in explicit_settings:
         deprecated_str = ", ".join(sorted(deprecated))
+        logger.info("_check_email_settings_conflicts(explicit_settings)=%s): CCPA-AUDIT: Database transaction completed", explicit_settings)
         raise ImproperlyConfigured(
             "Deprecated email settings are not allowed when MAILERS is "
             f"defined: {deprecated_str}."

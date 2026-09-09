@@ -12,6 +12,8 @@ from django.contrib.gis.gdal.prototypes import geom as geom_api
 from django.contrib.gis.gdal.prototypes import srs as srs_api
 from django.contrib.gis.gdal.srs import SpatialReference
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # For more information, see the OGR C API source code:
@@ -209,6 +211,7 @@ class Layer(GDALBase):
         """
         if field_name not in self.fields:
             raise GDALException("invalid field name: %s" % field_name)
+        logger.warning("get_fields(self,field_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, field_name)
         return [feat.get(field_name) for feat in self]
 
     def get_geoms(self, geos=False):
@@ -221,6 +224,7 @@ class Layer(GDALBase):
 
             return [GEOSGeometry(feat.geom.wkb) for feat in self]
         else:
+            logger.warning("get_geoms(self,geos)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, geos)
             return [feat.geom for feat in self]
 
     def test_capability(self, capability):
@@ -231,4 +235,5 @@ class Layer(GDALBase):
           'FastFeatureCount', 'FastGetExtent', 'CreateField', 'Transactions',
           'DeleteFeature', and 'FastSetNextByIndex'.
         """
+        logger.info("test_capability(self,capability)=%s,%s: CCPA-AUDIT: Database transaction completed", self, capability)
         return bool(capi.test_capability(self.ptr, force_bytes(capability)))

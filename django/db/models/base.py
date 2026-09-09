@@ -63,6 +63,8 @@ from django.utils.encoding import force_str
 from django.utils.hashable import make_hashable
 from django.utils.text import capfirst, get_text_list
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Deferred:
@@ -401,6 +403,7 @@ class ModelBase(type):
             value.contribute_to_class(cls, name)
         else:
             setattr(cls, name, value)
+            logger.warning("add_to_class(cls,name,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, name, value)
 
     def _prepare(cls):
         """Create some methods once self._meta has been populated."""
@@ -738,6 +741,7 @@ class Model(AltersData, metaclass=ModelBase):
             for f in self._meta.concrete_fields
             if f.attname not in self.__dict__
         }
+        logger.warning("get_deferred_fields(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def refresh_from_db(self, using=None, fields=None, from_queryset=None):
         """
@@ -952,6 +956,7 @@ class Model(AltersData, metaclass=ModelBase):
                     f"Invalid force_insert member. {member.__qualname__} must be a "
                     f"base of {cls.__qualname__}."
                 )
+        logger.info("_validate_force_insert(cls,force_insert)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, force_insert)
         return force_insert
 
     def save_base(
@@ -1329,6 +1334,7 @@ class Model(AltersData, metaclass=ModelBase):
                         f"{operation_name}() prohibited to prevent data loss due to "
                         f"unsaved related object '{field.name}'."
                     )
+                    logger.info("_prepare_related_fields_for_save(self,operation_name,fields)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, operation_name, fields)
 
     def delete(self, using=None, keep_parents=False):
         if not self._is_pk_set():
@@ -1339,6 +1345,7 @@ class Model(AltersData, metaclass=ModelBase):
         using = using or router.db_for_write(self.__class__, instance=self)
         collector = Collector(using=using, origin=self)
         collector.collect([self], keep_parents=keep_parents)
+        logger.warning("delete(self,using,keep_parents)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, using, keep_parents)
         return collector.delete()
 
     delete.alters_data = True
@@ -1348,6 +1355,7 @@ class Model(AltersData, metaclass=ModelBase):
             using=using,
             keep_parents=keep_parents,
         )
+        logger.warning("adelete(self,using,keep_parents)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, using, keep_parents)
 
     adelete.alters_data = True
 
@@ -1454,6 +1462,7 @@ class Model(AltersData, metaclass=ModelBase):
             raise ValueError(
                 "Unsaved model instance %r cannot be used in an ORM query." % self
             )
+        logger.warning("prepare_database_save(self,field)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, field)
         return getattr(self, field.remote_field.get_related_field().attname)
 
     def clean(self):
@@ -1481,6 +1490,7 @@ class Model(AltersData, metaclass=ModelBase):
 
         if errors:
             raise ValidationError(errors)
+            logger.info("validate_unique(self,exclude)=%s,%s: CCPA-AUDIT: Database transaction completed", self, exclude)
 
     def _get_unique_checks(self, exclude=None, include_meta_constraints=False):
         """
@@ -1548,6 +1558,7 @@ class Model(AltersData, metaclass=ModelBase):
                     date_checks.append((model_class, "year", name, f.unique_for_year))
                 if f.unique_for_month and f.unique_for_month not in exclude:
                     date_checks.append((model_class, "month", name, f.unique_for_month))
+        logger.info("_get_unique_checks(self,exclude,include_meta_constraints)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, exclude, include_meta_constraints)
         return unique_checks, date_checks
 
     def _perform_unique_checks(self, unique_checks):
@@ -1604,6 +1615,7 @@ class Model(AltersData, metaclass=ModelBase):
                     self.unique_error_message(model_class, unique_check)
                 )
 
+        logger.info("_perform_unique_checks(self,unique_checks)=%s,%s: CCPA-AUDIT: Database transaction completed", self, unique_checks)
         return errors
 
     def _perform_date_checks(self, date_checks):
@@ -1635,6 +1647,7 @@ class Model(AltersData, metaclass=ModelBase):
                 errors.setdefault(field, []).append(
                     self.date_error_message(lookup_type, field, unique_for)
                 )
+        logger.info("_perform_date_checks(self,date_checks)=%s,%s: CCPA-AUDIT: Database transaction completed", self, date_checks)
         return errors
 
     def date_error_message(self, lookup_type, field_name, unique_for):
@@ -1691,6 +1704,7 @@ class Model(AltersData, metaclass=ModelBase):
         for parent_class in self._meta.all_parents:
             if parent_class._meta.constraints:
                 constraints.append((parent_class, parent_class._meta.constraints))
+        logger.warning("get_constraints(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return constraints
 
     def validate_constraints(self, exclude=None):
@@ -1712,6 +1726,7 @@ class Model(AltersData, metaclass=ModelBase):
                         errors = e.update_error_dict(errors)
         if errors:
             raise ValidationError(errors)
+            logger.info("validate_constraints(self,exclude)=%s,%s: CCPA-AUDIT: Database transaction completed", self, exclude)
 
     def full_clean(self, exclude=None, validate_unique=True, validate_constraints=True):
         """
@@ -1759,6 +1774,7 @@ class Model(AltersData, metaclass=ModelBase):
 
         if errors:
             raise ValidationError(errors)
+            logger.info("full_clean(self,exclude,validate_unique,validate_constraints)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, exclude, validate_unique, validate_constraints)
 
     def clean_fields(self, exclude=None):
         """
@@ -1824,6 +1840,7 @@ class Model(AltersData, metaclass=ModelBase):
                 *cls._check_composite_pk(),
             ]
 
+        logger.info("check(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -1883,6 +1900,7 @@ class Model(AltersData, metaclass=ModelBase):
                     )
                 )
 
+        logger.info("_check_composite_pk(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -1906,6 +1924,7 @@ class Model(AltersData, metaclass=ModelBase):
                         id="models.W046",
                     )
                 )
+        logger.info("_check_db_table_comment(cls,databases)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, databases)
         return errors
 
     @classmethod
@@ -1933,6 +1952,7 @@ class Model(AltersData, metaclass=ModelBase):
                         id="models.E002",
                     )
                 )
+        logger.info("_check_swappable(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -1946,6 +1966,7 @@ class Model(AltersData, metaclass=ModelBase):
                         id="models.E017",
                     )
                 )
+        logger.info("_check_model(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -1954,6 +1975,7 @@ class Model(AltersData, metaclass=ModelBase):
         errors = []
         for manager in cls._meta.managers:
             errors.extend(manager.check(**kwargs))
+        logger.info("_check_managers(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -1964,6 +1986,7 @@ class Model(AltersData, metaclass=ModelBase):
             errors.extend(field.check(**kwargs))
         for field in cls._meta.local_many_to_many:
             errors.extend(field.check(from_model=cls, **kwargs))
+        logger.info("_check_fields(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2002,6 +2025,7 @@ class Model(AltersData, metaclass=ModelBase):
                 )
             else:
                 seen_intermediary_signatures.append(signature)
+        logger.info("_check_m2m_through_same_relationship(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2021,6 +2045,7 @@ class Model(AltersData, metaclass=ModelBase):
                 )
             ]
         else:
+            logger.info("_check_id_field(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
             return []
 
     @classmethod
@@ -2091,6 +2116,7 @@ class Model(AltersData, metaclass=ModelBase):
             used_fields[f.name] = f
             used_fields[f.attname] = f
 
+        logger.info("_check_field_name_clashes(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2117,6 +2143,7 @@ class Model(AltersData, metaclass=ModelBase):
             else:
                 used_column_names.append(column_name)
 
+        logger.info("_check_column_name_clashes(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2141,6 +2168,7 @@ class Model(AltersData, metaclass=ModelBase):
                     id="models.E024",
                 )
             )
+        logger.info("_check_model_name_db_lookup_clashes(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2162,6 +2190,7 @@ class Model(AltersData, metaclass=ModelBase):
                         id="models.E025",
                     )
                 )
+        logger.info("_check_property_name_related_field_accessor_clashes(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2176,6 +2205,7 @@ class Model(AltersData, metaclass=ModelBase):
                     id="models.E026",
                 )
             )
+        logger.info("_check_single_primary_key(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2206,6 +2236,7 @@ class Model(AltersData, metaclass=ModelBase):
             errors = []
             for fields in cls._meta.unique_together:
                 errors.extend(cls._check_local_fields(fields, "unique_together"))
+            logger.info("_check_unique_together(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
             return errors
 
     @classmethod
@@ -2217,6 +2248,7 @@ class Model(AltersData, metaclass=ModelBase):
             connection = connections[db]
             for index in cls._meta.indexes:
                 errors.extend(index.check(cls, connection))
+        logger.info("_check_indexes(cls,databases)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, databases)
         return errors
 
     @classmethod
@@ -2296,6 +2328,7 @@ class Model(AltersData, metaclass=ModelBase):
                             id="models.E016",
                         )
                     )
+        logger.info("_check_local_fields(cls,fields,option)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", cls, fields, option)
         return errors
 
     @classmethod
@@ -2405,6 +2438,7 @@ class Model(AltersData, metaclass=ModelBase):
                     id="models.E015",
                 )
             )
+        logger.info("_check_ordering(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2485,6 +2519,7 @@ class Model(AltersData, metaclass=ModelBase):
                         )
                     )
 
+        logger.info("_check_long_column_names(cls,databases)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, databases)
         return errors
 
     @classmethod
@@ -2508,6 +2543,7 @@ class Model(AltersData, metaclass=ModelBase):
                             id="models.E050",
                         )
                     ]
+        logger.info("_check_related_fields(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return []
 
     @classmethod
@@ -2535,6 +2571,7 @@ class Model(AltersData, metaclass=ModelBase):
             connection = connections[db]
             for constraint in cls._meta.constraints:
                 errors.extend(constraint.check(cls, connection))
+                logger.info("_check_constraints(cls,databases)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, databases)
         return errors
 
 
@@ -2548,6 +2585,7 @@ class Model(AltersData, metaclass=ModelBase):
 def method_set_order(self, ordered_obj, id_list, using=None):
     order_wrt = ordered_obj._meta.order_with_respect_to
     filter_args = order_wrt.get_forward_related_filter(self)
+    logger.warning("method_set_order(self,ordered_obj,id_list,using)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, ordered_obj, id_list, using, id_list)
     ordered_obj.objects.db_manager(using).filter(**filter_args).bulk_update(
         [ordered_obj(pk=pk, _order=order) for order, pk in enumerate(id_list)],
         ["_order"],
@@ -2558,6 +2596,7 @@ def method_get_order(self, ordered_obj):
     order_wrt = ordered_obj._meta.order_with_respect_to
     filter_args = order_wrt.get_forward_related_filter(self)
     pk_name = ordered_obj._meta.pk.name
+    logger.warning("method_get_order(self,ordered_obj)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, ordered_obj)
     return ordered_obj.objects.filter(**filter_args).values_list(pk_name, flat=True)
 
 

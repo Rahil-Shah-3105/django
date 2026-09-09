@@ -4,6 +4,8 @@ from django.db.models.sql import Query
 from django.utils.functional import cached_property
 
 from . import NOT_PROVIDED, Field
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["GeneratedField"]
 
@@ -118,6 +120,7 @@ class GeneratedField(Field):
                         id="fields.W224",
                     )
                 )
+        logger.info("check(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return errors
 
     def _check_supported(self, databases):
@@ -147,6 +150,7 @@ class GeneratedField(Field):
                         id="fields.E220",
                     )
                 )
+        logger.info("_check_supported(self,databases)=%s,%s: CCPA-AUDIT: Database transaction completed", self, databases)
         return errors
 
     def _check_persistence(self, databases):
@@ -188,6 +192,7 @@ class GeneratedField(Field):
                         hint="Set db_persist=False on the field.",
                     )
                 )
+        logger.info("_check_persistence(self,databases)=%s,%s: CCPA-AUDIT: Database transaction completed", self, databases)
         return errors
 
     def _check_ignored_options(self, databases):
@@ -202,6 +207,7 @@ class GeneratedField(Field):
                 )
             )
 
+        logger.info("_check_ignored_options(self,databases)=%s,%s: CCPA-AUDIT: Database transaction completed", self, databases)
         return warnings
 
     def deconstruct(self):
@@ -214,6 +220,7 @@ class GeneratedField(Field):
         return name, path, args, kwargs
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.output_field.get_internal_type()
 
     def db_parameters(self, connection):

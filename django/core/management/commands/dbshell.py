@@ -2,6 +2,8 @@ import subprocess
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -24,6 +26,7 @@ class Command(BaseCommand):
         )
         parameters = parser.add_argument_group("parameters")
         parameters.add_argument("parameters", nargs="*")
+        logger.warning("add_arguments(self,parser)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         connection = connections[options["database"]]

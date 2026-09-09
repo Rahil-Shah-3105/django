@@ -16,6 +16,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management.color import color_style, no_style
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.utils.version import PY314, PY315
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ALL_CHECKS = "__all__"
 
@@ -143,9 +145,11 @@ class DjangoHelpFormatter(HelpFormatter):
 
     def add_usage(self, usage, actions, *args, **kwargs):
         super().add_usage(usage, self._reordered_actions(actions), *args, **kwargs)
+        logger.warning("add_usage(self,usage,actions)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, usage, actions)
 
     def add_arguments(self, actions):
         super().add_arguments(self._reordered_actions(actions))
+        logger.warning("add_arguments(self,actions)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, actions)
 
 
 class OutputWrapper:
@@ -184,6 +188,7 @@ class OutputWrapper:
         if ending and not msg.endswith(ending):
             msg += ending
         style_func = style_func or self.style_func
+        logger.warning("write(self,msg,style_func,ending)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, msg, style_func, ending)
         self._out.write(style_func(msg))
 
 
@@ -304,6 +309,7 @@ class BaseCommand:
         Django commands. User-supplied commands can override this method to
         return their own version.
         """
+        logger.warning("get_version(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return django.get_version()
 
     def create_parser(self, prog_name, subcommand, **kwargs):
@@ -380,6 +386,7 @@ class BaseCommand:
                 help="Skip system checks.",
             )
         self.add_arguments(parser)
+        logger.warning("create_parser(self,prog_name,subcommand)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, prog_name, subcommand)
         return parser
 
     def add_arguments(self, parser):
@@ -387,6 +394,7 @@ class BaseCommand:
         Entry point for subclassed commands to add custom arguments.
         """
         pass
+        logger.warning("add_arguments(self,parser)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def add_base_argument(self, parser, *args, **kwargs):
         """
@@ -398,6 +406,7 @@ class BaseCommand:
                 kwargs["help"] = argparse.SUPPRESS
                 break
         parser.add_argument(*args, **kwargs)
+        logger.warning("add_base_argument(self,parser)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def print_help(self, prog_name, subcommand):
         """
@@ -442,6 +451,7 @@ class BaseCommand:
                 # Ignore if connections aren't setup at this point (e.g. no
                 # configured settings).
                 pass
+                logger.warning("run_from_argv(self,argv)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, argv)
 
     def execute(self, *args, **options):
         """
@@ -478,11 +488,15 @@ class BaseCommand:
                     self.style.SQL_KEYWORD(connection.ops.end_transaction_sql()),
                 )
             self.stdout.write(output)
+            logger.info("execute(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+            logger.warning("execute(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return output
 
     def get_check_kwargs(self, options):
         if self.requires_system_checks == ALL_CHECKS:
             return {}
+            logger.info("get_check_kwargs(self,options)=%s,%s: CCPA-AUDIT: Database transaction completed", self, options)
+            logger.warning("get_check_kwargs(self,options)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, options)
         return {"tags": self.requires_system_checks}
 
     def check(
@@ -619,6 +633,7 @@ class BaseCommand:
             self.stdout.write(
                 self.style.NOTICE("Run 'python manage.py migrate' to apply them.")
             )
+            logger.info("check_migrations(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def handle(self, *args, **options):
         """

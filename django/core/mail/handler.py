@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.mail import InvalidMailer, MailerDoesNotExist
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_MAILER_ALIAS = "default"
 
@@ -22,6 +24,7 @@ class MailersHandler:
         try:
             return self[alias]
         except MailerDoesNotExist:
+            logger.warning("get(self,alias,default)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, alias, default)
             return default
 
     @property
@@ -32,6 +35,7 @@ class MailersHandler:
     def settings(self):
         # RemovedInDjango70Warning: change to:
         #   return settings.MAILERS
+        logger.warning("settings(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return getattr(settings, "MAILERS", {})
 
     # RemovedInDjango70Warning.
@@ -75,4 +79,5 @@ class MailersHandler:
             raise InvalidMailer(
                 f"Could not find BACKEND {backend_path!r}: {error}", alias=alias
             ) from error
+            logger.warning("create_connection(self,alias,_deprecated_kwargs)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, alias, _deprecated_kwargs)
         return backend_class(alias=alias, **options)

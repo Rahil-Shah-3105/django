@@ -1,5 +1,7 @@
 from django.db import DatabaseError
 from django.db.backends.sqlite3.schema import DatabaseSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SpatialiteSchemaEditor(DatabaseSchemaEditor):
@@ -87,6 +89,7 @@ class SpatialiteSchemaEditor(DatabaseSchemaEditor):
         for sql in self.geometry_sql:
             self.execute(sql)
         self.geometry_sql = []
+        logger.warning("create_model(self,model)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, model)
 
     def delete_model(self, model, **kwargs):
         from django.contrib.gis.db.models import GeometryField

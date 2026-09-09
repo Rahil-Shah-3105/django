@@ -1,4 +1,6 @@
 from django.core.management.base import BaseCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def module_to_dict(module, omittable=lambda k: k.startswith("_") or not k.isupper()):
@@ -41,6 +43,7 @@ class Command(BaseCommand):
                 "with a plus sign."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         from django.conf import Settings, global_settings, settings

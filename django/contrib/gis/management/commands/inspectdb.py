@@ -1,4 +1,6 @@
 from django.core.management.commands.inspectdb import Command as InspectDBCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(InspectDBCommand):
@@ -15,4 +17,5 @@ class Command(InspectDBCommand):
                 table_name, row
             )
             field_params.update(geo_params)
+            logger.warning("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection, table_name, row)
         return field_type, field_params, field_notes

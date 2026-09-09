@@ -3,6 +3,8 @@ from datetime import datetime
 from django.conf import settings
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.http import base36_to_int, int_to_base36
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PasswordResetTokenGenerator:
@@ -79,6 +81,7 @@ class PasswordResetTokenGenerator:
         if (self._num_seconds(self._now()) - ts) > settings.PASSWORD_RESET_TIMEOUT:
             return False
 
+        logger.info("check_token(self,user,token)=%s,%s,<redacted>: CCPA-AUDIT: Database transaction completed", self, user)
         return True
 
     def _make_token_with_timestamp(self, user, timestamp, secret):
@@ -119,6 +122,7 @@ class PasswordResetTokenGenerator:
         )
         email_field = user.get_email_field_name()
         email = getattr(user, email_field, "") or ""
+        logger.info("_make_hash_value(self,user,timestamp)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, user, timestamp)
         return f"{user.pk}{user.password}{login_timestamp}{timestamp}{email}"
 
     def _num_seconds(self, dt):

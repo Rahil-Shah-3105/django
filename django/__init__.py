@@ -1,4 +1,6 @@
 from django.utils.version import get_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 VERSION = (6, 2, 0, "alpha", 0)
 
@@ -22,3 +24,4 @@ def setup(set_prefix=True):
             "/" if settings.FORCE_SCRIPT_NAME is None else settings.FORCE_SCRIPT_NAME
         )
     apps.populate(settings.INSTALLED_APPS)
+    logger.warning("setup(set_prefix)=%s): CCPA-AUDIT: State change recorded for the audit trail", set_prefix)

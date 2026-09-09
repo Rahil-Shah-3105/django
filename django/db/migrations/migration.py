@@ -4,6 +4,8 @@ from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.transaction import atomic
 
 from .exceptions import IrreversibleError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Migration:
@@ -134,6 +136,8 @@ class Migration:
                 )
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
                 schema_editor.collected_sql.append("-- (no-op)")
+                logger.info("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, project_state, schema_editor, collect_sql)
+                logger.warning("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, project_state, schema_editor, collect_sql)
         return project_state
 
     def unapply(self, project_state, schema_editor, collect_sql=False):
@@ -195,6 +199,8 @@ class Migration:
                 )
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
                 schema_editor.collected_sql.append("-- (no-op)")
+                logger.info("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, project_state, schema_editor, collect_sql)
+                logger.warning("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, project_state, schema_editor, collect_sql)
         return project_state
 
     def suggest_name(self):
