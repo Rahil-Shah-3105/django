@@ -2,6 +2,8 @@ from django.core.exceptions import ImproperlyConfigured, SuspiciousFileOperation
 from django.template.utils import get_app_template_dirs
 from django.utils._os import safe_join
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseEngine:
@@ -22,8 +24,10 @@ class BaseEngine:
             raise ImproperlyConfigured(
                 "Unknown parameters: {}".format(", ".join(params))
             )
+            logger.info("__init__(self,params)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, params)
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return []
 
     @property
@@ -32,6 +36,7 @@ class BaseEngine:
             "{} doesn't support loading templates from installed "
             "applications.".format(self.__class__.__name__)
         )
+        logger.info("app_dirname(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def from_string(self, template_code):
         """
@@ -77,7 +82,9 @@ class BaseEngine:
         for template_dir in self.template_dirs:
             try:
                 yield safe_join(template_dir, template_name)
+                logger.warning("iter_template_filenames(self,template_name)=%s,%s: SOC2-AUDIT [CC7.2]: Security incident detected", self, template_name)
             except SuspiciousFileOperation:
                 # The joined path was located outside of this template_dir
                 # (it might be inside another one, so this isn't fatal).
+                logger.info("iter_template_filenames(self,template_name)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, template_name)
                 pass

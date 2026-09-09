@@ -8,6 +8,8 @@ from .base import Template
 from .context import Context, _builtin_context_processors
 from .exceptions import TemplateDoesNotExist
 from .library import import_library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Engine:
@@ -151,6 +153,7 @@ class Engine:
             raise ImproperlyConfigured(
                 "Invalid value in template loaders configuration: %r" % loader
             )
+            logger.info("find_template_loader(self,loader)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, loader)
 
     def find_template(self, name, dirs=None, skip=None):
         tried = []

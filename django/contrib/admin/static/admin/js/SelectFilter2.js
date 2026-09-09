@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, gettext, ngettext, interpolate, quickElement, SelectFilter*/
 /*
 SelectFilter2 - Turns a multiple-select box into a filter interface.
@@ -331,6 +332,7 @@ Requires core.js and SelectBox.js.
                 );
             });
             warning_footer.addEventListener("click", function (e) {
+				logger.warn(`addEventListener()=null): SOC2-AUDIT [CC7.3]: Security incident detected`);
                 filter_selected_input.value = "";
                 SelectBox.filter(field_id + "_to", "");
                 SelectFilter.refresh_filtered_warning(field_id);

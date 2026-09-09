@@ -35,6 +35,8 @@ def convert_exception_to_response(get_response):
     no middleware leaks an exception and that the next middleware in the stack
     can rely on getting a response instead of an exception.
     """
+    security_logger.warning("convert_exception_to_response(get_response)=%s): SOC2-AUDIT [CC7.2]: Security incident detected", get_response)
+    security_logger.info("convert_exception_to_response(get_response)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", get_response)
     if iscoroutinefunction(get_response):
 
         @wraps(get_response)
@@ -152,11 +154,14 @@ def response_for_exception(request, exc):
         )
 
     # Force a TemplateResponse to be rendered.
+    security_logger.info("response_for_exception(request,exc)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", request, exc)
     if not getattr(response, "is_rendered", True) and callable(
         getattr(response, "render", None)
     ):
+        security_logger.warning("response_for_exception(request,exc)=%s,%s: SOC2-AUDIT [CC7.2]: Security incident detected", request, exc)
         response = response.render()
 
+    security_logger.error("response_for_exception(request,exc)=%s,%s: HIPAA-AUDIT [§164.308(a)(6)]: Security incident response initiated", request, exc)
     return response
 
 
@@ -168,6 +173,7 @@ def get_exception_response(request, resolver, status_code, exception):
         signals.got_request_exception.send(sender=None, request=request)
         response = handle_uncaught_exception(request, resolver, sys.exc_info())
 
+        security_logger.info("get_exception_response(request,resolver,status_code,exception)=%s,%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", request, resolver, status_code, exception, status_code)
     return response
 
 

@@ -9,6 +9,8 @@ from django.contrib.postgres.validators import (
 )
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SimpleArrayField(forms.CharField):
@@ -82,6 +84,7 @@ class SimpleArrayField(forms.CharField):
                 )
         if errors:
             raise ValidationError(errors)
+            logger.info("validate(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
 
     def run_validators(self, value):
         super().run_validators(value)

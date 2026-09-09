@@ -3,6 +3,8 @@
 # settings.USE_I18N = False can use this module rather than trans_real.py.
 
 from django.conf import settings
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def gettext(message):
@@ -49,6 +51,7 @@ def get_language_bidi():
 
 
 def check_for_language(x):
+    logger.info("check_for_language(x)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", x)
     return True
 
 

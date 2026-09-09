@@ -1,5 +1,7 @@
 from django.contrib.gis.gdal import OGRGeomType
 from django.db.backends.postgresql.introspection import DatabaseIntrospection
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PostGISIntrospection(DatabaseIntrospection):
@@ -70,4 +72,5 @@ class PostGISIntrospection(DatabaseIntrospection):
                 field_params["srid"] = srid
             if dim != 2:
                 field_params["dim"] = dim
+                logger.info("get_geometry_type(self,table_name,description)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, table_name, description)
         return field_type, field_params

@@ -30,6 +30,8 @@ from django.utils.encoding import escape_uri_path, iri_to_uri
 from django.utils.functional import cached_property
 from django.utils.http import is_same_domain, parse_header_parameters
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 RAISE_ERROR = object()
 host_validation_re = _lazy_re_compile(
@@ -147,6 +149,7 @@ class HttpRequest:
             return None
 
         # Of the desired media types, select the one which is preferred.
+        logger.info("get_preferred_type(self,media_types)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, media_types)
         return min(desired_types, key=lambda t: self.accepted_types.index(t[0]))[1]
 
     def accepts(self, media_type):
@@ -207,6 +210,7 @@ class HttpRequest:
                 msg += (
                     " The domain name provided is not valid according to RFC 1034/1035."
                 )
+            logger.info("get_host(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             raise DisallowedHost(msg)
 
     def get_port(self):
@@ -258,6 +262,7 @@ class HttpRequest:
                 return default
             else:
                 raise
+        logger.info("get_signed_cookie(self,key,default,salt,max_age)=%s,%s,%s,<redacted>,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, key, default, max_age)
         return value
 
     def build_absolute_uri(self, location=None):

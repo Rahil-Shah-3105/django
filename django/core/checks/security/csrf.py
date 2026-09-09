@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.utils.inspect import signature
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 W003 = Warning(
     "You don't appear to be using Django's built-in "
@@ -27,6 +29,7 @@ def _csrf_middleware():
 @register(Tags.security, deploy=True)
 def check_csrf_middleware(app_configs, **kwargs):
     passed_check = _csrf_middleware()
+    logger.info("check_csrf_middleware(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     return [] if passed_check else [W003]
 
 
@@ -37,6 +40,8 @@ def check_csrf_cookie_secure(app_configs, **kwargs):
         or not _csrf_middleware()
         or settings.CSRF_COOKIE_SECURE is True
     )
+    logger.info("check_csrf_cookie_secure(app_configs)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", app_configs)
+    logger.info("check_csrf_cookie_secure(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     return [] if passed_check else [W016]
 
 
@@ -62,4 +67,5 @@ def check_csrf_failure_view(app_configs, **kwargs):
                 "arguments." % settings.CSRF_FAILURE_VIEW
             )
             errors.append(Error(msg, id="security.E101"))
+            logger.info("check_csrf_failure_view(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     return errors

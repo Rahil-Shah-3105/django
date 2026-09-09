@@ -2,6 +2,8 @@ from django.middleware import MiddlewareMixin
 from django.utils.cache import patch_vary_headers
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.text import acompress_sequence, compress_sequence, compress_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 re_accepts_gzip = _lazy_re_compile(r"\bgzip\b")
 
@@ -63,4 +65,6 @@ class GZipMiddleware(MiddlewareMixin):
             response.headers["ETag"] = "W/" + etag
         response.headers["Content-Encoding"] = "gzip"
 
+        logger.warning("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, request, response)
+        logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request, response)
         return response

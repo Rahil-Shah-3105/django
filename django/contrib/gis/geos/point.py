@@ -4,6 +4,8 @@ from django.contrib.gis import gdal
 from django.contrib.gis.geos import prototypes as capi
 from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.geometry import GEOSGeometry
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Point(GEOSGeometry):
@@ -87,6 +89,7 @@ class Point(GEOSGeometry):
             self._post_init()
         else:
             # can this happen?
+            logger.info("_set_list(self,length,items)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, length, items)
             raise GEOSException("Geometry resulting from slice deletion was invalid.")
 
     def _set_single(self, index, value):

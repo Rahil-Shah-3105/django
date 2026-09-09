@@ -5,6 +5,8 @@ import sys
 from django.db.backends.base.creation import BaseDatabaseCreation
 
 from .client import DatabaseClient
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseCreation(BaseDatabaseCreation):
@@ -58,6 +60,7 @@ class DatabaseCreation(BaseDatabaseCreation):
                     self.log("Got an error recreating the test database: %s" % e)
                     sys.exit(2)
         self._clone_db(source_database_name, target_database_name)
+        logger.info("_clone_test_db(self,suffix,verbosity,keepdb)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, suffix, verbosity, keepdb)
 
     def _clone_db(self, source_database_name, target_database_name):
         cmd_args, cmd_env = DatabaseClient.settings_to_cmd_args_env(

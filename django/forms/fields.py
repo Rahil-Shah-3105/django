@@ -48,6 +48,8 @@ from django.utils.ipv6 import MAX_IPV6_ADDRESS_LENGTH, clean_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "Field",
@@ -208,6 +210,7 @@ class Field:
         value = self.to_python(value)
         self.validate(value)
         self.run_validators(value)
+        logger.info("clean(self,data,initial)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, data, initial)
         return value
 
     def bound_data(self, data, initial):
@@ -676,6 +679,7 @@ class FileField(Field):
         if not self.allow_empty_file and not file_size:
             raise ValidationError(self.error_messages["empty"], code="empty")
 
+        logger.info("to_python(self,data)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, data)
         return data
 
     def clean(self, data, initial=None):
@@ -899,6 +903,7 @@ class ChoiceField(Field):
                 code="invalid_choice",
                 params={"value": value},
             )
+            logger.info("validate(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
 
     def valid_value(self, value):
         """Check to see if the provided value is a valid choice."""
@@ -936,6 +941,7 @@ class TypedChoiceField(ChoiceField):
                 code="invalid_choice",
                 params={"value": value},
             )
+        logger.info("_coerce(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
         return value
 
     def clean(self, value):
@@ -1048,6 +1054,7 @@ class ComboField(Field):
         super().clean(value)
         for field in self.fields:
             value = field.clean(value)
+        logger.info("clean(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
         return value
 
 
@@ -1265,6 +1272,7 @@ class SplitDateTimeField(MultiValueField):
             ),
         )
         super().__init__(fields, **kwargs)
+        logger.info("__init__(self,protocol,unpack_ipv4)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, protocol, unpack_ipv4)
 
     def compress(self, data_list):
         if data_list:
@@ -1291,6 +1299,8 @@ class GenericIPAddressField(CharField):
         )
         kwargs.setdefault("max_length", MAX_IPV6_ADDRESS_LENGTH)
         super().__init__(**kwargs)
+        logger.info("__init__(self,allow_unicode)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, allow_unicode)
+        logger.info("__init__(self,allow_unicode)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, allow_unicode)
 
     def to_python(self, value):
         if value in self.empty_values:

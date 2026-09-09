@@ -1,5 +1,7 @@
 from django.core import checks
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 NOT_PROVIDED = object()
 
@@ -57,9 +59,11 @@ class CheckFieldDefaultMixin:
                 )
             ]
         else:
+            logger.info("_check_default(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def check(self, **kwargs):
         errors = super().check(**kwargs)
         errors.extend(self._check_default())
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return errors

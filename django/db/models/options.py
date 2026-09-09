@@ -21,6 +21,8 @@ from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
 from django.utils.text import camel_case_to_spaces, format_lazy
 from django.utils.translation import override
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 PROXY_PARENTS = object()
 
@@ -408,6 +410,7 @@ class Options:
                 getattr(connection.features, feat, False)
                 for feat in self.required_db_features
             )
+        logger.info("can_migrate(self,connection)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection)
         return True
 
     @cached_property
@@ -650,6 +653,7 @@ class Options:
                 res[field.attname] = field
             except AttributeError:
                 pass
+        logger.info("_forward_fields_map(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return res
 
     @cached_property
@@ -665,6 +669,7 @@ class Options:
                 res[field.attname] = field
             except AttributeError:
                 pass
+        logger.info("fields_map(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return res
 
     def get_field(self, field_name):
@@ -843,6 +848,7 @@ class Options:
             model._meta.__dict__["_relation_tree"] = related_objects
         # It seems it is possible that self is not in all_models, so guard
         # against that with default for get().
+        logger.info("_populate_directed_relation_graph(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return self.__dict__.get("_relation_tree", EMPTY_RELATION_TREE)
 
     @cached_property

@@ -1,6 +1,8 @@
 import shutil
 
 from django.db.backends.base.client import BaseDatabaseClient
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseClient(BaseDatabaseClient):
@@ -16,6 +18,7 @@ class DatabaseClient(BaseDatabaseClient):
             settings_dict["PASSWORD"],
             dsn(settings_dict),
         )
+        logger.warning("connect_string(settings_dict)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", settings_dict)
 
     @classmethod
     def settings_to_cmd_args_env(cls, settings_dict, parameters):

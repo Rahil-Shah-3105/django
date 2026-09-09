@@ -1,4 +1,6 @@
 from django.core import checks
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @checks.register
@@ -9,3 +11,4 @@ def check_tasks(app_configs=None, **kwargs):
 
     for backend in task_backends.all():
         yield from backend.check()
+        logger.info("check_tasks(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)

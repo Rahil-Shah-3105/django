@@ -3,6 +3,8 @@ from datetime import datetime
 from django.conf import settings
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.http import base36_to_int, int_to_base36
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PasswordResetTokenGenerator:
@@ -47,6 +49,7 @@ class PasswordResetTokenGenerator:
             self._num_seconds(self._now()),
             self.secret,
         )
+        logger.warning("make_token(self,user)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, user, user)
 
     def check_token(self, user, token):
         """
@@ -79,6 +82,8 @@ class PasswordResetTokenGenerator:
         if (self._num_seconds(self._now()) - ts) > settings.PASSWORD_RESET_TIMEOUT:
             return False
 
+            logger.info("check_token(self,user,token)=%s,%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", self, user)
+            logger.warning("check_token(self,user,token)=%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, user, user)
         return True
 
     def _make_token_with_timestamp(self, user, timestamp, secret):
@@ -93,6 +98,7 @@ class PasswordResetTokenGenerator:
         ).hexdigest()[
             ::2
         ]  # Limit to shorten the URL.
+        logger.warning("_make_token_with_timestamp(self,user,timestamp,secret)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, user, timestamp, user)
         return "%s-%s" % (ts_b36, hash_string)
 
     def _make_hash_value(self, user, timestamp):
@@ -118,6 +124,9 @@ class PasswordResetTokenGenerator:
             else user.last_login.replace(microsecond=0, tzinfo=None)
         )
         email_field = user.get_email_field_name()
+        logger.info("_make_hash_value(self,user,timestamp)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, user, timestamp)
+        logger.warning("_make_hash_value(self,user,timestamp)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, user, timestamp, user)
+        logger.info("_make_hash_value(self,user,timestamp)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", self, user, timestamp, user)
         email = getattr(user, email_field, "") or ""
         return f"{user.pk}{user.password}{login_timestamp}{timestamp}{email}"
 

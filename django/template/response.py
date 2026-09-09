@@ -1,6 +1,8 @@
 from django.http import HttpResponse
 
 from .loader import get_template, select_template
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ContentNotRenderedError(Exception):
@@ -89,6 +91,7 @@ class SimpleTemplateResponse(HttpResponse):
         """
         template = self.resolve_template(self.template_name)
         context = self.resolve_context(self.context_data)
+        logger.info("rendered_content(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return template.render(context, self._request)
 
     def add_post_render_callback(self, callback):

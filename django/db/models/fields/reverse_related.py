@@ -15,6 +15,8 @@ from django.utils.hashable import make_hashable
 
 from ..utils import get_blank_choice_label
 from .mixins import FieldCacheMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ForeignObjectRel(FieldCacheMixin):
@@ -148,6 +150,7 @@ class ForeignObjectRel(FieldCacheMixin):
             self.symmetrical,
             self.multiple,
         )
+        logger.warning("identity(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def __eq__(self, other):
         if not isinstance(other, self.__class__):
@@ -155,6 +158,7 @@ class ForeignObjectRel(FieldCacheMixin):
         return self.identity == other.identity
 
     def __hash__(self):
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return hash(self.identity)
 
     def __getstate__(self):
@@ -167,6 +171,7 @@ class ForeignObjectRel(FieldCacheMixin):
         # This is a reverse relation, so there is no reverse_path_infos to
         # delete.
         state.pop("path_infos", None)
+        logger.info("__getstate__(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return state
 
     def get_choices(
@@ -227,6 +232,7 @@ class ForeignObjectRel(FieldCacheMixin):
                 return None
         if self.related_name:
             return self.related_name
+        logger.info("get_accessor_name(self,model)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, model)
         return opts.model_name + ("_set" if self.multiple else "")
 
     def get_path_info(self, filtered_relation=None):

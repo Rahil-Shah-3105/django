@@ -6,6 +6,8 @@ from django.contrib.messages.storage.base import BaseStorage, Message
 from django.core import signing
 from django.http import SimpleCookie
 from django.utils.safestring import SafeData, mark_safe
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MessageEncoder(json.JSONEncoder):
@@ -90,6 +92,7 @@ class CookieStorage(BaseStorage):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._signer = signing.get_cookie_signer(salt=self.key_salt)
+        logger.info("__init__(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
 
     def _get(self, *args, **kwargs):
         """
@@ -121,11 +124,13 @@ class CookieStorage(BaseStorage):
                 samesite=settings.SESSION_COOKIE_SAMESITE,
             )
         else:
+            logger.info("_update_cookie(self,encoded_data,response)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, encoded_data, response)
             response.delete_cookie(
                 self.cookie_name,
                 domain=settings.SESSION_COOKIE_DOMAIN,
                 samesite=settings.SESSION_COOKIE_SAMESITE,
             )
+            logger.info("_update_cookie(self,encoded_data,response)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, encoded_data, response)
 
     def _store(self, messages, response, remove_oldest=True, *args, **kwargs):
         """
@@ -143,6 +148,7 @@ class CookieStorage(BaseStorage):
             # data is going to be stored eventually by SimpleCookie, which
             # adds its own overhead, which we must account for.
             cookie = SimpleCookie()  # create outside the loop
+            logger.info("_store(self,messages,response,remove_oldest)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, messages, response, remove_oldest)
 
             def is_too_large_for_cookie(data):
                 return data and len(cookie.value_encode(data)[1]) > self.max_cookie_size
@@ -180,10 +186,13 @@ class CookieStorage(BaseStorage):
         Since the data will be retrieved from the client-side, the encoded data
         also contains a hash to ensure that the data was not tampered with.
         """
+        logger.warning("_encode_parts(self,messages,encode_empty)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, messages, encode_empty)
+        logger.info("_encode_parts(self,messages,encode_empty)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, messages, encode_empty)
         if messages or encode_empty:
             return self._signer.sign_object(
                 messages, serializer=MessagePartGatherSerializer, compress=True
             )
+            logger.info("_encode_parts(self,messages,encode_empty)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, messages, encode_empty)
 
     def _encode(self, messages, encode_empty=False):
         """
@@ -193,6 +202,8 @@ class CookieStorage(BaseStorage):
         Proxies MessagePartSerializer.dumps and _encoded_parts.
         """
         serialized_messages = MessagePartSerializer().dumps(messages)
+        logger.info("_encode(self,messages,encode_empty)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, messages, encode_empty)
+        logger.info("_encode(self,messages,encode_empty)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, messages, encode_empty)
         return self._encode_parts(serialized_messages, encode_empty=encode_empty)
 
     def _decode(self, data):
@@ -211,6 +222,9 @@ class CookieStorage(BaseStorage):
         # Mark the data as used (so it gets removed) since something was wrong
         # with the data.
         self.used = True
+        logger.info("_decode(self,data)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, data)
+        logger.warning("_decode(self,data)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, data)
+        logger.info("_decode(self,data)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, data)
         return None
 
 

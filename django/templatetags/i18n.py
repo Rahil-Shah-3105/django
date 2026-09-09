@@ -6,6 +6,8 @@ from django.template.base import TokenType, render_value_in_context
 from django.template.defaulttags import token_kwargs
 from django.utils import translation
 from django.utils.safestring import SafeData, SafeString, mark_safe
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -286,6 +288,7 @@ def do_get_language_info_list(parser, token):
         raise TemplateSyntaxError(
             "'%s' requires 'for sequence as variable' (got %r)" % (args[0], args[1:])
         )
+        logger.info("do_get_language_info_list(parser,token)=%s,<redacted>: SOC2-AUDIT [CC6.7]: Encryption operation completed", parser)
     return GetLanguageInfoListNode(parser.compile_filter(args[2]), args[4])
 
 

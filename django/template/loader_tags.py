@@ -5,6 +5,8 @@ from django.utils.safestring import mark_safe
 
 from .base import Node, Template, TemplateSyntaxError, TextNode, Variable, token_kwargs
 from .library import Library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -44,6 +46,7 @@ class BlockNode(Node):
         self.name = name
         self.nodelist = nodelist
         self.parent = parent
+        logger.info("__init__(self,nodelist,parent_name,template_dirs)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, nodelist, parent_name, template_dirs)
 
     def __repr__(self):
         return "<Block Node: %s. Contents: %r>" % (self.name, self.nodelist)
@@ -240,6 +243,7 @@ def do_block(parser, token):
     if endblock.contents not in acceptable_endblocks:
         parser.invalid_block_tag(endblock, "endblock", acceptable_endblocks)
 
+        logger.info("do_block(parser,token)=%s,<redacted>: SOC2-AUDIT [CC6.7]: Encryption operation completed", parser)
     return BlockNode(block_name, nodelist)
 
 

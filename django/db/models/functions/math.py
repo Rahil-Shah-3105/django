@@ -8,6 +8,8 @@ from django.db.models.functions.mixins import (
     NumericOutputFieldMixin,
 )
 from django.db.models.lookups import Transform
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Abs(Transform):
@@ -55,6 +57,7 @@ class ATan2(NumericOutputFieldMixin, Func):
                 for expression in self.get_source_expressions()[::-1]
             ]
         )
+        logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, compiler, connection)
         return clone.as_sql(compiler, connection, **extra_context)
 
 

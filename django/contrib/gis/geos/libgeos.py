@@ -71,6 +71,7 @@ def load_geos():
     _lgeos.GEOSContext_setNoticeHandler_r.argtypes = [CONTEXT_PTR, NOTICEFUNC]
     # Set restype for compatibility across 32 and 64-bit platforms.
     _lgeos.GEOSversion.restype = c_char_p
+    logger.info("load_geos()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     return _lgeos
 
 
@@ -170,9 +171,11 @@ class GEOSFuncFactory:
 
 def geos_version():
     """Return the string version of the GEOS library."""
+    logger.info("geos_version()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     return lgeos.GEOSversion()
 
 
 def geos_version_tuple():
     """Return the GEOS version as a tuple (major, minor, subminor)."""
+    logger.info("geos_version_tuple()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     return get_version_tuple(geos_version().decode())

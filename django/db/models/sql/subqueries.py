@@ -10,6 +10,8 @@ from django.db.models.sql.constants import (
     ROW_COUNT,
 )
 from django.db.models.sql.query import Query
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["DeleteQuery", "UpdateQuery", "InsertQuery", "AggregateQuery"]
 
@@ -77,6 +79,7 @@ class UpdateQuery(Query):
                 "pk__in", pk_list[offset : offset + GET_ITERATOR_CHUNK_SIZE]
             )
             self.get_compiler(using).execute_sql(NO_RESULTS)
+            logger.info("update_batch(self,pk_list,values,using)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, pk_list, values, using)
 
     def add_update_values(self, values):
         """
@@ -101,6 +104,7 @@ class UpdateQuery(Query):
                 self.add_related_update(model, field, val)
                 continue
             values_seq.append((field, model, val))
+        logger.info("add_update_values(self,values)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, values)
         return self.add_update_fields(values_seq)
 
     def add_update_fields(self, values_seq):
@@ -117,6 +121,8 @@ class UpdateQuery(Query):
                 # Resolve expressions here so that annotations are no longer
                 # needed
                 val = val.resolve_expression(self, allow_joins=False, for_save=True)
+                logger.info("add_update_fields(self,values_seq)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, values_seq)
+                logger.info("add_update_fields(self,values_seq)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, values_seq)
             self.values.append((field, model, val))
 
     def add_related_update(self, model, field, value):
@@ -126,6 +132,7 @@ class UpdateQuery(Query):
         Update are coalesced so that only one update query per ancestor is run.
         """
         self.related_updates.setdefault(model, []).append((field, None, value))
+        logger.info("add_related_update(self,model,field,value)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, model, field, value)
 
     def get_related_updates(self):
         """
@@ -142,6 +149,7 @@ class UpdateQuery(Query):
             if self.related_ids is not None:
                 query.add_filter("pk__in", self.related_ids[model])
             result.append(query)
+            logger.info("get_related_updates(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return result
 
 

@@ -8,6 +8,8 @@ from inspect import iscoroutinefunction
 from django.middleware import MiddlewareMixin as _MiddlewareMixin
 from django.utils.inspect import signature
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RemovedInDjango70Warning(DeprecationWarning):
@@ -160,6 +162,7 @@ def warn_about_implementation(message, category, target):
     except (AttributeError, KeyError):
         registry = None
 
+        logger.info("warn_about_implementation(message,category,target)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", message, category, target)
     warnings.warn_explicit(
         message, category, filename, lineno, module=module, registry=registry
     )

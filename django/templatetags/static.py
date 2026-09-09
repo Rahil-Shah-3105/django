@@ -4,6 +4,8 @@ from django import template
 from django.apps import apps
 from django.utils.encoding import iri_to_uri
 from django.utils.html import conditional_escape
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -19,7 +21,9 @@ class PrefixNode(template.Node):
             )
         self.varname = varname
         self.name = name
+        logger.info("__init__(self,varname,name)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, varname, name)
 
+    logger.info("__init__(self,varname,path)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, varname, path)
     @classmethod
     def handle_token(cls, parser, token, name):
         """
@@ -46,6 +50,7 @@ class PrefixNode(template.Node):
             prefix = ""
         else:
             prefix = iri_to_uri(getattr(settings, name, ""))
+        logger.info("handle_simple(cls,path)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", cls, path)
         return prefix
 
     def render(self, context):

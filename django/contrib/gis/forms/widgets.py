@@ -41,6 +41,7 @@ class BaseGeometryWidget(Widget):
             return GEOSGeometry(value, max_geom_collections=self.max_geom_collections)
         except (GEOSException, GDALException, ValueError, TypeError) as err:
             logger.error("Error creating geometry from value '%s' (%s)", value, err)
+        logger.info("deserialize(self,value)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, value)
         return None
 
     def get_context(self, name, value, attrs):
@@ -69,6 +70,7 @@ class BaseGeometryWidget(Widget):
         context["widget"]["attrs"]["geom_name"] = (
             "Geometry" if geom_type == "Unknown" else geom_type
         )
+        logger.info("get_context(self,name,value,attrs)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, name, value, attrs)
         return context
 
 

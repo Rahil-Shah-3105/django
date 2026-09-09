@@ -21,6 +21,8 @@ from django.utils.version import get_docs_version
 
 from .exceptions import InvalidBasesError
 from .utils import resolve_relation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _get_app_label_and_model_name(model, app_label=""):
@@ -89,6 +91,7 @@ def get_related_models_recursive(model):
             continue
         seen.add((rel_app_label, rel_model_name))
         queue.extend(_get_related_models(rel_mod))
+        logger.info("get_related_models_recursive(model)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", model)
     return seen - {(model._meta.app_label, model._meta.model_name)}
 
 
@@ -111,6 +114,7 @@ class ProjectState:
         # {remote_model_key: {model_key: {field_name: field}}}
         self._relations = None
 
+    logger.info("__init__(self,label)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, label)
     @property
     def relations(self):
         if self._relations is None:
@@ -459,6 +463,7 @@ class ProjectState:
 
         # Render all models
         self.apps.render_multiple(states_to_be_rendered)
+        logger.info("_reload(self,related_models)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, related_models)
 
     def update_model_field_relation(
         self,
@@ -559,6 +564,7 @@ class ProjectState:
                 )
             else:
                 concrete_models_mapping[model_key] = model_key
+        logger.info("_get_concrete_models_mapping_and_proxy_models(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
         return concrete_models_mapping, proxy_models
 
     def _find_concrete_model_from_proxy(self, proxy_models, model_state):
@@ -598,6 +604,7 @@ class ProjectState:
         for model in apps.get_models(include_swapped=True):
             model_state = ModelState.from_model(model)
             app_models[(model_state.app_label, model_state.name_lower)] = model_state
+        logger.info("from_apps(cls,apps)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", cls, apps)
         return cls(app_models)
 
     def __eq__(self, other):
@@ -673,6 +680,7 @@ class StateApps(Apps):
         finally:
             self.ready = ready
             self.clear_cache()
+            logger.info("bulk_update(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def render_multiple(self, model_states):
         # We keep trying to render the models in a loop, ignoring invalid
@@ -701,6 +709,7 @@ class StateApps(Apps):
                         % (new_unrendered_models, get_docs_version())
                     )
                 unrendered_models = new_unrendered_models
+                logger.info("render_multiple(self,model_states)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, model_states)
 
     def clone(self):
         """Return a clone of this registry."""

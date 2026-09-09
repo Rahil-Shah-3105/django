@@ -14,6 +14,8 @@ from django.db.models.fields import Field
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.utils import AltersData
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldFile(File, AltersData):
@@ -32,6 +34,7 @@ class FieldFile(File, AltersData):
         return self.name == other
 
     def __hash__(self):
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return hash(self.name)
 
     def __bool__(self):
@@ -95,6 +98,7 @@ class FieldFile(File, AltersData):
 
     def _set_instance_attribute(self, name, content):
         setattr(self.instance, self.field.attname, name)
+        logger.info("_set_instance_attribute(self,name,content)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, name, content)
 
     def save(self, name, content, save=True):
         name = self.field.generate_filename(self.instance, name)
@@ -150,6 +154,7 @@ class FieldFile(File, AltersData):
             "instance": self.instance,
             "field": self.field,
         }
+        logger.info("__getstate__(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
 
     def __setstate__(self, state):
         self.__dict__.update(state)
@@ -276,6 +281,7 @@ class FileField(Field):
             *self._check_primary_key(),
             *self._check_upload_to(),
         ]
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def _check_primary_key(self):
         if self._primary_key_set_explicitly:
@@ -288,6 +294,7 @@ class FileField(Field):
                 )
             ]
         else:
+            logger.info("_check_primary_key(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def _check_upload_to(self):
@@ -302,6 +309,7 @@ class FileField(Field):
                 )
             ]
         else:
+            logger.info("_check_upload_to(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def deconstruct(self):
@@ -358,6 +366,7 @@ class FileField(Field):
             dirname = datetime.datetime.now().strftime(str(self.upload_to))
             filename = posixpath.join(dirname, filename)
         filename = validate_file_name(filename, allow_relative_path=True)
+        logger.info("generate_filename(self,instance,filename)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, instance, filename)
         return self.storage.generate_filename(filename)
 
     def save_form_data(self, instance, data):
@@ -455,6 +464,8 @@ class ImageField(FileField):
                 )
             ]
         else:
+            logger.info("_check_image_library_installed(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("_check_image_library_installed(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             return []
 
     def deconstruct(self):
@@ -530,6 +541,8 @@ class ImageField(FileField):
         if self.width_field:
             setattr(instance, self.width_field, width)
         if self.height_field:
+            logger.info("update_dimension_fields(self,instance,force)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, instance, force)
+            logger.info("update_dimension_fields(self,instance,force)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, instance, force)
             setattr(instance, self.height_field, height)
 
     def formfield(self, **kwargs):

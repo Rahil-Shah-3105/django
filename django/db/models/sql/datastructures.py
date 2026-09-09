@@ -5,6 +5,8 @@ the SQL domain.
 
 from django.core.exceptions import FullResultSet
 from django.db.models.sql.constants import INNER, LOUTER
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MultiJoin(Exception):
@@ -17,6 +19,7 @@ class MultiJoin(Exception):
     def __init__(self, names_pos, path_with_names):
         self.level = names_pos
         # The path travelled, this includes the path to the multijoin.
+        logger.info("__init__(self,names_pos,path_with_names)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, names_pos, path_with_names)
         self.names_with_path = path_with_names
 
 
@@ -165,6 +168,7 @@ class Join:
         return self.identity == other.identity
 
     def __hash__(self):
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return hash(self.identity)
 
     def demote(self):

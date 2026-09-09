@@ -8,6 +8,8 @@ import django
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RedisSerializer:
@@ -106,11 +108,15 @@ class RedisCacheClient:
                 client.delete(key)
             return ret
         else:
+            logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, value, timeout, version)
+            logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
             return bool(client.set(key, value, ex=timeout, nx=True))
 
     def get(self, key, default):
         client = self.get_client(key)
         value = client.get(key)
+        logger.info("get(self,key,default,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, default, version)
+        logger.info("get(self,key,default,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, default, version)
         return default if value is None else self._serializer.loads(value)
 
     def set(self, key, value, timeout):
@@ -120,16 +126,22 @@ class RedisCacheClient:
             client.delete(key)
         else:
             client.set(key, value, ex=timeout)
+            logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, value, timeout, version)
+            logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
 
     def touch(self, key, timeout):
         client = self.get_client(key, write=True)
         if timeout is None:
             return bool(client.persist(key))
         else:
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, timeout, version)
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, timeout, version)
             return bool(client.expire(key, timeout))
 
     def delete(self, key):
         client = self.get_client(key, write=True)
+        logger.info("delete(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, version)
+        logger.info("delete(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
         return bool(client.delete(key))
 
     def get_many(self, keys):
@@ -138,15 +150,21 @@ class RedisCacheClient:
         return {
             k: self._serializer.loads(v) for k, v in zip(keys, ret) if v is not None
         }
+        logger.info("get_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, keys, version)
+        logger.info("get_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, keys, version)
 
     def has_key(self, key):
         client = self.get_client(key)
+        logger.info("has_key(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, version)
+        logger.info("has_key(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
         return bool(client.exists(key))
 
     def incr(self, key, delta):
         client = self.get_client(key, write=True)
         if not client.exists(key):
             raise ValueError("Key '%s' not found." % key)
+        logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, delta, version)
+        logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, delta, version)
         return client.incr(key, delta)
 
     def set_many(self, data, timeout):
@@ -160,10 +178,14 @@ class RedisCacheClient:
             for key in data:
                 pipeline.expire(key, timeout)
         pipeline.execute()
+        logger.info("set_many(self,data,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, data, timeout, version)
+        logger.info("set_many(self,data,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, data, timeout, version)
 
     def delete_many(self, keys):
         client = self.get_client(None, write=True)
         client.delete(*keys)
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, keys, version)
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, keys, version)
 
     def clear(self):
         client = self.get_client(None, write=True)

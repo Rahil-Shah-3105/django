@@ -2,6 +2,8 @@ from django.db.models import Func, Index
 from django.utils.functional import cached_property
 
 from .utils import CheckPostgresInstalledMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "BloomIndex",
@@ -37,6 +39,7 @@ class PostgresIndex(CheckPostgresInstalledMixin, Index):
         return statement
 
     def check_supported(self, schema_editor):
+        logger.info("check_supported(self,schema_editor)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, schema_editor)
         pass
 
     def get_with_params(self):

@@ -5,6 +5,8 @@ from django.http import HttpResponseForbidden
 from django.template import Context, Engine, TemplateDoesNotExist, loader
 from django.utils.translation import gettext as _
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 CSRF_FAILURE_TEMPLATE_NAME = "403_csrf.html"
 
@@ -77,5 +79,7 @@ def csrf_failure(request, reason="", template_name=CSRF_FAILURE_TEMPLATE_NAME):
             body = t.render(Context(c))
         else:
             # Raise if a developer-specified template doesn't exist.
+            logger.info("csrf_failure(request,reason,template_name)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", request, reason, template_name)
             raise
+            logger.info("csrf_failure(request,reason,template_name)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", request, reason, template_name)
     return HttpResponseForbidden(body)

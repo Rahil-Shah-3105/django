@@ -9,6 +9,8 @@ from django.contrib.gis.geos.libgeos import GEOM_PTR
 from django.contrib.gis.geos.linestring import LinearRing, LineString
 from django.contrib.gis.geos.point import Point
 from django.contrib.gis.geos.polygon import Polygon
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeometryCollection(GEOSGeometry):
@@ -80,6 +82,7 @@ class GeometryCollection(GEOSGeometry):
         if srid:
             self.srid = srid
         capi.destroy_geom(prev_ptr)
+        logger.info("_set_list(self,length,items)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, length, items)
 
     _set_single = GEOSGeometry._set_single_rebuild
     _assign_extended_slice = GEOSGeometry._assign_extended_slice_rebuild

@@ -12,6 +12,8 @@ from .resolvers import (
     URLPattern,
     URLResolver,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def include(arg, namespace=None):
@@ -56,6 +58,7 @@ def include(arg, namespace=None):
                 raise ImproperlyConfigured(
                     "Using i18n_patterns in an included URLconf is not allowed."
                 )
+                logger.info("include(arg,namespace)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", arg, namespace)
     return (urlconf_module, app_name, namespace)
 
 

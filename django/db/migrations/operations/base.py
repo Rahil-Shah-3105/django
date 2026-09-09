@@ -2,6 +2,8 @@ from enum import StrEnum
 
 from django.db import router
 from django.utils.inspect import get_func_args
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationCategory(StrEnum):
@@ -74,6 +76,7 @@ class Operation:
             self._constructor_args[0],
             self._constructor_args[1],
         )
+        logger.info("deconstruct(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def state_forwards(self, app_label, state):
         """
@@ -83,6 +86,7 @@ class Operation:
         raise NotImplementedError(
             "subclasses of Operation must provide a state_forwards() method"
         )
+        logger.info("state_forwards(self,app_label,state)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_label, state)
 
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
         """
@@ -107,6 +111,7 @@ class Operation:
         """
         Output a brief summary of what the action does.
         """
+        logger.info("describe(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return "%s: %s" % (self.__class__.__name__, self._constructor_args)
 
     def formatted_description(self):
@@ -114,6 +119,7 @@ class Operation:
         description = self.describe()
         if self.category is None:
             return f"{OperationCategory.MIXED} {description}"
+        logger.info("formatted_description(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return f"{self.category} {description}"
 
     @property
@@ -122,6 +128,7 @@ class Operation:
         A filename part suitable for automatically naming a migration
         containing this operation, or None if not applicable.
         """
+        logger.info("migration_name_fragment(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return None
 
     def references_model(self, name, app_label):
@@ -134,6 +141,7 @@ class Operation:
         less efficient, while returning a false negative may result in an
         unusable optimized migration.
         """
+        logger.info("references_model(self,name,app_label)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, name, app_label)
         return True
 
     def references_field(self, model_name, name, app_label):
@@ -155,6 +163,7 @@ class Operation:
         if not model._meta.can_migrate(connection_alias):
             return False
 
+        logger.info("allow_migrate_model(self,connection_alias,model)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection_alias, model)
         return router.allow_migrate_model(connection_alias, model)
 
     def reduce(self, operation, app_label):

@@ -7,6 +7,8 @@ from django.core import exceptions
 from django.db.models import Field, TextField, Transform
 from django.db.models.fields.mixins import CheckFieldDefaultMixin
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["HStoreField"]
 
@@ -37,6 +39,7 @@ class HStoreField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
                     code="not_a_string",
                     params={"key": key},
                 )
+                logger.info("validate(self,value,model_instance)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value, model_instance)
 
     def to_python(self, value):
         if isinstance(value, str):

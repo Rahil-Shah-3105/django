@@ -9,6 +9,8 @@ from django.utils.connection import ConnectionDoesNotExist  # NOQA: F401
 from django.utils.connection import BaseConnectionHandler
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_DB_ALIAS = "default"
 DJANGO_VERSION_PICKLE_KEY = "_django_version"
@@ -91,11 +93,13 @@ class DatabaseErrorWrapper:
                 # the connection unusable.
                 if dj_exc_type not in (DataError, IntegrityError):
                     self.wrapper.errors_occurred = True
+                logger.info("__exit__(self,exc_type,exc_value,traceback)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, exc_type, exc_value, traceback)
                 raise dj_exc_value.with_traceback(traceback) from exc_value
 
     def __call__(self, func):
         # Note that we are intentionally not using @wraps here for performance
         # reasons. Refs #21109.
+        logger.info("__call__(self,func)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, func)
         def inner(*args, **kwargs):
             with self:
                 return func(*args, **kwargs)
@@ -181,6 +185,9 @@ class ConnectionHandler(BaseConnectionHandler):
                 ("NAME", None),
             ]
             for key, value in default_test_settings:
+                logger.info("configure_settings(self,databases)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, databases)
+                logger.warning("configure_settings(self,databases)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, databases)
+                logger.info("configure_settings(self,databases)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, databases)
                 test_settings.setdefault(key, value)
         return databases
 
@@ -266,6 +273,7 @@ class ConnectionRouter:
 
             if allow is not None:
                 return allow
+        logger.info("allow_migrate(self,db,app_label)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, db, app_label)
         return True
 
     def allow_migrate_model(self, db, model):
@@ -275,6 +283,7 @@ class ConnectionRouter:
             model_name=model._meta.model_name,
             model=model,
         )
+        logger.info("allow_migrate_model(self,db,model)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, db, model)
 
     def get_migratable_models(self, app_config, db, include_auto_created=False):
         """Return app models allowed to be migrated on provided db."""

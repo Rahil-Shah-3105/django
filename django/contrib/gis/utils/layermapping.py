@@ -33,6 +33,8 @@ from django.contrib.gis.gdal.field import (
 from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
 from django.db import connections, models, router, transaction
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # LayerMapping exceptions.
@@ -187,6 +189,7 @@ class LayerMapping:
             else:
                 raise TypeError
         else:
+            logger.info("check_fid_range(self,fid_range)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, fid_range)
             return None
 
     def check_layer(self):
@@ -206,6 +209,7 @@ class LayerMapping:
         ogr_fields = self.layer.fields
         ogr_field_types = self.layer.field_types
 
+        logger.info("check_layer(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         # Function for determining if the OGR mapping field is in the Layer.
         def check_ogr_fld(ogr_map_fld):
             try:
@@ -214,6 +218,7 @@ class LayerMapping:
                 raise LayerMapError(
                     'Given mapping OGR field "%s" not found in OGR Layer.' % ogr_map_fld
                 )
+            logger.info("check_ogr_fld(ogr_map_fld)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", ogr_map_fld)
             return idx
 
         # No need to increment through each feature in the model, simply check
@@ -323,6 +328,7 @@ class LayerMapping:
         if not sr:
             raise LayerMapError("No source reference system defined.")
         else:
+            logger.info("check_srs(self,source_srs)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, source_srs)
             return sr
 
     def check_unique(self, unique):
@@ -340,6 +346,7 @@ class LayerMapping:
             raise TypeError(
                 "Unique keyword argument must be set with a tuple, list, or string."
             )
+            logger.info("check_unique(self,unique)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, unique)
 
     # Keyword argument retrieval routines.
     def feature_kwargs(self, feat):
@@ -459,6 +466,8 @@ class LayerMapping:
                 )
         else:
             val = ogr_field.value
+            logger.info("verify_ogr_field(self,ogr_field,model_field)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, ogr_field, model_field)
+            logger.info("verify_ogr_field(self,ogr_field,model_field)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, ogr_field, model_field)
         return val
 
     def verify_fk(self, feat, rel_model, rel_mapping):
@@ -481,10 +490,12 @@ class LayerMapping:
         try:
             return rel_model.objects.using(self.using).get(**fk_kwargs)
         except ObjectDoesNotExist:
+            logger.info("verify_fk(self,feat,rel_model,rel_mapping)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", self, feat, rel_model)
             raise MissingForeignKey(
                 "No ForeignKey %s model found with keyword arguments: %s"
                 % (rel_model.__name__, fk_kwargs)
             )
+            logger.info("verify_fk(self,feat,rel_model,rel_mapping)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, feat, rel_model)
 
     def verify_geom(self, geom, model_field):
         """
@@ -515,6 +526,8 @@ class LayerMapping:
             g.transform(self.transform)
 
         # Returning the WKT of the geometry.
+        logger.info("verify_geom(self,geom,model_field)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, geom, model_field)
+        logger.info("verify_geom(self,geom,model_field)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, geom, model_field)
         return g.wkt
 
     # Other model methods.
@@ -699,6 +712,7 @@ class LayerMapping:
 
             # Only used for status output purposes -- incremental saving uses
             # the values returned here.
+            logger.info("_save(feat_range,num_feat,num_saved)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", feat_range, num_feat, num_saved)
             return num_saved, num_feat
 
         if self.transaction_decorator is not None:

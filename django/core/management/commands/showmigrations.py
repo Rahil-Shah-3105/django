@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.recorder import MigrationRecorder
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -52,6 +54,8 @@ class Command(BaseCommand):
             ),
         )
 
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, parser)
         parser.set_defaults(format="list")
 
     def handle(self, *args, **options):
@@ -76,6 +80,7 @@ class Command(BaseCommand):
                 has_bad_names = True
         if has_bad_names:
             sys.exit(2)
+            logger.info("_validate_app_names(self,loader,app_names)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, loader, app_names)
 
     def show_list(self, connection, app_names=None):
         """
@@ -128,6 +133,10 @@ class Command(BaseCommand):
                         else:
                             self.stdout.write(" [ ] %s" % title)
                         shown.add(plan_node)
+                        logger.info("show_list(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, connection, app_names)
+                        logger.info("show_list(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, connection, app_names)
+                        logger.info("show_list(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, connection, app_names)
+                        logger.info("show_list(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection, app_names)
             # If we didn't print anything, then a small message
             if not shown:
                 self.stdout.write(" (no migrations)", self.style.ERROR)
@@ -153,6 +162,10 @@ class Command(BaseCommand):
             for migration in graph.forwards_plan(target):
                 if migration not in seen:
                     node = graph.node_map[migration]
+                    logger.info("show_plan(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, connection, app_names)
+                    logger.info("show_plan(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, connection, app_names)
+                    logger.info("show_plan(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, connection, app_names)
+                    logger.info("show_plan(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection, app_names)
                     plan.append(node)
                     seen.add(migration)
 

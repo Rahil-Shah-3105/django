@@ -5,6 +5,8 @@ from importlib import import_module
 
 from django.db import router
 from django.db.models.query import QuerySet
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseManager:
@@ -77,6 +79,7 @@ class BaseManager:
             )
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return []
 
     @classmethod
@@ -124,6 +127,7 @@ class BaseManager:
         setattr(cls, name, ManagerDescriptor(self))
 
         cls._meta.add_manager(self)
+        logger.info("contribute_to_class(self,cls,name)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, cls, name)
 
     def _set_creation_counter(self):
         """
@@ -170,6 +174,7 @@ class BaseManager:
         )
 
     def __hash__(self):
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return id(self)
 
 

@@ -192,10 +192,13 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
             status_code = 500
             args = ()
         elif args[1].isdigit() and len(args[1]) == 3:
+            logger.info("log_message(self,format)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, format)
+            logger.warning("log_message(self,format)=%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, format)
             status_code = int(args[1])
         else:
             status_code = None
 
+            logger.info("log_message(self,format)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, format)
         log_message(
             logger,
             format,
@@ -245,6 +248,7 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
             self.rfile, self.wfile, self.get_stderr(), self.get_environ()
         )
         handler.request_handler = self  # backpointer for logging & connection closing
+        logger.info("handle_one_request(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         handler.run(self.server.get_app())
 
 

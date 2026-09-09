@@ -2,6 +2,8 @@ import oracledb
 
 from django.contrib.gis.db.backends.base.adapter import WKTAdapter
 from django.contrib.gis.geos import GeometryCollection, Polygon
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OracleSpatialAdapter(WKTAdapter):
@@ -47,6 +49,7 @@ class OracleSpatialAdapter(WKTAdapter):
             if poly[i].is_counterclockwise:
                 poly[i] = list(reversed(poly[i]))
 
+        logger.info("_fix_polygon(cls,poly,clone)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", cls, poly, clone)
         return poly
 
     @classmethod
@@ -59,4 +62,5 @@ class OracleSpatialAdapter(WKTAdapter):
         for i, geom in enumerate(coll):
             if isinstance(geom, Polygon):
                 coll[i] = cls._fix_polygon(geom, clone=False)
+                logger.info("_fix_geometry_collection(cls,coll)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", cls, coll)
         return coll

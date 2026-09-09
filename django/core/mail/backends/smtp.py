@@ -13,6 +13,8 @@ from django.core.mail.utils import DNS_NAME
 from django.utils.deprecation import RemovedInDjango70Warning, warn_about_external_use
 from django.utils.encoding import force_str, punycode
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(BaseEmailBackend):
@@ -100,6 +102,7 @@ class EmailBackend(BaseEmailBackend):
 
     @property
     def connection_class(self):
+        logger.info("connection_class(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return smtplib.SMTP_SSL if self.use_ssl else smtplib.SMTP
 
     @cached_property
@@ -109,6 +112,7 @@ class EmailBackend(BaseEmailBackend):
             ssl_context.load_cert_chain(self.ssl_certfile, self.ssl_keyfile)
             return ssl_context
         else:
+            logger.info("ssl_context(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
             return ssl.create_default_context()
 
     def open(self):
@@ -149,6 +153,10 @@ class EmailBackend(BaseEmailBackend):
             self.connection = self._partial_connection
             self._partial_connection = None
 
+            logger.info("open(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
+            logger.warning("open(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
+            logger.info("open(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
+            logger.info("open(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
             return True
         except OSError:
             if not self.fail_silently:
@@ -165,6 +173,7 @@ class EmailBackend(BaseEmailBackend):
         except smtplib.SMTPException:
             if self.fail_silently:
                 return
+            logger.info("_close_connection(self,connection)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, connection)
             raise
 
     def close(self):

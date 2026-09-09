@@ -19,6 +19,8 @@ from django.db.models.functions.mixins import (
     FixDurationInputMixin,
     NumericOutputFieldMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "Aggregate",
@@ -446,6 +448,7 @@ class StringAgg(Aggregate):
                 **extra_context,
             )
 
+            logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, compiler, connection)
         return self.as_sql(compiler, connection, **extra_context)
 
 

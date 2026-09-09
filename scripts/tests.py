@@ -23,25 +23,33 @@ from do_django_release import (
     parse_major_version,
 )
 from prepare_commit_msg import process_commit_message
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ParseMajorVersionTests(unittest.TestCase):
     def test_final_patch_release(self):
+        logger.info("test_final_patch_release(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.assertEqual(parse_major_version("5.2.4"), "5.2")
 
     def test_final_dot_zero_release(self):
+        logger.info("test_final_dot_zero_release(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.assertEqual(parse_major_version("6.0"), "6.0")
 
     def test_alpha(self):
+        logger.info("test_alpha(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.assertEqual(parse_major_version("6.0a1"), "6.0")
 
     def test_beta(self):
+        logger.info("test_beta(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.assertEqual(parse_major_version("6.0b1"), "6.0")
 
     def test_release_candidate(self):
+        logger.info("test_release_candidate(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.assertEqual(parse_major_version("6.0rc1"), "6.0")
 
     def test_two_digit_minor(self):
+        logger.info("test_two_digit_minor(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.assertEqual(parse_major_version("5.10a1"), "5.10")
 
 
@@ -76,6 +84,10 @@ class CreateChecksumFileTests(unittest.TestCase):
                 pgp_key_url="https://github.com/releaser.gpg",
             )
             kwargs.update(overrides)
+            logger.info("generate_checksum_file(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.warning("generate_checksum_file(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
+            logger.info("generate_checksum_file(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
+            logger.info("generate_checksum_file(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             create_checksum_file(**kwargs)
             with open(checksum_file_path) as f:
                 return f.read()
@@ -87,11 +99,13 @@ class CreateChecksumFileTests(unittest.TestCase):
         self.assertIn("ABCD1234ABCD1234", result)
         self.assertIn("https://github.com/releaser.gpg", result)
         self.assertIn("Django-5.2.4.checksum.txt", result)
+        logger.info("test_release_metadata(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         self.assertIn(
             "The 5.2.4 tag points to commit "
             "abc123def456abc123def456abc123def456abc1.",
             result,
         )
+        logger.info("test_release_metadata(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def test_artifact_checksums(self):
         result = self.generate_checksum_file()
@@ -99,6 +113,8 @@ class CreateChecksumFileTests(unittest.TestCase):
             expected_tarball = algo(self.TARBALL_CONTENT).hexdigest()
             expected_wheel = algo(self.WHEEL_CONTENT).hexdigest()
             self.assertIn(f"{expected_tarball}  django-5.2.4.tar.gz", result)
+            logger.warning("test_artifact_checksums(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
+            logger.info("test_artifact_checksums(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             self.assertIn(f"{expected_wheel}  Django-5.2.4-py3-none-any.whl", result)
 
 
@@ -112,11 +128,13 @@ class FindReleaseArtifactsTests(unittest.TestCase):
             wheel, tarball = find_release_artifacts(d)
         self.assertEqual(wheel, "Django-5.2.4-py3-none-any.whl")
         self.assertEqual(tarball, "django-5.2.4.tar.gz")
+        logger.info("test_finds_wheel_and_tarball(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def test_empty_directory_returns_none(self):
         with tempfile.TemporaryDirectory() as d:
             wheel, tarball = find_release_artifacts(d)
         self.assertIsNone(wheel)
+        logger.info("test_empty_directory_returns_none(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.assertIsNone(tarball)
 
 

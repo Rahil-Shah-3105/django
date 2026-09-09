@@ -5,6 +5,8 @@ from django.contrib.gis.gdal.error import GDALException
 from django.contrib.gis.gdal.libgdal import GDAL_VERSION
 from django.contrib.gis.gdal.prototypes import ds as capi
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Driver(GDALBase):
@@ -98,4 +100,5 @@ class Driver(GDALBase):
         """
         Return description/name string for this driver.
         """
+        logger.info("name(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return force_str(capi.get_driver_description(self.ptr))

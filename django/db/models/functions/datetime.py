@@ -17,6 +17,8 @@ from django.db.models.lookups import (
     YearLte,
 )
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TimezoneMixin:
@@ -33,6 +35,7 @@ class TimezoneMixin:
                 tzname = timezone.get_current_timezone_name()
             else:
                 tzname = timezone._get_timezone_name(self.tzinfo)
+                logger.info("get_tzname(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return tzname
 
 
@@ -78,6 +81,7 @@ class Extract(TimezoneMixin, Transform):
             # resolve_expression has already validated the output_field so this
             # assert should never be hit.
             assert False, "Tried to Extract from an invalid type."
+        logger.info("as_sql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, compiler, connection)
         return sql, params
 
     def resolve_expression(
@@ -221,6 +225,7 @@ class Now(Func):
         return self.as_sql(
             compiler, connection, template="STATEMENT_TIMESTAMP()", **extra_context
         )
+        logger.info("as_postgresql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, compiler, connection)
 
     def as_mysql(self, compiler, connection, **extra_context):
         return self.as_sql(

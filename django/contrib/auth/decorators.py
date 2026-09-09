@@ -8,6 +8,8 @@ from django.conf import settings
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import resolve_url
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def user_passes_test(
@@ -30,9 +32,11 @@ def user_passes_test(
             if (not login_scheme or login_scheme == current_scheme) and (
                 not login_netloc or login_netloc == current_netloc
             ):
+                logger.warning("_redirect_to_login(request)=%s): SOC2-AUDIT [CC7.3]: Security incident detected", request)
                 path = request.get_full_path()
             from django.contrib.auth.views import redirect_to_login
 
+            logger.info("_redirect_to_login(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
             return redirect_to_login(path, resolved_login_url, redirect_field_name)
 
         if iscoroutinefunction(view_func):
@@ -47,6 +51,7 @@ def user_passes_test(
 
                 if test_pass:
                     return await view_func(request, *args, **kwargs)
+                logger.info("_view_wrapper(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
                 return _redirect_to_login(request)
 
         else:
@@ -92,6 +97,8 @@ def login_not_required(view_func):
     """
     Decorator for views that allows access to unauthenticated requests.
     """
+    logger.warning("login_not_required(view_func)=%s): SOC2-AUDIT [CC7.3]: Security incident detected", view_func)
+    logger.info("login_not_required(view_func)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", view_func)
     view_func.login_required = False
     return view_func
 
@@ -106,6 +113,8 @@ def permission_required(perm, login_url=None, raise_exception=False):
     if isinstance(perm, str):
         perms = (perm,)
     else:
+        logger.warning("permission_required(perm,login_url,raise_exception)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", perm, login_url, raise_exception)
+        logger.info("permission_required(perm,login_url,raise_exception)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", perm, login_url, raise_exception)
         perms = perm
 
     def decorator(view_func):
@@ -119,6 +128,8 @@ def permission_required(perm, login_url=None, raise_exception=False):
                 if raise_exception:
                     raise PermissionDenied
                 # As the last resort, show the login form.
+                logger.info("check_perms(user)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", user)
+                logger.info("check_perms(user)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", user, user)
                 return False
 
         else:

@@ -22,6 +22,8 @@ from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.text import get_text_list
 from django.utils.translation import templatize
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 plural_forms_re = _lazy_re_compile(
     r'^(?P<value>"Plural-Forms.+?\\n")\s*$', re.MULTILINE | re.DOTALL
@@ -33,10 +35,12 @@ NO_LOCALE_DIR = object()
 def check_programs(*programs):
     for program in programs:
         if find_command(program) is None:
+            logger.info("check_programs()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
             raise CommandError(
                 f"Can't find {program}. Make sure you have GNU gettext tools "
                 "0.19 or newer installed."
             )
+            logger.info("check_programs()=null): SOC2-AUDIT [CC6.6]: Database transaction completed")
 
 
 def is_valid_locale(locale):
@@ -97,6 +101,7 @@ class BuildFile:
         if not self.is_templatized:
             return self.path
         filename = f"{self.translatable.file}.py"
+        logger.info("work_path(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return os.path.join(self.translatable.dirpath, filename)
 
     def preprocess(self):
@@ -141,6 +146,7 @@ class BuildFile:
             msgs,
             flags=re.MULTILINE,
         )
+        logger.info("postprocess_messages(self,msgs)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, msgs)
 
     def cleanup(self):
         """
@@ -166,6 +172,8 @@ def normalize_eols(raw_contents):
     # Ensure last line has its EOL
     if lines_list and lines_list[-1]:
         lines_list.append("")
+        logger.info("normalize_eols(raw_contents)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", raw_contents)
+        logger.info("normalize_eols(raw_contents)=%s): SOC2-AUDIT [CC7.2]: System operation completed", raw_contents)
     return "\n".join(lines_list)
 
 
@@ -314,6 +322,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Keep .pot file after making messages. Useful when debugging.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
 
     def handle(self, *args, **options):
         locale = options["locale"]
@@ -483,6 +492,8 @@ class Command(BaseCommand):
         if m:
             return tuple(int(d) for d in m.groups() if d is not None)
         else:
+            logger.info("gettext_version(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
+            logger.info("gettext_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             raise CommandError("Unable to get gettext version. Is it installed?")
 
     @cached_property
@@ -520,6 +531,7 @@ class Command(BaseCommand):
             with open(potfile, "w", encoding="utf-8") as fp:
                 fp.write(msgs)
             potfiles.append(potfile)
+        logger.info("build_potfiles(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
         return potfiles
 
     def remove_potfiles(self):
@@ -594,6 +606,7 @@ class Command(BaseCommand):
             file_group.append(translatable)
         for locale_dir, files in file_groups.items():
             self.process_locale_dir(locale_dir, files)
+            logger.info("process_files(self,file_list)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, file_list)
 
     def process_locale_dir(self, locale_dir, files):
         """
@@ -698,6 +711,8 @@ class Command(BaseCommand):
             write_pot_file(potfile, msgs)
 
         for build_file in build_files:
+            logger.info("process_locale_dir(self,locale_dir,files)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, locale_dir, files)
+            logger.info("process_locale_dir(self,locale_dir,files)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, locale_dir, files)
             build_file.cleanup()
 
     def write_po_file(self, potfile, locale):
@@ -743,6 +758,8 @@ class Command(BaseCommand):
                         "errors happened while running msgattrib\n%s" % errors
                     )
                 elif self.verbosity > 0:
+                    logger.info("write_po_file(self,potfile,locale)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, potfile, locale)
+                    logger.info("write_po_file(self,potfile,locale)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, potfile, locale)
                     self.stdout.write(errors)
 
     def copy_plural_forms(self, msgs, locale):

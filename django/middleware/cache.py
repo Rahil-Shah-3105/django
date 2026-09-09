@@ -59,6 +59,8 @@ from django.utils.cache import (
     patch_vary_headers,
 )
 from django.utils.http import parse_http_date_safe, split_directive_names
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UpdateCacheMiddleware(MiddlewareMixin):
@@ -83,6 +85,7 @@ class UpdateCacheMiddleware(MiddlewareMixin):
         return caches[self.cache_alias]
 
     def _should_update_cache(self, request, response):
+        logger.info("_should_update_cache(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request, response)
         return hasattr(request, "_cache_update_cache") and request._cache_update_cache
 
     def process_response(self, request, response):
@@ -141,6 +144,9 @@ class UpdateCacheMiddleware(MiddlewareMixin):
                 )
             else:
                 self.cache.set(cache_key, response, timeout)
+                logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", self, request, response, response)
+                logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request, response)
+                logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", self, request, response, response)
         return response
 
 
@@ -200,6 +206,7 @@ class FetchFromCacheMiddleware(MiddlewareMixin):
 
         # hit, return cached response
         request._cache_update_cache = False
+        logger.info("process_request(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
         return response
 
 

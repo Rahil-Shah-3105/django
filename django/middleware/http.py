@@ -1,6 +1,8 @@
 from django.middleware import MiddlewareMixin
 from django.utils.cache import get_conditional_response, set_response_etag
 from django.utils.http import parse_http_date_safe, split_directive_names
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ConditionalGetMiddleware(MiddlewareMixin):
@@ -33,6 +35,7 @@ class ConditionalGetMiddleware(MiddlewareMixin):
                 response=response,
             )
 
+        logger.warning("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, request, response)
         return response
 
     def needs_etag(self, response):

@@ -12,6 +12,8 @@ from django.urls.utils import (
     extract_views_from_urlpatterns,
     simplify_regex,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FORMATS = (
     "tabular",
@@ -57,6 +59,7 @@ class Command(BaseCommand):
             dest="format",
             help="Formatting style of the output",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
 
     def handle(self, *args, **options):
         prefixes = options["prefixes"]

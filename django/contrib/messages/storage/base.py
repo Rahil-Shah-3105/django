@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.messages import constants, utils
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 LEVEL_TAGS = SimpleLazyObject(utils.get_level_tags)
 
@@ -137,6 +139,7 @@ class BaseStorage:
             return self._store(self._queued_messages, response)
         elif self.added_new:
             messages = self._loaded_messages + self._queued_messages
+            logger.info("update(self,response)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, response)
             return self._store(messages, response)
 
     def add(self, level, message, extra_tags=""):

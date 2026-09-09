@@ -4,6 +4,8 @@ from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.geometry import GEOSGeometry, LinearGeometryMixin
 from django.contrib.gis.geos.point import Point
 from django.contrib.gis.shortcuts import numpy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LineString(LinearGeometryMixin, GEOSGeometry):
@@ -129,6 +131,7 @@ class LineString(LinearGeometryMixin, GEOSGeometry):
             self._post_init()
         else:
             # can this happen?
+            logger.info("_set_list(self,length,items)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, length, items)
             raise GEOSException("Geometry resulting from slice deletion was invalid.")
 
     def _set_single(self, index, value):
@@ -137,11 +140,13 @@ class LineString(LinearGeometryMixin, GEOSGeometry):
     def _checkdim(self, dim):
         if dim not in (2, 3):
             raise TypeError("Dimension mismatch.")
+            logger.info("_checkdim(self,dim)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, dim)
 
     # #### Sequence Properties ####
     @property
     def tuple(self):
         "Return a tuple version of the geometry from the coordinate sequence."
+        logger.info("tuple(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self._cs.tuple
 
     coords = tuple

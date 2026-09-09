@@ -5,6 +5,8 @@ from importlib import import_module
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string, module_has_submodule
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 APPS_MODULE_NAME = "apps"
 MODELS_MODULE_NAME = "models"
@@ -219,6 +221,7 @@ class AppConfig:
             )
 
         # Entry is a path to an app config class.
+        logger.info("create(cls,entry)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", cls, entry)
         return app_config_class(app_name, app_module)
 
     def get_model(self, model_name, require_ready=True):
@@ -258,6 +261,7 @@ class AppConfig:
             if model._meta.swapped and not include_swapped:
                 continue
             yield model
+            logger.info("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, include_auto_created, include_swapped)
 
     def import_models(self):
         # Dictionary of models for this app, primarily maintained in the

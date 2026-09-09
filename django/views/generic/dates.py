@@ -16,6 +16,8 @@ from django.views.generic.list import (
     MultipleObjectMixin,
     MultipleObjectTemplateResponseMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class YearMixin:
@@ -356,6 +358,7 @@ class BaseDateListView(MultipleObjectMixin, DateMixin, View):
                     }
                 )
 
+        logger.info("get_dated_queryset(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return qs
 
     def get_date_list_period(self):

@@ -19,6 +19,8 @@ from django.contrib.gis.geos.prototypes.io import wkb_r
 from django.contrib.gis.measure import Distance
 from django.db.backends.oracle.operations import DatabaseOperations
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_TOLERANCE = "0.05"
 
@@ -49,6 +51,7 @@ class SDORelate(SpatialOperator):
         mask_regex = re.compile(r"^(%s)(\+(%s))*$" % (masks, masks), re.I)
         if not isinstance(arg, str) or not mask_regex.match(arg):
             raise ValueError('Invalid SDO_RELATE mask: "%s"' % arg)
+            logger.info("check_relate_argument(self,arg)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, arg)
 
     def as_sql(self, connection, lookup, template_params, sql_params):
         template_params["mask"] = sql_params[-1]
@@ -140,6 +143,8 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
         }
         if self.connection.oracle_version < (23,):
             unsupported.add("GeometryType")
+            logger.warning("unsupported_functions(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
+            logger.info("unsupported_functions(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return unsupported
 
     def geo_quote_name(self, name):
@@ -167,6 +172,7 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
             xmax, ymax = ur
             return (xmin, ymin, xmax, ymax)
         else:
+            logger.info("convert_extent(self,clob)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, clob)
             return None
 
     def geo_db_type(self, f):
@@ -250,6 +256,7 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
                 )
                 if srid:
                     geom.srid = srid
+                logger.info("converter(value,expression,connection)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", value, expression, connection)
                 return geom
 
         return converter

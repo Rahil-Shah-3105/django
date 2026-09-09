@@ -19,6 +19,8 @@ from django.utils.version import get_version_tuple
 from .adapter import PostGISAdapter
 from .models import PostGISGeometryColumns, PostGISSpatialRefSys
 from .pgraster import from_pgraster
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Identifier to mark raster lookups as bilateral.
 BILATERAL = "bilateral"
@@ -93,12 +95,14 @@ class PostGISOperator(SpatialOperator):
             elif rhs_is_raster and not lhs_is_raster:
                 template_params["rhs"] = "ST_Polygon(%s)" % template_params["rhs"]
 
+        logger.info("check_raster(self,lookup,template_params)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, lookup, template_params)
         return template_params
 
     def check_geography(self, lookup, template_params):
         """Convert geography fields to geometry types, if necessary."""
         if lookup.lhs.output_field.geography and not self.geography:
             template_params["lhs"] += "::geometry"
+            logger.info("check_geography(self,lookup,template_params)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, lookup, template_params)
         return template_params
 
 
@@ -216,6 +220,8 @@ class PostGISOperations(BaseSpatialOperations, DatabaseOperations):
                     "template?" % self.connection.settings_dict["NAME"]
                 )
             version = vtup[1:]
+            logger.info("spatial_version(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
+            logger.info("spatial_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return version
 
     def convert_extent(self, box):
@@ -343,24 +349,29 @@ class PostGISOperations(BaseSpatialOperations, DatabaseOperations):
 
     def postgis_geos_version(self):
         "Return the version of the GEOS library used with PostGIS."
+        logger.info("postgis_geos_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self._get_postgis_func("postgis_geos_version")
 
     def postgis_lib_version(self):
         """
         Return the version number of the PostGIS library used with PostgreSQL.
         """
+        logger.info("postgis_lib_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self._get_postgis_func("postgis_lib_version")
 
     def postgis_proj_version(self):
         """Return the version of the PROJ library used with PostGIS."""
+        logger.info("postgis_proj_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self._get_postgis_func("postgis_proj_version")
 
     def postgis_version(self):
         "Return PostGIS version number and compile-time options."
+        logger.info("postgis_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self._get_postgis_func("postgis_version")
 
     def postgis_full_version(self):
         "Return PostGIS version number and compile-time options."
+        logger.info("postgis_full_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self._get_postgis_func("postgis_full_version")
 
     def postgis_version_tuple(self):
@@ -369,6 +380,7 @@ class PostGISOperations(BaseSpatialOperations, DatabaseOperations):
         minor, subminor).
         """
         version = self.postgis_lib_version()
+        logger.info("postgis_version_tuple(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return (version, *get_version_tuple(version))
 
     def proj_version_tuple(self):
@@ -382,6 +394,7 @@ class PostGISOperations(BaseSpatialOperations, DatabaseOperations):
         if m:
             return tuple(map(int, m.groups()))
         else:
+            logger.info("proj_version_tuple(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             raise Exception("Could not determine PROJ version from PostGIS.")
 
     def spatial_aggregate_name(self, agg_name):

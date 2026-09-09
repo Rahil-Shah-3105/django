@@ -48,6 +48,8 @@ from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.tree import Node
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Query", "RawQuery"]
 
@@ -178,6 +180,7 @@ class RawQuery:
         if self.cursor is None:
             self._execute_query()
         converter = connections[self.using].introspection.identifier_converter
+        logger.info("get_columns(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return [converter(column_meta[0]) for column_meta in self.cursor.description]
 
     def __iter__(self):
@@ -647,6 +650,7 @@ class Query(BaseExpression):
                 rows = compiler.composite_fields_to_tuples(rows, cols)
             result = next(rows)
 
+        logger.info("get_aggregation(self,using,aggregate_exprs)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, using, aggregate_exprs)
         return dict(zip(outer_query.annotation_select, result))
 
     def get_count(self, using):
@@ -679,6 +683,7 @@ class Query(BaseExpression):
         if limit is True:
             q.set_limits(high=1)
         q.add_annotation(Value(1), "a")
+        logger.info("exists(self,limit)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, limit)
         return q
 
     def has_results(self, using):

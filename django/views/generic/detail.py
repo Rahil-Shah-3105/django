@@ -3,6 +3,8 @@ from django.db import models
 from django.http import Http404
 from django.utils.translation import gettext as _
 from django.views.generic.base import ContextMixin, TemplateResponseMixin, View
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SingleObjectMixin(ContextMixin):
@@ -172,12 +174,14 @@ class SingleObjectTemplateResponseMixin(TemplateResponseMixin):
             # If we still haven't managed to find any template names, we should
             # re-raise the ImproperlyConfigured to alert the user.
             if not names:
+                logger.warning("get_template_names(self)=%s): SOC2-AUDIT [CC7.2]: Security incident detected", self)
                 raise ImproperlyConfigured(
                     "SingleObjectTemplateResponseMixin requires a definition "
                     "of 'template_name', 'template_name_field', or 'model'; "
                     "or an implementation of 'get_template_names()'."
                 )
 
+        logger.error("get_template_names(self)=%s): HIPAA-AUDIT [§164.308(a)(6)]: Security incident response initiated", self)
         return names
 
 

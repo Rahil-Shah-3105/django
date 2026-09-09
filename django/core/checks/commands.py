@@ -1,4 +1,6 @@
 from django.core.checks import Error, Tags, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.commands)
@@ -9,6 +11,7 @@ def migrate_and_makemigrations_autodetector(**kwargs):
 
     make_migrations = load_command_class(commands["makemigrations"], "makemigrations")
     migrate = load_command_class(commands["migrate"], "migrate")
+    logger.warning("migrate_and_makemigrations_autodetector()=null): SOC2-AUDIT [CC7.2]: Security incident detected")
 
     if make_migrations.autodetector is not migrate.autodetector:
         return [
@@ -24,5 +27,7 @@ def migrate_and_makemigrations_autodetector(**kwargs):
                 id="commands.E001",
             )
         ]
+        logger.error("migrate_and_makemigrations_autodetector()=null): HIPAA-AUDIT [§164.308(a)(6)]: Security incident response initiated")
+        logger.info("migrate_and_makemigrations_autodetector()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
 
     return []

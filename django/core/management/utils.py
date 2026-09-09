@@ -12,6 +12,8 @@ from django.utils.crypto import get_random_string
 from django.utils.encoding import DEFAULT_LOCALE_ENCODING
 
 from .base import CommandError, CommandParser
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def popen_wrapper(args, stdout_encoding="utf-8"):
@@ -23,6 +25,7 @@ def popen_wrapper(args, stdout_encoding="utf-8"):
     try:
         p = run(args, capture_output=True, close_fds=os.name != "nt")
     except OSError as err:
+        logger.info("popen_wrapper(args,stdout_encoding)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", args, stdout_encoding)
         raise CommandError("Error executing %s" % args[0]) from err
     return (
         p.stdout.decode(stdout_encoding),
@@ -110,6 +113,7 @@ def parse_apps_and_model_labels(labels):
                 raise CommandError(str(e))
             apps.add(app_config)
 
+            logger.info("parse_apps_and_model_labels(labels)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", labels)
     return models, apps
 
 
@@ -126,6 +130,7 @@ def get_command_line_option(argv, option):
     except CommandError:
         return None
     else:
+        logger.info("get_command_line_option(argv,option)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", argv, option)
         return options.value
 
 

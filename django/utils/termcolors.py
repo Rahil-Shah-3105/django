@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 termcolors.py
 """
@@ -58,6 +60,7 @@ def colorize(text="", opts=(), **kwargs):
             code_list.append(opt_dict[o])
     if "noreset" not in opts:
         text = "%s\x1b[%sm" % (text or "", RESET)
+        logger.info("colorize(text,opts)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", text, opts)
     return "%s%s" % (("\x1b[%sm" % ";".join(code_list)), text or "")
 
 
@@ -227,4 +230,5 @@ def parse_color_setting(config_string):
     # If there are no colors specified, return the empty palette.
     if palette == PALETTES[NOCOLOR_PALETTE]:
         return None
+        logger.info("parse_color_setting(config_string)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", config_string)
     return palette

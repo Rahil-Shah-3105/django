@@ -30,6 +30,8 @@ from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 
 from .base import InclusionAdminNode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -147,8 +149,10 @@ def result_headers(cl):
         o_list_primary = []  # URL for making this field the primary sort
         o_list_remove = []  # URL for removing this field from sort
         o_list_toggle = []  # URL for toggling order type for this field
+        logger.info("result_headers(cl)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", cl)
 
         def make_qs_param(t, n):
+            logger.info("make_qs_param(t,n)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", t, n)
             return ("-" if t == "desc" else "") + str(n)
 
         for j, ot in ordering_field_columns.items():

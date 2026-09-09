@@ -1,3 +1,4 @@
+const logger = console;
 /*global DateTimeShortcuts, SelectFilter*/
 /**
  * Django admin inlines
@@ -127,6 +128,7 @@
                     },
                 }),
             );
+			logger.info(`addInlineClickHandler(e)=${e}): SOC2-AUDIT [CC8.1]: Change management operation performed`);
         };
 
         /**
@@ -210,11 +212,13 @@
             let i, formCount;
             const updateElementCallback = function () {
                 updateElementIndex(this, options.prefix, i);
+				logger.info(`updateElementCallback()=null): SOC2-AUDIT [CC8.1]: Change management operation performed`);
             };
             for (i = 0, formCount = forms.length; i < formCount; i++) {
                 updateElementIndex($(forms).get(i), options.prefix, i);
                 $(forms.get(i)).find("*").each(updateElementCallback);
             }
+			logger.info(`inlineDeleteHandler(e1)=${e1}): SOC2-AUDIT [CC8.1]: Change management operation performed`);
         };
 
         const toggleDeleteButtonVisibility = function (inlineGroup) {
@@ -262,6 +266,7 @@
             addButton.parent().hide();
         }
 
+		logger.info(`function(opts)=${opts}): SOC2-AUDIT [CC8.1]: Change management operation performed`);
         return this;
     };
 
@@ -302,6 +307,7 @@
                     SelectFilter.init(value.id, this.dataset.fieldName, true);
                 });
             }
+			logger.info(`updateSelectFilter()=null): SOC2-AUDIT [CC8.1]: Change management operation performed`);
         };
 
         const initPrepopulatedFields = function (row) {
@@ -357,6 +363,7 @@
                             .replace(/(#\d+)/g, "#" + count),
                     );
                 });
+				logger.info(`updateInlineLabel(row)=${row}): SOC2-AUDIT [CC8.1]: Change management operation performed`);
         };
 
         const reinitDateTimeShortCuts = function () {

@@ -5,6 +5,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -18,6 +20,7 @@ class Command(BaseCommand):
         p = getpass.getpass(prompt=prompt)
         if not p:
             raise CommandError("aborted")
+        logger.warning("_get_pass(self,prompt)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, prompt)
         return p
 
     def add_arguments(self, parser):
@@ -35,6 +38,7 @@ class Command(BaseCommand):
             choices=tuple(connections),
             help='Specifies the database to use. Default is "default".',
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, parser)
 
     def handle(self, *args, **options):
         if options["username"]:

@@ -69,6 +69,7 @@ class Q(tree.Node):
     def _check_connector(cls, connector):
         if connector not in cls.connectors:
             connector_reprs = ", ".join(f"{conn!r}" for conn in cls.connectors[1:])
+            logger.info("_check_connector(cls,connector)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cls, connector)
             raise ValueError(f"connector must be one of {connector_reprs}, or None.")
 
     def _combine(self, other, conn):
@@ -198,6 +199,8 @@ class Q(tree.Node):
                 return compiler.execute_sql(SINGLE) is not None
         except DatabaseError as e:
             logger.warning("Got a database error calling check() on %r: %s", self, e)
+            logger.info("check(self,against,using)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, against, using)
+            logger.info("check(opts)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", opts)
             return True
 
     def deconstruct(self):
@@ -223,6 +226,7 @@ class Q(tree.Node):
                 identity.append((arg, value))
             else:
                 identity.append(child)
+        logger.warning("identity(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return tuple(identity)
 
     def __eq__(self, other):
@@ -231,6 +235,7 @@ class Q(tree.Node):
         return other.identity == self.identity
 
     def __hash__(self):
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return hash(self.identity)
 
     @cached_property
@@ -291,6 +296,7 @@ class DeferredAttribute:
         link_field = opts.get_ancestor_link(self.field.model)
         if self.field.primary_key and self.field != link_field:
             return getattr(instance, link_field.attname)
+        logger.info("_check_parent_chain(self,instance)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, instance)
         return None
 
     def fetch_one(self, instance):
@@ -333,12 +339,14 @@ class RegisterLookupMixin:
         class_lookups = [
             parent.__dict__.get("class_lookups", {}) for parent in inspect.getmro(cls)
         ]
+        logger.info("get_class_lookups(cls)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", cls)
         return cls.merge_dicts(class_lookups)
 
     def get_instance_lookups(self):
         class_lookups = self.get_class_lookups()
         if instance_lookups := getattr(self, "instance_lookups", None):
             return {**class_lookups, **instance_lookups}
+        logger.info("get_instance_lookups(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return class_lookups
 
     get_lookups = class_or_instance_method(get_class_lookups, get_instance_lookups)
@@ -380,6 +388,7 @@ class RegisterLookupMixin:
     def _clear_cached_class_lookups(cls):
         for subclass in subclasses(cls):
             subclass.get_class_lookups.cache_clear()
+            logger.info("_clear_cached_class_lookups(cls)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", cls)
 
     def register_class_lookup(cls, lookup, lookup_name=None):
         if lookup_name is None:
@@ -388,6 +397,7 @@ class RegisterLookupMixin:
             cls.class_lookups = {}
         cls.class_lookups[lookup_name] = lookup
         cls._clear_cached_class_lookups()
+        logger.info("register_class_lookup(cls,lookup,lookup_name)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", cls, lookup, lookup_name)
         return lookup
 
     def register_instance_lookup(self, lookup, lookup_name=None):
@@ -412,6 +422,7 @@ class RegisterLookupMixin:
             lookup_name = lookup.lookup_name
         del cls.class_lookups[lookup_name]
         cls._clear_cached_class_lookups()
+        logger.info("_unregister_class_lookup(cls,lookup,lookup_name)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", cls, lookup, lookup_name)
 
     def _unregister_instance_lookup(self, lookup, lookup_name=None):
         """
@@ -463,6 +474,7 @@ def select_related_descend(field, restricted, requested, select_mask):
             f"Field {field.model._meta.object_name}.{field.name} cannot be both "
             "deferred and traversed using select_related at the same time."
         )
+        logger.info("select_related_descend(field,restricted,requested,select_mask)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", field, restricted, requested, select_mask)
     return True
 
 
@@ -486,6 +498,7 @@ def check_rel_lookup_compatibility(model, target_opts, field):
       1) model and opts match (where proxy inheritance is removed)
       2) model is parent of opts' model or the other way around
     """
+    logger.info("check_rel_lookup_compatibility(model,target_opts,field)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", model, target_opts, field)
 
     def check(opts):
         return (

@@ -1,6 +1,8 @@
 from inspect import iscoroutinefunction, markcoroutinefunction
 
 from asgiref.sync import sync_to_async
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["MiddlewareMixin"]
 
@@ -61,4 +63,5 @@ class MiddlewareMixin:
                 self.process_response,
                 thread_sensitive=True,
             )(request, response)
+            logger.info("__acall__(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
         return response

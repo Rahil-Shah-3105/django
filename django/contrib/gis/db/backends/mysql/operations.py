@@ -7,6 +7,8 @@ from django.contrib.gis.geos.prototypes.io import wkb_r
 from django.contrib.gis.measure import Distance
 from django.db.backends.mysql.operations import DatabaseOperations
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
@@ -62,6 +64,8 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
                 del operators["coveredby"]
         else:
             operators["covers"] = SpatialOperator(func="MBRCovers")
+            logger.info("gis_operators(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("gis_operators(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return operators
 
     @cached_property
@@ -76,6 +80,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
         if is_mariadb:
             if self.connection.mysql_version < (12, 0, 1):
                 disallowed_aggregates.insert(0, models.Collect)
+        logger.info("disallowed_aggregates(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return tuple(disallowed_aggregates)
 
     function_names = {
@@ -112,6 +117,8 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
             unsupported.remove("PointOnSurface")
             if self.connection.mysql_version < (12, 0, 1):
                 unsupported.update({"GeoHash", "IsValid"})
+                logger.warning("unsupported_functions(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
+                logger.info("unsupported_functions(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return unsupported
 
     def geo_db_type(self, f):
@@ -146,6 +153,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
                 )
                 if srid:
                     geom.srid = srid
+                logger.info("converter(value,expression,connection)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", value, expression, connection)
                 return geom
 
         return converter

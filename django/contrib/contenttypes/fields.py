@@ -23,6 +23,8 @@ from django.db.models.sql import AND
 from django.db.models.sql.where import WhereNode
 from django.db.models.utils import AltersData
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GenericForeignKey(FieldCacheMixin, Field):
@@ -51,6 +53,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
     def contribute_to_class(self, cls, name, **kwargs):
         super().contribute_to_class(cls, name, private_only=True, **kwargs)
         setattr(cls, self.attname, GenericForeignKeyDescriptor(self))
+        logger.info("contribute_to_class(self,cls,name)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, cls, name)
 
     def get_attname_column(self):
         attname, column = super().get_attname_column()
@@ -80,6 +83,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
             *self._check_object_id_field(),
             *self._check_content_type_field(),
         ]
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def _check_object_id_field(self):
         try:
@@ -94,6 +98,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
                 )
             ]
         else:
+            logger.info("_check_object_id_field(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def _check_content_type_field(self):
@@ -151,6 +156,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
                     )
                 ]
             else:
+                logger.info("_check_content_type_field(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
                 return []
 
     @cached_property
@@ -417,6 +423,7 @@ class GenericRelation(ForeignObject):
                     )
                 ]
         else:
+            logger.info("_check_generic_foreign_key_existence(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def resolve_related_fields(self):
@@ -614,6 +621,7 @@ def create_generic_related_manager(superclass, rel):
     specific to generic relations.
     """
 
+    logger.info("create_generic_related_manager(superclass,rel)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", superclass, rel)
     class GenericRelatedObjectManager(superclass, AltersData):
         def __init__(self, instance=None):
             super().__init__()
@@ -730,6 +738,8 @@ def create_generic_related_manager(superclass, rel):
                         % (self.model._meta.object_name, obj)
                     )
                 setattr(obj, self.content_type_field_name, self.content_type)
+                logger.info("check_and_update_obj(obj)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", obj)
+                logger.info("check_and_update_obj(obj)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", obj)
                 setattr(obj, self.object_id_field_name, self.pk_val)
 
             if bulk:
@@ -796,6 +806,7 @@ def create_generic_related_manager(superclass, rel):
                 with transaction.atomic(using=db, savepoint=False):
                     for obj in queryset:
                         obj.delete()
+                        logger.info("_clear(self,queryset,bulk)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, queryset, bulk)
 
         _clear.alters_data = True
 
@@ -820,6 +831,7 @@ def create_generic_related_manager(superclass, rel):
 
                     self.remove(*old_objs)
                     self.add(*new_objs, bulk=bulk)
+                    logger.info("set(self,objs,bulk,clear)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, objs, bulk, clear)
 
         set.alters_data = True
 
@@ -864,6 +876,7 @@ def create_generic_related_manager(superclass, rel):
         update_or_create.alters_data = True
 
         async def aupdate_or_create(self, **kwargs):
+            logger.info("aupdate_or_create(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             return await sync_to_async(self.update_or_create)(**kwargs)
 
         aupdate_or_create.alters_data = True

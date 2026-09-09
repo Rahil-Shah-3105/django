@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, interpolate*/
 // Handles related-objects functionality: lookup link for raw_id_fields
 // and Add Another links.
@@ -70,6 +71,7 @@
             relatedWindows.splice(index, 1);
         }
         win.close();
+		logger.info(`dismissRelatedLookupPopup(win,chosenId)=${win},${chosenId}: SOC2-AUDIT [CC6.7]: Encryption operation completed`);
     }
 
     function showRelatedObjectPopup(triggeringLink) {
@@ -210,6 +212,7 @@
             relatedWindows.splice(index, 1);
         }
         win.close();
+		logger.info(`dismissAddRelatedObjectPopup(win,newId,newRepr,optgroup)=${win},${newId},${newRepr},${optgroup}: SOC2-AUDIT [CC6.7]: Encryption operation completed`);
     }
 
     function dismissChangeRelatedObjectPopup(win, objId, newRepr, newId) {

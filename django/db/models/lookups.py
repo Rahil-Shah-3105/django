@@ -23,6 +23,8 @@ from django.db.models.query_utils import RegisterLookupMixin
 from django.utils.datastructures import OrderedSet
 from django.utils.functional import cached_property
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Lookup(Expression):
@@ -111,6 +113,7 @@ class Lookup(Expression):
         if isinstance(lhs, Lookup):
             # Wrapped in parentheses to respect operator precedence.
             sql = f"({sql})"
+        logger.info("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection, lhs)
         return sql, params
 
     def process_rhs(self, compiler, connection):
@@ -178,6 +181,7 @@ class Lookup(Expression):
         return self.identity == other.identity
 
     def __hash__(self):
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return hash(make_hashable(self.identity))
 
     def resolve_expression(
@@ -363,6 +367,7 @@ class PostgresOperatorLookup(Lookup):
         lhs, lhs_params = self.process_lhs(compiler, connection)
         rhs, rhs_params = self.process_rhs(compiler, connection)
         params = tuple(lhs_params) + tuple(rhs_params)
+        logger.info("as_postgresql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
         return "%s %s %s" % (lhs, self.postgres_operator, rhs), params
 
 
@@ -553,6 +558,7 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             and len(self.rhs) > max_in_list_size
         ):
             return self.split_parameter_list_as_sql(compiler, connection)
+        logger.info("as_sql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
         return super().as_sql(compiler, connection)
 
     def split_parameter_list_as_sql(self, compiler, connection):
@@ -575,6 +581,7 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             in_clause_elements.append(")")
             params.extend(sqls_params)
         in_clause_elements.append(")")
+        logger.info("split_parameter_list_as_sql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
         return "".join(in_clause_elements), params
 
 

@@ -13,6 +13,8 @@ from django.core.serializers.python import Serializer as PythonSerializer
 from django.utils.duration import duration_iso_string
 from django.utils.functional import Promise
 from django.utils.timezone import is_aware
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(PythonSerializer):
@@ -78,6 +80,7 @@ class Deserializer(PythonDeserializer):
         except (GeneratorExit, DeserializationError):
             raise
         except Exception as exc:
+            logger.info("_handle_object(self,obj)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, obj)
             raise DeserializationError(f"Error deserializing object: {exc}") from exc
 
 

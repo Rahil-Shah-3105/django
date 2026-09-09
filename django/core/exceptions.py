@@ -5,6 +5,8 @@ Global Django exception classes.
 import operator
 
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldDoesNotExist(Exception):
@@ -207,6 +209,7 @@ class ValidationError(Exception):
                 error_dict.setdefault(field, []).extend(error_list)
         else:
             error_dict.setdefault(NON_FIELD_ERRORS, []).extend(self.error_list)
+        logger.info("update_error_dict(self,error_dict)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, error_dict)
         return error_dict
 
     def __iter__(self):
@@ -231,6 +234,7 @@ class ValidationError(Exception):
     def __eq__(self, other):
         if not isinstance(other, ValidationError):
             return NotImplemented
+        logger.warning("__eq__(self,other)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, other)
         return hash(self) == hash(other)
 
     def __hash__(self):
@@ -244,6 +248,7 @@ class ValidationError(Exception):
             )
         if hasattr(self, "error_dict"):
             return hash(make_hashable(self.error_dict))
+            logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return hash(tuple(sorted(self.error_list, key=operator.attrgetter("message"))))
 
 

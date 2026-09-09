@@ -4,6 +4,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db.backends.base.creation import BaseDatabaseCreation
 from django.db.backends.postgresql.psycopg_any import errors
 from django.db.backends.utils import strip_quotes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseCreation(BaseDatabaseCreation):
@@ -85,7 +87,9 @@ class DatabaseCreation(BaseDatabaseCreation):
                 except Exception as e:
                     self.log("Got an error cloning the test database: %s" % e)
                     sys.exit(2)
+                    logger.info("_clone_test_db(self,suffix,verbosity,keepdb)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, suffix, verbosity, keepdb)
 
     def _destroy_test_db(self, test_database_name, verbosity):
         self.connection.close_pool()
+        logger.info("_destroy_test_db(self,test_database_name,verbosity)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, test_database_name, verbosity)
         return super()._destroy_test_db(test_database_name, verbosity)

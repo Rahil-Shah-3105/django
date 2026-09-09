@@ -10,6 +10,8 @@ from django.db.backends.base.schema import (
 from django.db.backends.ddl_references import Statement
 from django.db.backends.utils import strip_quotes
 from django.db.models import CompositePrimaryKey, UniqueConstraint
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -73,6 +75,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             raise ValueError(
                 "Cannot quote parameter value %r of type %s" % (value, type(value))
             )
+            logger.info("quote_value(self,value)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, value)
 
     def prepare_default(self, value):
         return self.quote_value(value)

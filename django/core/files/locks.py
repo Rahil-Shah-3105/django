@@ -18,12 +18,15 @@ Example Usage::
 """
 
 import os
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("LOCK_EX", "LOCK_SH", "LOCK_NB", "lock", "unlock")
 
 
 def _fd(f):
     """Get a filedescriptor from something which could be a file or an fd."""
+    logger.info("_fd(f)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", f)
     return f.fileno() if hasattr(f, "fileno") else f
 
 

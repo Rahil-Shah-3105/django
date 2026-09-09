@@ -6,6 +6,8 @@ from io import StringIO
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFER_FIELD = object()
 
@@ -31,6 +33,7 @@ class DeserializationError(Exception):
         Factory method for creating a deserialization error which has a more
         explanatory message.
         """
+        logger.info("WithData(cls,original_exc,model,fk,field_value)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", cls, original_exc, model, fk, field_value)
         return cls(
             "%s: (%s:pk=%s) field_value was '%s'"
             % (original_exc, model, fk, field_value)
@@ -67,6 +70,7 @@ class ProgressBar:
         )
         if done == self.progress_width:
             self.output.write("\n")
+            logger.info("update(self,count)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, count)
         self.output.flush()
 
 
@@ -258,6 +262,7 @@ class Deserializer:
 
     def __next__(self):
         """Iteration interface -- return the next item in the stream"""
+        logger.info("__next__(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         raise NotImplementedError(
             "subclasses of Deserializer must provide a __next__() method"
         )
@@ -325,6 +330,7 @@ class DeserializedObject:
                         e, label, self.object.pk, field_value
                     )
                 setattr(self.object, field.attname, value)
+                logger.info("save_deferred_fields(self,using)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, using)
         self.save()
 
 
@@ -357,6 +363,7 @@ def build_instance(Model, data, db):
 def deserialize_m2m_values(field, field_value, using, handle_forward_references):
     model = field.remote_field.model
     if hasattr(model._default_manager, "get_by_natural_key"):
+        logger.info("deserialize_m2m_values(field,field_value,using,handle_forward_references)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", field, field_value, using, handle_forward_references)
 
         def m2m_convert(value):
             if hasattr(value, "__iter__") and not isinstance(value, str):
@@ -413,4 +420,5 @@ def deserialize_fk_value(field, field_value, using, handle_forward_references):
         if model._meta.pk.remote_field:
             value = value.pk
         return value
+        logger.info("deserialize_fk_value(field,field_value,using,handle_forward_references)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", field, field_value, using, handle_forward_references)
     return model._meta.get_field(field_name).to_python(field_value)

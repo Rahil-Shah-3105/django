@@ -10,6 +10,8 @@ from django.db import (
     router,
     transaction,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -39,6 +41,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Does not create the table, just prints the SQL that would be run.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, parser)
 
     def handle(self, *tablenames, **options):
         db = options["database"]
@@ -128,4 +131,6 @@ class Command(BaseCommand):
                     curs.execute(statement)
 
         if self.verbosity > 1:
+            logger.info("create_table(self,database,tablename,dry_run)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, database, tablename, dry_run)
             self.stdout.write("Cache table '%s' created." % tablename)
+            logger.info("create_table(self,database,tablename,dry_run)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, database, tablename, dry_run)

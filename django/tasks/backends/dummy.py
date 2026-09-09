@@ -7,6 +7,8 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 
 from .base import BaseTaskBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DummyBackend(BaseTaskBackend):
@@ -44,6 +46,8 @@ class DummyBackend(BaseTaskBackend):
         self._store_result(result)
 
         # Copy the task to prevent mutation issues.
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, task, args, kwargs)
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, task, args, kwargs)
         return deepcopy(result)
 
     def get_result(self, result_id):

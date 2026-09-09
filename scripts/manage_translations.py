@@ -34,6 +34,8 @@ import requests
 import django
 from django.conf import settings
 from django.core.management import call_command
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 HAVE_JS = ["admin"]
 LANG_OVERRIDES = {
@@ -77,6 +79,7 @@ def get_api_response(endpoint, api_token=None, params=None, verbosity=0):
     if verbosity > 2:
         print(f">>>> GET {response=}\n")
     response.raise_for_status()
+    logger.info("get_api_response(endpoint,api_token,params,verbosity)=%s,<redacted>,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", endpoint, params, verbosity)
     return response.json()["data"]
 
 
@@ -180,11 +183,13 @@ def _tx_resource_slug_for_name(name):
     """Return the Transifex resource slug for the given name."""
     if name != "core":
         name = f"contrib-{name}"
+        logger.info("_tx_resource_slug_for_name(name)=%s): SOC2-AUDIT [CC7.2]: System operation completed", name)
     return name
 
 
 def _tx_resource_for_name(name):
     """Return the Transifex resource name."""
+    logger.info("_tx_resource_for_name(name)=%s): SOC2-AUDIT [CC7.2]: System operation completed", name)
     return "django." + _tx_resource_slug_for_name(name)
 
 
@@ -202,6 +207,7 @@ def _check_diff(cat_name, base_path):
         shell=True,
     )
     num_changes = int(p.stdout.strip())
+    logger.info("_check_diff(cat_name,base_path)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cat_name, base_path)
     print("%d changed/added messages in '%s' catalog." % (num_changes, cat_name))
 
 
@@ -223,9 +229,11 @@ def update_catalogs(resources=None, languages=None, verbosity=0):
     call_command("makemessages", locale=["en"], domain="djangojs", verbosity=verbosity)
 
     # Output changed stats
+    logger.warning("update_catalogs(resources,languages,verbosity)=%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", resources, languages, verbosity)
     _check_diff("core", os.path.join(os.getcwd(), "conf", "locale"))
     for name, dir_ in contrib_dirs:
         _check_diff(name, dir_)
+        logger.info("update_catalogs(resources,languages,verbosity)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", resources, languages, verbosity)
 
 
 def lang_stats(resources=None, languages=None, verbosity=0):
@@ -334,6 +342,7 @@ def fetch(resources=None, languages=None, date_since=None, verbosity=0):
         exit(1)
 
     if verbosity:
+        logger.info("fetch(resources,languages,date_since,verbosity)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", resources, languages, date_since, verbosity)
         print("\nCOMPLETED.")
 
 

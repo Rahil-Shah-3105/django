@@ -4,10 +4,13 @@ from django.contrib.messages.utils import get_level_tags
 from django.core.signals import setting_changed
 from django.utils.functional import SimpleLazyObject
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def update_level_tags(setting, **kwargs):
     if setting == "MESSAGE_TAGS":
+        logger.info("update_level_tags(setting)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", setting)
         base.LEVEL_TAGS = SimpleLazyObject(get_level_tags)
 
 

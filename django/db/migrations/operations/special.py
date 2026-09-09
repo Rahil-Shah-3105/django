@@ -1,6 +1,8 @@
 from django.db import router
 
 from .base import Operation, OperationCategory
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SeparateDatabaseAndState(Operation):
@@ -58,8 +60,10 @@ class SeparateDatabaseAndState(Operation):
             database_operation.database_backwards(
                 app_label, schema_editor, from_state, to_state
             )
+            logger.info("database_backwards(self,app_label,schema_editor,from_state,to_state)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_label, schema_editor, from_state, to_state)
 
     def describe(self):
+        logger.info("describe(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return "Custom state/database change combination"
 
 
@@ -110,6 +114,7 @@ class RunSQL(Operation):
             schema_editor.connection.alias, app_label, **self.hints
         ):
             self._run_sql(schema_editor, self.sql)
+            logger.info("database_forwards(self,app_label,schema_editor,from_state,to_state)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_label, schema_editor, from_state, to_state)
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
         if self.reverse_sql is None:

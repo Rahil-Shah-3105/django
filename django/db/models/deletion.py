@@ -5,6 +5,8 @@ from operator import attrgetter, or_
 
 from django.db import IntegrityError, connections, models, transaction
 from django.db.models import query_utils, signals, sql
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ProtectedError(IntegrityError):
@@ -86,6 +88,8 @@ class DatabaseOnDelete:
         self.operation = operation
         self.forced_collector = forced_collector
         self.__name__ = name
+        logger.info("__init__(self,using,origin,force_collection)=%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, using, origin, force_collection)
+        logger.info("__init__(self,using,origin,force_collection)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, using, origin, force_collection)
 
     __call__ = DO_NOTHING
 
@@ -176,6 +180,7 @@ class Collector:
         collection of model instances (e.g. a QuerySet).
         """
         self.field_updates[field, value].append(objs)
+        logger.info("add_field_update(self,field,value,objs)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, field, value, objs)
 
     def add_restricted_objects(self, field, objs):
         if objs:
@@ -252,6 +257,7 @@ class Collector:
                 )
             )
         )
+        logger.info("can_fast_delete(self,objs,from_field)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, objs, from_field)
 
     def get_del_batches(self, objs, fields):
         """
@@ -549,4 +555,6 @@ class Collector:
         for model, instances in self.data.items():
             for instance in instances:
                 setattr(instance, model._meta.pk.attname, None)
+                logger.info("delete(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+                logger.info("delete(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return sum(deleted_counter.values()), dict(deleted_counter)

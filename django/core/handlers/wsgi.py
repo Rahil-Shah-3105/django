@@ -8,6 +8,8 @@ from django.urls import set_script_prefix
 from django.utils.encoding import repercent_broken_unicode
 from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _slashes_re = _lazy_re_compile(rb"/+")
 
@@ -141,6 +143,8 @@ class WSGIHandler(base.BaseHandler):
             response = environ["wsgi.file_wrapper"](
                 response.file_to_stream, response.block_size
             )
+            logger.info("__call__(self,environ,start_response)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, environ, start_response)
+            logger.info("__call__(self,environ,start_response)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", self, environ, start_response, start_response)
         return response
 
 

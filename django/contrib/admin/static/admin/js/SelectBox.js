@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     const getOptionGroupName = (option) => option.parentElement.label;
@@ -69,6 +70,7 @@
                 }
             }
             SelectBox.redisplay(id);
+			logger.info(`filter(id,text)=${id},${text}: SOC2-AUDIT [CC6.7]: Encryption operation completed`);
         },
         get_hidden_node_count(id) {
             const cache = SelectBox.cache[id] || [];

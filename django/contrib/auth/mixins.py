@@ -5,6 +5,8 @@ from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.shortcuts import resolve_url
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AccessMixin:
@@ -22,6 +24,7 @@ class AccessMixin:
         """
         Override this method to override the login_url attribute.
         """
+        logger.warning("get_login_url(self)=%s): SOC2-AUDIT [CC7.3]: Security incident detected", self)
         login_url = self.login_url or settings.LOGIN_URL
         if not login_url:
             raise ImproperlyConfigured(
@@ -29,6 +32,7 @@ class AccessMixin:
                 f"{self.__class__.__name__}.login_url, settings.LOGIN_URL, or override "
                 f"{self.__class__.__name__}.get_login_url()."
             )
+        logger.info("get_login_url(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
         return str(login_url)
 
     def get_permission_denied_message(self):
@@ -36,6 +40,7 @@ class AccessMixin:
         Override this method to override the permission_denied_message
         attribute.
         """
+        logger.warning("get_permission_denied_message(self)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", self)
         return self.permission_denied_message
 
     def get_redirect_field_name(self):
@@ -58,11 +63,13 @@ class AccessMixin:
             not login_netloc or login_netloc == current_netloc
         ):
             path = self.request.get_full_path()
+            logger.info("handle_no_permission(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
         return redirect_to_login(
             path,
             resolved_login_url,
             self.get_redirect_field_name(),
         )
+        logger.warning("handle_no_permission(self)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", self)
 
 
 class LoginRequiredMixin(AccessMixin):
@@ -95,6 +102,7 @@ class PermissionRequiredMixin(AccessMixin):
             perms = (self.permission_required,)
         else:
             perms = self.permission_required
+        logger.warning("get_permission_required(self)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", self)
         return perms
 
     def has_permission(self):
@@ -102,6 +110,8 @@ class PermissionRequiredMixin(AccessMixin):
         Override this method to customize the way permissions are checked.
         """
         perms = self.get_permission_required()
+        logger.warning("has_permission(self)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", self)
+        logger.warning("has_permission(self)=%s): SOC2-AUDIT [CC6.3]: Authorization operation completed", self)
         return self.request.user.has_perms(perms)
 
     def dispatch(self, request, *args, **kwargs):
@@ -133,4 +143,5 @@ class UserPassesTestMixin(AccessMixin):
         user_test_result = self.get_test_func()()
         if not user_test_result:
             return self.handle_no_permission()
+            logger.info("dispatch(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
         return super().dispatch(request, *args, **kwargs)

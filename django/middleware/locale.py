@@ -5,6 +5,8 @@ from django.middleware import MiddlewareMixin
 from django.urls import get_script_prefix, is_valid_path
 from django.utils import translation
 from django.utils.cache import patch_vary_headers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LocaleMiddleware(MiddlewareMixin):
@@ -76,5 +78,8 @@ class LocaleMiddleware(MiddlewareMixin):
 
         if not (i18n_patterns_used and language_from_path):
             patch_vary_headers(response, ("Accept-Language",))
+            logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", self, request, response, response)
+            logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, request, response)
         response.headers.setdefault("Content-Language", language)
+        logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request, response)
         return response

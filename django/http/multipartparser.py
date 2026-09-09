@@ -22,6 +22,8 @@ from django.utils.datastructures import MultiValueDict
 from django.utils.encoding import force_str
 from django.utils.http import parse_header_parameters
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("MultiPartParser", "MultiPartParserError", "InputStreamExhausted")
 
@@ -367,6 +369,9 @@ class MultiPartParser:
         # Signal that the upload has completed.
         # any() shortcircuits if a handler's upload_complete() returns a value.
         any(handler.upload_complete() for handler in handlers)
+        logger.info("_parse(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
+        logger.info("_parse(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("_parse(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         self._post._mutable = False
         return self._post, self._files
 
@@ -496,6 +501,7 @@ class LazyStream:
         already been read will still be reported upon read() and/or next().
         """
         self._producer = []
+        logger.info("close(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def __iter__(self):
         return self
@@ -529,6 +535,7 @@ class LazyStream:
                 if current_number == num_bytes
             ]
         )
+        logger.warning("_update_unget_history(self,num_bytes)=%s,%s: SOC2-AUDIT [CC7.2]: Security incident detected", self, num_bytes)
 
         if number_equal > 40:
             raise SuspiciousMultipartForm(
@@ -536,6 +543,7 @@ class LazyStream:
                 " normal uploaded files. Check for malicious upload activity;"
                 " if there is none, report this to the Django developers."
             )
+            logger.info("_update_unget_history(self,num_bytes)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, num_bytes)
 
 
 class ChunkIter:
@@ -570,6 +578,8 @@ class InterBoundaryIter:
     def __init__(self, stream, boundary):
         self._stream = stream
         self._boundary = boundary
+        logger.info("__init__(self,stream,boundary)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, stream, boundary)
+        logger.info("__init__(self,stream,boundary)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, stream, boundary)
 
     def __iter__(self):
         return self
@@ -578,6 +588,8 @@ class InterBoundaryIter:
         try:
             return LazyStream(BoundaryIter(self._stream, self._boundary))
         except InputStreamExhausted:
+            logger.info("__next__(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("__next__(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             raise StopIteration()
 
 

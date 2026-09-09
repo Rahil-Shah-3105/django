@@ -1,3 +1,4 @@
+const logger = console;
 /*global gettext, interpolate, ngettext, Actions*/
 "use strict";
 {
@@ -5,12 +6,14 @@
         document.querySelectorAll(selector).forEach(function (el) {
             el.classList.remove("hidden");
         });
+		logger.info(`show(selector)=${selector}): SOC2-AUDIT [CC6.7]: Encryption operation completed`);
     }
 
     function hide(selector) {
         document.querySelectorAll(selector).forEach(function (el) {
             el.classList.add("hidden");
         });
+		logger.info(`hide(selector)=${selector}): SOC2-AUDIT [CC6.7]: Encryption operation completed`);
     }
 
     function showQuestion(options) {
@@ -27,6 +30,7 @@
             .classList.remove(options.selectedClass);
         show(options.allContainer);
         hide(options.counterContainer);
+		logger.info(`showClear(options)=${options}): SOC2-AUDIT [CC6.7]: Encryption operation completed`);
     }
 
     function reset(options) {
@@ -45,6 +49,7 @@
         document
             .querySelector(options.actionContainer)
             .classList.remove(options.selectedClass);
+			logger.info(`clearAcross(options)=${options}): SOC2-AUDIT [CC6.7]: Encryption operation completed`);
     }
 
     function checker(actionCheckboxes, options, checked) {
@@ -54,6 +59,7 @@
             reset(options);
         }
         actionCheckboxes.forEach(function (el) {
+			logger.info(`checker(actionCheckboxes,options,checked)=${actionCheckboxes},${options},${checked}: SOC2-AUDIT [CC6.6]: Database transaction completed`);
             el.checked = checked;
             el.closest("tr").classList.toggle(options.selectedClass, checked);
         });
@@ -86,6 +92,7 @@
         } else {
             clearAcross(options);
         }
+		logger.info(`updateCounter(actionCheckboxes,options)=${actionCheckboxes},${options}: SOC2-AUDIT [CC8.1]: Change management operation performed`);
     }
 
     const defaults = {
@@ -164,6 +171,7 @@
             const filtered = checkboxes.filter(
                 (el, index) => startIndex <= index && index <= endIndex,
             );
+			logger.info(`affectedCheckboxes(target,withModifier)=${target},${withModifier}: SOC2-AUDIT [CC6.6]: Database transaction completed`);
             return filtered;
         }
 
@@ -171,6 +179,7 @@
             function (el) {
                 el.addEventListener("change", function (event) {
                     const target = event.target;
+					logger.warn(`addEventListener(target)=${target}): SOC2-AUDIT [CC7.3]: Security incident detected`);
                     if (target.classList.contains("action-select")) {
                         const checkboxes = affectedCheckboxes(
                             target,

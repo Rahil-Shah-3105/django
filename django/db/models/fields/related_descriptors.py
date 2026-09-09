@@ -82,6 +82,8 @@ from django.db.models.query import QuerySet, prefetch_related_objects
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.utils import AltersData, resolve_callables
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ForeignKeyDeferredAttribute(DeferredAttribute):
@@ -114,6 +116,7 @@ def _filter_prefetch_queryset(queryset, field_name, instances):
     # All pre-existing JOINs must be re-used when applying the predicate to
     # avoid unintended spanning of multi-valued relationships.
     queryset.query.add_q(predicate, reuse_all=True)
+    logger.info("_filter_prefetch_queryset(queryset,field_name,instances)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", queryset, field_name, instances)
     return queryset
 
 

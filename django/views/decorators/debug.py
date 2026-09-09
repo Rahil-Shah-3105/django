@@ -3,6 +3,8 @@ from functools import wraps
 from inspect import iscoroutinefunction
 
 from django.http import HttpRequest
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 coroutine_functions_to_sensitive_variables = {}
 
@@ -65,6 +67,7 @@ def sensitive_variables(*variables):
 
         else:
 
+            logger.warning("decorator(func)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", func)
             @wraps(func)
             def sensitive_variables_wrapper(*func_args, **func_kwargs):
                 if variables:

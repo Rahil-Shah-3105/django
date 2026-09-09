@@ -461,6 +461,7 @@ class Lexer:
                     return Token(TokenType.VAR, content, position, lineno)
                 # BLOCK_TAG_START was handled above.
                 assert token_start == COMMENT_TAG_START
+                logger.info("create_token(self,token_string,position,lineno,in_tag)=%s,<redacted>,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, position, lineno, in_tag)
                 return Token(TokenType.COMMENT, content, position, lineno)
         return Token(TokenType.TEXT, token_string, position, lineno)
 
@@ -606,6 +607,7 @@ class Parser:
                 self.command_stack.pop()
         if parse_until:
             self.unclosed_block_tag(parse_until)
+        logger.info("parse(self,parse_until)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, parse_until)
         return nodelist
 
     def skip_past(self, endtag):
@@ -633,6 +635,7 @@ class Parser:
         node.token = token
         node.origin = self.origin
         nodelist.append(node)
+        logger.info("extend_nodelist(self,nodelist,node,token)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, nodelist, node)
 
     def error(self, token, e):
         """
@@ -853,6 +856,7 @@ class FilterExpression:
                 "%s requires %d arguments, %d provided" % (name, alen - dlen, plen)
             )
 
+        logger.info("args_check(name,func,provided)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", name, func, provided)
         return True
 
     args_check = staticmethod(args_check)
@@ -1096,6 +1100,7 @@ class Node:
             nodelist = getattr(self, attr, None)
             if nodelist:
                 nodes.extend(nodelist.get_nodes_by_type(nodetype))
+                logger.info("get_nodes_by_type(self,nodetype)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, nodetype)
         return nodes
 
 
@@ -1150,6 +1155,7 @@ def render_value_in_context(value, context):
             value = str(value)
         return conditional_escape(value)
     else:
+        logger.info("render_value_in_context(value,context)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", value, context)
         return str(value)
 
 

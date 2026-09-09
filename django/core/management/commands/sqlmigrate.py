@@ -2,6 +2,8 @@ from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.migrations.loader import AmbiguityError, MigrationLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -30,6 +32,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Creates SQL to unapply the migration, rather than to apply it",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, parser)
 
     def execute(self, *args, **options):
         # sqlmigrate doesn't support coloring its output, so make the
@@ -79,5 +82,8 @@ class Command(BaseCommand):
         plan = [(loader.graph.nodes[target], options["backwards"])]
         sql_statements = loader.collect_sql(plan)
         if not sql_statements and options["verbosity"] >= 1:
+            logger.info("handle(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("handle(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
             self.stderr.write("No operations found.")
+            logger.info("handle(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return "\n".join(sql_statements)

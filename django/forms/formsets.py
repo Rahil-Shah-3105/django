@@ -7,6 +7,8 @@ from django.forms.widgets import CheckboxInput, HiddenInput, NumberInput
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("BaseFormSet", "formset_factory", "all_valid")
 
@@ -460,6 +462,7 @@ class BaseFormSet(RenderableFormMixin):
                 error_class="nonform",
                 renderer=self.renderer,
             )
+            logger.info("full_clean(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def clean(self):
         """
@@ -581,4 +584,5 @@ def formset_factory(
 def all_valid(formsets):
     """Validate every formset and return True if all are valid."""
     # List comprehension ensures is_valid() is called for all formsets.
+    logger.info("all_valid(formsets)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", formsets)
     return all([formset.is_valid() for formset in formsets])

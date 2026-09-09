@@ -35,6 +35,8 @@ from django.contrib.gis.gdal.base import GDALBase
 from django.contrib.gis.gdal.error import SRSException
 from django.contrib.gis.gdal.prototypes import srs as capi
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AxisOrder(IntEnum):
@@ -183,6 +185,7 @@ class SpatialReference(GDALBase):
         add EPSG authority nodes where an EPSG identifier is applicable.
         """
         capi.identify_epsg(self.ptr)
+        logger.info("identify_epsg(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
 
     def to_esri(self):
         "Morph this SpatialReference to ESRI's format."
@@ -191,6 +194,7 @@ class SpatialReference(GDALBase):
     def validate(self):
         "Check to see if the given spatial reference is valid."
         capi.srs_validate(self.ptr)
+        logger.info("validate(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     # #### Name & SRID properties ####
     @property

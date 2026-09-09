@@ -9,6 +9,8 @@ from .features import DatabaseFeatures
 from .introspection import SpatiaLiteIntrospection
 from .operations import SpatiaLiteOperations
 from .schema import SpatialiteSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseWrapper(SQLiteDatabaseWrapper):
@@ -77,3 +79,4 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
                     cursor.execute("SELECT InitSpatialMetaData(1)")
                 else:
                     cursor.execute("SELECT InitSpatialMetaDataFull(1)")
+                    logger.info("prepare_database(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)

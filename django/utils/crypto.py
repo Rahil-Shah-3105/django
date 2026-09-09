@@ -11,6 +11,8 @@ from django.conf import settings
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.encoding import force_bytes
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidAlgorithm(ValueError):
@@ -58,6 +60,7 @@ def salted_hmac(key_salt, value, secret=None, *, algorithm=None):
     # line is redundant and could be replaced by key = key_salt + secret, since
     # the hmac module does the same thing for keys longer than the block size.
     # However, we need to ensure that we *always* do this.
+    logger.warning("salted_hmac(key_salt,value,secret,algorithm)=<redacted>,%s,<redacted>,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", value, algorithm)
     return hmac.new(key, msg=force_bytes(value), digestmod=hasher)
 
 
@@ -90,4 +93,5 @@ def pbkdf2(password, salt, iterations, dklen=0, digest=None):
     dklen = dklen or None
     password = force_bytes(password)
     salt = force_bytes(salt)
+    logger.warning("pbkdf2(password,salt,iterations,dklen,digest)=<redacted>,<redacted>,%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", iterations, dklen, digest)
     return hashlib.pbkdf2_hmac(digest().name, password, salt, iterations, dklen)

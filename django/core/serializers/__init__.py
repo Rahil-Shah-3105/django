@@ -21,6 +21,8 @@ import importlib
 from django.apps import apps
 from django.conf import settings
 from django.core.serializers.base import SerializerDoesNotExist
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Built-in serializers
 BUILTIN_SERIALIZERS = {
@@ -85,6 +87,7 @@ def register_serializer(format, serializer_module, serializers=None):
     if serializers is None:
         _serializers[format] = module
     else:
+        logger.info("register_serializer(format,serializer_module,serializers)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", format, serializer_module, serializers)
         serializers[format] = module
 
 
@@ -122,6 +125,7 @@ def get_deserializer(format):
         _load_serializers()
     if format not in _serializers:
         raise SerializerDoesNotExist(format)
+        logger.info("get_deserializer(format)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", format)
     return _serializers[format].Deserializer
 
 

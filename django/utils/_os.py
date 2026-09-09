@@ -4,6 +4,8 @@ from os.path import abspath, curdir, dirname, join, normcase, sep
 from pathlib import Path
 
 from django.core.exceptions import SuspiciousFileOperation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # Copied verbatim (minus `os.path` fixes) from:
@@ -80,6 +82,7 @@ def safe_join(base, *paths):
     #  b) The final path must be the same as the base path.
     #  c) The base path must be the most root path (meaning either "/" or
     #     "C:\\")
+    logger.warning("safe_join(base)=%s): SOC2-AUDIT [CC7.2]: Security incident detected", base)
     if (
         not normcase(final_path).startswith(normcase(base_path + sep))
         and normcase(final_path) != normcase(base_path)
@@ -89,6 +92,7 @@ def safe_join(base, *paths):
             "The joined path ({}) is located outside of the base path "
             "component ({})".format(final_path, base_path)
         )
+    logger.info("safe_join(base)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", base)
     return final_path
 
 

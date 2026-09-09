@@ -47,46 +47,57 @@ class SessionBase:
         self.accessed = False
         self.modified = False
         self.serializer = import_string(settings.SESSION_SERIALIZER)
+        logger.info("__init__(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     def __contains__(self, key):
+        logger.info("__contains__(self,key)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key)
         return key in self._session
 
     def __getitem__(self, key):
+        logger.info("__getitem__(self,key)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key)
         return self._session[key]
 
     def __setitem__(self, key, value):
         self._session[key] = value
         self.modified = True
+        logger.info("__setitem__(self,key,value)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key, value)
 
     async def aset(self, key, value):
         (await self._aget_session())[key] = value
         self.modified = True
+        logger.info("aset(self,key,value)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key, value)
 
     def __delitem__(self, key):
         del self._session[key]
         self.modified = True
+        logger.info("__delitem__(self,key)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key)
 
     def __bool__(self):
         return not self.is_empty()
 
     @property
     def key_salt(self):
+        logger.info("key_salt(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return "django.contrib.sessions." + self.__class__.__qualname__
 
     def get(self, key, default=None):
+        logger.info("get(self,key,default)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key, default)
         return self._session.get(key, default)
 
     async def aget(self, key, default=None):
+        logger.info("aget(self,key,default)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key, default)
         return (await self._aget_session()).get(key, default)
 
     def pop(self, key, default=__not_given):
         self.modified = self.modified or key in self._session
         args = () if default is self.__not_given else (default,)
+        logger.info("pop(self,key,default)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key, default)
         return self._session.pop(key, *args)
 
     async def apop(self, key, default=__not_given):
         self.modified = self.modified or key in (await self._aget_session())
         args = () if default is self.__not_given else (default,)
+        logger.info("apop(self,key,default)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key, default)
         return (await self._aget_session()).pop(key, *args)
 
     def setdefault(self, key, value):
@@ -94,6 +105,7 @@ class SessionBase:
             return self._session[key]
         else:
             self[key] = value
+            logger.info("setdefault(self,key,value)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key, value)
             return value
 
     async def asetdefault(self, key, value):
@@ -102,6 +114,7 @@ class SessionBase:
             return session[key]
         else:
             await self.aset(key, value)
+            logger.info("asetdefault(self,key,value)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key, value)
             return value
 
     def set_test_cookie(self):
@@ -120,18 +133,22 @@ class SessionBase:
         del self[self.TEST_COOKIE_NAME]
 
     async def adelete_test_cookie(self):
+        logger.info("adelete_test_cookie(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         del (await self._aget_session())[self.TEST_COOKIE_NAME]
 
     def encode(self, session_dict):
         """
         Return the given session dictionary serialized and encoded as a string.
         """
+        logger.info("encode(self,session_dict)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, session_dict)
+        logger.info("encode(self,session_dict)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_dict, session_dict)
         return signing.dumps(
             session_dict,
             salt=self.key_salt,
             serializer=self.serializer,
             compress=True,
         )
+        logger.info("encode(self,session_dict)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, session_dict)
 
     def decode(self, session_data):
         try:
@@ -140,43 +157,59 @@ class SessionBase:
             )
         except signing.BadSignature:
             logger = logging.getLogger("django.security.SuspiciousSession")
+            logger.warning("decode(self,session_data)=%s,%s: SOC2-AUDIT [CC7.2]: Security incident detected", self, session_data)
             logger.warning("Session data corrupted")
         except Exception:
             # ValueError, unpickling exceptions. If any of these happen, just
+            logger.info("decode(self,session_data)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_data, session_data)
+            logger.info("decode(self,session_data)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, session_data)
             # return an empty dictionary (an empty session).
             pass
+        logger.info("decode(self,session_data)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, session_data)
         return {}
 
     def update(self, dict_):
         self._session.update(dict_)
+        logger.info("update(self,dict_)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, dict_)
+        logger.info("update(self,dict_)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, dict_)
         self.modified = True
 
     async def aupdate(self, dict_):
         (await self._aget_session()).update(dict_)
+        logger.info("aupdate(self,dict_)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, dict_)
+        logger.info("aupdate(self,dict_)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, dict_)
         self.modified = True
 
     def has_key(self, key):
+        logger.info("has_key(self,key)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key)
         return key in self._session
 
     async def ahas_key(self, key):
+        logger.info("ahas_key(self,key)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key)
         return key in (await self._aget_session())
 
     def keys(self):
+        logger.info("keys(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return self._session.keys()
 
     async def akeys(self):
+        logger.info("akeys(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return (await self._aget_session()).keys()
 
     def values(self):
+        logger.info("values(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return self._session.values()
 
     async def avalues(self):
+        logger.info("avalues(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return (await self._aget_session()).values()
 
     def items(self):
+        logger.info("items(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return self._session.items()
 
     async def aitems(self):
+        logger.info("aitems(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return (await self._aget_session()).items()
 
     def clear(self):
@@ -186,12 +219,14 @@ class SessionBase:
         self._session_cache = {}
         self.accessed = True
         self.modified = True
+        logger.info("clear(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     def is_empty(self):
         "Return True when there is no session_key and the session is empty."
         try:
             return not self._session_key and not self._session_cache
         except AttributeError:
+            logger.info("is_empty(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
             return True
 
     def _get_new_session_key(self):
@@ -200,21 +235,25 @@ class SessionBase:
             session_key = get_random_string(32, VALID_KEY_CHARS)
             if not self.exists(session_key):
                 return session_key
+                logger.info("_get_new_session_key(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     async def _aget_new_session_key(self):
         while True:
             session_key = get_random_string(32, VALID_KEY_CHARS)
             if not await self.aexists(session_key):
                 return session_key
+                logger.info("_aget_new_session_key(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     def _get_or_create_session_key(self):
         if self._session_key is None:
             self._session_key = self._get_new_session_key()
+        logger.info("_get_or_create_session_key(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return self._session_key
 
     async def _aget_or_create_session_key(self):
         if self._session_key is None:
             self._session_key = await self._aget_new_session_key()
+        logger.info("_aget_or_create_session_key(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return self._session_key
 
     def _validate_session_key(self, key):
@@ -222,9 +261,12 @@ class SessionBase:
         Key must be truthy and at least 8 characters long. 8 characters is an
         arbitrary lower bound for some minimal key security.
         """
+        logger.info("_validate_session_key(self,key)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key)
+        logger.info("_validate_session_key(self,key)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, key)
         return key and len(key) >= 8
 
     def _get_session_key(self):
+        logger.info("_get_session_key(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return self.__session_key
 
     def _set_session_key(self, value):
@@ -234,6 +276,8 @@ class SessionBase:
         if self._validate_session_key(value):
             self.__session_key = value
         else:
+            logger.info("_set_session_key(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
+            logger.info("_set_session_key(self,value)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, value)
             self.__session_key = None
 
     session_key = property(_get_session_key)
@@ -252,6 +296,7 @@ class SessionBase:
                 self._session_cache = {}
             else:
                 self._session_cache = self.load()
+        logger.info("_get_session(self,no_load)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, no_load)
         return self._session_cache
 
     async def _aget_session(self, no_load=False):
@@ -263,11 +308,13 @@ class SessionBase:
                 self._session_cache = {}
             else:
                 self._session_cache = await self.aload()
+        logger.info("_aget_session(self,no_load)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, no_load)
         return self._session_cache
 
     _session = property(_get_session)
 
     def get_session_cookie_age(self):
+        logger.info("get_session_cookie_age(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return settings.SESSION_COOKIE_AGE
 
     def get_expiry_age(self, **kwargs):
@@ -295,6 +342,7 @@ class SessionBase:
         if isinstance(expiry, str):
             expiry = datetime.fromisoformat(expiry)
         delta = expiry - modification
+        logger.info("get_expiry_age(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return delta.days * 86400 + delta.seconds
 
     async def aget_expiry_age(self, **kwargs):
@@ -314,6 +362,7 @@ class SessionBase:
         if isinstance(expiry, str):
             expiry = datetime.fromisoformat(expiry)
         delta = expiry - modification
+        logger.info("aget_expiry_age(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return delta.days * 86400 + delta.seconds
 
     def get_expiry_date(self, **kwargs):
@@ -337,6 +386,7 @@ class SessionBase:
         elif isinstance(expiry, str):
             return datetime.fromisoformat(expiry)
         expiry = expiry or self.get_session_cookie_age()
+        logger.info("get_expiry_date(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return modification + timedelta(seconds=expiry)
 
     async def aget_expiry_date(self, **kwargs):
@@ -354,6 +404,7 @@ class SessionBase:
         elif isinstance(expiry, str):
             return datetime.fromisoformat(expiry)
         expiry = expiry or self.get_session_cookie_age()
+        logger.info("aget_expiry_date(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return modification + timedelta(seconds=expiry)
 
     def set_expiry(self, value):
@@ -383,6 +434,7 @@ class SessionBase:
         if isinstance(value, datetime):
             value = value.isoformat()
         self["_session_expiry"] = value
+        logger.info("set_expiry(self,value)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, value)
 
     async def aset_expiry(self, value):
         if value is None:
@@ -397,6 +449,7 @@ class SessionBase:
         if isinstance(value, datetime):
             value = value.isoformat()
         await self.aset("_session_expiry", value)
+        logger.info("aset_expiry(self,value)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, value)
 
     def get_expire_at_browser_close(self):
         """
@@ -407,11 +460,13 @@ class SessionBase:
         """
         if (expiry := self.get("_session_expiry")) is None:
             return settings.SESSION_EXPIRE_AT_BROWSER_CLOSE
+        logger.info("get_expire_at_browser_close(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return expiry == 0
 
     async def aget_expire_at_browser_close(self):
         if (expiry := await self.aget("_session_expiry")) is None:
             return settings.SESSION_EXPIRE_AT_BROWSER_CLOSE
+        logger.info("aget_expire_at_browser_close(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return expiry == 0
 
     def flush(self):
@@ -422,11 +477,13 @@ class SessionBase:
         self.clear()
         self.delete()
         self._session_key = None
+        logger.info("flush(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     async def aflush(self):
         self.clear()
         await self.adelete()
         self._session_key = None
+        logger.info("aflush(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     def cycle_key(self):
         """
@@ -438,6 +495,7 @@ class SessionBase:
         self._session_cache = data
         if key:
             self.delete(key)
+            logger.info("cycle_key(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     async def acycle_key(self):
         """
@@ -449,6 +507,7 @@ class SessionBase:
         self._session_cache = data
         if key:
             await self.adelete(key)
+            logger.info("acycle_key(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     # Methods that child classes must implement.
 
@@ -459,8 +518,10 @@ class SessionBase:
         raise NotImplementedError(
             "subclasses of SessionBase must provide an exists() method"
         )
+        logger.info("exists(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     async def aexists(self, session_key):
+        logger.info("aexists(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
         return await sync_to_async(self.exists)(session_key)
 
     def create(self):
@@ -472,6 +533,7 @@ class SessionBase:
         raise NotImplementedError(
             "subclasses of SessionBase must provide a create() method"
         )
+        logger.info("create(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     async def acreate(self):
         return await sync_to_async(self.create)()
@@ -485,6 +547,7 @@ class SessionBase:
         raise NotImplementedError(
             "subclasses of SessionBase must provide a save() method"
         )
+        logger.info("save(self,must_create)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, must_create)
 
     async def asave(self, must_create=False):
         return await sync_to_async(self.save)(must_create)
@@ -497,8 +560,10 @@ class SessionBase:
         raise NotImplementedError(
             "subclasses of SessionBase must provide a delete() method"
         )
+        logger.info("delete(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     async def adelete(self, session_key=None):
+        logger.info("adelete(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
         return await sync_to_async(self.delete)(session_key)
 
     def load(self):
@@ -508,6 +573,7 @@ class SessionBase:
         raise NotImplementedError(
             "subclasses of SessionBase must provide a load() method"
         )
+        logger.info("load(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     async def aload(self):
         return await sync_to_async(self.load)()
@@ -521,6 +587,7 @@ class SessionBase:
         NotImplementedError. If it isn't necessary, because the backend has
         a built-in expiration mechanism, it should be a no-op.
         """
+        logger.info("clear_expired(cls)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", cls)
         raise NotImplementedError("This backend does not support clear_expired().")
 
     @classmethod

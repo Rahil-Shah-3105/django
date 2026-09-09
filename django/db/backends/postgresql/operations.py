@@ -15,6 +15,8 @@ from django.db.backends.utils import split_tzname_delta
 from django.db.models.constants import OnConflict
 from django.db.models.functions import Cast
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @lru_cache
@@ -79,6 +81,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             return (
                 "CAST(%%s AS %s)" % output_field.db_type(self.connection).split("(")[0]
             )
+        logger.info("unification_cast_sql(self,output_field)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, output_field)
         return "%s"
 
     # EXTRACT format cannot be passed in parameters.
@@ -97,6 +100,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         lookup_type = lookup_type.upper()
         if not self._extract_format_re.fullmatch(lookup_type):
             raise ValueError(f"Invalid lookup type: {lookup_type!r}")
+        logger.info("date_extract_sql(self,lookup_type,sql,params)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, lookup_type, sql, params)
         return f"EXTRACT({lookup_type} FROM {sql})", params
 
     def date_trunc_sql(self, lookup_type, sql, params, tzname=None):

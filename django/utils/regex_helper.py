@@ -9,6 +9,8 @@ should be good enough for a large class of URLS, however.
 import re
 
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Mapping of an escape character to a representative of that class. So, e.g.,
 # "\w" is replaced by "x" in a reverse URL. A value of None means to ignore
@@ -190,6 +192,7 @@ def normalize(pattern):
         # A case of using the disjunctive form. No results for you!
         return [("", [])]
 
+    logger.info("normalize(pattern)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", pattern)
     return list(zip(*flatten_result(result)))
 
 

@@ -3,6 +3,8 @@ from django.contrib.admin.exceptions import NotRegistered
 from django.core.exceptions import FieldDoesNotExist, PermissionDenied
 from django.http import Http404, JsonResponse
 from django.views.generic.list import BaseListView
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AutocompleteJsonView(BaseListView):
@@ -116,6 +118,7 @@ class AutocompleteJsonView(BaseListView):
         if not model_admin.to_field_allowed(request, to_field_name):
             raise PermissionDenied
 
+        logger.info("process_request(self,request)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request)
         return term, model_admin, source_field, to_field_name
 
     def has_perm(self, request, obj=None):

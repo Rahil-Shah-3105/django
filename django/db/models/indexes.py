@@ -7,6 +7,8 @@ from django.db.models.functions import Collate
 from django.db.models.query_utils import Q
 from django.db.models.sql import Query
 from django.utils.functional import partition
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Index"]
 
@@ -172,6 +174,7 @@ class Index:
                     id="models.W043",
                 )
             )
+        logger.info("check(self,model,connection)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, model, connection)
         return errors
 
     def _get_condition_sql(self, model, schema_editor):
@@ -281,6 +284,7 @@ class Index:
             )
         if self.name[0] == "_" or self.name[0].isdigit():
             self.name = "D%s" % self.name[1:]
+            logger.warning("set_name_with_model(self,model)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, model)
 
     def __repr__(self):
         return "<%s:%s%s%s%s%s%s%s>" % (

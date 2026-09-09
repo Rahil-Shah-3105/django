@@ -3,6 +3,8 @@ import sys
 from django.core.management.color import color_style
 from django.db import IntegrityError, migrations, transaction
 from django.db.models import Q
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 WARNING = """
     A problem arose migrating proxy model permissions for {old} to {new}.
@@ -51,9 +53,12 @@ def update_proxy_model_permissions(apps, schema_editor, reverse=False):
         except IntegrityError:
             old = "{}_{}".format(old_content_type.app_label, old_content_type.model)
             new = "{}_{}".format(new_content_type.app_label, new_content_type.model)
+            logger.warning("update_proxy_model_permissions(apps,schema_editor,reverse)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", apps, schema_editor, reverse)
+            logger.info("update_proxy_model_permissions(apps,schema_editor,reverse)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", apps, schema_editor, reverse)
             sys.stdout.write(
                 style.WARNING(WARNING.format(old=old, new=new, query=permissions_query))
             )
+            logger.info("update_proxy_model_permissions(apps,schema_editor,reverse)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", apps, schema_editor, reverse)
 
 
 def revert_proxy_model_permissions(apps, schema_editor):
@@ -61,6 +66,7 @@ def revert_proxy_model_permissions(apps, schema_editor):
     Update the content_type of proxy model permissions to use the ContentType
     of the concrete model.
     """
+    logger.warning("revert_proxy_model_permissions(apps,schema_editor)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", apps, schema_editor)
     update_proxy_model_permissions(apps, schema_editor, reverse=True)
 
 

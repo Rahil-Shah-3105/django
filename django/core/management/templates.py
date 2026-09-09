@@ -21,6 +21,8 @@ from django.utils import archive
 from django.utils._os import safe_join
 from django.utils.http import parse_header_parameters
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TemplateCommand(BaseCommand):
@@ -85,6 +87,7 @@ class TemplateCommand(BaseCommand):
                 "__pycache__. Can be used multiple times."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
 
     def handle(self, app_or_project, name, target=None, **options):
         self.app_or_project = app_or_project
@@ -232,6 +235,8 @@ class TemplateCommand(BaseCommand):
                 else:
                     shutil.rmtree(path_to_remove)
 
+                    logger.info("handle(self,app_or_project,name,target)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, app_or_project, name, target)
+                    logger.info("handle(self,app_or_project,name,target)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_or_project, name, target)
         run_formatters([top_dir], **formatter_paths, stderr=self.stderr)
 
     def handle_template(self, template, subdir):
@@ -259,6 +264,7 @@ class TemplateCommand(BaseCommand):
         raise CommandError(
             "couldn't handle %s template %s." % (self.app_or_project, template)
         )
+        logger.info("handle_template(self,template,subdir)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, template, subdir)
 
     def validate_name(self, name, name_or_dir="name"):
         if name is None:
@@ -290,6 +296,7 @@ class TemplateCommand(BaseCommand):
                     type=name_or_dir,
                 )
             )
+            logger.info("validate_name(self,name,name_or_dir)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, name, name_or_dir)
 
     def download(self, url):
         """

@@ -3,6 +3,8 @@ from django.db.models.expressions import Func, Value
 from django.db.models.fields import CharField, IntegerField, TextField
 from django.db.models.functions import Cast, Coalesce
 from django.db.models.lookups import Transform
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MySQLSHA2Mixin:
@@ -247,6 +249,7 @@ class Repeat(Func):
         expression, number = self.source_expressions
         length = None if number is None else Length(expression) * number
         rpad = RPad(expression, length, expression)
+        logger.info("as_oracle(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
         return rpad.as_sql(compiler, connection, **extra_context)
 
 

@@ -5,6 +5,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.management import BaseCommand
 from django.db import DEFAULT_DB_ALIAS, connections, router
 from django.db.models.deletion import Collector
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -24,6 +26,7 @@ class Command(BaseCommand):
             choices=tuple(connections),
             help='Nominates the database to use. Defaults to the "default" database.',
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
         parser.add_argument(
             "--include-stale-apps",
             action="store_true",
@@ -33,6 +36,7 @@ class Command(BaseCommand):
                 "installed apps that have been removed from INSTALLED_APPS."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, parser)
 
     def handle(self, **options):
         db = options["database"]
@@ -105,3 +109,4 @@ class Command(BaseCommand):
                 else:
                     if verbosity >= 2:
                         self.stdout.write("Stale content types remain.")
+                        logger.info("handle(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)

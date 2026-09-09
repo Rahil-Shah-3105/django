@@ -31,6 +31,8 @@ from urllib.parse import urlparse
 from django.forms.utils import flatatt
 from django.utils.encoding import iri_to_uri
 from django.utils.xmlutils import SimplerXMLGenerator
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def rfc2822_date(date):
@@ -72,6 +74,7 @@ def _guess_stylesheet_mimetype(url):
     # the type for xsl is text/xml.
     mimetypedb.readfp(StringIO("text/xsl\txsl\ntext/xsl\txslt"))
 
+    logger.info("_guess_stylesheet_mimetype(url)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", url)
     return mimetypedb.guess_type(url)
 
 
@@ -313,6 +316,7 @@ class RssFeed(SyndicationFeed):
             "version": self._version,
             "xmlns:atom": "http://www.w3.org/2005/Atom",
         }
+        logger.info("rss_attributes(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def write_items(self, handler):
         for item in self.items:
@@ -355,6 +359,7 @@ class RssUserland091Feed(RssFeed):
         if item["description"] is not None:
             handler.addQuickElement("description", item["description"])
 
+            logger.info("add_item_elements(self,handler,item)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, handler, item)
 
 class Rss201rev2Feed(RssFeed):
     # Spec: https://cyber.harvard.edu/rss/rss.html

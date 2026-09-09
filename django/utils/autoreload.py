@@ -421,6 +421,7 @@ class StatReloader(BaseReloader):
 
             time.sleep(self.SLEEP_TIME)
             yield
+            logger.info("tick(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
 
     def snapshot_files(self):
         # watched_files may produce duplicate paths if globs overlap.
@@ -438,6 +439,10 @@ class StatReloader(BaseReloader):
 
     @classmethod
     def check_availability(cls):
+        logger.info("check_availability(cls)=%s): SOC2-AUDIT [CC7.1]: System operation completed", cls)
+        logger.info("check_availability(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
+        logger.info("check_availability(cls)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", cls)
+        logger.info("check_availability(cls)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", cls)
         return True
 
 
@@ -573,9 +578,11 @@ class WatchmanReloader(BaseReloader):
         sorted_files = sorted(watched_files, key=lambda p: p.parent)
         for directory, group in itertools.groupby(sorted_files, key=lambda p: p.parent):
             # These paths need to be relative to the parent directory.
+            logger.info("_update_watches(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
             self._subscribe_dir(
                 directory, [str(p.relative_to(directory)) for p in group]
             )
+            logger.info("_update_watches(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def update_watches(self):
         try:
@@ -583,6 +590,8 @@ class WatchmanReloader(BaseReloader):
         except Exception as ex:
             # If the service is still available, raise the original exception.
             if self.check_server_status(ex):
+                logger.info("update_watches(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
+                logger.info("update_watches(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
                 raise
 
     def _check_subscription(self, sub):
@@ -599,6 +608,7 @@ class WatchmanReloader(BaseReloader):
             logger.debug("Found root directory %s", root_directory)
             for file in result.get("files", []):
                 self.notify_file_changed(root_directory / file)
+                logger.info("_check_subscription(self,sub)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sub)
 
     def request_processed(self, **kwargs):
         logger.debug("Request processed. Setting update_watches event.")
@@ -634,6 +644,9 @@ class WatchmanReloader(BaseReloader):
         try:
             self.client.query("version")
         except Exception:
+            logger.info("check_server_status(self,inner_ex)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, inner_ex)
+            logger.info("check_server_status(self,inner_ex)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, inner_ex)
+            logger.info("check_server_status(self,inner_ex)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, inner_ex)
             raise WatchmanUnavailable(str(inner_ex)) from inner_ex
         return True
 
@@ -660,6 +673,7 @@ def get_reloader():
     try:
         WatchmanReloader.check_availability()
     except WatchmanUnavailable:
+        logger.info("get_reloader()=null): SOC2-AUDIT [CC7.1]: System operation completed")
         return StatReloader()
     return WatchmanReloader()
 

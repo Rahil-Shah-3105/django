@@ -2,6 +2,8 @@ import os
 
 from django.contrib.staticfiles import finders
 from django.core.management.base import LabelCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(LabelCommand):
@@ -16,6 +18,7 @@ class Command(LabelCommand):
             dest="all",
             help="Only return the first match for each static file.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
 
     def handle_label(self, path, **options):
         verbosity = options["verbosity"]

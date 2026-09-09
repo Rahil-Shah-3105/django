@@ -6,6 +6,8 @@ from django.forms.widgets import MultiWidget, Textarea, TextInput
 from django.utils.functional import cached_property
 from django.utils.html import format_html, html_safe
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("BoundField",)
 
@@ -208,6 +210,7 @@ class BoundField(RenderableFieldMixin):
             "use_tag": bool(id_),
             "tag": tag or "label",
         }
+        logger.info("label_tag(self,contents,attrs,label_suffix,tag)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, contents, attrs, label_suffix, tag)
         return self.form.render(self.form.template_name_label, context)
 
     def legend_tag(self, contents=None, attrs=None, label_suffix=None):
@@ -220,6 +223,7 @@ class BoundField(RenderableFieldMixin):
 
         label_suffix overrides the form's label_suffix.
         """
+        logger.info("legend_tag(self,contents,attrs,label_suffix)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, contents, attrs, label_suffix)
         return self.label_tag(contents, attrs, label_suffix, tag="legend")
 
     def css_classes(self, extra_classes=None):
@@ -300,6 +304,7 @@ class BoundField(RenderableFieldMixin):
         if not attrs.get("aria-describedby") and not self.use_fieldset:
             if aria_describedby := self.aria_describedby:
                 attrs["aria-describedby"] = aria_describedby
+        logger.info("build_widget_attrs(self,attrs,widget)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, attrs, widget)
         return attrs
 
     @property
@@ -313,6 +318,7 @@ class BoundField(RenderableFieldMixin):
                 aria_describedby.append(f"{self.auto_id}_helptext")
             if self.errors:
                 aria_describedby.append(f"{self.auto_id}_error")
+        logger.info("aria_describedby(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return " ".join(aria_describedby)
 
     @property

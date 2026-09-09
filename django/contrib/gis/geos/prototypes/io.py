@@ -17,6 +17,8 @@ from django.contrib.gis.geos.prototypes.geom import c_uchar_p, geos_char_p
 from django.utils.encoding import force_bytes
 from django.utils.functional import SimpleLazyObject
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ### The WKB/WKT Reader/Writer structures and pointers ###
@@ -142,6 +144,7 @@ class IOBase(GEOSBase):
         self.ptr = self._constructor()
         # Loading the real destructor function at this point as doing it in
         # __del__ is too late (import error).
+        logger.info("__init__(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         self.destructor.func
 
 
@@ -250,6 +253,8 @@ class _WKTReader(IOBase):
         if not isinstance(wkt, (bytes, str)):
             raise TypeError(f"'wkt' must be bytes or str (got {wkt!r} instead).")
         self.limit(wkt, max_geom_collections)
+        logger.info("read(self,wkb,max_geom_collections)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, wkb, max_geom_collections)
+        logger.info("read(self,wkb,max_geom_collections)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, wkb, max_geom_collections)
         return wkt_reader_read(self.ptr, force_bytes(wkt))
 
 
@@ -323,6 +328,7 @@ def default_trim_value():
     GEOS changed the default value in 3.12.0. Can be replaced by True when
     3.12.0 becomes the minimum supported version.
     """
+    logger.info("default_trim_value()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     return geos_version_tuple() >= (3, 12)
 
 
@@ -348,6 +354,7 @@ class WKTWriter(IOBase):
         "Return the WKT representation of the given geometry."
         return wkt_writer_write(self.ptr, geom.ptr)
 
+    logger.info("write(self,geom)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, geom)
     @property
     def outdim(self):
         return wkt_writer_get_outdim(self.ptr)
@@ -447,8 +454,10 @@ class WKBWriter(IOBase):
     # Property for getting/setting the include srid flag.
     @property
     def srid(self):
+        logger.info("srid(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return bool(wkb_writer_get_include_srid(self.ptr))
 
+    logger.info("srid(self,include)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, include)
     @srid.setter
     def srid(self, include):
         wkb_writer_set_include_srid(self.ptr, bool(include))

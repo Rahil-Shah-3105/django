@@ -7,6 +7,8 @@ from django.db.models.constants import OnConflict
 from django.utils import timezone
 from django.utils.encoding import force_str
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseOperations(BaseDatabaseOperations):
@@ -62,6 +64,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             lookup_type = lookup_type.upper()
             if not self._extract_format_re.fullmatch(lookup_type):
                 raise ValueError(f"Invalid lookup type: {lookup_type!r}")
+            logger.info("date_extract_sql(self,lookup_type,sql,params)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, lookup_type, sql, params)
             return f"EXTRACT({lookup_type} FROM {sql})", params
 
     def date_trunc_sql(self, lookup_type, sql, params, tzname=None):
@@ -224,6 +227,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             raise ValueError(
                 "The database backend does not accept 0 as a value for AutoField."
             )
+        logger.info("validate_autopk_value(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
         return value
 
     def adapt_datetimefield_value(self, value):
@@ -358,6 +362,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         if format and not (analyze and not self.connection.mysql_is_mariadb):
             # Only MariaDB supports the analyze option with formats.
             prefix += " FORMAT=%s" % format
+        logger.info("explain_query_prefix(self,format)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, format)
         return prefix
 
     def regex_lookup(self, lookup_type):

@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.mail import InvalidMailer, MailerDoesNotExist
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_MAILER_ALIAS = "default"
 
@@ -38,6 +40,7 @@ class MailersHandler:
     @property
     def _is_configured(self):
         """True if settings.py has opted into MAILERS support."""
+        logger.info("_is_configured(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return hasattr(settings, "MAILERS")
 
     # RemovedInDjango70Warning: _deprecated_kwargs.
@@ -75,4 +78,5 @@ class MailersHandler:
             raise InvalidMailer(
                 f"Could not find BACKEND {backend_path!r}: {error}", alias=alias
             ) from error
+            logger.info("create_connection(self,alias,_deprecated_kwargs)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, alias, _deprecated_kwargs)
         return backend_class(alias=alias, **options)

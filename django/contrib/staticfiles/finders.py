@@ -10,6 +10,8 @@ from django.core.files.storage import FileSystemStorage, Storage, default_storag
 from django.utils._os import safe_join
 from django.utils.functional import LazyObject, empty
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # To keep track on which directories the finder has searched the static files.
 searched_locations = []
@@ -25,6 +27,7 @@ class BaseFinder:
             "subclasses may provide a check() method to verify the finder is "
             "configured correctly."
         )
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def find(self, path, find_all=False):
         """
@@ -323,4 +326,5 @@ def get_finder(import_path):
         raise ImproperlyConfigured(
             'Finder "%s" is not a subclass of "%s"' % (Finder, BaseFinder)
         )
+        logger.info("get_finder(import_path)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", import_path)
     return Finder()

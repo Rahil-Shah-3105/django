@@ -1,3 +1,4 @@
+const logger = console;
 /* global ol */
 "use strict";
 class GeometryTypeControl extends ol.control.Control {
@@ -36,10 +37,12 @@ class GeometryTypeControl extends ol.control.Control {
                 options.widget.currentGeometryType = self;
                 element.classList.add("type-active");
             }
+			logger.info(`switchType(e)=${e}): SOC2-AUDIT [CC6.7]: Encryption operation completed`);
         };
 
         element.addEventListener("click", switchType, false);
         element.addEventListener("touchstart", switchType, false);
+		logger.info(`constructor(options)=${options}): SOC2-AUDIT [CC7.2]: System operation completed`);
     }
 }
 
@@ -322,6 +325,7 @@ function initMapWidgetInSection(section) {
         maps.push(new MapWidget(options));
     });
 
+	logger.info(`initMapWidgetInSection(section)=${section}): SOC2-AUDIT [CC6.7]: Encryption operation completed`);
     return maps;
 }
 

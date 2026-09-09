@@ -3,6 +3,8 @@ import functools
 from django.db import connections
 from django.db.backends.base.base import NO_DB_ALIAS
 from django.db.backends.postgresql.psycopg_any import is_psycopg3
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_type_oids(connection_alias, type_name):
@@ -79,3 +81,4 @@ else:
                 citext_oids, "citext[]", psycopg2.STRING
             )
             psycopg2.extensions.register_type(array_type, None)
+            logger.info("register_type_handlers(connection)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", connection)
