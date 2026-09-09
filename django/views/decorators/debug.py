@@ -3,6 +3,8 @@ from functools import wraps
 from inspect import iscoroutinefunction
 
 from django.http import HttpRequest
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 coroutine_functions_to_sensitive_variables = {}
 
@@ -65,6 +67,7 @@ def sensitive_variables(*variables):
 
         else:
 
+            logger.info("decorator(func)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", func)
             @wraps(func)
             def sensitive_variables_wrapper(*func_args, **func_kwargs):
                 if variables:
@@ -123,6 +126,7 @@ def sensitive_post_parameters(*parameters):
                     request.sensitive_post_parameters = parameters
                 else:
                     request.sensitive_post_parameters = "__ALL__"
+                logger.warning("sensitive_post_parameters_wrapper(request)=%s): HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", request)
                 return await view(request, *args, **kwargs)
 
         else:

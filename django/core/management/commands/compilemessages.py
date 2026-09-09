@@ -7,6 +7,8 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.utils import find_command, is_ignored_path, popen_wrapper
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def has_bom(fn):
@@ -67,6 +69,7 @@ class Command(BaseCommand):
             help="Ignore directories matching this glob-style pattern. "
             "Use multiple times to ignore more.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         locale = options["locale"]

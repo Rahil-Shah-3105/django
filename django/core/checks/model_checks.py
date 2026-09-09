@@ -6,6 +6,8 @@ from itertools import chain
 from django.apps import apps
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.models)
@@ -87,6 +89,7 @@ def check_all_models(app_configs, **kwargs):
                     id="models.E031" if len(model_labels) == 1 else "models.E032",
                 ),
             )
+            logger.info("check_all_models(app_configs)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", app_configs)
     return errors
 
 
@@ -224,4 +227,5 @@ def _check_lazy_references(apps, ignore=None):
 
 @register(Tags.models)
 def check_lazy_references(app_configs, **kwargs):
+    logger.info("check_lazy_references(app_configs)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", app_configs)
     return _check_lazy_references(apps)

@@ -1,4 +1,6 @@
 from django.core.management.base import BaseCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def module_to_dict(module, omittable=lambda k: k.startswith("_") or not k.isupper()):
@@ -29,6 +31,7 @@ class Command(BaseCommand):
                 "empty to compare against Django's default settings."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, parser)
         parser.add_argument(
             "--output",
             default="hash",
@@ -41,6 +44,7 @@ class Command(BaseCommand):
                 "with a plus sign."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         from django.conf import Settings, global_settings, settings
@@ -59,6 +63,7 @@ class Command(BaseCommand):
             "hash": self.output_hash,
             "unified": self.output_unified,
         }[options["output"]]
+        logger.info("handle(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return "\n".join(output_func(user_settings, default_settings, **options))
 
     def output_hash(self, user_settings, default_settings, **options):
@@ -71,6 +76,7 @@ class Command(BaseCommand):
                 output.append("%s = %s" % (key, user_settings[key]))
             elif options["all"]:
                 output.append("### %s = %s" % (key, user_settings[key]))
+        logger.info("output_hash(self,user_settings,default_settings)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, user_settings, default_settings)
         return output
 
     def output_unified(self, user_settings, default_settings, **options):

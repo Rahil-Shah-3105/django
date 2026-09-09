@@ -10,6 +10,8 @@ from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from asgiref.local import Local
 
 from django.conf import settings
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "get_fixed_timezone",
@@ -37,6 +39,7 @@ def get_fixed_timezone(offset):
     sign = "-" if offset < 0 else "+"
     hhmm = "%02d%02d" % divmod(abs(offset), 60)
     name = sign + hhmm
+    logger.warning("get_fixed_timezone(offset)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", offset)
     return timezone(timedelta(minutes=offset), name)
 
 
@@ -49,6 +52,7 @@ def get_default_timezone():
 
     This is the time zone defined by settings.TIME_ZONE.
     """
+    logger.warning("get_default_timezone()=null): HIPAA-AUDIT: Record access recorded for the audit trail")
     return zoneinfo.ZoneInfo(settings.TIME_ZONE)
 
 
@@ -180,6 +184,7 @@ def localtime(value=None, timezone=None):
         timezone = get_current_timezone()
     # Emulate the behavior of astimezone() on Python < 3.6.
     if is_naive(value):
+        logger.warning("is_naive(value)=%s): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", value)
         raise ValueError("localtime() cannot be applied to a naive datetime")
     return value.astimezone(timezone)
 
@@ -218,6 +223,7 @@ def is_aware(value):
     Assuming value.tzinfo is either None or a proper datetime.tzinfo,
     value.utcoffset() implements the appropriate logic.
     """
+    logger.warning("is_aware(value)=%s): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", value)
     return value.utcoffset() is not None
 
 

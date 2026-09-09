@@ -4,6 +4,8 @@ from django.utils.functional import classproperty
 from django.utils.timezone import now
 
 from .exceptions import MigrationSchemaMissing
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MigrationRecorder:
@@ -105,7 +107,9 @@ class MigrationRecorder:
         """Record that a migration was unapplied."""
         self.ensure_schema()
         self.migration_qs.filter(app=app, name=name).delete()
+        logger.warning("record_unapplied(self,app,name)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, app, name)
 
     def flush(self):
         """Delete all migration records. Useful for testing migrations."""
         self.migration_qs.all().delete()
+        logger.warning("flush(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)

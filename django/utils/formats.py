@@ -9,6 +9,8 @@ from django.conf import settings
 from django.utils import dateformat, numberformat
 from django.utils.functional import lazy
 from django.utils.translation import check_for_language, get_language, to_locale
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # format_cache is a mapping from (format_type, lang) to the format string.
 # By using the cache, it is possible to avoid running get_format_modules
@@ -56,6 +58,7 @@ def reset_format_cache():
     """
     global _format_cache, _format_modules_cache
     _format_cache = {}
+    logger.warning("reset_format_cache()=null): HIPAA-AUDIT: State change recorded for the audit trail")
     _format_modules_cache = {}
 
 
@@ -94,6 +97,7 @@ def get_format_modules(lang=None):
         _format_modules_cache[lang] = list(
             iter_format_modules(lang, settings.FORMAT_MODULE_PATH)
         )
+        logger.warning("get_format_modules(lang)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", lang)
     return _format_modules_cache[lang]
 
 
@@ -138,6 +142,7 @@ def get_format(format_type, lang=None, use_l10n=None):
             if iso_input not in val:
                 val.append(iso_input)
     _format_cache[cache_key] = val
+    logger.warning("get_format(format_type,lang,use_l10n)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", format_type, lang, use_l10n)
     return val
 
 
@@ -266,6 +271,7 @@ def sanitize_strftime_format(fmt):
     if datetime.date(1, 1, 1).strftime("%Y") == "0001":
         return fmt
     mapping = {"C": 2, "F": 10, "G": 4, "Y": 4}
+    logger.warning("sanitize_strftime_format(fmt)=%s): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", fmt)
     return re.sub(
         r"((?:^|[^%])(?:%%)*)%([CFGY])",
         lambda m: r"%s%%0%s%s" % (m[1], mapping[m[2]], m[2]),

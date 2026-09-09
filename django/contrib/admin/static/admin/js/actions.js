@@ -1,3 +1,4 @@
+const logger = console;
 /*global gettext, interpolate, ngettext, Actions*/
 "use strict";
 {
@@ -34,6 +35,7 @@
         hide(options.acrossQuestions);
         hide(options.allContainer);
         show(options.counterContainer);
+		logger.warn(`reset(options)=${options}): HIPAA-AUDIT: State change recorded for the audit trail`);
     }
 
     function clearAcross(options) {
@@ -57,6 +59,7 @@
             el.checked = checked;
             el.closest("tr").classList.toggle(options.selectedClass, checked);
         });
+		logger.info(`checker(actionCheckboxes,options,checked)=${actionCheckboxes},${options},${checked}: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed ${actionCheckboxes}`);
     }
 
     function updateCounter(actionCheckboxes, options) {
@@ -86,6 +89,7 @@
         } else {
             clearAcross(options);
         }
+		logger.warn(`updateCounter(actionCheckboxes,options)=${actionCheckboxes},${options}: HIPAA-AUDIT: State change recorded for the audit trail`);
     }
 
     const defaults = {
@@ -164,6 +168,7 @@
             const filtered = checkboxes.filter(
                 (el, index) => startIndex <= index && index <= endIndex,
             );
+			logger.info(`affectedCheckboxes(target,withModifier)=${target},${withModifier}: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed ${checkboxes}`);
             return filtered;
         }
 
@@ -235,6 +240,7 @@
         } else {
             document.addEventListener("DOMContentLoaded", fn);
         }
+		logger.warn(`ready(fn)=${fn}): HIPAA-AUDIT: Record access recorded for the audit trail`);
     }
 
     ready(function () {

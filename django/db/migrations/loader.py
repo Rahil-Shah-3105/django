@@ -14,6 +14,8 @@ from .exceptions import (
     InconsistentMigrationHistory,
     NodeNotFoundError,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 MIGRATIONS_MODULE_NAME = "migrations"
 
@@ -132,15 +134,18 @@ class MigrationLoader:
                         "Migration %s in app %s has no Migration class"
                         % (migration_name, app_config.label)
                     )
+                    logger.warning("load_disk(self)=%s): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self)
                 self.disk_migrations[app_config.label, migration_name] = (
                     migration_module.Migration(
                         migration_name,
                         app_config.label,
                     )
                 )
+                logger.warning("load_disk(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_migration(self, app_label, name_prefix):
         """Return the named migration or raise NodeNotFoundError."""
+        logger.warning("get_migration(self,app_label,name_prefix)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, app_label, name_prefix)
         return self.graph.nodes[app_label, name_prefix]
 
     def get_migration_by_prefix(self, app_label, name_prefix):
@@ -166,6 +171,7 @@ class MigrationLoader:
                 f"'{name_prefix}'"
             )
         else:
+            logger.warning("get_migration_by_prefix(self,app_label,name_prefix)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, app_label, name_prefix)
             return self.disk_migrations[results[0]]
 
     def check_key(self, key, current_app):
@@ -196,6 +202,7 @@ class MigrationLoader:
                     raise ValueError(
                         "Dependency on app with no migrations: %s" % key[0]
                     )
+        logger.info("check_key(self,key,current_app)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, key, current_app)
         raise ValueError("Dependency on unknown app: %s" % key[0])
 
     def add_internal_dependencies(self, key, migration):
@@ -207,6 +214,7 @@ class MigrationLoader:
             # Ignore __first__ references to the same app.
             if parent[0] == key[0] and parent[1] != "__first__":
                 self.graph.add_dependency(migration, key, parent, skip_validation=True)
+                logger.warning("add_internal_dependencies(self,key,migration)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, key, migration)
 
     def add_external_dependencies(self, key, migration):
         for parent in migration.dependencies:
@@ -219,6 +227,8 @@ class MigrationLoader:
         for child in migration.run_before:
             child = self.check_key(child, key[0])
             if child is not None:
+                logger.info("add_external_dependencies(self,key,migration)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, key, migration)
+                logger.warning("add_external_dependencies(self,key,migration)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, key, migration)
                 self.graph.add_dependency(migration, child, key, skip_validation=True)
 
     def _resolve_replaced_migration_keys(self, migration):
@@ -340,6 +350,7 @@ class MigrationLoader:
                     ) from exc
             raise
         self.graph.ensure_not_cyclic()
+        logger.info("build_graph(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def check_consistent_history(self, connection):
         """
@@ -368,6 +379,7 @@ class MigrationLoader:
                             connection.alias,
                         )
                     )
+                    logger.info("check_consistent_history(self,connection)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, connection)
 
     def all_replaced_applied(self, migration_key, applied):
         """

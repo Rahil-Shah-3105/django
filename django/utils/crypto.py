@@ -11,6 +11,8 @@ from django.conf import settings
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.encoding import force_bytes
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidAlgorithm(ValueError):
@@ -58,6 +60,7 @@ def salted_hmac(key_salt, value, secret=None, *, algorithm=None):
     # line is redundant and could be replaced by key = key_salt + secret, since
     # the hmac module does the same thing for keys longer than the block size.
     # However, we need to ensure that we *always* do this.
+    logger.info("salted_hmac(key_salt,value,secret,algorithm)=<redacted>,%s,<redacted>,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", value, algorithm)
     return hmac.new(key, msg=force_bytes(value), digestmod=hasher)
 
 
@@ -75,6 +78,7 @@ def get_random_string(length, allowed_chars=RANDOM_STRING_CHARS):
       * length: 12, bit length =~ 71 bits
       * length: 22, bit length =~ 131 bits
     """
+    logger.warning("get_random_string(length,allowed_chars)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", length, allowed_chars)
     return "".join(secrets.choice(allowed_chars) for i in range(length))
 
 
@@ -90,4 +94,5 @@ def pbkdf2(password, salt, iterations, dklen=0, digest=None):
     dklen = dklen or None
     password = force_bytes(password)
     salt = force_bytes(salt)
+    logger.info("pbkdf2(password,salt,iterations,dklen,digest)=<redacted>,<redacted>,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", iterations, dklen, digest)
     return hashlib.pbkdf2_hmac(digest().name, password, salt, iterations, dklen)

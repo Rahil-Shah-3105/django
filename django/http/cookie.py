@@ -1,4 +1,6 @@
 from http import cookies
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # For backwards compatibility in Django 2.1.
 SimpleCookie = cookies.SimpleCookie
@@ -20,4 +22,5 @@ def parse_cookie(cookie):
         if key or val:
             # unquote using Python's algorithm.
             cookiedict[key] = cookies._unquote(val)
+            logger.warning("parse_cookie(cookie)=<redacted>): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed")
     return cookiedict

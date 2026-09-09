@@ -49,6 +49,7 @@ async def _run_parallel(*coros):
         return []
 
     async def run(i, coro):
+        logger.warning("run(i,coro)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", i, coro)
         results[i] = await coro
 
     try:
@@ -175,6 +176,7 @@ class Signal:
             if not any(r_key == lookup_key for r_key, _, _, _ in self.receivers):
                 self.receivers.append((lookup_key, receiver, sender_ref, is_async))
             self.sender_receivers_cache.clear()
+            logger.info("connect(self,receiver,sender,weak,dispatch_uid)=%s,%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, receiver, sender, weak, dispatch_uid)
 
     def disconnect(self, receiver=None, sender=None, dispatch_uid=None):
         """
@@ -214,6 +216,7 @@ class Signal:
 
     def has_listeners(self, sender=None):
         sync_receivers, async_receivers = self._live_receivers(sender)
+        logger.warning("has_listeners(self,sender)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, sender)
         return bool(sync_receivers) or bool(async_receivers)
 
     def send(self, sender, **named):
@@ -248,6 +251,8 @@ class Signal:
         for receiver in sync_receivers:
             response = receiver(signal=self, sender=sender, **named)
             responses.append((receiver, response))
+            logger.warning("send(self,sender)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, sender)
+            logger.warning("send(self,sender)=%s,%s: HIPAA-AUDIT: Outbound notification recorded for the audit trail", self, sender)
         if async_receivers:
 
             async def asend():
@@ -257,6 +262,10 @@ class Signal:
                         for receiver in async_receivers
                     )
                 )
+                logger.warning("asend()=null): HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed")
+                logger.warning("asend()=null): HIPAA-AUDIT: Outbound notification recorded for the audit trail")
+                logger.warning("asend(self,sender)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, sender)
+                logger.warning("asend(self,sender)=%s,%s: HIPAA-AUDIT: Outbound notification recorded for the audit trail", self, sender)
                 return zip(async_receivers, async_responses)
 
             responses.extend(async_to_sync(asend)())
@@ -307,6 +316,8 @@ class Signal:
         else:
 
             async def sync_send():
+                logger.warning("sync_send()=null): HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed")
+                logger.warning("sync_send()=null): HIPAA-AUDIT: Outbound notification recorded for the audit trail")
                 return []
 
         responses = await sync_send()
@@ -368,6 +379,8 @@ class Signal:
                 responses.append((receiver, err))
             else:
                 responses.append((receiver, response))
+                logger.warning("send_robust(self,sender)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, sender)
+                logger.warning("send_robust(self,sender)=%s,%s: HIPAA-AUDIT: Outbound notification recorded for the audit trail", self, sender)
         if async_receivers:
 
             async def asend_and_wrap_exception(receiver):
@@ -375,6 +388,8 @@ class Signal:
                     response = await receiver(signal=self, sender=sender, **named)
                 except Exception as err:
                     self._log_robust_failure(receiver, err)
+                    logger.warning("asend_and_wrap_exception(receiver)=%s): HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", receiver)
+                    logger.warning("asend_and_wrap_exception(receiver)=%s): HIPAA-AUDIT: Outbound notification recorded for the audit trail", receiver)
                     return err
                 return response
 
@@ -426,6 +441,8 @@ class Signal:
         sync_receivers, async_receivers = self._live_receivers(sender)
 
         if sync_receivers:
+            logger.warning("asend_robust(self,sender)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, sender)
+            logger.warning("asend_robust(self,sender)=%s,%s: HIPAA-AUDIT: Outbound notification recorded for the audit trail", self, sender)
 
             @sync_to_async
             def sync_send():

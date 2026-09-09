@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     function setTheme(mode) {
@@ -9,6 +10,7 @@
         }
         document.documentElement.dataset.theme = mode;
         localStorage.setItem("theme", mode);
+		logger.warn(`setTheme(mode)=${mode}): HIPAA-AUDIT: State change recorded for the audit trail`);
     }
 
     function cycleTheme() {

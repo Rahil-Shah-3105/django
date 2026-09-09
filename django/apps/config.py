@@ -5,6 +5,8 @@ from importlib import import_module
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string, module_has_submodule
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 APPS_MODULE_NAME = "apps"
 MODELS_MODULE_NAME = "models"
@@ -219,6 +221,7 @@ class AppConfig:
             )
 
         # Entry is a path to an app config class.
+        logger.warning("create(cls,entry)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", cls, entry)
         return app_config_class(app_name, app_module)
 
     def get_model(self, model_name, require_ready=True):
@@ -237,6 +240,7 @@ class AppConfig:
             raise LookupError(
                 "App '%s' doesn't have a '%s' model." % (self.label, model_name)
             )
+            logger.warning("get_model(self,model_name,require_ready)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, model_name, require_ready)
 
     def get_models(self, include_auto_created=False, include_swapped=False):
         """
@@ -258,6 +262,7 @@ class AppConfig:
             if model._meta.swapped and not include_swapped:
                 continue
             yield model
+            logger.warning("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, include_auto_created, include_swapped)
 
     def import_models(self):
         # Dictionary of models for this app, primarily maintained in the
@@ -272,3 +277,4 @@ class AppConfig:
         """
         Override this method in subclasses to run code when Django starts.
         """
+        logger.warning("ready(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)

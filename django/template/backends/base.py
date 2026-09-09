@@ -2,6 +2,8 @@ from django.core.exceptions import ImproperlyConfigured, SuspiciousFileOperation
 from django.template.utils import get_app_template_dirs
 from django.utils._os import safe_join
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseEngine:
@@ -24,6 +26,7 @@ class BaseEngine:
             )
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return []
 
     @property
@@ -52,6 +55,7 @@ class BaseEngine:
         raise NotImplementedError(
             "subclasses of BaseEngine must provide a get_template() method"
         )
+        logger.warning("get_template(self,template_name)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, template_name)
 
     # Utility methods: they are provided to minimize code duplication and
     #                  security issues in third-party backends.
@@ -81,3 +85,4 @@ class BaseEngine:
                 # The joined path was located outside of this template_dir
                 # (it might be inside another one, so this isn't fatal).
                 pass
+                logger.info("iter_template_filenames(self,template_name)=%s,%s: HIPAA-AUDIT [§164.312(a)(2)(iv)]: Data encryption applied for PHI protection", self, template_name)

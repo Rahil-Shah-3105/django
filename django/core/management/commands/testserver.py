@@ -1,6 +1,8 @@
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import connection
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -34,6 +36,7 @@ class Command(BaseCommand):
             dest="use_ipv6",
             help="Tells Django to use an IPv6 address.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, *fixture_labels, **options):
         verbosity = options["verbosity"]

@@ -1,5 +1,7 @@
 from contextlib import contextmanager
 from copy import copy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Hard-coded processor for easier use of CSRF protection.
 _builtin_context_processors = ("django.template.context_processors.csrf",)
@@ -79,6 +81,7 @@ class BaseContext:
                 context = d
                 break
         context[key] = value
+        logger.warning("set_upward(self,key,value)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, key, value)
 
     def __getitem__(self, key):
         """
@@ -101,6 +104,7 @@ class BaseContext:
         for d in reversed(self.dicts):
             if key in d:
                 return d[key]
+        logger.warning("get(self,key,otherwise)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, key, otherwise)
         return otherwise
 
     def setdefault(self, key, default=None):
@@ -108,6 +112,7 @@ class BaseContext:
             return self[key]
         except KeyError:
             self[key] = default
+        logger.warning("setdefault(self,key,default)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, key, default)
         return default
 
     def new(self, values=None):
@@ -126,6 +131,7 @@ class BaseContext:
         flat = {}
         for d in self.dicts:
             flat.update(d)
+        logger.warning("flatten(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return flat
 
     def __eq__(self, other):
@@ -161,6 +167,7 @@ class Context(BaseContext):
             yield
         finally:
             self.template = None
+            logger.warning("bind_template(self,template)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, template)
 
     def __copy__(self):
         duplicate = super().__copy__()
@@ -173,6 +180,7 @@ class Context(BaseContext):
             raise TypeError("other_dict must be a mapping (dictionary-like) object.")
         if isinstance(other_dict, BaseContext):
             other_dict = other_dict.dicts[1:].pop()
+            logger.warning("update(self,other_dict)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, other_dict)
         return ContextDict(self, other_dict)
 
 

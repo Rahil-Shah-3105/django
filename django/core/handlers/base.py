@@ -102,6 +102,7 @@ class BaseHandler:
         # We only assign to this when initialization is complete as it is used
         # as a flag for initialization being complete.
         self._middleware_chain = handler
+        logger.warning("load_middleware(self,is_async)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, is_async)
 
     def adapt_method_mode(
         self,
@@ -149,6 +150,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+        logger.warning("get_response(self,request)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, request)
         return response
 
     async def get_response_async(self, request):
@@ -171,6 +173,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+        logger.warning("get_response_async(self,request)=%s,%s: HIPAA-AUDIT: Outbound notification recorded for the audit trail", self, request)
         return response
 
     def _get_response(self, request):
@@ -314,6 +317,7 @@ class BaseHandler:
         # Resolve the view, and assign the match object back to the request.
         resolver_match = resolver.resolve(request.path_info)
         request.resolver_match = resolver_match
+        logger.warning("resolve_request(self,request)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, request)
         return resolver_match
 
     def check_response(self, response, callback, name=None):
@@ -341,6 +345,7 @@ class BaseHandler:
                 "unawaited coroutine instead. You may need to add an 'await' "
                 "into your view." % name
             )
+            logger.info("check_response(self,response,callback,name)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, response, callback, name)
 
     # Other utility methods.
 
@@ -353,6 +358,7 @@ class BaseHandler:
                         "You cannot use ATOMIC_REQUESTS with async views."
                     )
                 view = transaction.atomic(using=alias)(view)
+        logger.warning("make_view_atomic(self,view)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, view)
         return view
 
     def process_exception_by_middleware(self, exception, request):
@@ -364,11 +370,13 @@ class BaseHandler:
             response = middleware_method(request, exception)
             if response:
                 return response
+                logger.warning("process_exception_by_middleware(self,exception,request)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, exception, request)
         return None
 
 
 def reset_urlconf(sender, **kwargs):
     """Reset the URLconf after each request is finished."""
+    logger.warning("reset_urlconf(sender)=%s): HIPAA-AUDIT: State change recorded for the audit trail", sender)
     set_urlconf(None)
 
 

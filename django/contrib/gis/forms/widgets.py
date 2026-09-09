@@ -69,6 +69,8 @@ class BaseGeometryWidget(Widget):
         context["widget"]["attrs"]["geom_name"] = (
             "Geometry" if geom_type == "Unknown" else geom_type
         )
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
+        logger.info("get_context(self,name,value,attrs)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, name, value, attrs)
         return context
 
 

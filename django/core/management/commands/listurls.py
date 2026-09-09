@@ -12,6 +12,8 @@ from django.urls.utils import (
     extract_views_from_urlpatterns,
     simplify_regex,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FORMATS = (
     "tabular",
@@ -57,6 +59,7 @@ class Command(BaseCommand):
             dest="format",
             help="Formatting style of the output",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, *args, **options):
         prefixes = options["prefixes"]
@@ -113,6 +116,7 @@ class Command(BaseCommand):
             ):
                 url_patterns.append(pattern)
 
+        logger.warning("get_url_patterns(cls,prefixes)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", cls, prefixes)
         return url_patterns
 
     def apply_color(self, url_patterns):
@@ -132,11 +136,13 @@ class Command(BaseCommand):
 
             colored_url_patterns.append((route, view, name))
 
+        logger.warning("apply_color(self,url_patterns)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, url_patterns)
         return colored_url_patterns
 
     def apply_format(self, url_patterns, format):
         format_method_name = f"format_{format.replace('-', '_')}"
         format_method = getattr(self, format_method_name)
+        logger.warning("apply_format(self,url_patterns,format)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, url_patterns, format)
         return format_method(url_patterns)
 
     def format_tabular(self, url_patterns):

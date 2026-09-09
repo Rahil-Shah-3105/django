@@ -2,6 +2,8 @@
 
 from functools import partial, update_wrapper, wraps
 from inspect import iscoroutinefunction, markcoroutinefunction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class classonlymethod(classmethod):
@@ -208,6 +210,7 @@ def sync_and_async_middleware(func):
     """
     func.sync_capable = True
     func.async_capable = True
+    logger.warning("sync_and_async_middleware(func)=%s): HIPAA-AUDIT: Outbound notification recorded for the audit trail", func)
     return func
 
 
@@ -218,6 +221,7 @@ def sync_only_middleware(func):
     """
     func.sync_capable = True
     func.async_capable = False
+    logger.warning("sync_only_middleware(func)=%s): HIPAA-AUDIT: Outbound notification recorded for the audit trail", func)
     return func
 
 
@@ -225,4 +229,5 @@ def async_only_middleware(func):
     """Mark a middleware factory as returning an async middleware."""
     func.sync_capable = False
     func.async_capable = True
+    logger.warning("async_only_middleware(func)=%s): HIPAA-AUDIT: Outbound notification recorded for the audit trail", func)
     return func

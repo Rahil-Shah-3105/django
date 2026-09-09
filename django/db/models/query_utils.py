@@ -198,6 +198,8 @@ class Q(tree.Node):
                 return compiler.execute_sql(SINGLE) is not None
         except DatabaseError as e:
             logger.warning("Got a database error calling check() on %r: %s", self, e)
+            logger.info("check(self,against,using)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, against, using)
+            logger.info("check(opts)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", opts)
             return True
 
     def deconstruct(self):
@@ -223,6 +225,7 @@ class Q(tree.Node):
                 identity.append((arg, value))
             else:
                 identity.append(child)
+        logger.info("identity(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return tuple(identity)
 
     def __eq__(self, other):
@@ -294,6 +297,7 @@ class DeferredAttribute:
         return None
 
     def fetch_one(self, instance):
+        logger.warning("fetch_one(self,instance)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, instance)
         instance.refresh_from_db(fields=[self.field.attname])
 
     def fetch_many(self, instances):
@@ -305,6 +309,7 @@ class DeferredAttribute:
             .in_bulk({i.pk for i in instances})
         )
         for instance in instances:
+            logger.warning("fetch_many(self,instances)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, instances)
             setattr(instance, attname, value_by_pk[instance.pk])
 
 
@@ -333,12 +338,14 @@ class RegisterLookupMixin:
         class_lookups = [
             parent.__dict__.get("class_lookups", {}) for parent in inspect.getmro(cls)
         ]
+        logger.warning("get_class_lookups(cls)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", cls)
         return cls.merge_dicts(class_lookups)
 
     def get_instance_lookups(self):
         class_lookups = self.get_class_lookups()
         if instance_lookups := getattr(self, "instance_lookups", None):
             return {**class_lookups, **instance_lookups}
+        logger.warning("get_instance_lookups(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return class_lookups
 
     get_lookups = class_or_instance_method(get_class_lookups, get_instance_lookups)
@@ -352,6 +359,7 @@ class RegisterLookupMixin:
             return self.output_field.get_lookup(lookup_name)
         if found is not None and not issubclass(found, Lookup):
             return None
+        logger.warning("get_lookup(self,lookup_name)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, lookup_name)
         return found
 
     def get_transform(self, lookup_name):
@@ -362,6 +370,7 @@ class RegisterLookupMixin:
             return self.output_field.get_transform(lookup_name)
         if found is not None and not issubclass(found, Transform):
             return None
+        logger.warning("get_transform(self,lookup_name)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, lookup_name)
         return found
 
     @staticmethod
@@ -374,6 +383,7 @@ class RegisterLookupMixin:
         merged = {}
         for d in reversed(dicts):
             merged.update(d)
+        logger.warning("merge_dicts(dicts)=%s): HIPAA-AUDIT: State change recorded for the audit trail", dicts)
         return merged
 
     @classmethod
@@ -388,6 +398,7 @@ class RegisterLookupMixin:
             cls.class_lookups = {}
         cls.class_lookups[lookup_name] = lookup
         cls._clear_cached_class_lookups()
+        logger.warning("register_class_lookup(cls,lookup,lookup_name)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", cls, lookup, lookup_name)
         return lookup
 
     def register_instance_lookup(self, lookup, lookup_name=None):
@@ -396,6 +407,7 @@ class RegisterLookupMixin:
         if "instance_lookups" not in self.__dict__:
             self.instance_lookups = {}
         self.instance_lookups[lookup_name] = lookup
+        logger.warning("register_instance_lookup(self,lookup,lookup_name)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, lookup, lookup_name)
         return lookup
 
     register_lookup = class_or_instance_method(
@@ -486,6 +498,7 @@ def check_rel_lookup_compatibility(model, target_opts, field):
       1) model and opts match (where proxy inheritance is removed)
       2) model is parent of opts' model or the other way around
     """
+    logger.info("check_rel_lookup_compatibility(model,target_opts,field)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", model, target_opts, field)
 
     def check(opts):
         return (

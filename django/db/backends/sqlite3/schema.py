@@ -10,6 +10,8 @@ from django.db.backends.base.schema import (
 from django.db.backends.ddl_references import Statement
 from django.db.backends.utils import strip_quotes
 from django.db.models import CompositePrimaryKey, UniqueConstraint
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -356,6 +358,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             if field.db_parameters(connection=self.connection)["type"] is None:
                 return
             self._remake_table(model, delete_field=field)
+            logger.warning("remove_field(self,model,field)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, model, field)
 
     def _alter_field(
         self,
@@ -486,6 +489,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             super().add_constraint(model, constraint)
         else:
             self._remake_table(model)
+            logger.warning("add_constraint(self,model,constraint)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, model, constraint)
 
     def remove_constraint(self, model, constraint):
         if isinstance(constraint, UniqueConstraint) and (
@@ -497,6 +501,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             super().remove_constraint(model, constraint)
         else:
             self._remake_table(model)
+            logger.warning("remove_constraint(self,model,constraint)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, model, constraint)
 
     def _collate_sql(self, collation):
         return "COLLATE " + collation

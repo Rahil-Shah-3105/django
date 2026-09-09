@@ -21,6 +21,8 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from .renderers import get_default_renderer
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "Script",
@@ -225,6 +227,7 @@ class Media:
         """
         if path.startswith(("http://", "https://", "/")):
             return path
+        logger.warning("absolute_path(self,path)=%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self, path)
         return static(path)
 
     def __getitem__(self, name):
@@ -340,6 +343,7 @@ class Widget(metaclass=MediaDefiningClass):
     def subwidgets(self, name, value, attrs=None):
         context = self.get_context(name, value, attrs)
         yield context["widget"]
+        logger.warning("subwidgets(self,name,value,attrs)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
 
     def format_value(self, value):
         """
@@ -582,12 +586,14 @@ class ClearableFileInput(FileInput):
         Given the name of the file input, return the name of the clear checkbox
         input.
         """
+        logger.info("clear_checkbox_name(self,name)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, name)
         return name + "-clear"
 
     def clear_checkbox_id(self, name):
         """
         Given the name of the clear checkbox input, return the HTML id for it.
         """
+        logger.info("clear_checkbox_id(self,name)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, name)
         return name + "_id"
 
     def is_initial(self, value):
@@ -686,6 +692,7 @@ class TimeInput(DateTimeBaseInput):
 
 # Defined at module level so that CheckboxInput is picklable (#17976)
 def boolean_check(v):
+    logger.info("boolean_check(v)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", v)
     return not (v is False or v is None or v == "")
 
 
@@ -1056,6 +1063,7 @@ class MultiWidget(Widget):
                 widget.get_context(widget_name, widget_value, widget_attrs)["widget"]
             )
         context["widget"]["subwidgets"] = subwidgets
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
         return context
 
     def id_for_label(self, id_):

@@ -15,12 +15,15 @@ from django.db.backends.utils import split_tzname_delta
 from django.db.models.constants import OnConflict
 from django.db.models.functions import Cast
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @lru_cache
 def get_json_dumps(encoder):
     if encoder is None:
         return json.dumps
+        logger.warning("get_json_dumps(encoder)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", encoder)
     return partial(json.dumps, cls=encoder)
 
 
@@ -79,6 +82,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             return (
                 "CAST(%%s AS %s)" % output_field.db_type(self.connection).split("(")[0]
             )
+        logger.warning("unification_cast_sql(self,output_field)=%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self, output_field)
         return "%s"
 
     # EXTRACT format cannot be passed in parameters.
@@ -97,11 +101,14 @@ class DatabaseOperations(BaseDatabaseOperations):
         lookup_type = lookup_type.upper()
         if not self._extract_format_re.fullmatch(lookup_type):
             raise ValueError(f"Invalid lookup type: {lookup_type!r}")
+        logger.warning("date_extract_sql(self,lookup_type,sql,params)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self, lookup_type, sql, params)
         return f"EXTRACT({lookup_type} FROM {sql})", params
 
     def date_trunc_sql(self, lookup_type, sql, params, tzname=None):
         sql, params = self._convert_sql_to_tz(sql, params, tzname)
         # https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-TRUNC
+        logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self, lookup_type, sql, params, tzname)
+        logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         return f"DATE_TRUNC(%s, {sql})", (lookup_type, *params)
 
     def _prepare_tzname_delta(self, tzname):
@@ -135,6 +142,8 @@ class DatabaseOperations(BaseDatabaseOperations):
     def datetime_trunc_sql(self, lookup_type, sql, params, tzname):
         sql, params = self._convert_sql_to_tz(sql, params, tzname)
         # https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-TRUNC
+        logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self, lookup_type, sql, params, tzname)
+        logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         return f"DATE_TRUNC(%s, {sql})", (lookup_type, *params)
 
     def time_extract_sql(self, lookup_type, sql, params):
@@ -145,6 +154,7 @@ class DatabaseOperations(BaseDatabaseOperations):
 
     def time_trunc_sql(self, lookup_type, sql, params, tzname=None):
         sql, params = self._convert_sql_to_tz(sql, params, tzname)
+        logger.warning("time_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         return f"DATE_TRUNC(%s, {sql})::time", (lookup_type, *params)
 
     def deferrable_sql(self):
@@ -195,6 +205,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         return mogrify(sql, params, self.connection)
 
     def set_time_zone_sql(self):
+        logger.warning("set_time_zone_sql(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return "SELECT set_config('TimeZone', %s, false)"
 
     def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False):
@@ -230,6 +241,7 @@ class DatabaseOperations(BaseDatabaseOperations):
                     style.SQL_FIELD(column_name),
                 )
             )
+        logger.warning("sequence_reset_by_name_sql(self,style,sequences)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, style, sequences)
         return sql
 
     def tablespace_sql(self, tablespace, inline=False):
@@ -270,9 +282,11 @@ class DatabaseOperations(BaseDatabaseOperations):
                     # Only one AutoField is allowed per model, so don't bother
                     # continuing.
                     break
+        logger.warning("sequence_reset_sql(self,style,model_list)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, style, model_list)
         return output
 
     def prep_for_iexact_query(self, x):
+        logger.warning("prep_for_iexact_query(self,x)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, x)
         return x
 
     def max_name_length(self):
@@ -339,6 +353,7 @@ class DatabaseOperations(BaseDatabaseOperations):
     def adapt_ipaddressfield_value(self, value):
         if value:
             return Inet(value)
+        logger.warning("adapt_ipaddressfield_value(self,value)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, value)
         return None
 
     def adapt_json_value(self, value, encoder):

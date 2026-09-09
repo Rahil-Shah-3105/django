@@ -19,6 +19,8 @@ from .lookups import (
 )
 from .serializers import RangeSerializer
 from .signals import register_type_handlers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def uninstall_if_needed(setting, value, enter, **kwargs):
@@ -87,3 +89,4 @@ class PostgresConfig(AppConfig):
         TextField.register_lookup(TrigramStrictWordSimilar)
         MigrationWriter.register_serializer(RANGE_TYPES, RangeSerializer)
         IndexExpression.register_wrappers(OrderBy, OpClass, Collate)
+        logger.warning("ready(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)

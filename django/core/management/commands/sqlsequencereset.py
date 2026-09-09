@@ -1,5 +1,7 @@
 from django.core.management.base import AppCommand
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(AppCommand):
@@ -20,6 +22,7 @@ class Command(AppCommand):
                 "database."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle_app_config(self, app_config, **options):
         if app_config.models_module is None:

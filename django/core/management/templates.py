@@ -21,6 +21,8 @@ from django.utils import archive
 from django.utils._os import safe_join
 from django.utils.http import parse_header_parameters
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TemplateCommand(BaseCommand):
@@ -85,6 +87,7 @@ class TemplateCommand(BaseCommand):
                 "__pycache__. Can be used multiple times."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, app_or_project, name, target=None, **options):
         self.app_or_project = app_or_project
@@ -233,6 +236,7 @@ class TemplateCommand(BaseCommand):
                     shutil.rmtree(path_to_remove)
 
         run_formatters([top_dir], **formatter_paths, stderr=self.stderr)
+        logger.info("handle(self,app_or_project,name,target)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, app_or_project, name, target)
 
     def handle_template(self, template, subdir):
         """
@@ -290,11 +294,13 @@ class TemplateCommand(BaseCommand):
                     type=name_or_dir,
                 )
             )
+            logger.info("validate_name(self,name,name_or_dir)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, name, name_or_dir)
 
     def download(self, url):
         """
         Download the given URL and return the file name.
         """
+        logger.warning("download(self,url)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, url)
 
         def cleanup_url(url):
             tmp = url.rstrip("/")
@@ -393,6 +399,7 @@ class TemplateCommand(BaseCommand):
         os.umask(current_umask)
         current_mode = stat.S_IMODE(os.stat(old_path).st_mode)
         os.chmod(new_path, current_mode & ~current_umask)
+        logger.warning("apply_umask(self,old_path,new_path)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, old_path, new_path)
 
     def make_writeable(self, filename):
         """
@@ -403,3 +410,4 @@ class TemplateCommand(BaseCommand):
             st = os.stat(filename)
             new_permissions = stat.S_IMODE(st.st_mode) | stat.S_IWUSR
             os.chmod(filename, new_permissions)
+            logger.warning("make_writeable(self,filename)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, filename)

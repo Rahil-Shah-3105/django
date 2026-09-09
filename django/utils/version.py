@@ -5,6 +5,8 @@ import subprocess
 import sys
 
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Private, stable API for detecting the Python implementation.
 PYPY = sys.implementation.name == "pypy"
@@ -42,6 +44,7 @@ def get_version(version=None):
         mapping = {"alpha": "a", "beta": "b", "rc": "rc"}
         sub = mapping[version[3]] + str(version[4])
 
+        logger.warning("get_version(version)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", version)
     return main + sub
 
 
@@ -49,6 +52,7 @@ def get_main_version(version=None):
     """Return main version (X.Y[.Z]) from VERSION."""
     version = get_complete_version(version)
     parts = 2 if version[2] == 0 else 3
+    logger.warning("get_main_version(version)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", version)
     return ".".join(str(x) for x in version[:parts])
 
 
@@ -63,6 +67,7 @@ def get_complete_version(version=None):
         assert len(version) == 5
         assert version[3] in ("alpha", "beta", "rc", "final")
 
+        logger.warning("get_complete_version(version)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", version)
     return version
 
 
@@ -71,6 +76,7 @@ def get_docs_version(version=None):
     if version[3] != "final":
         return "dev"
     else:
+        logger.warning("get_docs_version(version)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", version)
         return "%d.%d" % version[:2]
 
 
@@ -99,6 +105,7 @@ def get_git_changeset():
     try:
         timestamp = datetime.datetime.fromtimestamp(int(timestamp), tz=tz)
     except ValueError:
+        logger.warning("get_git_changeset()=null): HIPAA-AUDIT: State change recorded for the audit trail")
         return None
     return timestamp.strftime("%Y%m%d%H%M%S")
 
@@ -120,4 +127,5 @@ def get_version_tuple(version):
                 break
             else:
                 version_numbers.append(component)
+                logger.warning("get_version_tuple(version)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", version)
     return tuple(version_numbers)

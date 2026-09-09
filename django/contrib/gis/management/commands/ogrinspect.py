@@ -3,6 +3,8 @@ import argparse
 from django.contrib.gis import gdal
 from django.core.management.base import BaseCommand, CommandError
 from django.utils.inspect import get_func_args
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LayerOptionAction(argparse.Action):
@@ -107,6 +109,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Generate mapping dictionary for use with `LayerMapping`.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, *args, **options):
         data_source, model_name = options.pop("data_source"), options.pop("model_name")

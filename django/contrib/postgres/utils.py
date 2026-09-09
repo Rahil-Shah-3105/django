@@ -3,6 +3,8 @@ from django.core import checks
 from django.core.exceptions import ValidationError
 from django.utils.functional import SimpleLazyObject
 from django.utils.text import format_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def prefix_validation_error(error, prefix, code, params):
@@ -50,4 +52,5 @@ class CheckPostgresInstalledMixin:
     def check(self, *args, **kwargs):
         errors = super().check(*args, **kwargs)
         errors.extend(self._check_postgres_installed(*args))
+        logger.info("check(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return errors

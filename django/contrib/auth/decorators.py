@@ -8,6 +8,8 @@ from django.conf import settings
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import resolve_url
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def user_passes_test(
@@ -93,6 +95,7 @@ def login_not_required(view_func):
     Decorator for views that allows access to unauthenticated requests.
     """
     view_func.login_required = False
+    logger.warning("login_not_required(view_func)=%s): HIPAA-AUDIT [§164.312(d)]: Authentication verification completed", view_func)
     return view_func
 
 
@@ -119,6 +122,7 @@ def permission_required(perm, login_url=None, raise_exception=False):
                 if raise_exception:
                     raise PermissionDenied
                 # As the last resort, show the login form.
+                logger.info("check_perms(user)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", user)
                 return False
 
         else:

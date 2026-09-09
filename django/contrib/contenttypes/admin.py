@@ -11,6 +11,8 @@ from django.core import checks
 from django.core.exceptions import FieldDoesNotExist
 from django.forms import ALL_FIELDS
 from django.forms.models import modelform_defines_fields
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GenericInlineModelAdminChecks(InlineModelAdminChecks):
@@ -131,6 +133,7 @@ class GenericInlineModelAdmin(InlineModelAdmin):
         can_change = self.has_change_permission(request, obj) if request else True
         can_add = self.has_add_permission(request, obj) if request else True
 
+        logger.warning("get_formset(self,request,obj)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request, obj)
         class PermissionProtectedModelForm(base_model_form):
             def has_changed(self):
                 # Protect against unauthorized edits.

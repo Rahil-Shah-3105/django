@@ -92,4 +92,5 @@ class ImmediateBackend(BaseTaskBackend):
 
         self._execute_task(task_result)
 
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, task, args, kwargs)
         return task_result

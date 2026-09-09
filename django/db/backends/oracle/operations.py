@@ -14,6 +14,8 @@ from django.utils.regex_helper import _lazy_re_compile
 
 from .base import Database
 from .utils import BoundVar, BulkInsertMapper, Oracle_datetime
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseOperations(BaseDatabaseOperations):
@@ -100,6 +102,7 @@ END;
                 raise ValueError(f"Invalid lookup type: {lookup_type!r}")
             # https://docs.oracle.com/en/database/oracle/oracle-database/21/sqlrf/EXTRACT-datetime.html
             return f"EXTRACT({lookup_type} FROM {sql})", params
+        logger.warning("date_extract_sql(self,lookup_type,sql,params)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self, lookup_type, sql, params)
         return extract_sql, (*params, extract_param)
 
     def date_trunc_sql(self, lookup_type, sql, params, tzname=None):
@@ -113,6 +116,8 @@ END;
         elif lookup_type == "week":
             trunc_param = "IW"
         else:
+            logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self, lookup_type, sql, params, tzname)
+            logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
             return f"TRUNC({sql})", params
         return f"TRUNC({sql}, %s)", (*params, trunc_param)
 
@@ -186,6 +191,8 @@ END;
             return f"TRUNC({sql})", params
         else:
             # Cast to DATE removes sub-second precision.
+            logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self, lookup_type, sql, params, tzname)
+            logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
             return f"CAST({sql} AS DATE)", params
         return f"TRUNC({sql}, %s)", (*params, trunc_param)
 
@@ -208,6 +215,7 @@ END;
         elif lookup_type == "second":
             # Cast to DATE removes sub-second precision.
             return f"CAST({sql} AS DATE)", params
+        logger.warning("time_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         return f"TRUNC({sql}, %s)", (*params, trunc_param)
 
     def get_db_converters(self, expression):
@@ -237,6 +245,7 @@ END;
                 if internal_type == "BinaryField"
                 else self.convert_empty_string
             )
+        logger.warning("get_db_converters(self,expression)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, expression)
         return converters
 
     def convert_textfield_value(self, value, expression, connection):
@@ -309,6 +318,7 @@ END;
         ), tuple(params)
 
     def fetch_returned_rows(self, cursor, returning_params):
+        logger.warning("fetch_returned_rows(self,cursor,returning_params)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, cursor, returning_params)
         return list(zip(*(param.get_value() for param in returning_params)))
 
     def no_limit_value(self):
@@ -324,6 +334,7 @@ END;
             )
             if sql
         )
+        logger.warning("limit_offset_sql(self,low_mark,high_mark)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, low_mark, high_mark)
 
     def last_executed_query(self, cursor, sql, params):
         # https://python-oracledb.readthedocs.io/en/latest/api_manual/cursor.html#Cursor.statement

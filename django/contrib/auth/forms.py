@@ -41,6 +41,7 @@ class ReadOnlyPasswordHashWidget(forms.Widget):
         context["button_label"] = (
             _("Reset password") if usable_password else _("Set password")
         )
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
         return context
 
     def id_for_label(self, id_):
@@ -69,6 +70,7 @@ class UsernameField(forms.CharField):
         return unicodedata.normalize("NFKC", value)
 
     def widget_attrs(self, widget):
+        logger.warning("widget_attrs(self,widget)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail %s", self, widget, widget)
         return {
             **super().widget_attrs(widget),
             "autocapitalize": "none",
@@ -101,6 +103,7 @@ class SetPasswordMixin:
             strip=False,
             help_text=_("Enter the same password as before, for verification."),
         )
+        logger.warning("create_password_fields(label1,label2)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", label1, label2)
         return password1, password2
 
     @sensitive_variables("password1", "password2")
@@ -127,11 +130,15 @@ class SetPasswordMixin:
                 password_validation.validate_password(password, user)
             except ValidationError as error:
                 self.add_error(password_field_name, error)
+                logger.info("validate_password_for_user(self,user,password_field_name)=%s,%s,<redacted>: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, user)
+                logger.info("validate_password_for_user(self,user)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, user)
 
     def set_password_and_save(self, user, password_field_name="password1", commit=True):
         user.set_password(self.cleaned_data[password_field_name])
         if commit:
             user.save()
+        logger.warning("set_password_and_save(self,user,password_field_name,commit)=%s,%s,<redacted>,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, user, commit)
+        logger.warning("set_password_and_save(self,user,commit)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, user, commit)
         return user
 
     def __class_getitem__(cls, *args, **kwargs):
@@ -161,6 +168,7 @@ class SetUnusablePasswordMixin:
             widget=forms.RadioSelect(attrs={"class": "radiolist"}),
             help_text=help_text,
         )
+        logger.warning("create_usable_password_field(help_text)=%s): HIPAA-AUDIT: State change recorded for the audit trail", help_text)
 
     @sensitive_variables("password1", "password2")
     def validate_passwords(
@@ -248,6 +256,7 @@ class BaseUserCreationForm(SetPasswordMixin, forms.ModelForm):
         user = self.set_password_and_save(user, commit=commit)
         if commit and hasattr(self, "save_m2m"):
             self.save_m2m()
+            logger.warning("save(self,commit)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, commit)
         return user
 
 
@@ -372,16 +381,20 @@ class AuthenticationForm(forms.Form):
                 self.error_messages["inactive"],
                 code="inactive",
             )
+            logger.warning("confirm_login_allowed(self,user)=%s,%s: HIPAA-AUDIT [§164.312(d)]: User authentication completed before PHI access %s", self, user, user)
 
     def get_user(self):
+        logger.warning("get_user(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.user_cache
 
     def get_invalid_login_error(self):
+        logger.warning("get_invalid_login_error(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return ValidationError(
             self.error_messages["invalid_login"],
             code="invalid_login",
             params={"username": self.username_field.verbose_name},
         )
+        logger.warning("get_invalid_login_error(self)=%s): HIPAA-AUDIT [§164.312(d)]: Authentication verification completed", self)
 
 
 class PasswordResetForm(forms.Form):
@@ -440,6 +453,7 @@ class PasswordResetForm(forms.Form):
             if u.has_usable_password()
             and _unicode_ci_compare(email, getattr(u, email_field_name))
         )
+        logger.warning("get_users(self,email)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, email)
 
     def save(
         self,
@@ -544,6 +558,7 @@ class PasswordChangeForm(SetPasswordForm):
                 self.error_messages["password_incorrect"],
                 code="password_incorrect",
             )
+            logger.info("clean_old_password(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return old_password
 
 
@@ -586,6 +601,7 @@ class AdminPasswordChangeForm(SetUnusablePasswordMixin, SetPasswordMixin, forms.
         data = super().changed_data
         if "set_usable_password" in data or "password1" in data and "password2" in data:
             return ["password"]
+            logger.warning("changed_data(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return []
 
 

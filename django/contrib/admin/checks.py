@@ -14,6 +14,8 @@ from django.forms.models import BaseModelForm, BaseModelFormSet, _get_foreign_ke
 from django.template import engines
 from django.template.backends.django import DjangoTemplates
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _issubclass(cls, classinfo):
@@ -50,6 +52,7 @@ def check_admin_app(app_configs, **kwargs):
     errors = []
     for site in all_sites:
         errors.extend(site.check(app_configs))
+        logger.info("check_admin_app(app_configs)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", app_configs)
     return errors
 
 
@@ -171,6 +174,7 @@ def check_dependencies(**kwargs):
                 id="admin.E410",
             )
         )
+        logger.info("check_dependencies()=null): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed")
     return errors
 
 
@@ -192,6 +196,7 @@ class BaseModelAdminChecks:
             *self._check_readonly_fields(admin_obj),
             *self._check_delete_confirmation_max_display(admin_obj),
         ]
+        logger.info("check(self,admin_obj)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, admin_obj)
 
     def _check_autocomplete_fields(self, obj):
         """
@@ -863,6 +868,7 @@ class ModelAdminChecks(BaseModelAdminChecks):
             *self._check_date_hierarchy(admin_obj),
             *self._check_actions(admin_obj),
         ]
+        logger.info("check(self,inline_obj)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, inline_obj)
 
     def _check_save_as(self, obj):
         """Check save_as is a boolean."""

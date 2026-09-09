@@ -20,6 +20,8 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @admin.register(Group)
@@ -103,6 +105,7 @@ class UserAdmin(admin.ModelAdmin):
             ),
             *super().get_urls(),
         ]
+        logger.warning("get_urls(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def lookup_allowed(self, lookup, value, request):
         # Don't allow lookups involving passwords.
@@ -116,6 +119,7 @@ class UserAdmin(admin.ModelAdmin):
             return self._add_view(request, form_url, extra_context)
 
         with transaction.atomic(using=router.db_for_write(self.model)):
+            logger.warning("add_view(self,request,form_url,extra_context)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request, form_url, extra_context)
             return self._add_view(request, form_url, extra_context)
 
     def _add_view(self, request, form_url="", extra_context=None):
@@ -248,4 +252,5 @@ class UserAdmin(admin.ModelAdmin):
         if "_addanother" not in request.POST and IS_POPUP_VAR not in request.POST:
             request.POST = request.POST.copy()
             request.POST["_continue"] = 1
+            logger.warning("response_add(self,request,obj,post_url_continue)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request, obj, post_url_continue)
         return super().response_add(request, obj, post_url_continue)

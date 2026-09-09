@@ -1,5 +1,7 @@
 import functools
 import uuid
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class IntConverter:
@@ -60,6 +62,7 @@ def register_converter(converter, type_name):
 
     from django.urls.resolvers import _route_to_regex
 
+    logger.warning("register_converter(converter,type_name)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", converter, type_name)
     _route_to_regex.cache_clear()
 
 

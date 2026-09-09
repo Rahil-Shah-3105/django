@@ -5,6 +5,8 @@ from django.utils.safestring import mark_safe
 
 from .base import Node, Template, TemplateSyntaxError, TextNode, Variable, token_kwargs
 from .library import Library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -22,6 +24,7 @@ class BlockContext:
     def add_blocks(self, blocks):
         for name, block in blocks.items():
             self.blocks[name].insert(0, block)
+            logger.warning("add_blocks(self,blocks)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, blocks)
 
     def pop(self, name):
         try:
@@ -36,6 +39,7 @@ class BlockContext:
         try:
             return self.blocks[name][-1]
         except IndexError:
+            logger.warning("get_block(self,name)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, name)
             return None
 
 
@@ -112,6 +116,7 @@ class ExtendsNode(Node):
             skip=history,
         )
         history.append(origin)
+        logger.warning("find_template(self,template_name,context)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, template_name, context)
         return template
 
     def get_parent(self, context):
@@ -129,6 +134,7 @@ class ExtendsNode(Node):
         if isinstance(getattr(parent, "template", None), Template):
             # parent is a django.template.backends.django.Template
             return parent.template
+        logger.warning("get_parent(self,context)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, context)
         return self.find_template(parent, context)
 
     def render(self, context):

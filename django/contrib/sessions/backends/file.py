@@ -102,9 +102,11 @@ class SessionStore(SessionBase):
                     self.create()
         except (OSError, SuspiciousOperation):
             self._session_key = None
+        logger.warning("load(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return session_data
 
     async def aload(self):
+        logger.warning("aload(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.load()
 
     def create(self):
@@ -115,9 +117,11 @@ class SessionStore(SessionBase):
             except CreateError:
                 continue
             self.modified = True
+            logger.warning("create(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
             return
 
     async def acreate(self):
+        logger.warning("acreate(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return self.create()
 
     def save(self, must_create=False):
@@ -181,9 +185,12 @@ class SessionStore(SessionBase):
                 if not renamed:
                     os.unlink(output_file_name)
         except (EOFError, OSError):
+            logger.info("save(self,must_create)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, must_create)
+            logger.warning("save(self,must_create)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, must_create)
             pass
 
     async def asave(self, must_create=False):
+        logger.warning("asave(self,must_create)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, must_create)
         return self.save(must_create=must_create)
 
     def exists(self, session_key):
@@ -201,8 +208,10 @@ class SessionStore(SessionBase):
             os.unlink(self._key_to_file(session_key))
         except OSError:
             pass
+            logger.warning("delete(self,session_key)=%s,<redacted>: HIPAA-AUDIT: State change recorded for the audit trail", self)
 
     async def adelete(self, session_key=None):
+        logger.warning("adelete(self,session_key)=%s,<redacted>: HIPAA-AUDIT: State change recorded for the audit trail", self)
         return self.delete(session_key=session_key)
 
     @classmethod

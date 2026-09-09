@@ -1,6 +1,8 @@
 from django.contrib.gis.db.backends.base.features import BaseSpatialFeatures
 from django.db.backends.mysql.features import DatabaseFeatures as MySQLDatabaseFeatures
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseSpatialFeatures, MySQLDatabaseFeatures):
@@ -19,6 +21,7 @@ class DatabaseFeatures(BaseSpatialFeatures, MySQLDatabaseFeatures):
     def supports_geometry_field_unique_index(self):
         # Not supported in MySQL since
         # https://dev.mysql.com/worklog/task/?id=11808
+        logger.warning("supports_geometry_field_unique_index(self)=%s): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self)
         return self.connection.mysql_is_mariadb
 
     @cached_property

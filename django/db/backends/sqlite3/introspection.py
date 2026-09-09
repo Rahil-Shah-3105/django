@@ -8,6 +8,8 @@ from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
 from django.db.backends.base.introspection import TableInfo
 from django.db.models import Index
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldInfo = namedtuple(
     "FieldInfo", [*BaseFieldInfo._fields, "pk", "has_json_constraint"]
@@ -19,6 +21,7 @@ field_size_re = _lazy_re_compile(r"^\s*(?:var)?char\s*\(\s*(\d+)\s*\)\s*$")
 def get_field_size(name):
     """Extract the size number from a "varchar(11)" type name"""
     m = field_size_re.search(name)
+    logger.warning("get_field_size(name)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", name)
     return int(m[1]) if m else None
 
 

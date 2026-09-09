@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.recorder import MigrationRecorder
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -53,6 +55,7 @@ class Command(BaseCommand):
         )
 
         parser.set_defaults(format="list")
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, *args, **options):
         self.verbosity = options["verbosity"]
@@ -130,6 +133,8 @@ class Command(BaseCommand):
                         shown.add(plan_node)
             # If we didn't print anything, then a small message
             if not shown:
+                logger.info("show_list(self,connection,app_names)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, connection, app_names)
+                logger.warning("show_list(self,connection,app_names)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, connection, app_names)
                 self.stdout.write(" (no migrations)", self.style.ERROR)
 
     def show_plan(self, connection, app_names=None):
@@ -156,6 +161,7 @@ class Command(BaseCommand):
                     plan.append(node)
                     seen.add(migration)
 
+                    logger.info("show_plan(self,connection,app_names)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, connection, app_names)
         # Output
         def print_deps(node):
             out = []

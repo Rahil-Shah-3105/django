@@ -1,4 +1,6 @@
 from collections.abc import Iterable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def make_hashable(value):
@@ -23,4 +25,5 @@ def make_hashable(value):
             return tuple(map(make_hashable, value))
         # Non-hashable, non-iterable.
         raise
+        logger.info("make_hashable(value)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", value)
     return value

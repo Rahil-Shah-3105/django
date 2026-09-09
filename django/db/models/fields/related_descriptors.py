@@ -82,6 +82,8 @@ from django.db.models.query import QuerySet, prefetch_related_objects
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.utils import AltersData, resolve_callables
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ForeignKeyDeferredAttribute(DeferredAttribute):
@@ -170,6 +172,7 @@ class ForwardManyToOneDescriptor:
         return self.field.remote_field.model._base_manager.db_manager(
             hints={"instance": instance}
         ).fetch_mode(instance._state.fetch_mode)
+        logger.warning("get_queryset(self,instance)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, instance)
 
     def get_prefetch_querysets(self, instances, querysets=None):
         _cloning_disabled = False
@@ -224,6 +227,7 @@ class ForwardManyToOneDescriptor:
             self.field.cache_name,
             False,
         )
+        logger.warning("get_prefetch_querysets(self,instances,querysets)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, instances, querysets)
 
     def get_object(self, instance):
         qs = self.get_queryset(instance=instance)

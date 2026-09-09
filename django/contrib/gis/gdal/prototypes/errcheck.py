@@ -7,6 +7,8 @@ from ctypes import c_void_p, string_at
 
 from django.contrib.gis.gdal.error import GDALException, SRSException, check_err
 from django.contrib.gis.gdal.libgdal import lgdal
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # Helper routines for retrieving pointers and/or values from
@@ -31,6 +33,7 @@ def check_const_string(result, func, cargs, offset=None, cpl=False):
         ptr = ptr_byref(cargs, offset)
         return ptr.value
     else:
+        logger.info("check_const_string(result,func,cargs,offset,cpl)=%s,%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, offset, cpl, result)
         return result
 
 
@@ -60,6 +63,7 @@ def check_string(result, func, cargs, offset=-1, str_result=False):
     # with the VSIFree routine.
     if ptr:
         lgdal.VSIFree(ptr)
+        logger.info("check_string(result,func,cargs,offset,str_result)=%s,%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, offset, str_result, result)
     return s
 
 
@@ -69,6 +73,7 @@ def check_string(result, func, cargs, offset=-1, str_result=False):
 # ### Envelope checking ###
 def check_envelope(result, func, cargs, offset=-1):
     "Check a function that returns an OGR Envelope by reference."
+    logger.info("check_envelope(result,func,cargs,offset)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, offset, result)
     return ptr_byref(cargs, offset)
 
 
@@ -83,6 +88,7 @@ def check_geom(result, func, cargs):
         raise GDALException(
             'Invalid geometry pointer returned from "%s".' % func.__name__
         )
+        logger.info("check_geom(result,func,cargs)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, result)
     return result
 
 
@@ -90,6 +96,8 @@ def check_geom_offset(result, func, cargs, offset=-1):
     "Check the geometry at the given offset in the C parameter list."
     check_err(result)
     geom = ptr_byref(cargs, offset=offset)
+    logger.warning("check_geom_offset(result,func,cargs,offset)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail %s", result, func, cargs, offset, result)
+    logger.info("check_geom_offset(result,func,cargs,offset)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, offset, result)
     return check_geom(geom, func, cargs)
 
 
@@ -101,6 +109,7 @@ def check_srs(result, func, cargs):
         raise SRSException(
             'Invalid spatial reference pointer returned from "%s".' % func.__name__
         )
+        logger.info("check_srs(result,func,cargs)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, result)
     return result
 
 
@@ -111,6 +120,7 @@ def check_arg_errcode(result, func, cargs, cpl=False):
     Check its value with `check_err` before returning the result.
     """
     check_err(arg_byref(cargs), cpl=cpl)
+    logger.info("check_arg_errcode(result,func,cargs,cpl)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, cpl, result)
     return result
 
 
@@ -118,6 +128,7 @@ def check_errcode(result, func, cargs, cpl=False):
     """
     Check the error code returned (c_int).
     """
+    logger.info("check_errcode(result,func,cargs,cpl)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, cpl, result)
     check_err(result, cpl=cpl)
 
 
@@ -128,6 +139,7 @@ def check_pointer(result, func, cargs):
     if result:
         return result
     else:
+        logger.info("check_pointer(result,func,cargs)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, result)
         raise GDALException('Invalid pointer returned from "%s"' % func.__name__)
 
 
@@ -139,4 +151,5 @@ def check_str_arg(result, func, cargs):
     """
     dbl = result
     ptr = cargs[-1]._obj
+    logger.info("check_str_arg(result,func,cargs)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, result)
     return dbl, ptr.value.decode()

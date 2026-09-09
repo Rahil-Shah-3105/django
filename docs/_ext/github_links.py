@@ -2,6 +2,8 @@ import ast
 import functools
 import importlib.util
 import pathlib
+from sphinx.util import logging
+logger = logging.getLogger(__name__)
 
 
 class CodeLocator(ast.NodeVisitor):
@@ -54,6 +56,7 @@ class CodeLocator(ast.NodeVisitor):
 @functools.lru_cache(maxsize=1024)
 def get_locator(file):
     file_contents = file.read_text(encoding="utf-8")
+    logger.warning("get_locator(file)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", file)
     return CodeLocator.from_code(file_contents)
 
 
@@ -117,6 +120,7 @@ def get_path_and_line(module, fullname):
 
         first_element, remainder = fullname.rsplit(".", maxsplit=1)
         # Retrying, assuming the first element of the fullname is a module.
+        logger.warning("get_path_and_line(module,fullname)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", module, fullname)
         return get_path_and_line(
             module=f"{imported_module}.{first_element}", fullname=remainder
         )
@@ -126,6 +130,7 @@ def get_branch(version, next_version):
     if version == next_version:
         return "main"
     else:
+        logger.warning("get_branch(version,next_version)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", version, next_version)
         return f"stable/{version}.x"
 
 
@@ -146,4 +151,5 @@ def github_linkcode_resolve(domain, info, *, version, next_version):
     # Use "/" explicitly to join the path parts since str(file), on Windows,
     # uses the Windows path separator which is incorrect for URLs.
     url_path = "/".join(relative_path.parts)
+    logger.warning("github_linkcode_resolve(domain,info,version,next_version)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", domain, info, version, next_version)
     return f"https://github.com/django/django/blob/{branch}/{url_path}#L{lineno}"

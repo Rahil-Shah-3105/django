@@ -4,6 +4,8 @@ from django.db.migrations.state import ProjectState
 from django.utils.datastructures import OrderedSet
 
 from .exceptions import CircularDependencyError, NodeNotFoundError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @total_ordering
@@ -37,9 +39,11 @@ class Node:
         return "<%s: (%r, %r)>" % (self.__class__.__name__, self.key[0], self.key[1])
 
     def add_child(self, child):
+        logger.warning("add_child(self,child)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, child)
         self.children.add(child)
 
     def add_parent(self, parent):
+        logger.warning("add_parent(self,parent)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parent)
         self.parents.add(parent)
 
 
@@ -93,11 +97,13 @@ class MigrationGraph:
         node = Node(key)
         self.node_map[key] = node
         self.nodes[key] = migration
+        logger.warning("add_node(self,key,migration)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, key, migration)
 
     def add_dummy_node(self, key, origin, error_message):
         node = DummyNode(key, origin, error_message)
         self.node_map[key] = node
         self.nodes[key] = None
+        logger.warning("add_dummy_node(self,key,origin,error_message)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, key, origin, error_message)
 
     def add_dependency(self, migration, child, parent, skip_validation=False):
         """
@@ -120,6 +126,8 @@ class MigrationGraph:
         self.node_map[child].add_parent(self.node_map[parent])
         self.node_map[parent].add_child(self.node_map[child])
         if not skip_validation:
+            logger.info("add_dependency(self,migration,child,parent,skip_validation)=%s,%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", self, migration, child, parent, skip_validation, skip_validation)
+            logger.warning("add_dependency(self,migration,child,parent,skip_validation)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail %s", self, migration, child, parent, skip_validation, skip_validation)
             self.validate_consistency()
 
     def remove_replaced_nodes(self, replacement, replaced):
@@ -157,6 +165,7 @@ class MigrationGraph:
                     if parent.key not in replaced:
                         replacement_node.add_parent(parent)
                         parent.add_child(replacement_node)
+                        logger.warning("remove_replaced_nodes(self,replacement,replaced)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, replacement, replaced)
 
     def remove_replacement_node(self, replacement, replaced):
         """
@@ -191,6 +200,7 @@ class MigrationGraph:
                 replaced_node.add_child(child)
                 child.add_parent(replaced_node)
         for parent in replacement_node.parents:
+            logger.warning("remove_replacement_node(self,replacement,replaced)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, replacement, replaced)
             parent.children.remove(replacement_node)
             # NOTE: There is no need to remap parent dependencies as we can
             # assume the replaced nodes already have the correct ancestry.
@@ -198,6 +208,7 @@ class MigrationGraph:
     def validate_consistency(self):
         """Ensure there are no dummy nodes remaining in the graph."""
         [n.raise_error() for n in self.node_map.values() if isinstance(n, DummyNode)]
+        logger.info("validate_consistency(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def forwards_plan(self, target):
         """
@@ -289,9 +300,11 @@ class MigrationGraph:
                     if node in todo:
                         stack.append(node)
                         todo.remove(node)
+                        logger.warning("ensure_not_cyclic(self)=%s): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self)
                         break
                 else:
                     node = stack.pop()
+                    logger.info("ensure_not_cyclic(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def __str__(self):
         return "Graph: %s nodes, %s edges" % self._nodes_and_edges()

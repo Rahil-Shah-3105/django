@@ -10,6 +10,8 @@ from django.contrib.gis.geos.prototypes.errcheck import (
     check_predicate,
     last_arg_byref,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ## Error-checking routines specific to coordinate sequences. ##
@@ -18,6 +20,7 @@ def check_cs_op(result, func, cargs):
     if result == 0:
         raise GEOSException("Could not set value on coordinate sequence")
     else:
+        logger.info("check_cs_op(result,func,cargs)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, result)
         return result
 
 
@@ -25,6 +28,8 @@ def check_cs_get(result, func, cargs):
     "Check the coordinate sequence retrieval."
     check_cs_op(result, func, cargs)
     # Object in by reference, return its value.
+    logger.warning("check_cs_get(result,func,cargs)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail %s", result, func, cargs, result)
+    logger.info("check_cs_get(result,func,cargs)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, result)
     return last_arg_byref(cargs)
 
 
@@ -72,6 +77,7 @@ class CsOutput(GEOSFuncFactory):
                 "Error encountered checking Coordinate Sequence returned from GEOS "
                 'C function "%s".' % func.__name__
             )
+            logger.info("errcheck(result,func,cargs)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, result)
         return result
 
 

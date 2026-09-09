@@ -8,6 +8,8 @@ from django.utils.functional import cached_property
 from django.utils.version import PY314
 
 from .base import Database
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -158,6 +160,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         setlimit(SQLITE_LIMIT_VARIABLE_NUMBER, N).
         """
         self.connection.ensure_connection()
+        logger.warning("max_query_params(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.connection.connection.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
 
     @cached_property
@@ -168,6 +171,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     cursor.execute('SELECT JSON(\'{"a": "b"}\')')
             except OperationalError:
                 return False
+        logger.warning("supports_json_field(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return True
 
     can_introspect_json_field = property(operator.attrgetter("supports_json_field"))

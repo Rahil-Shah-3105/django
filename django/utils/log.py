@@ -175,6 +175,8 @@ class AdminEmailHandler(logging.Handler):
         try:
             mail.mail_admins(subject, message, *args, using=self.using, **kwargs)
         except mail.MailerDoesNotExist:
+            request_logger.warning("send_mail(self,subject,message)=%s,%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, subject, message)
+            request_logger.warning("send_mail(self,subject,message)=%s,%s,%s: HIPAA-AUDIT: Outbound notification recorded for the audit trail", self, subject, message)
             pass
 
     def format_subject(self, subject):

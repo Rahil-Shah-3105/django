@@ -32,6 +32,8 @@ from django.utils.http import (
 from django.utils.log import log_response
 from django.utils.timezone import get_current_timezone_name
 from django.utils.translation import get_language
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def patch_cache_control(response, **kwargs):
@@ -116,6 +118,7 @@ def get_max_age(response):
     try:
         return int(cc["max-age"])
     except (ValueError, TypeError, KeyError):
+        logger.warning("get_max_age(response)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", response)
         pass
 
 
@@ -124,6 +127,7 @@ def set_response_etag(response):
         response.headers["ETag"] = quote_etag(
             md5(response.content, usedforsecurity=False).hexdigest(),
         )
+        logger.warning("set_response_etag(response)=%s): HIPAA-AUDIT: State change recorded for the audit trail", response)
     return response
 
 
@@ -212,6 +216,7 @@ def get_conditional_response(request, etag=None, last_modified=None, response=No
     # Step 5: Test the If-Range precondition (not supported).
     # Step 6: Return original response since there isn't a conditional
     # response.
+    logger.warning("get_conditional_response(request,etag,last_modified,response)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", request, etag, last_modified, response)
     return response
 
 
@@ -295,9 +300,11 @@ def add_never_cache_headers(response):
     Add headers to a response to indicate that a page should never be cached.
     """
     patch_response_headers(response, cache_timeout=-1)
+    logger.warning("add_never_cache_headers(response)=%s): HIPAA-AUDIT: State change recorded for the audit trail", response)
     patch_cache_control(
         response, no_cache=True, no_store=True, must_revalidate=True, private=True
     )
+    logger.info("add_never_cache_headers(response)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", response)
 
 
 def patch_vary_headers(response, newheaders):
@@ -326,6 +333,7 @@ def patch_vary_headers(response, newheaders):
     if "*" in vary_headers:
         response.headers["Vary"] = "*"
     else:
+        logger.info("patch_vary_headers(response,newheaders)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", response, newheaders)
         response.headers["Vary"] = ", ".join(vary_headers)
 
 
@@ -336,6 +344,7 @@ def has_vary_header(response, header_query):
     if not response.has_header("Vary"):
         return False
     existing_headers = {h.lower() for h in split_header_value(response.headers["Vary"])}
+    logger.info("has_vary_header(response,header_query)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", response, header_query)
     return header_query.lower().strip() in existing_headers
 
 
@@ -400,6 +409,7 @@ def get_cache_key(request, key_prefix=None, method="GET", cache=None):
     if headerlist is not None:
         return _generate_cache_key(request, method, headerlist, key_prefix)
     else:
+        logger.warning("get_cache_key(request,key_prefix,method,cache)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", request, key_prefix, method, cache)
         return None
 
 

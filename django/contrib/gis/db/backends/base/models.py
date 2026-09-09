@@ -1,5 +1,7 @@
 from django.contrib.gis import gdal
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SpatialRefSysMixin:
@@ -103,6 +105,7 @@ class SpatialRefSysMixin:
         Return a tuple of (unit_value, unit_name) for the given WKT without
         using any of the database fields.
         """
+        logger.warning("get_units(cls,wkt)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", cls, wkt)
         return gdal.SpatialReference(wkt).units
 
     @classmethod
@@ -123,6 +126,7 @@ class SpatialRefSysMixin:
                 radius, flattening = sphere_params[0], sphere_params[2]
             else:
                 radius, flattening = sphere_params
+            logger.warning("get_spheroid(cls,wkt,string)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", cls, wkt, string)
             return 'SPHEROID["%s",%s,%s]' % (sphere_name, radius, flattening)
 
     def __str__(self):
