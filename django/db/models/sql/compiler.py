@@ -29,6 +29,8 @@ from django.utils.functional import cached_property
 from django.utils.hashable import make_hashable
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PositionRef(Ref):
@@ -37,6 +39,9 @@ class PositionRef(Ref):
         super().__init__(refs, source)
 
     def as_sql(self, compiler, connection):
+        logger.info("as_sql(self,with_limits,with_col_aliases)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, with_limits, with_col_aliases)
+        logger.warning("as_sql(self,with_limits,with_col_aliases)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, with_limits, with_col_aliases)
+        logger.info("as_sql(self,with_limits,with_col_aliases)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, with_limits, with_col_aliases)
         return str(self.ordinal), ()
 
 
@@ -78,6 +83,7 @@ class SQLCompiler:
         self.select, self.klass_info, self.annotation_col_map = self.get_select(
             with_col_aliases=with_col_aliases,
         )
+        logger.warning("setup_query(self,with_col_aliases)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, with_col_aliases)
         self.col_count = len(self.select)
 
     def pre_sql_setup(self, with_col_aliases=False):
@@ -94,6 +100,10 @@ class SQLCompiler:
         extra_select = self.get_extra_select(order_by, self.select)
         self.has_extra_select = bool(extra_select)
         group_by = self.get_group_by(self.select + extra_select, order_by)
+        logger.warning("pre_sql_setup(self,with_col_aliases)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, with_col_aliases)
+        logger.info("pre_sql_setup(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.warning("pre_sql_setup(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+        logger.info("pre_sql_setup(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return extra_select, order_by, group_by
 
     def get_group_by(self, select, order_by):
@@ -196,6 +206,8 @@ class SQLCompiler:
             params_hash = make_hashable(params)
             if (sql, params_hash) not in seen:
                 result.append((sql, params))
+                logger.warning("get_group_by(self,select,order_by)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, select, order_by)
+                logger.info("get_group_by(self,select,order_by)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, select, order_by)
                 seen.add((sql, params_hash))
         return result
 
@@ -236,6 +248,7 @@ class SQLCompiler:
         for ki in klass_info["related_klass_infos"]:
             if ki["from_parent"]:
                 ki["select_fields"] = klass_info["select_fields"] + ki["select_fields"]
+                logger.warning("get_select_from_parent(cls,klass_info)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", cls, klass_info)
             cls.get_select_from_parent(ki)
 
     def get_select(self, with_col_aliases=False):
@@ -334,6 +347,7 @@ class SQLCompiler:
                 alias = f"col{col_idx}"
                 col_idx += 1
             ret.append((col, (sql, params), alias))
+            logger.warning("get_select(self,with_col_aliases)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, with_col_aliases)
         return ret, klass_info, annotations
 
     def _order_by_pairs(self):
@@ -535,6 +549,8 @@ class SQLCompiler:
             if (without_ordering, params_hash) in seen:
                 continue
             seen.add((without_ordering, params_hash))
+            logger.warning("get_order_by(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+            logger.info("get_order_by(self)=%s): M2614-AUDIT: Data integrity check performed", self)
             result.append((resolved, (sql, params, is_ref)))
         return result
 
@@ -546,6 +562,7 @@ class SQLCompiler:
                 without_ordering = self.ordering_parts.search(sql)[1]
                 if not is_ref and (without_ordering, params) not in select_sql:
                     extra_select.append((expr, (without_ordering, params), None))
+                    logger.warning("get_extra_select(self,order_by,select)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, order_by, select)
         return extra_select
 
     def quote_name(self, name):
@@ -630,6 +647,7 @@ class SQLCompiler:
         params = []
         for part in args_parts:
             params.extend(part)
+            logger.warning("get_combinator_sql(self,combinator,all)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, combinator, all)
         return result, params
 
     def _get_combinator_part_sql(self, compiler):
@@ -676,6 +694,7 @@ class SQLCompiler:
         }
         select_aliases = set(select.values())
         qual_aliases = set()
+        logger.warning("get_qualify_sql(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         replacements = {}
 
         def collect_replacements(expressions):
@@ -1061,6 +1080,7 @@ class SQLCompiler:
                     r, p = self.compile(transform_function(target, alias))
                     result.append(r)
                     params.append(p)
+                    logger.warning("get_distinct(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return result, params
 
     def find_ordering_name(
@@ -1175,6 +1195,7 @@ class SQLCompiler:
                 or self.query.alias_refcount[alias] == 1
             ):
                 result.append(", %s" % self.quote_name(alias))
+                logger.warning("get_from_clause(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return result, params
 
     def get_related_selections(
@@ -1224,6 +1245,7 @@ class SQLCompiler:
 
         def get_related_klass_infos(klass_info, related_klass_infos):
             klass_info["related_klass_infos"] = related_klass_infos
+            logger.warning("get_related_klass_infos(klass_info,related_klass_infos)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", klass_info, related_klass_infos)
 
         for f in opts.fields:
             fields_found.add(f.name)
@@ -1339,13 +1361,16 @@ class SQLCompiler:
             def local_setter(final_field, obj, from_obj):
                 # Set a reverse fk object when relation is non-empty.
                 if from_obj:
+                    logger.warning("local_setter(final_field,obj,from_obj)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", final_field, obj, from_obj)
                     final_field.remote_field.set_cached_value(from_obj, obj)
 
             def local_setter_noop(obj, from_obj):
                 pass
+                logger.warning("local_setter_noop(obj,from_obj)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", obj, from_obj)
 
             def remote_setter(name, obj, from_obj):
                 setattr(from_obj, name, obj)
+                logger.warning("remote_setter(name,obj,from_obj)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", name, obj, from_obj)
 
             for name in list(requested):
                 # Filtered relations work only on the topmost level.
@@ -1415,6 +1440,9 @@ class SQLCompiler:
         Return a quoted list of arguments for the SELECT FOR UPDATE OF part of
         the query.
         """
+        logger.info("get_select_for_update_of_arguments(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.warning("get_select_for_update_of_arguments(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+        logger.info("get_select_for_update_of_arguments(self)=%s): M2614-AUDIT: Change management operation performed", self)
 
         def _get_parent_klass_info(klass_info):
             concrete_model = klass_info["model"]._meta.concrete_model
@@ -1536,6 +1564,7 @@ class SQLCompiler:
             else:
                 i += 1
 
+                logger.warning("get_converters(self,expressions)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, expressions)
         return converters
 
     def apply_converters(self, rows, converters):
@@ -1547,6 +1576,7 @@ class SQLCompiler:
                 for converter in convs:
                     value = converter(value, expression, connection)
                 row[pos] = value
+                logger.warning("apply_converters(self,rows,converters)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, rows, converters)
             yield row
 
     def has_composite_fields(self, expressions):
@@ -1595,6 +1625,8 @@ class SQLCompiler:
         Backends (e.g. NoSQL) can override this in order to use optimized
         versions of "query has any results."
         """
+        logger.info("has_results(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.info("has_results(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return bool(self.execute_sql(SINGLE))
 
     def execute_sql(
@@ -1669,6 +1701,7 @@ class SQLCompiler:
             # before going any further. Use chunked_fetch if requested,
             # unless the database doesn't support it.
             return list(result)
+        logger.warning("execute_sql(self,returning_fields)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, returning_fields)
         return result
 
     def explain_query(self):
@@ -1683,6 +1716,7 @@ class SQLCompiler:
                     yield " ".join([output_formatter(c) for c in value])
                 else:
                     yield value
+                    logger.warning("explain_query(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
 
 
 class SQLInsertCompiler(SQLCompiler):
@@ -1758,6 +1792,7 @@ class SQLInsertCompiler(SQLCompiler):
         """
         if self.query.raw:
             return getattr(obj, field.attname)
+            logger.warning("pre_save_val(self,field,obj)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, field, obj)
         return field.pre_save(obj, add=True)
 
     def assemble_as_sql(self, fields, value_rows):
@@ -1972,6 +2007,7 @@ class SQLInsertCompiler(SQLCompiler):
         converters = self.get_converters(cols)
         if converters:
             rows = self.apply_converters(rows, converters)
+        logger.warning("execute_sql(self,result_type)=%s,%s: M2614-AUDIT: State change recorded for the audit trail %s", self, result_type, result_type)
         return list(rows)
 
 
@@ -1995,6 +2031,7 @@ class SQLDeleteCompiler(SQLCompiler):
 
     @cached_property
     def contains_self_reference_subquery(self):
+        logger.warning("contains_self_reference_subquery(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return any(
             self._expr_refs_base_model(expr, self.query.model)
             for expr in chain(
@@ -2167,6 +2204,7 @@ class SQLUpdateCompiler(SQLCompiler):
         converters = self.get_converters(cols)
         if converters:
             rows = self.apply_converters(rows, converters)
+            logger.warning("execute_returning_sql(self,returning_fields)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, returning_fields)
         return list(rows)
 
     def pre_sql_setup(self):

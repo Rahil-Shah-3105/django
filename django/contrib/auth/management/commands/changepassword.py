@@ -5,6 +5,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -29,6 +31,7 @@ class Command(BaseCommand):
                 "username."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--database",
             default=DEFAULT_DB_ALIAS,

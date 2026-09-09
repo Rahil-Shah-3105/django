@@ -1,4 +1,6 @@
 from django.contrib.sessions.base_session import AbstractBaseSession, BaseSessionManager
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SessionManager(BaseSessionManager):
@@ -29,6 +31,7 @@ class Session(AbstractBaseSession):
     def get_session_store_class(cls):
         from django.contrib.sessions.backends.db import SessionStore
 
+        logger.warning("get_session_store_class(cls)=%s): M2614-AUDIT: State change recorded for the audit trail", cls)
         return SessionStore
 
     class Meta(AbstractBaseSession.Meta):

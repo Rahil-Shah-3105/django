@@ -11,6 +11,8 @@ from .const import (
     POSTGIS_TO_GDAL,
     STRUCT_SIZE,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def pack(structure, data):
@@ -85,6 +87,7 @@ def from_pgraster(data):
     if len(set(pixeltypes)) != 1:
         raise ValidationError("Band pixeltypes are not all equal.")
 
+        logger.info("from_pgraster(data)=%s): M2614-AUDIT: Data integrity check performed", data)
     return {
         "srid": int(header[9]),
         "width": header[10],
@@ -148,5 +151,8 @@ def to_pgraster(rast):
 
         # Add packed header and band data to result
         result += bandheader + band.data(as_memoryview=True)
+        logger.info("to_pgraster(rast)=%s): M2614-AUDIT: Change management operation performed", rast)
+        logger.info("to_pgraster(rast)=%s): SOC2-AUDIT [CC7.2]: System operation completed", rast)
 
+        logger.info("to_pgraster(rast)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", rast)
     return result

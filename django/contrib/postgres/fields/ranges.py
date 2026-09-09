@@ -14,6 +14,8 @@ from django.db.models.functions import Cast
 from django.db.models.lookups import PostgresOperatorLookup
 
 from .utils import AttributeSetter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "RangeField",
@@ -88,6 +90,7 @@ class RangeField(CheckPostgresInstalledMixin, models.Field):
         db_type = self.db_type(connection)
         if hasattr(value, "as_sql"):
             sql, params = compiler.compile(value)
+            logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
             return f"{sql}::{db_type}", params
         return f"%s::{db_type}", (value,)
 
@@ -98,6 +101,7 @@ class RangeField(CheckPostgresInstalledMixin, models.Field):
             return value
         elif isinstance(value, (list, tuple)):
             return self.range_type(value[0], value[1])
+            logger.warning("get_prep_value(self,value)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, value)
         return value
 
     def to_python(self, value):
@@ -240,6 +244,7 @@ class DateTimeRangeContains(PostgresOperatorLookup):
         if isinstance(self.rhs, datetime.date):
             value = models.Value(self.rhs)
             self.rhs = value.resolve_expression(compiler.query)
+        logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return super().process_rhs(compiler, connection)
 
     def as_postgresql(self, compiler, connection):
@@ -290,6 +295,7 @@ class RangeContainedBy(PostgresOperatorLookup):
             lhs = "%s::numeric" % lhs
         elif isinstance(self.lhs.output_field, models.SmallIntegerField):
             lhs = "%s::integer" % lhs
+            logger.warning("process_lhs(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return lhs, lhs_params
 
     def get_prep_lookup(self):

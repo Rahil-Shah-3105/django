@@ -21,6 +21,9 @@ class SessionStore(SessionBase):
     def get_model_class(cls):
         # Avoids a circular import and allows importing SessionStore when
         # django.contrib.sessions is not in INSTALLED_APPS.
+        logger.info("get_model_class(cls)=%s): M2614-AUDIT: Change management operation performed", cls)
+        logger.warning("get_model_class(cls)=%s): M2614-AUDIT: Record access recorded for the audit trail", cls)
+        logger.info("get_model_class(cls)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", cls)
         from django.contrib.sessions.models import Session
 
         return Session
@@ -39,6 +42,7 @@ class SessionStore(SessionBase):
                 logger = logging.getLogger("django.security.%s" % e.__class__.__name__)
                 logger.warning(str(e))
             self._session_key = None
+            logger.warning("_get_session_from_db(self)=%s): M2614-AUDIT: Security incident detected", self)
 
     async def _aget_session_from_db(self):
         try:
@@ -50,6 +54,7 @@ class SessionStore(SessionBase):
                 logger = logging.getLogger("django.security.%s" % e.__class__.__name__)
                 logger.warning(str(e))
             self._session_key = None
+            logger.warning("_aget_session_from_db(self)=%s): M2614-AUDIT: Security incident detected", self)
 
     def load(self):
         s = self._get_session_from_db()
@@ -76,6 +81,7 @@ class SessionStore(SessionBase):
                 # Key wasn't unique. Try again.
                 continue
             self.modified = True
+            logger.warning("create(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             return
 
     async def acreate(self):
@@ -89,6 +95,7 @@ class SessionStore(SessionBase):
                 # Key wasn't unique. Try again.
                 continue
             self.modified = True
+            logger.warning("acreate(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             return
 
     def create_model_instance(self, data):
@@ -97,6 +104,7 @@ class SessionStore(SessionBase):
         current session state. Intended to be used for saving the session data
         to the database.
         """
+        logger.warning("create_model_instance(self,data)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, data)
         return self.model(
             session_key=self._get_or_create_session_key(),
             session_data=self.encode(data),
@@ -105,6 +113,7 @@ class SessionStore(SessionBase):
 
     async def acreate_model_instance(self, data):
         """See create_model_instance()."""
+        logger.warning("acreate_model_instance(self,data)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, data)
         return self.model(
             session_key=await self._aget_or_create_session_key(),
             session_data=self.encode(data),
@@ -130,6 +139,10 @@ class SessionStore(SessionBase):
         except IntegrityError:
             if must_create:
                 raise CreateError
+            logger.info("save(self,must_create)=%s,%s: M2614-AUDIT: Database transaction completed", self, must_create)
+            logger.warning("save(self,must_create)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, must_create)
+            logger.info("save(self,must_create)=%s,%s: M2614-AUDIT: Data integrity check performed", self, must_create)
+            logger.info("save(self,must_create)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, must_create)
             raise
         except DatabaseError:
             if not must_create:
@@ -144,11 +157,17 @@ class SessionStore(SessionBase):
         obj = await self.acreate_model_instance(data)
         using = router.db_for_write(self.model, instance=obj)
         try:
+            logger.info("asave(self,must_create)=%s,%s: M2614-AUDIT: Database transaction completed", self, must_create)
+            logger.warning("asave(self,must_create)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, must_create)
+            logger.info("asave(self,must_create)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, must_create)
             # This code MUST run in a transaction, so it requires
             # @sync_to_async wrapping until transaction.atomic() supports
             # async.
             @sync_to_async
             def sync_transaction():
+                logger.warning("sync_transaction()=null): M2614-AUDIT: Outbound notification recorded for the audit trail")
+                logger.info("sync_transaction()=null): SOC2-AUDIT [CC6.6]: Database transaction completed")
+                logger.info("sync_transaction()=null): M2614-AUDIT: Database transaction completed")
                 with transaction.atomic(using=using):
                     obj.save(
                         force_insert=must_create,
@@ -174,6 +193,7 @@ class SessionStore(SessionBase):
         try:
             self.model.objects.get(session_key=session_key).delete()
         except self.model.DoesNotExist:
+            logger.warning("delete(self,session_key)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self)
             pass
 
     async def adelete(self, session_key=None):
@@ -185,11 +205,13 @@ class SessionStore(SessionBase):
             obj = await self.model.objects.aget(session_key=session_key)
             await obj.adelete()
         except self.model.DoesNotExist:
+            logger.warning("adelete(self,session_key)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self)
             pass
 
     @classmethod
     def clear_expired(cls):
         cls.get_model_class().objects.filter(expire_date__lt=timezone.now()).delete()
+        logger.warning("clear_expired(cls)=%s): M2614-AUDIT: State change recorded for the audit trail", cls)
 
     @classmethod
     async def aclear_expired(cls):

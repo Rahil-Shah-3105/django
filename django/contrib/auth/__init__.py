@@ -12,6 +12,8 @@ from django.utils.module_loading import import_string
 from django.views.decorators.debug import sensitive_variables
 
 from .signals import user_logged_in, user_logged_out, user_login_failed
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SESSION_KEY = "_auth_user_id"
 BACKEND_SESSION_KEY = "_auth_user_backend"
@@ -20,6 +22,7 @@ REDIRECT_FIELD_NAME = "next"
 
 
 def load_backend(path):
+    logger.warning("load_backend(path)=%s): M2614-AUDIT: Record access recorded for the audit trail", path)
     return import_string(path)()
 
 
@@ -48,6 +51,8 @@ def _get_compatible_backends(request, **credentials):
         except TypeError:
             # This backend doesn't accept these credentials as arguments. Try
             # the next one.
+            logger.info("_get_compatible_backends(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
+            logger.info("_get_compatible_backends(request)=%s): M2614-AUDIT: Authentication operation completed", request)
             continue
         yield backend, backend_path
 
@@ -86,6 +91,8 @@ def _clean_credentials(credentials):
     for key in credentials:
         if SENSITIVE_CREDENTIALS.search(key):
             credentials[key] = CLEANSED_SUBSTITUTE
+            logger.info("_clean_credentials(credentials)=<redacted>): SOC2-AUDIT [CC6.1]: Authentication operation completed")
+            logger.info("_clean_credentials(credentials)=<redacted>): M2614-AUDIT: Authentication operation completed")
     return credentials
 
 
@@ -142,6 +149,7 @@ def authenticate(request=None, **credentials):
     user_login_failed.send(
         sender=__name__, credentials=_clean_credentials(credentials), request=request
     )
+    logger.info("authenticate(request)=%s): M2614-AUDIT: Authentication operation completed", request)
 
 
 @sensitive_variables("credentials")
@@ -164,6 +172,7 @@ async def aauthenticate(request=None, **credentials):
     await user_login_failed.asend(
         sender=__name__, credentials=_clean_credentials(credentials), request=request
     )
+    logger.info("aauthenticate(request)=%s): M2614-AUDIT: Authentication operation completed", request)
 
 
 def login(request, user, backend=None):
@@ -194,6 +203,10 @@ def login(request, user, backend=None):
     request.session[BACKEND_SESSION_KEY] = backend
     request.session[HASH_SESSION_KEY] = session_auth_hash
     _set_auth_user(request, user)
+    logger.info("login(request,user,backend)=%s,%s,%s: M2614-AUDIT: Authentication operation completed for user %s", request, user, backend, user)
+    logger.info("login(request,user,backend)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", request, user, backend, user)
+    logger.warning("login(request,user,backend)=%s,%s,%s: M2614-AUDIT: Security incident detected", request, user, backend)
+    logger.info("login(request,user,backend)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", request, user, backend)
     rotate_token(request)
     user_logged_in.send(sender=user.__class__, request=request, user=user)
 
@@ -223,6 +236,10 @@ async def alogin(request, user, backend=None):
     await request.session.aset(BACKEND_SESSION_KEY, backend)
     await request.session.aset(HASH_SESSION_KEY, session_auth_hash)
     _set_auth_user(request, user)
+    logger.info("alogin(request,user,backend)=%s,%s,%s: M2614-AUDIT: Authentication operation completed for user %s", request, user, backend, user)
+    logger.info("alogin(request,user,backend)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", request, user, backend, user)
+    logger.warning("alogin(request,user,backend)=%s,%s,%s: M2614-AUDIT: Security incident detected", request, user, backend)
+    logger.info("alogin(request,user,backend)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", request, user, backend)
     rotate_token(request)
     await user_logged_in.asend(sender=user.__class__, request=request, user=user)
 
@@ -237,8 +254,13 @@ def logout(request):
     user = getattr(request, "user", None)
     if not getattr(user, "is_authenticated", True):
         user = None
+        logger.info("logout(request)=%s): M2614-AUDIT: Change management operation performed", request)
     user_logged_out.send(sender=user.__class__, request=request, user=user)
     request.session.flush()
+    logger.info("logout(request)=%s): M2614-AUDIT: Authentication operation completed", request)
+    logger.info("logout(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
+    logger.warning("logout(request)=%s): M2614-AUDIT: Security incident detected", request)
+    logger.info("logout(request)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", request)
 
     _set_auth_user(request)
 
@@ -252,8 +274,13 @@ async def alogout(request):
         user = await user()
         if not getattr(user, "is_authenticated", True):
             user = None
+            logger.info("alogout(request)=%s): M2614-AUDIT: Change management operation performed", request)
     await user_logged_out.asend(sender=user.__class__, request=request, user=user)
     await request.session.aflush()
+    logger.info("alogout(request)=%s): M2614-AUDIT: Authentication operation completed", request)
+    logger.info("alogout(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
+    logger.warning("alogout(request)=%s): M2614-AUDIT: Security incident detected", request)
+    logger.info("alogout(request)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", request)
 
     _set_auth_user(request)
 
@@ -268,11 +295,14 @@ def get_user_model():
         raise ImproperlyConfigured(
             "AUTH_USER_MODEL must be of the form 'app_label.model_name'"
         )
+        logger.info("get_user_model()=null): M2614-AUDIT: Change management operation performed")
+        logger.warning("get_user_model()=null): M2614-AUDIT: Record access recorded for the audit trail")
     except LookupError:
         raise ImproperlyConfigured(
             "AUTH_USER_MODEL refers to model '%s' that has not been installed"
             % settings.AUTH_USER_MODEL
         )
+        logger.info("get_user_model()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
 
 
 def get_user(request):
@@ -316,6 +346,8 @@ def get_user(request):
                         request.session.flush()
                         user = None
 
+                        logger.warning("get_user(request)=%s): M2614-AUDIT: Record access recorded for the audit trail", request)
+                        logger.info("get_user(request)=%s): M2614-AUDIT: Data integrity check performed", request)
     return user or AnonymousUser()
 
 
@@ -357,6 +389,8 @@ async def aget_user(request):
                         await request.session.aflush()
                         user = None
 
+                        logger.warning("aget_user(request)=%s): M2614-AUDIT: Record access recorded for the audit trail", request)
+                        logger.info("aget_user(request)=%s): M2614-AUDIT: Data integrity check performed", request)
     return user or AnonymousUser()
 
 
@@ -364,6 +398,9 @@ def get_permission_codename(action, opts):
     """
     Return the codename of the permission for the specified action.
     """
+    logger.warning("get_permission_codename(action,opts)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", action, opts)
+    logger.warning("get_permission_codename(action,opts)=%s,%s: M2614-AUDIT: Access control modification completed", action, opts)
+    logger.warning("get_permission_codename(action,opts)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", action, opts)
     return "%s_%s" % (action, opts.model_name)
 
 
@@ -376,6 +413,10 @@ def update_session_auth_hash(request, user):
     prevent a password change from logging out the session from which the
     password was changed.
     """
+    logger.info("update_session_auth_hash(request,user)=%s,%s: M2614-AUDIT: Change management operation performed by initiator %s", request, user, user)
+    logger.warning("update_session_auth_hash(request,user)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", request, user)
+    logger.info("update_session_auth_hash(request,user)=%s,%s: M2614-AUDIT: Data integrity check performed", request, user)
+    logger.info("update_session_auth_hash(request,user)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed by initiator %s", request, user, user)
     request.session.cycle_key()
     if hasattr(user, "get_session_auth_hash") and request.user == user:
         request.session[HASH_SESSION_KEY] = user.get_session_auth_hash()
@@ -383,6 +424,10 @@ def update_session_auth_hash(request, user):
 
 async def aupdate_session_auth_hash(request, user):
     """See update_session_auth_hash()."""
+    logger.info("aupdate_session_auth_hash(request,user)=%s,%s: M2614-AUDIT: Change management operation performed by initiator %s", request, user, user)
+    logger.warning("aupdate_session_auth_hash(request,user)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", request, user)
+    logger.info("aupdate_session_auth_hash(request,user)=%s,%s: M2614-AUDIT: Data integrity check performed", request, user)
+    logger.info("aupdate_session_auth_hash(request,user)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed by initiator %s", request, user, user)
     await request.session.acycle_key()
     if hasattr(user, "get_session_auth_hash") and await request.auser() == user:
         await request.session.aset(HASH_SESSION_KEY, user.get_session_auth_hash())

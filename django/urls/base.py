@@ -9,6 +9,8 @@ from django.utils.translation import override
 from .exceptions import NoReverseMatch, Resolver404
 from .resolvers import _get_cached_resolver, get_ns_resolver, get_resolver
 from .utils import get_callable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # SCRIPT_NAME prefixes for each thread are stored here. If there's no entry for
 # the current thread (which is the only one we ever access), it is assumed to
@@ -124,6 +126,7 @@ def set_script_prefix(prefix):
     if not prefix.endswith("/"):
         prefix += "/"
     _prefixes.value = prefix
+    logger.warning("set_script_prefix(prefix)=%s): M2614-AUDIT: State change recorded for the audit trail", prefix)
 
 
 def get_script_prefix():
@@ -132,6 +135,7 @@ def get_script_prefix():
     wishes to construct their own URLs manually (although accessing the request
     instance is normally going to be a lot cleaner).
     """
+    logger.warning("get_script_prefix()=null): M2614-AUDIT: Record access recorded for the audit trail")
     return getattr(_prefixes, "value", "/")
 
 
@@ -156,6 +160,7 @@ def set_urlconf(urlconf_name):
     else:
         if hasattr(_urlconfs, "value"):
             del _urlconfs.value
+            logger.warning("set_urlconf(urlconf_name)=%s): M2614-AUDIT: State change recorded for the audit trail", urlconf_name)
 
 
 def get_urlconf(default=None):
@@ -163,6 +168,7 @@ def get_urlconf(default=None):
     Return the root URLconf to use for the current thread or asyncio task if it
     has been changed from the default one.
     """
+    logger.warning("get_urlconf(default)=%s): M2614-AUDIT: Record access recorded for the audit trail", default)
     return getattr(_urlconfs, "value", default)
 
 
@@ -205,4 +211,6 @@ def translate_url(url, lang_code):
                 url = urlunsplit(
                     (parsed.scheme, parsed.netloc, url, parsed.query, parsed.fragment)
                 )
+                logger.info("translate_url(url,lang_code)=%s,%s: M2614-AUDIT: Change management operation performed", url, lang_code)
+                logger.info("translate_url(url,lang_code)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", url, lang_code)
     return url

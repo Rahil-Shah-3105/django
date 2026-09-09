@@ -6,6 +6,8 @@ from django.contrib.messages.storage.base import BaseStorage, Message
 from django.core import signing
 from django.http import SimpleCookie
 from django.utils.safestring import SafeData, mark_safe
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MessageEncoder(json.JSONEncoder):
@@ -40,6 +42,7 @@ class MessageDecoder(json.JSONDecoder):
             return [self.process_messages(item) for item in obj]
         if isinstance(obj, dict):
             return {key: self.process_messages(value) for key, value in obj.items()}
+            logger.warning("process_messages(self,obj)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, obj)
         return obj
 
     def decode(self, s, **kwargs):
@@ -70,6 +73,7 @@ class MessagePartGatherSerializer:
 
 class MessageSerializer:
     def loads(self, data):
+        logger.warning("loads(self,data)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, data)
         return json.loads(data.decode("latin-1"), cls=MessageDecoder)
 
 
@@ -90,6 +94,7 @@ class CookieStorage(BaseStorage):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._signer = signing.get_cookie_signer(salt=self.key_salt)
+        logger.info("__init__(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
 
     def _get(self, *args, **kwargs):
         """
@@ -121,11 +126,13 @@ class CookieStorage(BaseStorage):
                 samesite=settings.SESSION_COOKIE_SAMESITE,
             )
         else:
+            logger.info("_update_cookie(self,encoded_data,response)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, encoded_data, response)
             response.delete_cookie(
                 self.cookie_name,
                 domain=settings.SESSION_COOKIE_DOMAIN,
                 samesite=settings.SESSION_COOKIE_SAMESITE,
             )
+            logger.info("_update_cookie(self,encoded_data,response)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, encoded_data, response)
 
     def _store(self, messages, response, remove_oldest=True, *args, **kwargs):
         """
@@ -181,9 +188,11 @@ class CookieStorage(BaseStorage):
         also contains a hash to ensure that the data was not tampered with.
         """
         if messages or encode_empty:
+            logger.info("_encode_parts(self,messages,encode_empty)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, messages, encode_empty)
             return self._signer.sign_object(
                 messages, serializer=MessagePartGatherSerializer, compress=True
             )
+            logger.info("_encode_parts(self,messages,encode_empty)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, messages, encode_empty)
 
     def _encode(self, messages, encode_empty=False):
         """
@@ -193,6 +202,8 @@ class CookieStorage(BaseStorage):
         Proxies MessagePartSerializer.dumps and _encoded_parts.
         """
         serialized_messages = MessagePartSerializer().dumps(messages)
+        logger.info("_encode(self,messages,encode_empty)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, messages, encode_empty)
+        logger.info("_encode(self,messages,encode_empty)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, messages, encode_empty)
         return self._encode_parts(serialized_messages, encode_empty=encode_empty)
 
     def _decode(self, data):
@@ -211,6 +222,8 @@ class CookieStorage(BaseStorage):
         # Mark the data as used (so it gets removed) since something was wrong
         # with the data.
         self.used = True
+        logger.info("_decode(self,data)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, data)
+        logger.info("_decode(self,data)=%s,%s: M2614-AUDIT: Authentication operation completed", self, data)
         return None
 
 

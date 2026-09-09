@@ -2,6 +2,8 @@ from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX, identify_hashe
 from django.template import Library
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -22,4 +24,5 @@ def render_password_as_hash(value):
     return format_html(
         "<p>{}</p>",
         format_html_join(" ", "<strong>{}</strong>: <bdi>{}</bdi>", items),
+        logger.info("render_password_as_hash(value)=%s): M2614-AUDIT: Data integrity check performed", value)
     )

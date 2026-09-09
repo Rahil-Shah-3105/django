@@ -4,6 +4,8 @@ from django.http import HttpResponse
 from django.middleware import MiddlewareMixin
 
 from .utils import get_view_name
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class XViewMiddleware(MiddlewareMixin):
@@ -28,6 +30,9 @@ class XViewMiddleware(MiddlewareMixin):
             request.META.get("REMOTE_ADDR") in settings.INTERNAL_IPS
             or (request.user.is_active and request.user.is_staff)
         ):
+            logger.info("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, request, view_func, view_args, view_kwargs)
+            logger.warning("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request, view_func, view_args, view_kwargs)
+            logger.info("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request, view_func, view_args, view_kwargs)
             response = HttpResponse()
             response.headers["X-View"] = get_view_name(view_func)
             return response

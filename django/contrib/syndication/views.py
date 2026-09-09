@@ -10,6 +10,8 @@ from django.utils.html import escape
 from django.utils.http import http_date
 from django.utils.timezone import get_default_timezone, is_naive, make_aware
 from django.utils.translation import get_language
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def add_domain(domain, url, secure=False):
@@ -19,6 +21,7 @@ def add_domain(domain, url, secure=False):
         url = "%s:%s" % (protocol, url)
     elif not url.startswith(("http://", "https://", "mailto:")):
         url = iri_to_uri("%s://%s%s" % (protocol, domain, url))
+    logger.warning("add_domain(domain,url,secure)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", domain, url, secure)
     return url
 
 
@@ -120,6 +123,7 @@ class Feed:
         return {}
 
     def get_object(self, request, *args, **kwargs):
+        logger.warning("get_object(self,request)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request)
         return None
 
     def get_context_data(self, **kwargs):
@@ -232,4 +236,5 @@ class Feed:
                 item_copyright=self._get_dynamic_attr("item_copyright", item),
                 **self.item_extra_kwargs(item),
             )
+            logger.warning("get_feed(self,obj,request)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, obj, request)
         return feed

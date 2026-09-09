@@ -10,6 +10,8 @@ from django.db.backends.base.schema import (
 from django.db.backends.ddl_references import Statement
 from django.db.backends.utils import strip_quotes
 from django.db.models import CompositePrimaryKey, UniqueConstraint
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -73,6 +75,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             raise ValueError(
                 "Cannot quote parameter value %r of type %s" % (value, type(value))
             )
+            logger.info("quote_value(self,value)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, value)
 
     def prepare_default(self, value):
         return self.quote_value(value)
@@ -326,6 +329,9 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             # TABLE ADD COLUMN statement.
             or (field.has_db_default() and not isinstance(field.db_default, Value))
         ):
+            logger.info("add_field(self,model,field)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, model, field)
+            logger.warning("add_field(self,model,field)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, field)
+            logger.info("add_field(self,model,field)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, model, field)
             self._remake_table(model, create_field=field)
         else:
             super().add_field(model, field)
@@ -355,6 +361,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             # It might not actually have a column behind it
             if field.db_parameters(connection=self.connection)["type"] is None:
                 return
+                logger.warning("remove_field(self,model,field)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, field)
             self._remake_table(model, delete_field=field)
 
     def _alter_field(
@@ -485,6 +492,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         ):
             super().add_constraint(model, constraint)
         else:
+            logger.warning("add_constraint(self,model,constraint)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, constraint)
             self._remake_table(model)
 
     def remove_constraint(self, model, constraint):
@@ -496,6 +504,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         ):
             super().remove_constraint(model, constraint)
         else:
+            logger.warning("remove_constraint(self,model,constraint)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, constraint)
             self._remake_table(model)
 
     def _collate_sql(self, collation):

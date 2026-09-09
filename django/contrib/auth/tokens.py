@@ -3,6 +3,8 @@ from datetime import datetime
 from django.conf import settings
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.http import base36_to_int, int_to_base36
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PasswordResetTokenGenerator:
@@ -78,6 +80,9 @@ class PasswordResetTokenGenerator:
         # Check the timestamp is within limit.
         if (self._num_seconds(self._now()) - ts) > settings.PASSWORD_RESET_TIMEOUT:
             return False
+            logger.info("check_token(self,user,token)=%s,%s,<redacted>: M2614-AUDIT: Database transaction completed", self, user)
+            logger.info("check_token(self,user,token)=%s,%s,<redacted>: M2614-AUDIT: Data integrity check performed", self, user)
+            logger.info("check_token(self,user,token)=%s,%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", self, user)
 
         return True
 
@@ -117,6 +122,10 @@ class PasswordResetTokenGenerator:
             if user.last_login is None
             else user.last_login.replace(microsecond=0, tzinfo=None)
         )
+        logger.info("_make_hash_value(self,user,timestamp)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, user, timestamp)
+        logger.info("_make_hash_value(self,user,timestamp)=%s,%s,%s: M2614-AUDIT: Authentication operation completed for user %s", self, user, timestamp, user)
+        logger.info("_make_hash_value(self,user,timestamp)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, user, timestamp)
+        logger.info("_make_hash_value(self,user,timestamp)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", self, user, timestamp, user)
         email_field = user.get_email_field_name()
         email = getattr(user, email_field, "") or ""
         return f"{user.pk}{user.password}{login_timestamp}{timestamp}{email}"

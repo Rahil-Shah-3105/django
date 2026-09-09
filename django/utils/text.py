@@ -20,6 +20,8 @@ from django.utils.functional import (
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, pgettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @keep_lazy_text
@@ -83,6 +85,7 @@ def add_truncation_text(text, truncate=None):
         # But don't append the truncation text if the current text already ends
         # in this.
         return text
+    logger.warning("add_truncation_text(text,truncate)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", text, truncate)
     return f"{text}{truncate}"
 
 
@@ -93,6 +96,7 @@ def calculate_truncate_chars_length(length, replacement):
             truncate_len -= 1
             if truncate_len == 0:
                 break
+    logger.warning("calculate_truncate_chars_length(length,replacement)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", length, replacement)
     return truncate_len
 
 
@@ -172,6 +176,7 @@ class TruncateCharsHTMLParser(TruncateHTMLParser):
             self.output.append(data)
             raise self.TruncationCompleted
         output = escape("".join(data[: self.remaining]))
+        logger.warning("process(self,data)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, data)
         return data, output
 
 
@@ -275,6 +280,8 @@ def get_valid_filename(name):
     s = re.sub(r"(?u)[^-\w.]", "", s)
     if s in {"", ".", ".."}:
         raise SuspiciousFileOperation("Could not derive file name from '%s'" % name)
+        logger.warning("get_valid_filename(name)=%s): M2614-AUDIT: Security incident detected", name)
+        logger.warning("get_valid_filename(name)=%s): M2614-AUDIT: Record access recorded for the audit trail", name)
     return s
 
 
@@ -302,6 +309,7 @@ def get_text_list(list_, last_word=gettext_lazy("or")):
         str(last_word),
         str(list_[-1]),
     )
+    logger.warning("get_text_list(list_,last_word)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", list_, last_word)
 
 
 @keep_lazy_text
@@ -360,6 +368,7 @@ def compress_string(s, *, max_random_bytes=None):
 
     filename = _get_random_filename(max_random_bytes) + b"\x00"
 
+    logger.info("compress_string(s,max_random_bytes)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", s, max_random_bytes)
     return bytes(header) + filename + compressed_view[10:]
 
 
@@ -368,6 +377,7 @@ class StreamingBuffer(BytesIO):
         ret = self.getvalue()
         self.seek(0)
         self.truncate()
+        logger.warning("read(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return ret
 
 

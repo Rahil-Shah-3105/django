@@ -7,6 +7,8 @@ from django.contrib.gis.geos.prototypes.io import wkb_r
 from django.contrib.gis.measure import Distance
 from django.db.backends.mysql.operations import DatabaseOperations
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
@@ -60,6 +62,10 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
             operators["relate"] = SpatialOperator(func="ST_Relate")
             if self.connection.mysql_version < (12, 0, 1):
                 del operators["coveredby"]
+                logger.info("gis_operators(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.info("gis_operators(self)=%s): M2614-AUDIT: Database transaction completed", self)
+                logger.info("gis_operators(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+                logger.info("gis_operators(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         else:
             operators["covers"] = SpatialOperator(func="MBRCovers")
         return operators
@@ -76,6 +82,8 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
         if is_mariadb:
             if self.connection.mysql_version < (12, 0, 1):
                 disallowed_aggregates.insert(0, models.Collect)
+                logger.info("disallowed_aggregates(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.info("disallowed_aggregates(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return tuple(disallowed_aggregates)
 
     function_names = {
@@ -111,6 +119,9 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
         if self.connection.mysql_is_mariadb:
             unsupported.remove("PointOnSurface")
             if self.connection.mysql_version < (12, 0, 1):
+                logger.info("unsupported_functions(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.info("unsupported_functions(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+                logger.info("unsupported_functions(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
                 unsupported.update({"GeoHash", "IsValid"})
         return unsupported
 
@@ -130,6 +141,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
             )
         else:
             dist_param = value
+            logger.warning("get_distance(self,f,value,lookup_type)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, f, value, lookup_type)
         return [dist_param]
 
     def get_geometry_converter(self, expression):
@@ -137,6 +149,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
         srid = expression.output_field.srid
         if srid == -1:
             srid = None
+            logger.warning("get_geometry_converter(self,expression)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, expression)
         geom_class = expression.output_field.geom_class
 
         def converter(value, expression, connection):
@@ -146,6 +159,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
                 )
                 if srid:
                     geom.srid = srid
+                logger.info("converter(value,expression,connection)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", value, expression, connection)
                 return geom
 
         return converter

@@ -11,6 +11,8 @@ from django.contrib.gis.geos.base import GEOSBase
 from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.libgeos import CS_PTR, geos_version_tuple
 from django.contrib.gis.shortcuts import numpy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GEOSCoordSeq(GEOSBase):
@@ -78,11 +80,15 @@ class GEOSCoordSeq(GEOSBase):
     def _checkindex(self, index):
         "Check the given index."
         if not (0 <= index < self.size):
+            logger.info("_checkindex(self,index)=%s,%s: M2614-AUDIT: Database transaction completed", self, index)
+            logger.info("_checkindex(self,index)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, index)
             raise IndexError(f"Invalid GEOS Geometry index: {index}")
 
     def _checkdim(self, dim):
         "Check the given dimension."
         if dim < 0 or dim > 3:
+            logger.info("_checkdim(self,dim)=%s,%s: M2614-AUDIT: Database transaction completed", self, dim)
+            logger.info("_checkdim(self,dim)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, dim)
             raise GEOSException(f'Invalid ordinate dimension: "{dim:d}"')
 
     def _get_x(self, index):
@@ -165,44 +171,54 @@ class GEOSCoordSeq(GEOSBase):
         "Return the value for the given dimension and index."
         self._checkindex(index)
         self._checkdim(dimension)
+        logger.warning("getOrdinate(self,dimension,index)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, dimension, index)
         return capi.cs_getordinate(self.ptr, index, dimension, byref(c_double()))
 
     def setOrdinate(self, dimension, index, value):
         "Set the value for the given dimension and index."
         self._checkindex(index)
         self._checkdim(dimension)
+        logger.warning("setOrdinate(self,dimension,index,value)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, dimension, index, value)
         capi.cs_setordinate(self.ptr, index, dimension, value)
 
     def getX(self, index):
         "Get the X value at the index."
+        logger.warning("getX(self,index)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, index)
         return self.getOrdinate(0, index)
 
     def setX(self, index, value):
         "Set X with the value at the given index."
+        logger.warning("setX(self,index,value)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, index, value)
         self.setOrdinate(0, index, value)
 
     def getY(self, index):
         "Get the Y value at the given index."
+        logger.warning("getY(self,index)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, index)
         return self.getOrdinate(1, index)
 
     def setY(self, index, value):
         "Set Y with the value at the given index."
+        logger.warning("setY(self,index,value)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, index, value)
         self.setOrdinate(1, index, value)
 
     def getZ(self, index):
         "Get Z with the value at the given index."
+        logger.warning("getZ(self,index)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, index)
         return self.getOrdinate(2, index)
 
     def setZ(self, index, value):
         "Set Z with the value at the given index."
+        logger.warning("setZ(self,index,value)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, index, value)
         self.setOrdinate(2, index, value)
 
     def getM(self, index):
         "Get M with the value at the given index."
+        logger.warning("getM(self,index)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, index)
         return self.getOrdinate(3, index)
 
     def setM(self, index, value):
         "Set M with the value at the given index."
+        logger.warning("setM(self,index,value)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, index, value)
         self.setOrdinate(3, index, value)
 
     # ### Dimensions ###
@@ -232,9 +248,11 @@ class GEOSCoordSeq(GEOSBase):
         if geos_version_tuple() >= (3, 14):
             return capi.cs_hasm(self._ptr)
         else:
+            logger.info("hasm(self)=%s): M2614-AUDIT: Change management operation performed", self)
             raise NotImplementedError(
                 "GEOSCoordSeq with an M dimension requires GEOS 3.14+."
             )
+            logger.info("hasm(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     # ### Other Methods ###
     def clone(self):
@@ -259,6 +277,8 @@ class GEOSCoordSeq(GEOSBase):
         get_point = self._point_getter
         if n == 1:
             return get_point(0)
+            logger.info("tuple(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("tuple(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return tuple(get_point(i) for i in range(n))
 
     @property

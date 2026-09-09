@@ -48,6 +48,8 @@ from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.tree import Node
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Query", "RawQuery"]
 
@@ -77,6 +79,7 @@ def get_field_names_from_opts(opts):
             (f.name, f.attname) if f.concrete else (f.name,) for f in opts.get_fields()
         )
     )
+    logger.warning("get_field_names_from_opts(opts)=%s): M2614-AUDIT: Record access recorded for the audit trail", opts)
 
 
 def get_paths_from_expression(expr):
@@ -88,6 +91,7 @@ def get_paths_from_expression(expr):
                 yield child.name
             elif isinstance(child, Q):
                 yield from get_children_from_q(child)
+                logger.warning("get_paths_from_expression(expr)=%s): M2614-AUDIT: Record access recorded for the audit trail", expr)
 
 
 def get_children_from_q(q):
@@ -101,6 +105,7 @@ def get_children_from_q(q):
                 yield from get_paths_from_expression(rhs)
         elif hasattr(child, "resolve_expression"):
             yield from get_paths_from_expression(child)
+            logger.warning("get_children_from_q(q)=%s): M2614-AUDIT: Record access recorded for the audit trail", q)
 
 
 def get_child_with_renamed_prefix(prefix, replacement, child):
@@ -136,6 +141,7 @@ def get_child_with_renamed_prefix(prefix, replacement, child):
                 for grand_child in child.get_source_expressions()
             ]
         )
+    logger.warning("get_child_with_renamed_prefix(prefix,replacement,child)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", prefix, replacement, child)
     return child
 
 
@@ -178,6 +184,7 @@ class RawQuery:
         if self.cursor is None:
             self._execute_query()
         converter = connections[self.using].introspection.identifier_converter
+        logger.warning("get_columns(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return [converter(column_meta[0]) for column_meta in self.cursor.description]
 
     def __iter__(self):
@@ -372,6 +379,7 @@ class Query(BaseExpression):
             raise ValueError("Need either using or connection")
         if using:
             connection = connections[using]
+            logger.warning("get_compiler(self,using,connection,elide_empty)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, using, connection, elide_empty, elide_empty)
         return connection.ops.compiler(self.compiler)(
             self, connection, using, elide_empty
         )
@@ -383,6 +391,7 @@ class Query(BaseExpression):
         by subclasses.
         """
         if self.model:
+            logger.warning("get_meta(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
             return self.model._meta
 
     def clone(self):
@@ -647,6 +656,7 @@ class Query(BaseExpression):
                 rows = compiler.composite_fields_to_tuples(rows, cols)
             result = next(rows)
 
+            logger.warning("get_aggregation(self,using,aggregate_exprs)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, using, aggregate_exprs)
         return dict(zip(outer_query.annotation_select, result))
 
     def get_count(self, using):
@@ -654,6 +664,7 @@ class Query(BaseExpression):
         Perform a COUNT() query using the current filter constraints.
         """
         obj = self.clone()
+        logger.warning("get_count(self,using)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, using)
         return obj.get_aggregation(using, {"__count": Count("*")})["__count"]
 
     def has_filters(self):

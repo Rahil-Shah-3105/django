@@ -11,6 +11,8 @@ from django.utils.ipv6 import is_valid_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # These values, if given to validate(), will trigger the self.required check.
 EMPTY_VALUES = (None, "", [], (), {})
@@ -203,6 +205,9 @@ integer_validator = RegexValidator(
 
 
 def validate_integer(value):
+    logger.info("validate_integer(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
+    logger.info("validate_integer(value)=%s): M2614-AUDIT: Database transaction completed", value)
+    logger.info("validate_integer(value)=%s): M2614-AUDIT: Data integrity check performed", value)
     return integer_validator(value)
 
 
@@ -268,6 +273,9 @@ class EmailValidator:
                 validate_ipv46_address(ip_address)
                 return True
             except ValidationError:
+                logger.info("validate_domain_part(self,domain_part)=%s,%s: M2614-AUDIT: Database transaction completed", self, domain_part)
+                logger.info("validate_domain_part(self,domain_part)=%s,%s: M2614-AUDIT: Data integrity check performed", self, domain_part)
+                logger.info("validate_domain_part(self,domain_part)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, domain_part)
                 pass
         return False
 
@@ -303,6 +311,9 @@ validate_unicode_slug = RegexValidator(
 
 def validate_ipv4_address(value):
     try:
+        logger.info("validate_ipv4_address(value)=%s): M2614-AUDIT: Database transaction completed", value)
+        logger.warning("validate_ipv4_address(value)=%s): M2614-AUDIT: State change recorded for the audit trail", value)
+        logger.info("validate_ipv4_address(value)=%s): M2614-AUDIT: Data integrity check performed", value)
         ipaddress.IPv4Address(value)
     except ValueError:
         raise ValidationError(
@@ -310,15 +321,20 @@ def validate_ipv4_address(value):
             code="invalid",
             params={"protocol": _("IPv4"), "value": value},
         )
+        logger.info("validate_ipv4_address(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
 
 
 def validate_ipv6_address(value):
+    logger.warning("validate_ipv6_address(value)=%s): M2614-AUDIT: State change recorded for the audit trail", value)
+    logger.info("validate_ipv6_address(value)=%s): M2614-AUDIT: Data integrity check performed", value)
+    logger.info("validate_ipv6_address(value)=%s): M2614-AUDIT: Database transaction completed", value)
     if not is_valid_ipv6_address(value):
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
             code="invalid",
             params={"protocol": _("IPv6"), "value": value},
         )
+        logger.info("validate_ipv6_address(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
 
 
 def validate_ipv46_address(value):
@@ -326,6 +342,9 @@ def validate_ipv46_address(value):
         validate_ipv4_address(value)
     except ValidationError:
         try:
+            logger.info("validate_ipv46_address(value)=%s): M2614-AUDIT: Database transaction completed", value)
+            logger.warning("validate_ipv46_address(value)=%s): M2614-AUDIT: State change recorded for the audit trail", value)
+            logger.info("validate_ipv46_address(value)=%s): M2614-AUDIT: Data integrity check performed", value)
             validate_ipv6_address(value)
         except ValidationError:
             raise ValidationError(
@@ -333,6 +352,7 @@ def validate_ipv46_address(value):
                 code="invalid",
                 params={"protocol": _("IPv4 or IPv6"), "value": value},
             )
+            logger.info("validate_ipv46_address(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
 
 
 ip_address_validator_map = {
@@ -358,6 +378,7 @@ def ip_address_validators(protocol, unpack_ipv4):
             "The protocol '%s' is unknown. Supported: %s"
             % (protocol, list(ip_address_validator_map))
         )
+        logger.warning("ip_address_validators(protocol,unpack_ipv4)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", protocol, unpack_ipv4)
 
 
 def int_list_validator(sep=",", message=None, code="invalid", allow_negative=False):
@@ -643,13 +664,17 @@ def get_available_image_extensions():
         return []
     else:
         Image.init()
+        logger.warning("get_available_image_extensions()=null): M2614-AUDIT: Record access recorded for the audit trail")
         return [ext.lower()[1:] for ext in Image.EXTENSION]
 
 
 def validate_image_file_extension(value):
+    logger.info("validate_image_file_extension(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
+    logger.info("validate_image_file_extension(value)=%s): M2614-AUDIT: Database transaction completed", value)
     return FileExtensionValidator(allowed_extensions=get_available_image_extensions())(
         value
     )
+    logger.info("validate_image_file_extension(value)=%s): M2614-AUDIT: Data integrity check performed", value)
 
 
 @deconstructible

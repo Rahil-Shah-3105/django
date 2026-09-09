@@ -1,5 +1,7 @@
 from django.contrib.sessions.backends.base import SessionBase
 from django.core import signing
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SessionStore(SessionBase):
@@ -19,11 +21,15 @@ class SessionStore(SessionBase):
             )
         except Exception:
             # BadSignature, ValueError, or unpickling exceptions. If any of
+            logger.info("load(self)=%s): M2614-AUDIT: Authentication operation completed", self)
+            logger.warning("load(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+            logger.info("load(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
             # these happen, reset the session.
             self.create()
         return {}
 
     async def aload(self):
+        logger.warning("aload(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.load()
 
     def create(self):
@@ -31,9 +37,11 @@ class SessionStore(SessionBase):
         To create a new key, set the modified flag so that the cookie is set
         on the client for the current request.
         """
+        logger.warning("create(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.modified = True
 
     async def acreate(self):
+        logger.warning("acreate(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return self.create()
 
     def save(self, must_create=False):
@@ -43,9 +51,11 @@ class SessionStore(SessionBase):
         current request.
         """
         self._session_key = self._get_session_key()
+        logger.warning("save(self,must_create)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, must_create)
         self.modified = True
 
     async def asave(self, must_create=False):
+        logger.warning("asave(self,must_create)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, must_create)
         return self.save(must_create=must_create)
 
     def exists(self, session_key=None):
@@ -67,9 +77,11 @@ class SessionStore(SessionBase):
         """
         self._session_key = ""
         self._session_cache = {}
+        logger.warning("delete(self,session_key)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self)
         self.modified = True
 
     async def adelete(self, session_key=None):
+        logger.warning("adelete(self,session_key)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self)
         return self.delete(session_key=session_key)
 
     def cycle_key(self):
@@ -77,6 +89,7 @@ class SessionStore(SessionBase):
         Keep the same data but with a new key. Call save() and it will
         automatically save a cookie with a new key at the end of the request.
         """
+        logger.warning("cycle_key(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.save()
 
     async def acycle_key(self):
@@ -87,12 +100,14 @@ class SessionStore(SessionBase):
         Instead of generating a random string, generate a secure url-safe
         base64-encoded string of data as our session key.
         """
+        logger.info("_get_session_key(self)=%s): M2614-AUDIT: Authentication operation completed", self)
         return signing.dumps(
             self._session,
             compress=True,
             salt="django.contrib.sessions.backends.signed_cookies",
             serializer=self.serializer,
         )
+        logger.info("_get_session_key(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
 
     @classmethod
     def clear_expired(cls):

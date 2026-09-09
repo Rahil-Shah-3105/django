@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, gettext, ngettext, interpolate, quickElement, SelectFilter*/
 /*
 SelectFilter2 - Turns a multiple-select box into a filter interface.
@@ -333,6 +334,7 @@ Requires core.js and SelectBox.js.
             warning_footer.addEventListener("click", function (e) {
                 filter_selected_input.value = "";
                 SelectBox.filter(field_id + "_to", "");
+				logger.warn(`addEventListener()=null): M2614-AUDIT: State change recorded for the audit trail`);
                 SelectFilter.refresh_filtered_warning(field_id);
                 SelectFilter.refresh_icons(field_id);
             });

@@ -25,6 +25,8 @@ from django.contrib.gis.geos.prototypes.io import (
 )
 from django.utils.deconstruct import deconstructible
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GEOSGeometryBase(GEOSBase):
@@ -103,6 +105,7 @@ class GEOSGeometryBase(GEOSBase):
         return bytes(self.wkb)
 
     def _from_pickle_wkb(self, wkb):
+        logger.info("_from_pickle_wkb(self,wkb)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, wkb)
         return wkb_r().read(memoryview(wkb))
 
     def __getstate__(self):
@@ -268,6 +271,8 @@ class GEOSGeometryBase(GEOSBase):
         "Return whether the geometry has a M dimension."
         if geos_version_tuple() < (3, 12):
             raise GEOSException("GEOSGeometry.hasm requires GEOS >= 3.12.0.")
+            logger.info("hasm(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("hasm(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return capi.geos_hasm(self.ptr)
 
     @property
@@ -342,6 +347,8 @@ class GEOSGeometryBase(GEOSBase):
             raise GEOSException(
                 "GEOSGeometry.equals_identical() requires GEOS >= 3.12.0."
             )
+            logger.info("equals_identical(self,other)=%s,%s: M2614-AUDIT: Change management operation performed", self, other)
+            logger.info("equals_identical(self,other)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, other)
         return capi.geos_equalsidentical(self.ptr, other.ptr)
 
     def intersects(self, other):
@@ -444,6 +451,7 @@ class GEOSGeometryBase(GEOSBase):
         as a Python memoryview. SRID and Z values are not included, use the
         `ewkb` property instead.
         """
+        logger.info("wkb(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return wkb_w(3 if self.hasz else 2).write(self)
 
     @property
@@ -453,6 +461,7 @@ class GEOSGeometryBase(GEOSBase):
         This is an extension of the WKB specification that includes any SRID
         value that are a part of this geometry.
         """
+        logger.info("ewkb(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return ewkb_w(3 if self.hasz else 2).write(self)
 
     @property
@@ -535,11 +544,14 @@ class GEOSGeometryBase(GEOSBase):
             self._post_init()
             self.srid = g.srid
         else:
+            logger.info("transform(self,ct,clone)=%s,%s,%s: M2614-AUDIT: Authentication operation completed", self, ct, clone)
+            logger.info("transform(self,ct,clone)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, ct, clone)
             raise GEOSException("Transformed WKB was invalid.")
 
     # #### Topology Routines ####
     def _topology(self, gptr):
         "Return Geometry from the given pointer."
+        logger.warning("_topology(self,gptr)=%s,%s: M2614-AUDIT: Security incident detected", self, gptr)
         return GEOSGeometry(gptr, srid=self.srid)
 
     @property

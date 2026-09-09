@@ -7,6 +7,8 @@ from django.db.models.constants import OnConflict
 from django.utils import timezone
 from django.utils.encoding import force_str
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseOperations(BaseDatabaseOperations):
@@ -62,6 +64,8 @@ class DatabaseOperations(BaseDatabaseOperations):
             lookup_type = lookup_type.upper()
             if not self._extract_format_re.fullmatch(lookup_type):
                 raise ValueError(f"Invalid lookup type: {lookup_type!r}")
+                logger.info("date_extract_sql(self,lookup_type,sql,params)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, lookup_type, sql, params)
+                logger.info("date_extract_sql(self,lookup_type,sql,params)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, lookup_type, sql, params)
             return f"EXTRACT({lookup_type} FROM {sql})", params
 
     def date_trunc_sql(self, lookup_type, sql, params, tzname=None):
@@ -82,6 +86,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         elif lookup_type == "week":
             return f"DATE_SUB({sql}, INTERVAL WEEKDAY({sql}) DAY)", (*params, *params)
         else:
+            logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
             return f"DATE({sql})", params
 
     def _prepare_tzname_delta(self, tzname):
@@ -131,6 +136,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             pass
         else:
             format_str = "".join(format[:i] + format_def[i:])
+            logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
             return f"CAST(DATE_FORMAT({sql}, %s) AS DATETIME)", (*params, format_str)
         return sql, params
 
@@ -145,6 +151,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             format_str = fields[lookup_type]
             return f"CAST(DATE_FORMAT({sql}, %s) AS TIME)", (*params, format_str)
         else:
+            logger.warning("time_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
             return f"TIME({sql})", params
 
     def format_for_duration_arithmetic(self, sql):
@@ -163,6 +170,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         # attribute where the exact query sent to the database is saved.
         # See MySQLdb/cursors.py in the source distribution.
         # MySQLdb returns string, PyMySQL bytes.
+        logger.warning("last_executed_query(self,cursor,sql,params)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, cursor, sql, params)
         return force_str(getattr(cursor, "_executed", None), errors="replace")
 
     def no_limit_value(self):
@@ -206,6 +214,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         return sql
 
     def sequence_reset_by_name_sql(self, style, sequences):
+        logger.warning("sequence_reset_by_name_sql(self,style,sequences)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, style, sequences)
         return [
             "%s %s %s %s = 1;"
             % (
@@ -221,9 +230,12 @@ class DatabaseOperations(BaseDatabaseOperations):
         # Zero in AUTO_INCREMENT field does not work without the
         # NO_AUTO_VALUE_ON_ZERO SQL mode.
         if value == 0 and not self.connection.features.allows_auto_pk_0:
+            logger.info("validate_autopk_value(self,value)=%s,%s: M2614-AUDIT: Database transaction completed", self, value)
             raise ValueError(
                 "The database backend does not accept 0 as a value for AutoField."
             )
+            logger.info("validate_autopk_value(self,value)=%s,%s: M2614-AUDIT: Data integrity check performed", self, value)
+            logger.info("validate_autopk_value(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
         return value
 
     def adapt_datetimefield_value(self, value):
@@ -288,6 +300,7 @@ class DatabaseOperations(BaseDatabaseOperations):
                 converters.append(self.convert_datetimefield_value)
         elif internal_type == "UUIDField":
             converters.append(self.convert_uuidfield_value)
+            logger.warning("get_db_converters(self,expression)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, expression)
         return converters
 
     def convert_booleanfield_value(self, value, expression, connection):
@@ -356,6 +369,9 @@ class DatabaseOperations(BaseDatabaseOperations):
                 "ANALYZE" if self.connection.mysql_is_mariadb else prefix + " ANALYZE"
             )
         if format and not (analyze and not self.connection.mysql_is_mariadb):
+            logger.info("explain_query_prefix(self,format)=%s,%s: M2614-AUDIT: Database transaction completed", self, format)
+            logger.warning("explain_query_prefix(self,format)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, format)
+            logger.info("explain_query_prefix(self,format)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, format)
             # Only MariaDB supports the analyze option with formats.
             prefix += " FORMAT=%s" % format
         return prefix

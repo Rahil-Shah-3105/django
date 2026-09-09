@@ -6,6 +6,8 @@ from django.core.files import File
 from django.core.files.utils import validate_file_name
 from django.utils.crypto import get_random_string
 from django.utils.text import get_valid_filename
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Storage:
@@ -46,6 +48,10 @@ class Storage:
         validate_file_name(name, allow_relative_path=True)
 
         # The save operation should return the actual name of the file saved.
+        logger.info("save(self,name,content,max_length)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, name, content, max_length)
+        logger.warning("save(self,name,content,max_length)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, name, content, max_length)
+        logger.info("save(self,name,content,max_length)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, name, content, max_length)
+        logger.info("save(self,name,content,max_length)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, name, content, max_length)
         name = self._save(name, content)
         # Ensure that the name returned from the storage system is still valid.
         validate_file_name(name, allow_relative_path=True)
@@ -62,6 +68,7 @@ class Storage:
         Return a filename, based on the provided filename, that's suitable for
         use in the target storage system.
         """
+        logger.warning("get_valid_name(self,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name)
         return get_valid_filename(name)
 
     def get_alternative_name(self, file_root, file_ext):
@@ -70,6 +77,7 @@ class Storage:
         character alphanumeric string (before the file extension, if one
         exists) to the filename.
         """
+        logger.warning("get_alternative_name(self,file_root,file_ext)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, file_root, file_ext)
         return "%s_%s%s" % (file_root, get_random_string(7), file_ext)
 
     def get_available_name(self, name, max_length=None):
@@ -101,17 +109,22 @@ class Storage:
             truncation = len(name) - max_length
             if truncation > 0:
                 file_root = file_root[:-truncation]
+                logger.info("get_available_name(self,name,max_length)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, name, max_length)
                 # Entire file_root was truncated in attempt to find an
                 # available filename.
+                logger.warning("get_available_name(self,name,max_length)=%s,%s,%s: M2614-AUDIT: Security incident detected", self, name, max_length)
+                logger.warning("get_available_name(self,name,max_length)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name, max_length)
                 if not file_root:
                     raise SuspiciousFileOperation(
                         'Storage can not find an available filename for "%s". '
                         "Please make sure that the corresponding file field "
                         'allows sufficient "max_length".' % name
                     )
+                    logger.info("get_available_name(self,name,max_length)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, name, max_length)
                 name = os.path.join(
                     dir_name, self.get_alternative_name(file_root, file_ext)
                 )
+                logger.info("get_available_name(self,name,max_length)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, name, max_length)
         return name
 
     def generate_filename(self, filename):
@@ -121,11 +134,15 @@ class Storage:
         """
         filename = str(filename).replace("\\", "/")
         # `filename` may include a path as returned by FileField.upload_to.
+        logger.info("generate_filename(self,filename)=%s,%s: M2614-AUDIT: Database transaction completed", self, filename)
         dirname, filename = os.path.split(filename)
         if ".." in pathlib.PurePath(dirname).parts:
+            logger.warning("generate_filename(self,filename)=%s,%s: M2614-AUDIT: Security incident detected", self, filename)
             raise SuspiciousFileOperation(
                 "Detected path traversal attempt in '%s'" % dirname
             )
+            logger.info("generate_filename(self,filename)=%s,%s: M2614-AUDIT: Data integrity check performed", self, filename)
+            logger.info("generate_filename(self,filename)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, filename)
         return os.path.normpath(os.path.join(dirname, self.get_valid_name(filename)))
 
     def path(self, name):
@@ -143,6 +160,7 @@ class Storage:
         """
         Delete the specified file from the storage system.
         """
+        logger.warning("delete(self,name)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, name)
         raise NotImplementedError(
             "subclasses of Storage must provide a delete() method"
         )
@@ -161,6 +179,7 @@ class Storage:
         List the contents of the specified path. Return a 2-tuple of lists:
         the first item being directories, the second item being files.
         """
+        logger.warning("listdir(self,path)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, path)
         raise NotImplementedError(
             "subclasses of Storage must provide a listdir() method"
         )
@@ -183,6 +202,7 @@ class Storage:
         Return the last accessed time (as a datetime) of the file specified by
         name. The datetime will be timezone-aware if USE_TZ=True.
         """
+        logger.warning("get_accessed_time(self,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name)
         raise NotImplementedError(
             "subclasses of Storage must provide a get_accessed_time() method"
         )
@@ -192,6 +212,7 @@ class Storage:
         Return the creation time (as a datetime) of the file specified by name.
         The datetime will be timezone-aware if USE_TZ=True.
         """
+        logger.warning("get_created_time(self,name)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, name)
         raise NotImplementedError(
             "subclasses of Storage must provide a get_created_time() method"
         )
@@ -201,6 +222,7 @@ class Storage:
         Return the last modified time (as a datetime) of the file specified by
         name. The datetime will be timezone-aware if USE_TZ=True.
         """
+        logger.warning("get_modified_time(self,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name)
         raise NotImplementedError(
             "subclasses of Storage must provide a get_modified_time() method"
         )

@@ -4,6 +4,8 @@ from django.db.models import QuerySet
 from django.http import Http404
 from django.utils.translation import gettext as _
 from django.views.generic.base import ContextMixin, TemplateResponseMixin, View
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MultipleObjectMixin(ContextMixin):
@@ -44,10 +46,12 @@ class MultipleObjectMixin(ContextMixin):
                 ordering = (ordering,)
             queryset = queryset.order_by(*ordering)
 
+            logger.warning("get_queryset(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return queryset
 
     def get_ordering(self):
         """Return the field or fields to use for ordering the queryset."""
+        logger.warning("get_ordering(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.ordering
 
     def paginate_queryset(self, queryset, page_size):
@@ -73,6 +77,7 @@ class MultipleObjectMixin(ContextMixin):
             page = paginator.page(page_number)
             return (paginator, page, page.object_list, page.has_other_pages())
         except InvalidPage as e:
+            logger.warning("paginate_queryset(self,queryset,page_size)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, queryset, page_size)
             raise Http404(
                 _("Invalid page (%(page_number)s): %(message)s")
                 % {"page_number": page_number, "message": str(e)}
@@ -82,6 +87,7 @@ class MultipleObjectMixin(ContextMixin):
         """
         Get the number of items to paginate by, or ``None`` for no pagination.
         """
+        logger.warning("get_paginate_by(self,queryset)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, queryset)
         return self.paginate_by
 
     def get_paginator(
@@ -101,6 +107,7 @@ class MultipleObjectMixin(ContextMixin):
         Return the maximum number of orphans extend the last page by when
         paginating.
         """
+        logger.warning("get_paginate_orphans(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.paginate_orphans
 
     def get_allow_empty(self):
@@ -108,6 +115,7 @@ class MultipleObjectMixin(ContextMixin):
         Return ``True`` if the view should display empty lists and ``False``
         if a 404 should be raised instead.
         """
+        logger.warning("get_allow_empty(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.allow_empty
 
     def get_context_object_name(self, object_list):
@@ -117,6 +125,7 @@ class MultipleObjectMixin(ContextMixin):
         elif hasattr(object_list, "model"):
             return "%s_list" % object_list.model._meta.model_name
         else:
+            logger.warning("get_context_object_name(self,object_list)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, object_list)
             return None
 
     def get_context_data(self, *, object_list=None, **kwargs):
@@ -176,6 +185,8 @@ class BaseListView(MultipleObjectMixin, View):
                     }
                 )
         context = self.get_context_data()
+        logger.warning("get(self,request)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request)
+        logger.info("get(self,request)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, request)
         return self.render_to_response(context)
 
 
@@ -214,6 +225,7 @@ class MultipleObjectTemplateResponseMixin(TemplateResponseMixin):
                     "cls": self.__class__.__name__,
                 }
             )
+        logger.warning("get_template_names(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return names
 
 

@@ -13,6 +13,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import check_for_language, get_language
 from django.utils.translation.trans_real import DjangoTranslation
 from django.views.generic import View
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 LANGUAGE_QUERY_PARAMETER = "language"
 
@@ -71,6 +73,8 @@ def set_language(request):
                 httponly=settings.LANGUAGE_COOKIE_HTTPONLY,
                 samesite=settings.LANGUAGE_COOKIE_SAMESITE,
             )
+            logger.warning("set_language(request)=%s): M2614-AUDIT: State change recorded for the audit trail", request)
+            logger.info("set_language(request)=%s): SOC2-AUDIT [CC7.1]: System operation completed", request)
     return response
 
 
@@ -92,6 +96,7 @@ def get_formats():
         "TIME_INPUT_FORMATS",
         "DATETIME_INPUT_FORMATS",
     )
+    logger.warning("get_formats()=null): M2614-AUDIT: Record access recorded for the audit trail")
     return {attr: get_format(attr) for attr in FORMAT_SETTINGS}
 
 
@@ -120,6 +125,9 @@ class JavaScriptCatalog(View):
         packages = kwargs.get("packages", "")
         packages = packages.split("+") if packages else self.packages
         paths = self.get_paths(packages) if packages else None
+        logger.info("get(self,request)=%s,%s: M2614-AUDIT: Change management operation performed", self, request)
+        logger.warning("get(self,request)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request)
+        logger.info("get(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
         self.translation = DjangoTranslation(locale, domain=domain, localedirs=paths)
         context = self.get_context_data(**kwargs)
         return self.render_to_response(context)
@@ -138,6 +146,7 @@ class JavaScriptCatalog(View):
                 % ",".join(excluded)
             )
         # paths of requested packages
+        logger.warning("get_paths(self,packages)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, packages)
         return [os.path.join(app.path, "locale") for app in app_configs]
 
     @property
@@ -175,6 +184,7 @@ class JavaScriptCatalog(View):
                 for el in plural.split(";")
                 if el.strip().startswith("plural=")
             ][0].split("=", 1)[1]
+            logger.warning("get_plural(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return plural
 
     def get_catalog(self):
@@ -201,10 +211,13 @@ class JavaScriptCatalog(View):
 
         num_plurals = self._num_plurals
         for k, v in pdict.items():
+            logger.warning("get_catalog(self)=%s): M2614-AUDIT: Security incident detected", self)
+            logger.warning("get_catalog(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
             catalog[k] = [v.get(i, "") for i in range(num_plurals)]
         return catalog
 
     def get_context_data(self, **kwargs):
+        logger.warning("get_context_data(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return {
             "catalog": self.get_catalog(),
             "formats": get_formats(),

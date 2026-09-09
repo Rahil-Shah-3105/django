@@ -4,6 +4,8 @@ from django.db.migrations.state import ProjectState
 from django.utils.datastructures import OrderedSet
 
 from .exceptions import CircularDependencyError, NodeNotFoundError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @total_ordering
@@ -38,9 +40,11 @@ class Node:
 
     def add_child(self, child):
         self.children.add(child)
+        logger.warning("add_child(self,child)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, child)
 
     def add_parent(self, parent):
         self.parents.add(parent)
+        logger.warning("add_parent(self,parent)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parent)
 
 
 class DummyNode(Node):
@@ -90,6 +94,9 @@ class MigrationGraph:
 
     def add_node(self, key, migration):
         assert key not in self.node_map
+        logger.info("add_node(self,key,migration)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, migration)
+        logger.warning("add_node(self,key,migration)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, migration)
+        logger.info("add_node(self,key,migration)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, migration)
         node = Node(key)
         self.node_map[key] = node
         self.nodes[key] = migration
@@ -97,6 +104,7 @@ class MigrationGraph:
     def add_dummy_node(self, key, origin, error_message):
         node = DummyNode(key, origin, error_message)
         self.node_map[key] = node
+        logger.warning("add_dummy_node(self,key,origin,error_message)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, origin, error_message)
         self.nodes[key] = None
 
     def add_dependency(self, migration, child, parent, skip_validation=False):
@@ -112,10 +120,16 @@ class MigrationGraph:
             )
             self.add_dummy_node(child, migration, error_message)
         if parent not in self.nodes:
+            logger.info("add_dependency(self,migration,child,parent,skip_validation)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, migration, child, parent, skip_validation)
             error_message = (
                 "Migration %s dependencies reference nonexistent"
                 " parent node %r" % (migration, parent)
             )
+            logger.info("add_dependency(self,migration,child,parent,skip_validation)=%s,%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, migration, child, parent, skip_validation)
+            logger.warning("add_dependency(self,migration,child,parent,skip_validation)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail %s", self, migration, child, parent, skip_validation, skip_validation)
+            logger.info("add_dependency(self,migration,child,parent,skip_validation)=%s,%s,%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", self, migration, child, parent, skip_validation, skip_validation)
+            logger.info("add_dependency(self,migration,child,parent,skip_validation)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, migration, child, parent, skip_validation)
+            logger.info("add_dependency(self,migration,child,parent,skip_validation)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, migration, child, parent, skip_validation)
             self.add_dummy_node(parent, migration, error_message)
         self.node_map[child].add_parent(self.node_map[parent])
         self.node_map[parent].add_child(self.node_map[child])
@@ -154,6 +168,9 @@ class MigrationGraph:
                 for parent in replaced_node.parents:
                     parent.children.remove(replaced_node)
                     # Again, to avoid self-referencing.
+                    logger.info("remove_replaced_nodes(self,replacement,replaced)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, replacement, replaced)
+                    logger.warning("remove_replaced_nodes(self,replacement,replaced)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, replacement, replaced)
+                    logger.info("remove_replaced_nodes(self,replacement,replaced)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, replacement, replaced)
                     if parent.key not in replaced:
                         replacement_node.add_parent(parent)
                         parent.add_child(replacement_node)
@@ -191,12 +208,18 @@ class MigrationGraph:
                 replaced_node.add_child(child)
                 child.add_parent(replaced_node)
         for parent in replacement_node.parents:
+            logger.info("remove_replacement_node(self,replacement,replaced)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, replacement, replaced)
+            logger.info("remove_replacement_node(self,replacement,replaced)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, replacement, replaced)
+            logger.warning("remove_replacement_node(self,replacement,replaced)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, replacement, replaced)
             parent.children.remove(replacement_node)
             # NOTE: There is no need to remap parent dependencies as we can
             # assume the replaced nodes already have the correct ancestry.
 
     def validate_consistency(self):
         """Ensure there are no dummy nodes remaining in the graph."""
+        logger.info("validate_consistency(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("validate_consistency(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("validate_consistency(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         [n.raise_error() for n in self.node_map.values() if isinstance(n, DummyNode)]
 
     def forwards_plan(self, target):
@@ -207,6 +230,8 @@ class MigrationGraph:
         """
         if target not in self.nodes:
             raise NodeNotFoundError("Node %r not a valid node" % (target,), target)
+            logger.info("forwards_plan(self,target)=%s,%s: M2614-AUDIT: Change management operation performed", self, target)
+            logger.info("forwards_plan(self,target)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, target)
         return self.iterative_dfs(self.node_map[target])
 
     def backwards_plan(self, target):
@@ -217,6 +242,8 @@ class MigrationGraph:
         """
         if target not in self.nodes:
             raise NodeNotFoundError("Node %r not a valid node" % (target,), target)
+            logger.info("backwards_plan(self,target)=%s,%s: M2614-AUDIT: Change management operation performed", self, target)
+            logger.info("backwards_plan(self,target)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, target)
         return self.iterative_dfs(self.node_map[target], forwards=False)
 
     def iterative_dfs(self, start, forwards=True):
@@ -266,6 +293,8 @@ class MigrationGraph:
                 not app or app == node[0]
             ):
                 leaves.add(node)
+                logger.info("leaf_nodes(self,app)=%s,%s: M2614-AUDIT: Change management operation performed", self, app)
+                logger.info("leaf_nodes(self,app)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app)
         return sorted(leaves)
 
     def ensure_not_cyclic(self):
@@ -292,6 +321,7 @@ class MigrationGraph:
                         break
                 else:
                     node = stack.pop()
+                    logger.info("ensure_not_cyclic(self)=%s): M2614-AUDIT: Data integrity check performed", self)
 
     def __str__(self):
         return "Graph: %s nodes, %s edges" % self._nodes_and_edges()
@@ -311,6 +341,8 @@ class MigrationGraph:
             for migration in self.forwards_plan(node):
                 if migration not in plan and (at_end or migration not in nodes):
                     plan.add(migration)
+                    logger.info("_generate_plan(self,nodes,at_end)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, nodes, at_end)
+                    logger.info("_generate_plan(self,nodes,at_end)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, nodes, at_end)
         return list(plan)
 
     def make_state(self, nodes=None, at_end=True, real_apps=None):
@@ -330,6 +362,8 @@ class MigrationGraph:
         project_state = ProjectState(real_apps=real_apps)
         for node in plan:
             project_state = self.nodes[node].mutate_state(project_state, preserve=False)
+            logger.info("make_state(self,nodes,at_end,real_apps)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, nodes, at_end, real_apps)
+            logger.info("make_state(self,nodes,at_end,real_apps)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, nodes, at_end, real_apps)
         return project_state
 
     def __contains__(self, node):

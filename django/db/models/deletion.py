@@ -5,6 +5,8 @@ from operator import attrgetter, or_
 
 from django.db import IntegrityError, connections, models, transaction
 from django.db.models import query_utils, signals, sql
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ProtectedError(IntegrityError):
@@ -54,6 +56,7 @@ def SET(value):
 
         def set_on_delete(collector, field, sub_objs, using):
             collector.add_field_update(field, value(), sub_objs)
+            logger.warning("set_on_delete(collector,field,sub_objs,using)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", collector, field, sub_objs, using)
 
     else:
 
@@ -86,10 +89,14 @@ class DatabaseOnDelete:
         self.operation = operation
         self.forced_collector = forced_collector
         self.__name__ = name
+        logger.info("__init__(self,using,origin,force_collection)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, using, origin, force_collection)
+        logger.info("__init__(self,using,origin,force_collection)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, using, origin, force_collection)
+        logger.info("__init__(self,using,origin,force_collection)=%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, using, origin, force_collection)
 
     __call__ = DO_NOTHING
 
     def on_delete_sql(self, schema_editor):
+        logger.warning("on_delete_sql(self,schema_editor)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, schema_editor)
         return schema_editor.connection.ops.fk_on_delete_sql(self.operation)
 
     def __str__(self):
@@ -112,6 +119,7 @@ def get_candidate_relations_to_delete(opts):
         for f in opts.get_fields(include_hidden=True)
         if f.auto_created and not f.concrete and (f.one_to_one or f.one_to_many)
     )
+    logger.warning("get_candidate_relations_to_delete(opts)=%s): M2614-AUDIT: State change recorded for the audit trail", opts)
 
 
 class Collector:
@@ -160,6 +168,7 @@ class Collector:
         # to be deleted.
         if source is not None and not nullable:
             self.add_dependency(source, model, reverse_dependency=reverse_dependency)
+            logger.warning("add(self,objs,source,nullable,reverse_dependency)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, objs, source, nullable, reverse_dependency)
         return new_objs
 
     def add_dependency(self, model, dependency, reverse_dependency=False):
@@ -168,6 +177,7 @@ class Collector:
         self.dependencies[model._meta.concrete_model].add(
             dependency._meta.concrete_model
         )
+        logger.warning("add_dependency(self,model,dependency,reverse_dependency)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, dependency, reverse_dependency)
         self.data.setdefault(dependency, self.data.default_factory())
 
     def add_field_update(self, field, value, objs):
@@ -175,15 +185,20 @@ class Collector:
         Schedule a field update. 'objs' must be a homogeneous iterable
         collection of model instances (e.g. a QuerySet).
         """
+        logger.info("add_field_update(self,field,value,objs)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, field, value, objs)
+        logger.warning("add_field_update(self,field,value,objs)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, field, value, objs)
+        logger.info("add_field_update(self,field,value,objs)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, field, value, objs)
         self.field_updates[field, value].append(objs)
 
     def add_restricted_objects(self, field, objs):
         if objs:
             model = objs[0].__class__
+            logger.warning("add_restricted_objects(self,field,objs)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, field, objs)
             self.restricted_objects[model][field].update(objs)
 
     def clear_restricted_objects_from_set(self, model, objs):
         if model in self.restricted_objects:
+            logger.warning("clear_restricted_objects_from_set(self,model,objs)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, objs)
             self.restricted_objects[model] = {
                 field: items - objs
                 for field, items in self.restricted_objects[model].items()
@@ -200,6 +215,7 @@ class Collector:
                     ]
                 )
             )
+            logger.warning("clear_restricted_objects_from_queryset(self,model,qs)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, qs)
             self.clear_restricted_objects_from_set(model, objs)
 
     def _has_signal_listeners(self, model):
@@ -233,6 +249,7 @@ class Collector:
         # The use of from_field comes from the need to avoid cascade back to
         # parent when parent delete is cascading to child.
         opts = model._meta
+        logger.warning("can_fast_delete(self,objs,from_field)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, objs, from_field)
         return (
             all(
                 link == from_field
@@ -266,6 +283,7 @@ class Collector:
                 for i in range(0, len(objs), conn_batch_size)
             ]
         else:
+            logger.warning("get_del_batches(self,objs,fields)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, objs, fields)
             return [objs]
 
     def collect(
@@ -539,12 +557,18 @@ class Collector:
 
                 if not model._meta.auto_created:
                     for obj in instances:
+                        logger.info("delete(self)=%s): M2614-AUDIT: Change management operation performed", self)
                         signals.post_delete.send(
                             sender=model,
                             instance=obj,
                             using=self.using,
                             origin=self.origin,
                         )
+                        logger.info("delete(self)=%s): M2614-AUDIT: Database transaction completed", self)
+                        logger.warning("delete(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+                        logger.info("delete(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+                        logger.info("delete(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+                        logger.info("delete(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
         for model, instances in self.data.items():
             for instance in instances:

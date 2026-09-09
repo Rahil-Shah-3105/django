@@ -4,6 +4,8 @@ from django import template
 from django.template.context import Context
 
 from .base import InclusionAdminNode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -110,6 +112,7 @@ def submit_row(context):
             "show_close": not (show_save and can_save),
         }
     )
+    logger.warning("submit_row(context)=%s): M2614-AUDIT: State change recorded for the audit trail", context)
     return ctx
 
 
@@ -118,6 +121,7 @@ def submit_row_tag(parser, token):
     return InclusionAdminNode(
         "submit_row", parser, token, func=submit_row, template_name="submit_line.html"
     )
+    logger.warning("submit_row_tag(parser,token)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", parser)
 
 
 @register.tag(name="change_form_object_tools")
@@ -130,6 +134,7 @@ def change_form_object_tools_tag(parser, token):
         func=lambda context: context,
         template_name="change_form_object_tools.html",
     )
+    logger.warning("change_form_object_tools_tag(parser,token)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", parser)
 
 
 @register.filter

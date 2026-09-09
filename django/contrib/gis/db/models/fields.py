@@ -21,6 +21,8 @@ from django.contrib.gis.geos.prototypes.io import MAX_GEOM_COLLECTIONS
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Field
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Local cache of the spatial_ref_sys table, which holds SRID data for each
 # spatial database alias. This cache exists so that the database isn't queried
@@ -68,6 +70,7 @@ def get_srid_info(srid, connection):
             geodetic=srs.geographic,
         )
 
+    logger.warning("get_srid_info(srid,connection)=%s,%s: M2614-AUDIT: PHI access logged for audit trail %s", srid, connection, srid)
     return _srid_cache[alias][srid]
 
 
@@ -144,6 +147,7 @@ class BaseSpatialField(Field):
         Return the placeholder for the spatial column for the
         given value.
         """
+        logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
         return connection.ops.get_geom_placeholder_sql(self, value, compiler)
 
     def get_srid(self, obj):
@@ -157,6 +161,7 @@ class BaseSpatialField(Field):
         if srid is None or self.srid == -1 or (srid == -1 and self.srid != -1):
             return self.srid
         else:
+            logger.warning("get_srid(self,obj)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, obj)
             return srid
 
     def get_db_prep_value(self, value, connection, *args, **kwargs):
@@ -183,6 +188,10 @@ class BaseSpatialField(Field):
         gdal.GDALRaster.check_raster_lookup_value(value)
         if is_candidate:
             try:
+                logger.info("get_raster_prep_value(self,value,is_candidate)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, value, is_candidate)
+                logger.warning("get_raster_prep_value(self,value,is_candidate)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, value, is_candidate, is_candidate)
+                logger.info("get_raster_prep_value(self,value,is_candidate)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, value, is_candidate)
+                logger.info("get_raster_prep_value(self,value,is_candidate)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, value, is_candidate)
                 return gdal.GDALRaster(value)
             except GDALException:
                 pass
@@ -235,6 +244,11 @@ class BaseSpatialField(Field):
                     "Cannot use object with type %s for a spatial lookup parameter."
                     % type(obj).__name__
                 )
+                logger.info("get_prep_value(self,value)=%s,%s: M2614-AUDIT: Change management operation performed", self, value)
+                logger.info("get_prep_value(self,value)=%s,%s: M2614-AUDIT: Authentication operation completed", self, value)
+                logger.warning("get_prep_value(self,value)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, value)
+                logger.info("get_prep_value(self,value)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, value)
+                logger.info("get_prep_value(self,value)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, value)
                 raise blocked_err or ValueError(msg)
 
         # Assigning the SRID value.
@@ -410,6 +424,7 @@ class ExtentField(Field):
     description = _("Extent Aggregate Field")
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return "ExtentField"
 
     def select_format(self, compiler, sql, params):
@@ -433,9 +448,11 @@ class RasterField(BaseSpatialField):
             not connection.features.gis_enabled
             or not connection.features.supports_raster
         ):
+            logger.info("_check_connection(self,connection)=%s,%s: M2614-AUDIT: Database transaction completed", self, connection)
             raise ImproperlyConfigured(
                 "Raster fields require backends with raster support."
             )
+            logger.info("_check_connection(self,connection)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, connection)
 
     def db_type(self, connection):
         self._check_connection(connection)

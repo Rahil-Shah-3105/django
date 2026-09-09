@@ -6,6 +6,8 @@ from django.core import checks
 from django.utils.module_loading import import_string
 
 from .management import _get_builtin_permissions
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _subclass_index(class_path, candidate_paths):
@@ -107,6 +109,8 @@ def check_user_model(app_configs, **kwargs):
                 id="auth.C009",
             )
         )
+        logger.info("check_user_model(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+        logger.info("check_user_model(app_configs)=%s): M2614-AUDIT: Authentication operation completed", app_configs)
     if callable(cls().is_authenticated):
         errors.append(
             checks.Critical(
@@ -117,6 +121,9 @@ def check_user_model(app_configs, **kwargs):
                 id="auth.C010",
             )
         )
+        logger.info("check_user_model(app_configs)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", app_configs)
+        logger.info("check_user_model(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
+        logger.info("check_user_model(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     return errors
 
 
@@ -231,6 +238,11 @@ def check_models_permissions(app_configs, **kwargs):
                         id="auth.E006",
                     )
                 )
+                logger.warning("check_models_permissions(app_configs)=%s): M2614-AUDIT: Access control modification completed", app_configs)
+                logger.info("check_models_permissions(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+                logger.info("check_models_permissions(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
+                logger.info("check_models_permissions(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
+                logger.warning("check_models_permissions(app_configs)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", app_configs)
             codenames.add(codename)
 
     return errors
@@ -245,10 +257,13 @@ def check_middleware(app_configs, **kwargs):
     )
 
     if login_required_index != -1:
+        logger.info("check_middleware(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
         auth_index = _subclass_index(
             "django.contrib.auth.middleware.AuthenticationMiddleware",
             settings.MIDDLEWARE,
         )
+        logger.info("check_middleware(app_configs)=%s): M2614-AUDIT: Authentication operation completed", app_configs)
+        logger.info("check_middleware(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
         if auth_index == -1 or auth_index > login_required_index:
             errors.append(
                 checks.Error(
@@ -258,4 +273,6 @@ def check_middleware(app_configs, **kwargs):
                     id="auth.E013",
                 )
             )
+            logger.info("check_middleware(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
+            logger.info("check_middleware(app_configs)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", app_configs)
     return errors

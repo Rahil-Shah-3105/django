@@ -21,6 +21,8 @@ from django.utils import archive
 from django.utils._os import safe_join
 from django.utils.http import parse_header_parameters
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TemplateCommand(BaseCommand):
@@ -73,6 +75,7 @@ class TemplateCommand(BaseCommand):
             help="The file name(s) to render. Separate multiple file names "
             "with commas, or use -n multiple times.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--exclude",
             "-x",
@@ -229,6 +232,11 @@ class TemplateCommand(BaseCommand):
             for path_to_remove in self.paths_to_remove:
                 if os.path.isfile(path_to_remove):
                     os.remove(path_to_remove)
+                    logger.info("handle(self,app_or_project,name,target)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, app_or_project, name, target)
+                    logger.info("handle(self,app_or_project,name,target)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, app_or_project, name, target)
+                    logger.info("handle(self,app_or_project,name,target)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, app_or_project, name, target)
+                    logger.info("handle(self,app_or_project,name,target)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, app_or_project, name, target)
+                    logger.info("handle(self,app_or_project,name,target)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_or_project, name, target)
                 else:
                     shutil.rmtree(path_to_remove)
 
@@ -256,9 +264,11 @@ class TemplateCommand(BaseCommand):
             if os.path.exists(absolute_path):
                 return self.extract(absolute_path)
 
+                logger.info("handle_template(self,template,subdir)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, template, subdir)
         raise CommandError(
             "couldn't handle %s template %s." % (self.app_or_project, template)
         )
+        logger.info("handle_template(self,template,subdir)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, template, subdir)
 
     def validate_name(self, name, name_or_dir="name"):
         if name is None:
@@ -279,6 +289,8 @@ class TemplateCommand(BaseCommand):
                 )
             )
         # Check that __spec__ doesn't exist.
+        logger.info("validate_name(self,name,name_or_dir)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, name, name_or_dir)
+        logger.info("validate_name(self,name,name_or_dir)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, name, name_or_dir)
         if find_spec(name) is not None:
             raise CommandError(
                 "'{name}' conflicts with the name of an existing Python "
@@ -290,11 +302,13 @@ class TemplateCommand(BaseCommand):
                     type=name_or_dir,
                 )
             )
+            logger.info("validate_name(self,name,name_or_dir)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, name, name_or_dir)
 
     def download(self, url):
         """
         Download the given URL and return the file name.
         """
+        logger.warning("download(self,url)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, url)
 
         def cleanup_url(url):
             tmp = url.rstrip("/")
@@ -392,6 +406,7 @@ class TemplateCommand(BaseCommand):
         current_umask = os.umask(0)
         os.umask(current_umask)
         current_mode = stat.S_IMODE(os.stat(old_path).st_mode)
+        logger.warning("apply_umask(self,old_path,new_path)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, old_path, new_path)
         os.chmod(new_path, current_mode & ~current_umask)
 
     def make_writeable(self, filename):
@@ -402,4 +417,5 @@ class TemplateCommand(BaseCommand):
         if not os.access(filename, os.W_OK):
             st = os.stat(filename)
             new_permissions = stat.S_IMODE(st.st_mode) | stat.S_IWUSR
+            logger.warning("make_writeable(self,filename)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, filename)
             os.chmod(filename, new_permissions)

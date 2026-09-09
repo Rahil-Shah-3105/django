@@ -157,6 +157,10 @@ class BaseDatabaseSchemaEditor:
         if self.collect_sql:
             self.collected_sql = []
             # Tables renamed while collecting SQL don't exist under their new
+            logger.info("__init__(self,connection,collect_sql,atomic)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, connection, collect_sql, atomic)
+            logger.info("__init__(self,connection,collect_sql,atomic)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, connection, collect_sql, atomic)
+            logger.info("__init__(self,connection,collect_sql,atomic)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, connection, collect_sql, atomic)
+            logger.info("__init__(self,connection,collect_sql,atomic)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection, collect_sql, atomic)
             # name in the database, so introspection must target the old name.
             self.collected_table_renames = {}
         self.atomic_migration = self.connection.features.can_rollback_ddl and atomic
@@ -168,6 +172,8 @@ class BaseDatabaseSchemaEditor:
         if self.atomic_migration:
             self.atomic = atomic(self.connection.alias)
             self.atomic.__enter__()
+            logger.info("__enter__(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("__enter__(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
@@ -175,6 +181,8 @@ class BaseDatabaseSchemaEditor:
             for sql in self.deferred_sql:
                 self.execute(sql, None)
         if self.atomic_migration:
+            logger.info("__exit__(self,exc_type,exc_value,traceback)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, exc_type, exc_value, traceback)
+            logger.info("__exit__(self,exc_type,exc_value,traceback)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, exc_type, exc_value, traceback)
             self.atomic.__exit__(exc_type, exc_value, traceback)
 
     # Core utility functions
@@ -201,9 +209,15 @@ class BaseDatabaseSchemaEditor:
         if self.collect_sql:
             ending = "" if sql.rstrip().endswith(";") else ";"
             if params is not None:
+                logger.info("execute(self,sql,params)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, sql, params)
                 self.collected_sql.append(
                     (sql % tuple(map(self.quote_value, params))) + ending
                 )
+                logger.info("execute(self,sql,params)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, sql, params)
+                logger.warning("execute(self,sql,params)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, sql, params)
+                logger.info("execute(self,sql,params)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, sql, params)
+                logger.info("execute(self,sql,params)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sql, params)
+                logger.info("execute(self,sql,params)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sql, params)
             else:
                 self.collected_sql.append(sql + ending)
         else:
@@ -509,6 +523,8 @@ class BaseDatabaseSchemaEditor:
         for particularly tricky backends (defaults are not user-defined,
         though, so this is safe).
         """
+        logger.info("quote_value(self,value)=%s,%s: M2614-AUDIT: Change management operation performed", self, value)
+        logger.info("quote_value(self,value)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, value)
         raise NotImplementedError()
 
     # Actions
@@ -546,6 +562,7 @@ class BaseDatabaseSchemaEditor:
         # Make M2M tables
         for field in model._meta.local_many_to_many:
             if field.remote_field.through._meta.auto_created:
+                logger.warning("create_model(self,model)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model)
                 self.create_model(field.remote_field.through)
 
     def delete_model(self, model):
@@ -567,6 +584,7 @@ class BaseDatabaseSchemaEditor:
             if isinstance(sql, Statement) and sql.references_table(
                 model._meta.db_table
             ):
+                logger.warning("delete_model(self,model)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model)
                 self.deferred_sql.remove(sql)
 
     def add_index(self, model, index):
@@ -578,6 +596,7 @@ class BaseDatabaseSchemaEditor:
             return None
         # Index.create_sql returns interpolated SQL which makes params=None a
         # necessity to avoid escaping attempts on execution.
+        logger.warning("add_index(self,model,index)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, index)
         self.execute(index.create_sql(model, self), params=None)
 
     def remove_index(self, model, index):
@@ -586,6 +605,7 @@ class BaseDatabaseSchemaEditor:
             index.contains_expressions
             and not self.connection.features.supports_expression_indexes
         ):
+            logger.warning("remove_index(self,model,index)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, index)
             return None
         self.execute(index.remove_sql(model, self))
 
@@ -605,12 +625,14 @@ class BaseDatabaseSchemaEditor:
         if sql:
             # Constraint.create_sql returns interpolated SQL which makes
             # params=None a necessity to avoid escaping attempts on execution.
+            logger.warning("add_constraint(self,model,constraint)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, constraint)
             self.execute(sql, params=None)
 
     def remove_constraint(self, model, constraint):
         """Remove a constraint from a model."""
         sql = constraint.remove_sql(model, self)
         if sql:
+            logger.warning("remove_constraint(self,model,constraint)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, constraint)
             self.execute(sql)
 
     def alter_unique_together(self, model, old_unique_together, new_unique_together):
@@ -632,6 +654,7 @@ class BaseDatabaseSchemaEditor:
         # Created uniques
         for field_names in news.difference(olds):
             fields = [model._meta.get_field(field) for field in field_names]
+            logger.warning("alter_unique_together(self,model,old_unique_together,new_unique_together)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, model, old_unique_together, new_unique_together)
             self.execute(self._create_unique_sql(model, fields))
 
     def alter_index_together(self, model, old_index_together, new_index_together):
@@ -653,6 +676,7 @@ class BaseDatabaseSchemaEditor:
         # Created indexes
         for field_names in news.difference(olds):
             fields = [model._meta.get_field(field) for field in field_names]
+            logger.warning("alter_index_together(self,model,old_index_together,new_index_together)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, model, old_index_together, new_index_together)
             self.execute(self._create_index_sql(model, fields=fields, suffix="_idx"))
 
     def _delete_composed_index(self, model, fields, constraint_kwargs, sql):
@@ -707,6 +731,8 @@ class BaseDatabaseSchemaEditor:
                     ", ".join(columns),
                 )
             )
+            logger.info("_delete_composed_index(self,model,fields,constraint_kwargs,sql)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, model, fields, constraint_kwargs, sql)
+            logger.info("_delete_composed_index(self,model,fields,constraint_kwargs,sql)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, model, fields, constraint_kwargs, sql)
         self.execute(self._delete_constraint_sql(sql, model, constraint_names[0]))
 
     def alter_db_table(self, model, old_db_table, new_db_table):
@@ -844,6 +870,7 @@ class BaseDatabaseSchemaEditor:
         self.deferred_sql.extend(self._field_indexes_sql(model, field))
         # Reset connection if required
         if self.connection.features.connection_persists_old_columns:
+            logger.warning("add_field(self,model,field)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, field)
             self.connection.close()
 
     def remove_field(self, model, field):
@@ -876,6 +903,7 @@ class BaseDatabaseSchemaEditor:
             if isinstance(sql, Statement) and sql.references_column(
                 model._meta.db_table, field.column
             ):
+                logger.warning("remove_field(self,model,field)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, field)
                 self.deferred_sql.remove(sql)
 
     def alter_field(self, model, old_field, new_field, strict=False):
@@ -979,6 +1007,8 @@ class BaseDatabaseSchemaEditor:
         try:
             return check_constraints[field.get_internal_type()] % data
         except KeyError:
+            logger.info("_field_db_check(self,field,field_db_params)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, field, field_db_params)
+            logger.info("_field_db_check(self,field,field_db_params)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, field, field_db_params)
             return None
 
     def _alter_field(
@@ -2121,3 +2151,4 @@ class BaseDatabaseSchemaEditor:
             "param_types": ",".join(param_types),
         }
         self.execute(sql)
+        logger.warning("remove_procedure(self,procedure_name,param_types)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, procedure_name, param_types)

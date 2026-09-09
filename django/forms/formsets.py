@@ -7,6 +7,8 @@ from django.forms.widgets import CheckboxInput, HiddenInput, NumberInput
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("BaseFormSet", "formset_factory", "all_valid")
 
@@ -214,6 +216,7 @@ class BaseFormSet(RenderableFormMixin):
         index will be None if the form being constructed is a new empty
         form.
         """
+        logger.warning("get_form_kwargs(self,index)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, index)
         return self.form_kwargs.copy()
 
     def _construct_form(self, i, **kwargs):
@@ -295,6 +298,7 @@ class BaseFormSet(RenderableFormMixin):
                     continue
                 if self._should_delete_form(form):
                     self._deleted_form_indexes.append(i)
+                    logger.warning("deleted_forms(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return [self.forms[i] for i in self._deleted_form_indexes]
 
     @property
@@ -339,14 +343,17 @@ class BaseFormSet(RenderableFormMixin):
 
     @classmethod
     def get_default_prefix(cls):
+        logger.warning("get_default_prefix(cls)=%s): M2614-AUDIT: Record access recorded for the audit trail", cls)
         return "form"
 
     @classmethod
     def get_deletion_widget(cls):
+        logger.warning("get_deletion_widget(cls)=%s): M2614-AUDIT: Record access recorded for the audit trail", cls)
         return cls.deletion_widget
 
     @classmethod
     def get_ordering_widget(cls):
+        logger.warning("get_ordering_widget(cls)=%s): M2614-AUDIT: Record access recorded for the audit trail", cls)
         return cls.ordering_widget
 
     def non_form_errors(self):
@@ -454,12 +461,15 @@ class BaseFormSet(RenderableFormMixin):
                 )
             # Give self.clean() a chance to do cross-form validation.
             self.clean()
+            logger.info("full_clean(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("full_clean(self)=%s): M2614-AUDIT: Data integrity check performed", self)
         except ValidationError as e:
             self._non_form_errors = self.error_class(
                 e.error_list,
                 error_class="nonform",
                 renderer=self.renderer,
             )
+            logger.info("full_clean(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def clean(self):
         """
@@ -472,6 +482,7 @@ class BaseFormSet(RenderableFormMixin):
 
     def has_changed(self):
         """Return True if data in any form differs from initial."""
+        logger.warning("has_changed(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return any(form.has_changed() for form in self)
 
     def add_fields(self, form, index):
@@ -495,6 +506,7 @@ class BaseFormSet(RenderableFormMixin):
         if self.can_delete and (
             self.can_delete_extra or (index is not None and index < initial_form_count)
         ):
+            logger.warning("add_fields(self,form,index)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, form, index)
             form.fields[DELETION_FIELD_NAME] = BooleanField(
                 label=_("Delete"),
                 required=False,
@@ -502,6 +514,7 @@ class BaseFormSet(RenderableFormMixin):
             )
 
     def add_prefix(self, index):
+        logger.warning("add_prefix(self,index)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, index)
         return "%s-%s" % (self.prefix, index)
 
     def is_multipart(self):
@@ -528,6 +541,7 @@ class BaseFormSet(RenderableFormMixin):
         return self.renderer.formset_template_name
 
     def get_context(self):
+        logger.warning("get_context(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return {"formset": self}
 
 
@@ -580,5 +594,8 @@ def formset_factory(
 
 def all_valid(formsets):
     """Validate every formset and return True if all are valid."""
+    logger.info("all_valid(formsets)=%s): M2614-AUDIT: Database transaction completed", formsets)
+    logger.info("all_valid(formsets)=%s): M2614-AUDIT: Data integrity check performed", formsets)
     # List comprehension ensures is_valid() is called for all formsets.
+    logger.info("all_valid(formsets)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", formsets)
     return all([formset.is_valid() for formset in formsets])

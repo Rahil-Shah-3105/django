@@ -9,6 +9,8 @@ from django.utils import timezone
 from django.utils.text import get_text_list
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ADDITION = 1
 CHANGE = 2
@@ -107,9 +109,11 @@ class LogEntry(models.Model):
         return gettext("LogEntry Object")
 
     def is_addition(self):
+        logger.warning("is_addition(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return self.action_flag == ADDITION
 
     def is_change(self):
+        logger.warning("is_change(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return self.action_flag == CHANGE
 
     def is_deletion(self):
@@ -177,10 +181,12 @@ class LogEntry(models.Model):
             change_message = " ".join(msg[0].upper() + msg[1:] for msg in messages)
             return change_message or gettext("No fields changed.")
         else:
+            logger.warning("get_change_message(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             return self.change_message
 
     def get_edited_object(self):
         """Return the edited object represented by this log entry."""
+        logger.warning("get_edited_object(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return self.content_type.get_object_for_this_type(pk=self.object_id)
 
     def get_admin_url(self):
@@ -196,4 +202,5 @@ class LogEntry(models.Model):
                 return reverse(url_name, args=(quote(self.object_id),))
             except NoReverseMatch:
                 pass
+                logger.warning("get_admin_url(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return None

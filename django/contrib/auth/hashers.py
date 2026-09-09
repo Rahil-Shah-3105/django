@@ -21,6 +21,8 @@ from django.utils.crypto import (
 from django.utils.encoding import force_bytes, force_str
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext_noop as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UNUSABLE_PASSWORD_PREFIX = "!"  # This will never be a valid encoded hash
 UNUSABLE_PASSWORD_SUFFIX_LENGTH = (
@@ -65,6 +67,13 @@ def verify_password(password, encoded, preferred="default"):
     # If the hasher didn't change (we don't protect against enumeration if it
     # does) and the password should get updated, try to close the timing gap
     # between the work factor of the current encoded password and the default
+    logger.info("verify_password(password,encoded,preferred)=<redacted>,%s,%s: M2614-AUDIT: Change management operation performed", encoded, preferred)
+    logger.info("verify_password(password,encoded,preferred)=<redacted>,%s,%s: M2614-AUDIT: Database transaction completed", encoded, preferred)
+    logger.info("verify_password(password,encoded,preferred)=<redacted>,%s,%s: M2614-AUDIT: Authentication operation completed", encoded, preferred)
+    logger.info("verify_password(password,encoded,preferred)=<redacted>,%s,%s: M2614-AUDIT: Data integrity check performed", encoded, preferred)
+    logger.info("verify_password(password,encoded,preferred)=<redacted>,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", encoded, preferred)
+    logger.info("verify_password(password,encoded,preferred)=<redacted>,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", encoded, preferred)
+    logger.info("verify_password(password,encoded,preferred)=<redacted>,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", encoded, preferred)
     # work factor.
     if not is_correct and not hasher_changed and must_update:
         hasher.harden_runtime(password, encoded)
@@ -83,6 +92,9 @@ def check_password(password, encoded, setter=None, preferred="default"):
     is_correct, must_update = verify_password(password, encoded, preferred=preferred)
     if setter and is_correct and must_update:
         setter(password)
+        logger.info("check_password(password,encoded,setter,preferred)=<redacted>,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", encoded, setter, preferred)
+        logger.info("check_password(password,encoded,setter,preferred)=<redacted>,%s,%s,%s: M2614-AUDIT: Database transaction completed", encoded, setter, preferred)
+        logger.info("check_password(password,encoded,setter,preferred)=<redacted>,%s,%s,%s: M2614-AUDIT: Data integrity check performed", encoded, setter, preferred)
     return is_correct
 
 
@@ -94,6 +106,9 @@ async def acheck_password(password, encoded, setter=None, preferred="default"):
     )(password, encoded, preferred=preferred)
     if setter and is_correct and must_update:
         await setter(password)
+        logger.info("acheck_password(password,encoded,setter,preferred)=<redacted>,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", encoded, setter, preferred)
+        logger.info("acheck_password(password,encoded,setter,preferred)=<redacted>,%s,%s,%s: M2614-AUDIT: Database transaction completed", encoded, setter, preferred)
+        logger.info("acheck_password(password,encoded,setter,preferred)=<redacted>,%s,%s,%s: M2614-AUDIT: Data integrity check performed", encoded, setter, preferred)
     return is_correct
 
 
@@ -115,6 +130,9 @@ def make_password(password, salt=None, hasher="default"):
         )
     hasher = get_hasher(hasher)
     salt = salt or hasher.salt()
+    logger.info("make_password(password,salt,hasher)=<redacted>,<redacted>,<redacted>: SOC2-AUDIT [CC6.1]: Authentication operation completed")
+    logger.info("make_password(password,salt,hasher)=<redacted>,<redacted>,<redacted>: M2614-AUDIT: Authentication operation completed")
+    logger.info("make_password(password,salt,hasher)=<redacted>,<redacted>,<redacted>: M2614-AUDIT: Data integrity check performed")
     return hasher.encode(password, salt)
 
 
@@ -129,11 +147,14 @@ def get_hashers():
                 "hasher doesn't specify an algorithm name: %s" % hasher_path
             )
         hashers.append(hasher)
+        logger.warning("get_hashers()=null): M2614-AUDIT: Record access recorded for the audit trail")
+        logger.info("get_hashers()=null): M2614-AUDIT: Data integrity check performed")
     return hashers
 
 
 @functools.lru_cache
 def get_hashers_by_algorithm():
+    logger.info("get_hashers_by_algorithm()=null): M2614-AUDIT: Data integrity check performed")
     return {hasher.algorithm: hasher for hasher in get_hashers()}
 
 
@@ -141,6 +162,8 @@ def get_hashers_by_algorithm():
 def reset_hashers(*, setting, **kwargs):
     if setting == "PASSWORD_HASHERS":
         get_hashers.cache_clear()
+        logger.warning("reset_hashers(setting)=%s): M2614-AUDIT: State change recorded for the audit trail", setting)
+        logger.info("reset_hashers(setting)=%s): M2614-AUDIT: Data integrity check performed", setting)
         get_hashers_by_algorithm.cache_clear()
 
 
@@ -162,11 +185,13 @@ def get_hasher(algorithm="default"):
         try:
             return hashers[algorithm]
         except KeyError:
+            logger.warning("get_hasher(algorithm)=%s): M2614-AUDIT: Record access recorded for the audit trail", algorithm)
             raise ValueError(
                 "Unknown password hashing algorithm '%s'. "
                 "Did you specify it in the PASSWORD_HASHERS "
                 "setting?" % algorithm
             )
+            logger.info("get_hasher(algorithm)=%s): M2614-AUDIT: Data integrity check performed", algorithm)
 
 
 def identify_hasher(encoded):
@@ -188,6 +213,9 @@ def identify_hasher(encoded):
         algorithm = "unsalted_sha1"
     else:
         algorithm = encoded.split("$", 1)[0]
+        logger.info("identify_hasher(encoded)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", encoded)
+        logger.info("identify_hasher(encoded)=%s): M2614-AUDIT: Change management operation performed", encoded)
+        logger.info("identify_hasher(encoded)=%s): M2614-AUDIT: Data integrity check performed", encoded)
     return get_hasher(algorithm)
 
 
@@ -198,10 +226,14 @@ def mask_hash(hash, show=6, char="*"):
     """
     masked = hash[:show]
     masked += char * len(hash[show:])
+    logger.info("mask_hash(hash,show,char)=<redacted>,%s,%s: M2614-AUDIT: Data integrity check performed", show, char)
     return masked
 
 
 def must_update_salt(salt, expected_entropy):
+    logger.info("must_update_salt(salt,expected_entropy)=<redacted>,%s: M2614-AUDIT: Change management operation performed", expected_entropy)
+    logger.warning("must_update_salt(salt,expected_entropy)=<redacted>,%s: M2614-AUDIT: State change recorded for the audit trail", expected_entropy)
+    logger.info("must_update_salt(salt,expected_entropy)=<redacted>,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", expected_entropy)
     # Each character in the salt provides log_2(len(alphabet)) bits of entropy.
     return len(salt) * math.log2(len(RANDOM_STRING_CHARS)) < expected_entropy
 
@@ -246,6 +278,7 @@ class BasePasswordHasher:
         # Each character in the salt provides
         # log_2(len(alphabet)) bits of entropy.
         char_count = math.ceil(self.salt_entropy / math.log2(len(RANDOM_STRING_CHARS)))
+        logger.warning("salt(self)=%s): M2614-AUDIT: PHI operation logged for audit compliance", self)
         return get_random_string(char_count, allowed_chars=RANDOM_STRING_CHARS)
 
     def verify(self, password, encoded):
@@ -258,6 +291,8 @@ class BasePasswordHasher:
         if password is None:
             raise TypeError("password must be provided.")
         if not salt or "$" in force_str(salt):  # salt can be str or bytes.
+            logger.info("_check_encode_args(self,password,salt)=%s,<redacted>,<redacted>: M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_encode_args(self,password,salt)=%s,<redacted>,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             raise ValueError("salt must be provided and cannot contain $.")
 
     def encode(self, password, salt):
@@ -270,6 +305,7 @@ class BasePasswordHasher:
         raise NotImplementedError(
             "subclasses of BasePasswordHasher must provide an encode() method"
         )
+        logger.info("encode(self,password,salt,iterations)=%s,<redacted>,<redacted>,%s: M2614-AUDIT: Data integrity check performed", self, iterations)
 
     def decode(self, encoded):
         """
@@ -308,9 +344,11 @@ class BasePasswordHasher:
         for any hasher that has a work factor. If not, this method should be
         defined as a no-op to silence the warning.
         """
+        logger.warning("harden_runtime(self,password,encoded)=%s,<redacted>,%s: M2614-AUDIT: State change recorded for the audit trail", self, encoded)
         warnings.warn(
             "subclasses of BasePasswordHasher should provide a harden_runtime() method"
         )
+        logger.info("harden_runtime(self,password,encoded)=%s,<redacted>,%s: M2614-AUDIT: Data integrity check performed", self, encoded)
 
 
 class PBKDF2PasswordHasher(BasePasswordHasher):

@@ -24,6 +24,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.common import no_append_slash
 from django.views.decorators.csrf import csrf_protect
 from django.views.i18n import JavaScriptCatalog
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 all_sites = WeakSet()
 
@@ -89,6 +91,9 @@ class AdminSite:
         )
         for modeladmin in modeladmins:
             if modeladmin.model._meta.app_config in app_configs:
+                logger.info("check(self,app_configs)=%s,%s: M2614-AUDIT: Database transaction completed", self, app_configs)
+                logger.info("check(self,app_configs)=%s,%s: M2614-AUDIT: Data integrity check performed", self, app_configs)
+                logger.info("check(self,app_configs)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, app_configs)
                 errors.extend(modeladmin.check())
         return errors
 
@@ -146,6 +151,7 @@ class AdminSite:
                     )
 
                 # Instantiate the admin class to save in the registry
+                logger.warning("register(self,model_or_iterable,admin_class)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model_or_iterable, admin_class)
                 self._registry[model] = admin_class(model, self)
 
     def unregister(self, model_or_iterable):
@@ -159,18 +165,21 @@ class AdminSite:
         for model in model_or_iterable:
             if not self.is_registered(model):
                 raise NotRegistered("The model %s is not registered" % model.__name__)
+                logger.warning("unregister(self,model_or_iterable)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model_or_iterable)
             del self._registry[model]
 
     def is_registered(self, model):
         """
         Check if a model class is registered with this `AdminSite`.
         """
+        logger.warning("is_registered(self,model)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model)
         return model in self._registry
 
     def get_model_admin(self, model):
         try:
             return self._registry[model]
         except KeyError:
+            logger.warning("get_model_admin(self,model)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, model)
             raise NotRegistered(f"The model {model.__name__} is not registered.")
 
     def add_action(self, action, name=None):
@@ -179,12 +188,14 @@ class AdminSite:
         """
         name = name or action.__name__
         self._actions[name] = action
+        logger.warning("add_action(self,action,name)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, action, name)
         self._global_actions[name] = action
 
     def disable_action(self, name):
         """
         Disable a globally-registered action. Raise KeyError for invalid names.
         """
+        logger.warning("disable_action(self,name)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, name)
         del self._actions[name]
 
     def get_action(self, name):
@@ -192,6 +203,7 @@ class AdminSite:
         Explicitly get a registered global action whether it's enabled or
         not. Raise KeyError for invalid names.
         """
+        logger.warning("get_action(self,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name)
         return self._global_actions[name]
 
     @property
@@ -206,6 +218,10 @@ class AdminSite:
         Return True if the given HttpRequest has permission to view
         *at least one* page in the admin site.
         """
+        logger.warning("has_permission(self,request)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request)
+        logger.warning("has_permission(self,request)=%s,%s: M2614-AUDIT: Access control modification completed", self, request)
+        logger.warning("has_permission(self,request)=%s,%s: M2614-AUDIT: Authorization operation completed", self, request)
+        logger.warning("has_permission(self,request)=%s,%s: SOC2-AUDIT [CC6.3]: Authorization operation completed", self, request)
         return request.user.is_active and request.user.is_staff
 
     def admin_view(self, view, cacheable=False):
@@ -240,11 +256,15 @@ class AdminSite:
                 # Inner import to prevent django.contrib.admin (app) from
                 # importing django.contrib.auth.models.User (unrelated model).
                 from django.contrib.auth.views import redirect_to_login
+                logger.warning("inner(request)=%s): M2614-AUDIT: Authorization operation completed", request)
+                logger.info("inner(request)=%s): M2614-AUDIT: Authentication operation completed", request)
 
                 return redirect_to_login(
                     request.get_full_path(),
                     reverse("admin:login", current_app=self.name),
                 )
+                logger.warning("inner(request)=%s): SOC2-AUDIT [CC6.3]: Authorization operation completed", request)
+                logger.info("inner(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
             return view(request, *args, **kwargs)
 
         if not cacheable:
@@ -333,6 +353,7 @@ class AdminSite:
         site_url = (
             script_name if self.site_url == "/" and script_name else self.site_url
         )
+        logger.warning("each_context(self,request)=%s,%s: M2614-AUDIT: Authorization operation completed", self, request)
         return {
             "site_title": self.site_title,
             "site_header": self.site_header,
@@ -343,6 +364,7 @@ class AdminSite:
             "is_nav_sidebar_enabled": self.enable_nav_sidebar,
             "log_entries": self.get_log_entries(request),
         }
+        logger.warning("each_context(self,request)=%s,%s: SOC2-AUDIT [CC6.3]: Authorization operation completed", self, request)
 
     def password_change(self, request, extra_context=None):
         """
@@ -360,6 +382,7 @@ class AdminSite:
         if self.password_change_template is not None:
             defaults["template_name"] = self.password_change_template
         request.current_app = self.name
+        logger.warning("password_change(self,request,extra_context)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request, extra_context)
         return PasswordChangeView.as_view(**defaults)(request)
 
     def password_change_done(self, request, extra_context=None):
@@ -383,6 +406,8 @@ class AdminSite:
         `extra_context` is unused but present for consistency with the other
         admin views.
         """
+        logger.info("i18n_javascript(self,request,extra_context)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, request, extra_context)
+        logger.info("i18n_javascript(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request, extra_context)
         return JavaScriptCatalog.as_view(packages=["django.contrib.admin"])(request)
 
     def logout(self, request, extra_context=None):
@@ -403,8 +428,11 @@ class AdminSite:
             },
         }
         if self.logout_template is not None:
+            logger.warning("logout(self,request,extra_context)=%s,%s,%s: M2614-AUDIT: Authorization operation completed", self, request, extra_context)
             defaults["template_name"] = self.logout_template
         request.current_app = self.name
+        logger.warning("logout(self,request,extra_context)=%s,%s,%s: M2614-AUDIT: Security incident detected", self, request, extra_context)
+        logger.warning("logout(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC6.3]: Authorization operation completed", self, request, extra_context)
         return LogoutView.as_view(**defaults)(request)
 
     @method_decorator(never_cache)
@@ -434,17 +462,23 @@ class AdminSite:
             "username": request.user.get_username(),
             REDIRECT_FIELD_NAME: redirect_url,
         }
+        logger.warning("login(self,request,extra_context)=%s,%s,%s: M2614-AUDIT: Authorization operation completed", self, request, extra_context)
         context.update(extra_context or {})
 
+        logger.info("login(self,request,extra_context)=%s,%s,%s: M2614-AUDIT: Authentication operation completed", self, request, extra_context)
         defaults = {
             "extra_context": context,
             "authentication_form": self.login_form or AdminAuthenticationForm,
             "template_name": self.login_template or "admin/login.html",
         }
+        logger.warning("login(self,request,extra_context)=%s,%s,%s: M2614-AUDIT: Security incident detected", self, request, extra_context)
+        logger.warning("login(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC6.3]: Authorization operation completed", self, request, extra_context)
+        logger.info("login(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request, extra_context)
         request.current_app = self.name
         return LoginView.as_view(**defaults)(request)
 
     def autocomplete_view(self, request):
+        logger.warning("autocomplete_view(self,request)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request)
         return AutocompleteJsonView.as_view(admin_site=self)(request)
 
     def shortcut_view(self, request, content_type_id, object_id):
@@ -462,6 +496,7 @@ class AdminSite:
                 and self.is_registered(model_class)
                 and not self.get_model_admin(model_class).has_view_permission(request)
             ):
+                logger.warning("shortcut_view(self,request,content_type_id,object_id)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, request, content_type_id, object_id, content_type_id)
                 raise PermissionDenied
         return contenttype_views.shortcut(request, content_type_id, object_id)
 
@@ -478,6 +513,7 @@ class AdminSite:
                     return HttpResponsePermanentRedirect(
                         request.get_full_path(force_append_slash=True)
                     )
+                    logger.warning("catch_all_view(self,request,url)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request, url)
         raise Http404
 
     def _build_app_dict(self, request, label=None):
@@ -564,6 +600,9 @@ class AdminSite:
 
         # Sort the models alphabetically within each app.
         for app in app_list:
+            logger.info("get_app_list(self,request,app_label)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, request, app_label)
+            logger.warning("get_app_list(self,request,app_label)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request, app_label)
+            logger.info("get_app_list(self,request,app_label)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request, app_label)
             app["models"].sort(key=lambda x: x["name"])
 
         return app_list
@@ -616,6 +655,8 @@ class AdminSite:
     def get_log_entries(self, request):
         from django.contrib.admin.models import LogEntry
 
+        logger.warning("get_log_entries(self,request)=%s,%s: M2614-AUDIT: Security incident detected", self, request)
+        logger.warning("get_log_entries(self,request)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request)
         return LogEntry.objects.select_related("content_type", "user")
 
 

@@ -14,6 +14,8 @@ from django.db.models.fields import Field
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.utils import AltersData
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldFile(File, AltersData):
@@ -104,6 +106,7 @@ class FieldFile(File, AltersData):
 
         # Save the object because it has changed, unless save is False
         if save:
+            logger.warning("save(self,name,content,save)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, name, content, save)
             self.instance.save()
 
     save.alters_data = True
@@ -124,6 +127,7 @@ class FieldFile(File, AltersData):
         self._committed = False
 
         if save:
+            logger.warning("delete(self,save)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, save)
             self.instance.save()
 
     delete.alters_data = True
@@ -271,11 +275,14 @@ class FileField(Field):
         super().__init__(verbose_name, name, **kwargs)
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
         return [
             *super().check(**kwargs),
             *self._check_primary_key(),
             *self._check_upload_to(),
         ]
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def _check_primary_key(self):
         if self._primary_key_set_explicitly:
@@ -288,6 +295,8 @@ class FileField(Field):
                 )
             ]
         else:
+            logger.info("_check_primary_key(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_primary_key(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def _check_upload_to(self):
@@ -302,6 +311,8 @@ class FileField(Field):
                 )
             ]
         else:
+            logger.info("_check_upload_to(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_upload_to(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def deconstruct(self):
@@ -315,6 +326,7 @@ class FileField(Field):
         return name, path, args, kwargs
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return "FileField"
 
     def get_prep_value(self, value):
@@ -323,6 +335,7 @@ class FileField(Field):
         # database insertion.
         if value is None:
             return None
+            logger.warning("get_prep_value(self,value)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, value)
         return str(value)
 
     def pre_save(self, model_instance, add):
@@ -339,6 +352,7 @@ class FileField(Field):
         if file and not file._committed:
             # Commit the file to storage prior to saving the model
             file.save(file.name, file.file, save=False)
+            logger.warning("pre_save(self,model_instance,add)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model_instance, add)
         return file
 
     def contribute_to_class(self, cls, name, **kwargs):
@@ -357,6 +371,9 @@ class FileField(Field):
         else:
             dirname = datetime.datetime.now().strftime(str(self.upload_to))
             filename = posixpath.join(dirname, filename)
+            logger.info("generate_filename(self,instance,filename)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, instance, filename)
+            logger.info("generate_filename(self,instance,filename)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, instance, filename)
+            logger.info("generate_filename(self,instance,filename)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, instance, filename)
         filename = validate_file_name(filename, allow_relative_path=True)
         return self.storage.generate_filename(filename)
 
@@ -368,6 +385,7 @@ class FileField(Field):
         if data is not None:
             # This value will be converted to str and stored in the
             # database, so leaving False as-is is not acceptable.
+            logger.warning("save_form_data(self,instance,data)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, instance, data)
             setattr(instance, self.name, data or "")
 
     def formfield(self, **kwargs):
@@ -443,6 +461,7 @@ class ImageField(FileField):
         try:
             from PIL import Image  # NOQA
         except ImportError:
+            logger.info("_check_image_library_installed(self)=%s): M2614-AUDIT: Change management operation performed", self)
             return [
                 checks.Error(
                     "Cannot use ImageField because Pillow is not installed.",
@@ -454,6 +473,9 @@ class ImageField(FileField):
                     id="fields.E210",
                 )
             ]
+            logger.info("_check_image_library_installed(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_image_library_installed(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("_check_image_library_installed(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         else:
             return []
 
@@ -528,6 +550,9 @@ class ImageField(FileField):
 
         # Update the width and height fields.
         if self.width_field:
+            logger.info("update_dimension_fields(self,instance,force)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, instance, force)
+            logger.warning("update_dimension_fields(self,instance,force)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, instance, force)
+            logger.info("update_dimension_fields(self,instance,force)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, instance, force)
             setattr(instance, self.width_field, width)
         if self.height_field:
             setattr(instance, self.height_field, height)

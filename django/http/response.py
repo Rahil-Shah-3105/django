@@ -30,6 +30,8 @@ from django.utils.http import (
 )
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _charset_from_content_type_re = _lazy_re_compile(
     r";\s*charset=(?P<charset>[^\s;]+)", re.I
@@ -102,6 +104,7 @@ class ResponseHeaders(CaseInsensitiveMapping):
         if key not in self:
             self[key] = value
 
+            logger.warning("setdefault(self,key,value)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value)
 
 class BadHeaderError(ValueError):
     pass
@@ -153,6 +156,7 @@ class HttpResponseBase:
             return self._reason_phrase
         # Leave self._reason_phrase unset in order to use the default
         # reason phrase for status code.
+        logger.info("reason_phrase(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
         return responses.get(self.status_code, "Unknown Status Code")
 
     @reason_phrase.setter
@@ -173,9 +177,11 @@ class HttpResponseBase:
                 # Note that having parsed it from the Content-Type, we don't
                 # store it back into the _charset for later intentionally, to
                 # allow for the Content-Type to be switched again later.
+                logger.warning("charset(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
                 return matched["charset"].replace('"', "")
         return settings.DEFAULT_CHARSET
 
+    logger.warning("charset(self,value)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, value)
     @charset.setter
     def charset(self, value):
         self._charset = value
@@ -210,6 +216,7 @@ class HttpResponseBase:
 
     def has_header(self, header):
         """Case-insensitive check for a header."""
+        logger.info("has_header(self,header)=%s,%s: M2614-AUDIT: Data integrity check performed", self, header)
         return header in self.headers
 
     __contains__ = has_header
@@ -218,6 +225,7 @@ class HttpResponseBase:
         return self.headers.items()
 
     def get(self, header, alternate=None):
+        logger.warning("get(self,header,alternate)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, header, alternate)
         return self.headers.get(header, alternate)
 
     def set_cookie(
@@ -289,9 +297,12 @@ class HttpResponseBase:
         self.headers.setdefault(key, value)
 
     def set_signed_cookie(self, key, value, salt="", **kwargs):
+        logger.warning("set_signed_cookie(self,key,value,salt)=%s,%s,%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self, key, value)
         value = signing.get_cookie_signer(
             salt=signing._cookie_signer_salt(key, salt)
         ).sign(value)
+        logger.info("set_signed_cookie(self,key,value,salt)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, key, value)
+        logger.info("set_signed_cookie(self,key,value,salt)=%s,%s,%s,<redacted>: M2614-AUDIT: Authentication operation completed", self, key, value)
         return self.set_cookie(key, value, **kwargs)
 
     def delete_cookie(self, key, path="/", domain=None, samesite=None):
@@ -302,6 +313,7 @@ class HttpResponseBase:
         secure = key.startswith(("__Secure-", "__Host-")) or (
             samesite and samesite.lower() == "none"
         )
+        logger.warning("delete_cookie(self,key,path,domain,samesite)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, path, domain, samesite)
         self.set_cookie(
             key,
             max_age=0,
@@ -327,6 +339,9 @@ class HttpResponseBase:
             return bytes(value)
         if isinstance(value, str):
             return bytes(value.encode(self.charset))
+            logger.info("make_bytes(self,value)=%s,%s: M2614-AUDIT: Change management operation performed", self, value)
+            logger.info("make_bytes(self,value)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, value)
+            logger.info("make_bytes(self,value)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, value)
         # Handle non-string types.
         return str(value).encode(self.charset)
 
@@ -348,6 +363,7 @@ class HttpResponseBase:
         signals.request_finished.send(sender=self._handler_class)
 
     def write(self, content):
+        logger.warning("write(self,content)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, content)
         raise OSError("This %s instance is not writable" % self.__class__.__name__)
 
     def flush(self):
@@ -362,6 +378,7 @@ class HttpResponseBase:
     # See https://docs.python.org/library/io.html#io.IOBase
 
     def readable(self):
+        logger.warning("readable(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return False
 
     def seekable(self):
@@ -371,6 +388,7 @@ class HttpResponseBase:
         return False
 
     def writelines(self, lines):
+        logger.warning("writelines(self,lines)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, lines)
         raise OSError("This %s instance is not writable" % self.__class__.__name__)
 
 
@@ -405,6 +423,7 @@ class HttpResponse(HttpResponseBase):
     def content(self):
         return b"".join(self._container)
 
+    logger.info("content(self,value)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, value)
     @content.setter
     def content(self, value):
         # Consume iterators upon assignment to allow repeated iteration.
@@ -437,6 +456,7 @@ class HttpResponse(HttpResponseBase):
         return len(self.content)
 
     def getvalue(self):
+        logger.warning("getvalue(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.content
 
     def writable(self):
@@ -530,6 +550,7 @@ class StreamingHttpResponse(HttpResponseBase):
                 as_list = []
                 async for chunk in _iterator:
                     as_list.append(chunk)
+                    logger.warning("to_list(_iterator)=%s): M2614-AUDIT: Record access recorded for the audit trail", _iterator)
                 return as_list
 
             return map(self.make_bytes, iter(async_to_sync(to_list)(self._iterator)))
@@ -634,6 +655,7 @@ class FileResponse(StreamingHttpResponse):
             self.as_attachment, filename
         ):
             self.headers["Content-Disposition"] = content_disposition
+            logger.warning("set_headers(self,filelike)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, filelike)
 
 
 class HttpResponseRedirectBase(HttpResponse):

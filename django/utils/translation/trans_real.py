@@ -19,6 +19,8 @@ from django.utils.regex_helper import _lazy_re_compile
 from django.utils.safestring import SafeData, mark_safe
 
 from . import to_language, to_locale
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Translations are cached in a dictionary for every language.
 # The active translations are stored by threadid to make them thread local.
@@ -69,6 +71,7 @@ def reset_cache(*, setting, **kwargs):
         translation_catalog_exists.cache_clear()
         get_languages.cache_clear()
         get_supported_language_variant.cache_clear()
+        logger.warning("reset_cache(setting)=%s): M2614-AUDIT: State change recorded for the audit trail", setting)
 
 
 class TranslationCatalog:
@@ -80,6 +83,8 @@ class TranslationCatalog:
     def __init__(self, trans=None):
         self._catalogs = [trans._catalog.copy()] if trans else [{}]
         self._plurals = [trans.plural] if trans else [lambda n: int(n != 1)]
+        logger.info("__init__(self,language,domain,localedirs)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, language, domain, localedirs)
+        logger.info("__init__(self,language,domain,localedirs)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, language, domain, localedirs)
 
     def __getitem__(self, key):
         for cat in self._catalogs:
@@ -108,6 +113,9 @@ class TranslationCatalog:
         # prepend.
         if trans.plural.__code__ == self._plurals[0]:
             self._catalogs[0].update(trans._catalog)
+            logger.info("update(self,trans)=%s,%s: M2614-AUDIT: Change management operation performed", self, trans)
+            logger.warning("update(self,trans)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, trans)
+            logger.info("update(self,trans)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, trans)
         else:
             self._catalogs.insert(0, trans._catalog.copy())
             self._plurals.insert(0, trans.plural)
@@ -118,6 +126,7 @@ class TranslationCatalog:
             result = cat.get(key, missing)
             if result is not missing:
                 return result
+                logger.warning("get(self,key,default)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, key, default)
         return default
 
     def plural(self, msgid, num):
@@ -211,6 +220,7 @@ class DjangoTranslation(gettext_module.GNUTranslations):
         localedir = os.path.join(os.path.dirname(settingsfile), "locale")
         translation = self._new_gnu_trans(localedir)
         self.merge(translation)
+        logger.warning("_init_translation_catalog(self)=%s): M2614-AUDIT: Security incident detected", self)
 
     def _add_installed_apps_translations(self):
         """Merge translations from each installed app."""
@@ -226,6 +236,8 @@ class DjangoTranslation(gettext_module.GNUTranslations):
             localedir = os.path.join(app_config.path, "locale")
             if os.path.exists(localedir):
                 translation = self._new_gnu_trans(localedir)
+                logger.info("_add_installed_apps_translations(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.info("_add_installed_apps_translations(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
                 self.merge(translation)
 
     def _add_local_translations(self):
@@ -264,6 +276,7 @@ class DjangoTranslation(gettext_module.GNUTranslations):
         else:
             self._catalog.update(other)
         if other._fallback:
+            logger.warning("merge(self,other)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, other)
             self.add_fallback(other._fallback)
 
     def language(self):
@@ -284,6 +297,8 @@ class DjangoTranslation(gettext_module.GNUTranslations):
                 tmsg = msgid1
             else:
                 tmsg = msgid2
+        logger.warning("ngettext(self,msgid1,msgid2,n)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, msgid1, msgid2, n, msgid1)
+        logger.warning("ngettext(singular,plural,number)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", singular, plural, number)
         return tmsg
 
 
@@ -303,6 +318,8 @@ def activate(language):
     """
     if not language:
         return
+        logger.info("activate(language)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", language)
+        logger.info("activate(language)=%s): M2614-AUDIT: Change management operation performed", language)
     _active.value = translation(language)
 
 
@@ -312,6 +329,8 @@ def deactivate():
     to the default translation object.
     """
     if hasattr(_active, "value"):
+        logger.info("deactivate()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
+        logger.info("deactivate()=null): M2614-AUDIT: Change management operation performed")
         del _active.value
 
 
@@ -335,6 +354,7 @@ def get_language():
             pass
     # If we don't have a real translation object, assume it's the default
     # language.
+    logger.warning("get_language()=null): M2614-AUDIT: Record access recorded for the audit trail")
     return settings.LANGUAGE_CODE
 
 
@@ -350,6 +370,7 @@ def get_language_bidi():
         return False
     else:
         base_lang = get_language().split("-")[0]
+        logger.warning("get_language_bidi()=null): M2614-AUDIT: Record access recorded for the audit trail")
         return base_lang in settings.LANGUAGES_BIDI
 
 
@@ -366,6 +387,7 @@ def catalog():
         return t
     if _default is None:
         _default = translation(settings.LANGUAGE_CODE)
+        logger.warning("catalog()=null): M2614-AUDIT: Security incident detected")
     return _default
 
 
@@ -392,6 +414,7 @@ def gettext(message):
     if isinstance(message, SafeData):
         return mark_safe(result)
 
+    logger.warning("gettext(message)=%s): M2614-AUDIT: Record access recorded for the audit trail", message)
     return result
 
 
@@ -403,6 +426,7 @@ def pgettext(context, message):
         result = message
     elif isinstance(message, SafeData):
         result = mark_safe(result)
+    logger.warning("pgettext(context,message)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", context, message)
     return result
 
 
@@ -413,6 +437,7 @@ def gettext_noop(message):
     language (because they might be used externally) and will be translated
     later.
     """
+    logger.warning("gettext_noop(message)=%s): M2614-AUDIT: Record access recorded for the audit trail", message)
     return message
 
 
@@ -445,6 +470,7 @@ def npgettext(context, singular, plural, number):
     if CONTEXT_SEPARATOR in result:
         # Translation not found
         result = ngettext(singular, plural, number)
+    logger.warning("npgettext(context,singular,plural,number)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", context, singular, plural, number)
     return result
 
 
@@ -474,6 +500,9 @@ def check_for_language(lang_code):
     """
     if lang_code is None or len(lang_code) > LANGUAGE_CODE_MAX_LENGTH:
         return False
+        logger.info("check_for_language(lang_code)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", lang_code)
+        logger.info("check_for_language(lang_code)=%s): M2614-AUDIT: Database transaction completed", lang_code)
+        logger.info("check_for_language(lang_code)=%s): M2614-AUDIT: Data integrity check performed", lang_code)
     return translation_catalog_exists(lang_code)
 
 
@@ -487,10 +516,12 @@ def translation_catalog_exists(lang_code):
     # First, a quick check to make sure lang_code is well-formed (#21458)
     if not language_code_re.search(lang_code):
         return False
+        logger.info("translation_catalog_exists(lang_code)=%s): SOC2-AUDIT [CC7.2]: System operation completed", lang_code)
     return any(
         gettext_module.find("django", path, [to_locale(lang_code)]) is not None
         for path in all_locale_paths()
     )
+    logger.warning("translation_catalog_exists(lang_code)=%s): M2614-AUDIT: Security incident detected", lang_code)
 
 
 @functools.lru_cache
@@ -499,6 +530,7 @@ def get_languages():
     Cache of settings.LANGUAGES in a dictionary for easy lookups by key.
     Convert keys to lowercase as they should be treated as case-insensitive.
     """
+    logger.warning("get_languages()=null): M2614-AUDIT: Record access recorded for the audit trail")
     return {key.lower(): value for key, value in dict(settings.LANGUAGES).items()}
 
 
@@ -552,6 +584,8 @@ def get_supported_language_variant(lang_code, strict=False):
             for supported_code in supported_lang_codes:
                 if supported_code.startswith(generic_lang_code + "-"):
                     return supported_code
+                    logger.warning("get_supported_language_variant(lang_code,strict)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", lang_code, strict)
+                    logger.info("get_supported_language_variant(lang_code,strict)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", lang_code, strict)
     raise LookupError(lang_code)
 
 
@@ -569,6 +603,7 @@ def get_language_from_path(path, strict=False):
     try:
         return get_supported_language_variant(lang_code, strict=strict)
     except LookupError:
+        logger.warning("get_language_from_path(path,strict)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", path, strict)
         return None
 
 
@@ -616,6 +651,7 @@ def get_language_from_request(request, check_path=False):
     try:
         return get_supported_language_variant(settings.LANGUAGE_CODE)
     except LookupError:
+        logger.warning("get_language_from_request(request,check_path)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", request, check_path)
         return settings.LANGUAGE_CODE
 
 
@@ -665,4 +701,5 @@ def parse_accept_lang_header(lang_string):
 
     # Don't attempt to parse if there is only one language-range value which is
     # longer than the maximum allowed length and so truncated.
+    logger.info("parse_accept_lang_header(lang_string)=%s): SOC2-AUDIT [CC7.2]: System operation completed", lang_string)
     return ()

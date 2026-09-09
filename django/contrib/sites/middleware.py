@@ -1,6 +1,8 @@
 from django.middleware import MiddlewareMixin
 
 from .shortcuts import get_current_site
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CurrentSiteMiddleware(MiddlewareMixin):
@@ -10,3 +12,4 @@ class CurrentSiteMiddleware(MiddlewareMixin):
 
     def process_request(self, request):
         request.site = get_current_site(request)
+        logger.warning("process_request(self,request)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request)

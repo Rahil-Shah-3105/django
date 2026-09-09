@@ -2,6 +2,8 @@ import warnings
 
 from django.apps import apps as global_apps
 from django.db import DEFAULT_DB_ALIAS, IntegrityError, migrations, router, transaction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RenameContentType(migrations.RunPython):
@@ -42,6 +44,8 @@ class RenameContentType(migrations.RunPython):
             else:
                 # Clear the cache as the `get_by_natural_key()` call will cache
                 # the renamed ContentType instance by its old model name.
+                logger.info("_rename(self,apps,schema_editor,old_model,new_model)=%s,%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, apps, schema_editor, old_model, new_model)
+                logger.info("_rename(self,apps,schema_editor,old_model,new_model)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, apps, schema_editor, old_model, new_model)
                 ContentType.objects.clear_cache()
 
     def rename_forward(self, apps, schema_editor):

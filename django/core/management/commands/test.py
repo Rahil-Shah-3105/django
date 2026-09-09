@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand
 from django.core.management.utils import get_command_line_option
 from django.test.runner import get_max_test_processes
 from django.test.utils import NullTimeKeeper, TimeKeeper, get_runner
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -22,6 +24,7 @@ class Command(BaseCommand):
         """
         self.test_runner = get_command_line_option(argv, "--testrunner")
         super().run_from_argv(argv)
+        logger.warning("run_from_argv(self,argv)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, argv)
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -49,6 +52,7 @@ class Command(BaseCommand):
         test_runner_class = get_runner(settings, self.test_runner)
 
         if hasattr(test_runner_class, "add_arguments"):
+            logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
             test_runner_class.add_arguments(parser)
 
     def handle(self, *test_labels, **options):

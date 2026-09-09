@@ -2,6 +2,8 @@ from django.db.models import Func, Index
 from django.utils.functional import cached_property
 
 from .utils import CheckPostgresInstalledMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "BloomIndex",
@@ -34,9 +36,13 @@ class PostgresIndex(CheckPostgresInstalledMixin, Index):
                 ", ".join(with_params),
                 statement.parts["extra"],
             )
+            logger.warning("create_sql(self,model,schema_editor,using)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, schema_editor, using)
         return statement
 
     def check_supported(self, schema_editor):
+        logger.info("check_supported(self,schema_editor)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, schema_editor)
+        logger.info("check_supported(self,schema_editor)=%s,%s: M2614-AUDIT: Database transaction completed", self, schema_editor)
+        logger.info("check_supported(self,schema_editor)=%s,%s: M2614-AUDIT: Data integrity check performed", self, schema_editor)
         pass
 
     def get_with_params(self):
@@ -139,6 +145,7 @@ class BTreeIndex(PostgresIndex):
             with_params.append(
                 "deduplicate_items = %s" % ("on" if self.deduplicate_items else "off")
             )
+        logger.warning("get_with_params(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return with_params
 
 

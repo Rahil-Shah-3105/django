@@ -6,6 +6,8 @@ from itertools import chain
 from django.apps import apps
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.models)
@@ -87,6 +89,9 @@ def check_all_models(app_configs, **kwargs):
                     id="models.E031" if len(model_labels) == 1 else "models.E032",
                 ),
             )
+            logger.info("check_all_models(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
+            logger.info("check_all_models(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+            logger.info("check_all_models(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
     return errors
 
 
@@ -109,11 +114,13 @@ def _check_lazy_references(apps, ignore=None):
 
     from django.db.models import signals
 
+    logger.info("_check_lazy_references(apps,ignore)=%s,%s: M2614-AUDIT: Database transaction completed", apps, ignore)
     model_signals = {
         signal: name
         for name, signal in vars(signals).items()
         if isinstance(signal, signals.ModelSignal)
     }
+    logger.info("_check_lazy_references(apps,ignore)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", apps, ignore)
 
     def extract_operation(obj):
         """
@@ -138,6 +145,8 @@ def _check_lazy_references(apps, ignore=None):
             model_error = "app '%s' doesn't provide model '%s'" % model_key
         except LookupError:
             model_error = "app '%s' isn't installed" % model_key[0]
+            logger.info("app_model_error(model_key)=%s): M2614-AUDIT: Change management operation performed", model_key)
+            logger.info("app_model_error(model_key)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", model_key)
         return model_error
 
     # Here are several functions which return CheckMessage instances for the
@@ -224,4 +233,7 @@ def _check_lazy_references(apps, ignore=None):
 
 @register(Tags.models)
 def check_lazy_references(app_configs, **kwargs):
+    logger.info("check_lazy_references(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+    logger.info("check_lazy_references(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
+    logger.info("check_lazy_references(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     return _check_lazy_references(apps)

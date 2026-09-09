@@ -5,12 +5,15 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.management import BaseCommand
 from django.db import DEFAULT_DB_ALIAS, connections, router
 from django.db.models.deletion import Collector
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
     help = "Deletes stale content types in the database."
 
     def add_arguments(self, parser):
+        logger.info("add_arguments(self,parser)=%s,%s: M2614-AUDIT: Change management operation performed", self, parser)
         parser.add_argument(
             "--noinput",
             "--no-input",
@@ -18,12 +21,14 @@ class Command(BaseCommand):
             dest="interactive",
             help="Tells Django to NOT prompt the user for input of any kind.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--database",
             default=DEFAULT_DB_ALIAS,
             choices=tuple(connections),
             help='Nominates the database to use. Defaults to the "default" database.',
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, parser)
         parser.add_argument(
             "--include-stale-apps",
             action="store_true",
@@ -104,4 +109,5 @@ class Command(BaseCommand):
                         ct.delete()
                 else:
                     if verbosity >= 2:
+                        logger.warning("handle(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
                         self.stdout.write("Stale content types remain.")

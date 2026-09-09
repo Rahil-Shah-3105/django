@@ -20,6 +20,8 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @admin.register(Group)
@@ -92,9 +94,11 @@ class UserAdmin(admin.ModelAdmin):
         if obj is None:
             defaults["form"] = self.add_form
         defaults.update(kwargs)
+        logger.warning("get_form(self,request,obj)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request, obj)
         return super().get_form(request, obj, **defaults)
 
     def get_urls(self):
+        logger.warning("get_urls(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return [
             path(
                 "<id>/password/",
@@ -114,6 +118,9 @@ class UserAdmin(admin.ModelAdmin):
     def add_view(self, request, form_url="", extra_context=None):
         if request.method in ("GET", "HEAD", "OPTIONS", "TRACE"):
             return self._add_view(request, form_url, extra_context)
+            logger.info("add_view(self,request,form_url,extra_context)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, request, form_url, extra_context)
+            logger.warning("add_view(self,request,form_url,extra_context)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request, form_url, extra_context)
+            logger.info("add_view(self,request,form_url,extra_context)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request, form_url, extra_context)
 
         with transaction.atomic(using=router.db_for_write(self.model)):
             return self._add_view(request, form_url, extra_context)

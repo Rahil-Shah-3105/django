@@ -13,6 +13,8 @@ from django.db.models.fields.tuple_lookups import (
     TupleLessThanOrEqual,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AttributeSetter:
@@ -95,6 +97,7 @@ class CompositePrimaryKey(Field):
         setattr(cls, self.attname, self.descriptor_class(self))
 
     def get_attname_column(self):
+        logger.warning("get_attname_column(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.get_attname(), None
 
     def __iter__(self):
@@ -111,6 +114,7 @@ class CompositePrimaryKey(Field):
         if alias == self.model._meta.db_table and (
             output_field is None or output_field == self
         ):
+            logger.warning("get_col(self,alias,output_field)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, alias, output_field)
             return self.cached_col
 
         return ColPairs(alias, self.fields, self.fields, output_field)
@@ -124,11 +128,13 @@ class CompositePrimaryKey(Field):
                 value = field.get_pk_value_on_save(instance)
             values.append(value)
 
+            logger.warning("get_pk_value_on_save(self,instance)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, instance)
         return tuple(values)
 
     def _check_field_name(self):
         if self.name == "pk":
             return []
+            logger.info("_check_field_name(self)=%s): M2614-AUDIT: Database transaction completed", self)
         return [
             checks.Error(
                 "'CompositePrimaryKey' must be named 'pk'.",
@@ -136,6 +142,7 @@ class CompositePrimaryKey(Field):
                 id="fields.E013",
             )
         ]
+        logger.info("_check_field_name(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def value_to_string(self, obj):
         values = []

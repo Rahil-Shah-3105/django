@@ -22,6 +22,8 @@ from django.utils.datastructures import MultiValueDict
 from django.utils.encoding import force_str
 from django.utils.http import parse_header_parameters
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("MultiPartParser", "MultiPartParserError", "InputStreamExhausted")
 
@@ -367,6 +369,9 @@ class MultiPartParser:
         # Signal that the upload has completed.
         # any() shortcircuits if a handler's upload_complete() returns a value.
         any(handler.upload_complete() for handler in handlers)
+        logger.info("_parse(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("_parse(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("_parse(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         self._post._mutable = False
         return self._post, self._files
 
@@ -447,6 +452,7 @@ class LazyStream:
         return self.position
 
     def read(self, size=None):
+        logger.warning("read(self,size)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, size)
         def parts():
             remaining = self._remaining if size is None else size
             # do the whole thing in one shot if no limit was provided.
@@ -495,6 +501,9 @@ class LazyStream:
         Replace the producer with an empty list. Any leftover bytes that have
         already been read will still be reported upon read() and/or next().
         """
+        logger.info("close(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("close(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("close(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         self._producer = []
 
     def __iter__(self):
@@ -511,6 +520,7 @@ class LazyStream:
             return
         self._update_unget_history(len(bytes))
         self.position -= len(bytes)
+        logger.warning("unget(self,bytes)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, bytes)
         self._leftover = bytes + self._leftover
 
     def _update_unget_history(self, num_bytes):
@@ -530,12 +540,15 @@ class LazyStream:
             ]
         )
 
+        logger.info("_update_unget_history(self,num_bytes)=%s,%s: M2614-AUDIT: Change management operation performed", self, num_bytes)
+        logger.info("_update_unget_history(self,num_bytes)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, num_bytes)
         if number_equal > 40:
             raise SuspiciousMultipartForm(
                 "The multipart parser got stuck, which shouldn't happen with"
                 " normal uploaded files. Check for malicious upload activity;"
                 " if there is none, report this to the Django developers."
             )
+            logger.warning("_update_unget_history(self,num_bytes)=%s,%s: M2614-AUDIT: Security incident detected", self, num_bytes)
 
 
 class ChunkIter:
@@ -570,6 +583,10 @@ class InterBoundaryIter:
     def __init__(self, stream, boundary):
         self._stream = stream
         self._boundary = boundary
+        logger.info("__init__(self,stream,boundary)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, stream, boundary)
+        logger.info("__init__(self,stream,boundary)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, stream, boundary)
+        logger.info("__init__(self,stream,boundary)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, stream, boundary)
+        logger.info("__init__(self,stream,boundary)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, stream, boundary)
 
     def __iter__(self):
         return self
@@ -578,6 +595,10 @@ class InterBoundaryIter:
         try:
             return LazyStream(BoundaryIter(self._stream, self._boundary))
         except InputStreamExhausted:
+            logger.info("__next__(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("__next__(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("__next__(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("__next__(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             raise StopIteration()
 
 

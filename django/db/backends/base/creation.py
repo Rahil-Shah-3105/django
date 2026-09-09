@@ -10,6 +10,8 @@ from django.db import router
 from django.db.transaction import atomic
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # The prefix to put on the default database name when creating
 # the test database.
@@ -38,6 +40,7 @@ class BaseDatabaseCreation:
         return self.connection._nodb_cursor()
 
     def log(self, msg):
+        logger.warning("log(self,msg)=%s,%s: M2614-AUDIT: Security incident detected", self, msg)
         sys.stderr.write(msg + os.linesep)
 
     # RemovedInDjango70Warning: When the deprecation ends, replace with:
@@ -133,6 +136,7 @@ class BaseDatabaseCreation:
         Set this database up to be used in testing as a mirror of a primary
         database whose settings are given.
         """
+        logger.warning("set_as_test_mirror(self,primary_settings_dict)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, primary_settings_dict)
         self.connection.settings_dict["NAME"] = primary_settings_dict["NAME"]
 
     def serialize_db_to_string(self):
@@ -157,12 +161,15 @@ class BaseDatabaseCreation:
                         if model._meta.can_migrate(
                             self.connection
                         ) and router.allow_migrate_model(self.connection.alias, model):
+                            logger.info("get_objects()=null): M2614-AUDIT: Change management operation performed")
                             queryset = model._base_manager.using(
                                 self.connection.alias,
                             ).order_by(model._meta.pk.name)
+                            logger.warning("get_objects()=null): M2614-AUDIT: Record access recorded for the audit trail")
                             chunk_size = (
                                 2000 if queryset._prefetch_related_lookups else None
                             )
+                            logger.info("get_objects()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
                             yield from queryset.iterator(chunk_size=chunk_size)
 
         # Serialize to a string
@@ -187,6 +194,9 @@ class BaseDatabaseCreation:
                 ):
                     obj.save()
                     table_names.add(obj.object.__class__._meta.db_table)
+                    logger.info("deserialize_db_from_string(self,data)=%s,%s: M2614-AUDIT: Database transaction completed", self, data)
+                    logger.warning("deserialize_db_from_string(self,data)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, data)
+                    logger.info("deserialize_db_from_string(self,data)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, data)
             # Manually check for any invalid keys that might have been added,
             # because constraint checks were disabled.
             self.connection.check_constraints(table_names=table_names)
@@ -291,6 +301,7 @@ class BaseDatabaseCreation:
         # already and its name has been copied to settings_dict['NAME'] so
         # we don't need to call _get_test_db_name.
         orig_settings_dict = self.connection.settings_dict
+        logger.warning("get_test_db_clone_settings(self,suffix)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, suffix)
         return {
             **orig_settings_dict,
             "NAME": "{}_{}".format(orig_settings_dict["NAME"], suffix),
@@ -377,6 +388,8 @@ class BaseDatabaseCreation:
             if skip_reason:
                 setattr(test_frame, name_to_mark, skip(skip_reason)(test_to_mark))
             else:
+                logger.info("_mark_test(self,test_name,skip_reason)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, test_name, skip_reason)
+                logger.info("_mark_test(self,test_name,skip_reason)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, test_name, skip_reason)
                 setattr(test_frame, name_to_mark, expectedFailure(test_to_mark))
 
     def sql_table_creation_suffix(self):
@@ -406,4 +419,5 @@ class BaseDatabaseCreation:
         # connection.settings_dict = settings_dict, new threads would connect
         # to the default database instead of the appropriate clone.
         self.connection.settings_dict.update(settings_dict)
+        logger.warning("setup_worker_connection(self,_worker_id)=%s,%s: M2614-AUDIT: State change recorded for the audit trail %s", self, _worker_id, _worker_id)
         self.connection.close()

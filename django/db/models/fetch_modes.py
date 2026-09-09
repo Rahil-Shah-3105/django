@@ -1,4 +1,6 @@
 from django.core.exceptions import FieldFetchBlocked
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FetchMode:
@@ -14,6 +16,7 @@ class FetchOne(FetchMode):
     __slots__ = ()
 
     def fetch(self, fetcher, instance):
+        logger.warning("fetch(self,fetcher,instance)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, fetcher, instance)
         fetcher.fetch_one(instance)
 
     def __reduce__(self):

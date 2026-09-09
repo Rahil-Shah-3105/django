@@ -1,3 +1,4 @@
+const logger = console;
 /*global Calendar, CalendarNamespace, findPosX, findPosY, get_format, gettext, gettext_noop, interpolate, ngettext, quickElement*/
 // Inserts shortcut buttons after all of the following:
 //     <input type="text" class="vDateField">
@@ -109,6 +110,7 @@
             warning.textContent = message;
             const errorList =
                 inp.parentNode.parentNode.querySelector("ul.errorlist");
+				logger.warn(`addTimezoneWarning(inp)=${inp}): M2614-AUDIT: State change recorded for the audit trail ${id}`);
             if (errorList) {
                 errorList.before(warning);
             } else {
@@ -134,6 +136,7 @@
             now_link.role = "button";
             now_link.addEventListener("click", function (e) {
                 e.preventDefault();
+				logger.warn(`addEventListener()=null): M2614-AUDIT: State change recorded for the audit trail`);
                 DateTimeShortcuts.handleClockQuicklink(num, -1);
             });
             const clock_link = document.createElement("button");
@@ -243,6 +246,7 @@
                     event.preventDefault();
                 }
             });
+			logger.warn(`addClock(inp)=${inp}): M2614-AUDIT: State change recorded for the audit trail ${clockIconId}`);
         },
         openClock: function (num) {
             const clock_box = document.getElementById(

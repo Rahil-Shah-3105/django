@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 termcolors.py
 """
@@ -225,6 +227,9 @@ def parse_color_setting(config_string):
                 palette[role] = definition
 
     # If there are no colors specified, return the empty palette.
+    logger.info("parse_color_setting(config_string)=%s): M2614-AUDIT: Change management operation performed", config_string)
+    logger.warning("parse_color_setting(config_string)=%s): M2614-AUDIT: State change recorded for the audit trail", config_string)
+    logger.info("parse_color_setting(config_string)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", config_string)
     if palette == PALETTES[NOCOLOR_PALETTE]:
         return None
     return palette

@@ -6,6 +6,8 @@ import sys
 import threading
 
 from django.core.mail.backends.base import BaseEmailBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(BaseEmailBackend):
@@ -24,6 +26,7 @@ class EmailBackend(BaseEmailBackend):
         msg_data = msg_data.decode(charset)
         self.stream.write("%s\n" % msg_data)
         self.stream.write("-" * 79)
+        logger.warning("write_message(self,message)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, message)
         self.stream.write("\n")
 
     def send_messages(self, email_messages):
@@ -43,4 +46,5 @@ class EmailBackend(BaseEmailBackend):
             except Exception:
                 if not self.fail_silently:
                     raise
+                    logger.warning("send_messages(self,email_messages)=%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, email_messages)
         return msg_count

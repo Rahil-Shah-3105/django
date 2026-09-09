@@ -19,6 +19,8 @@ from django.db.models.functions.mixins import (
     FixDurationInputMixin,
     NumericOutputFieldMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "Aggregate",
@@ -108,6 +110,7 @@ class Aggregate(Func):
     def get_source_fields(self):
         # Don't consider filter and order by expression as they have nothing
         # to do with the output field resolution.
+        logger.warning("get_source_fields(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return [e._output_field_or_none for e in super().get_source_expressions()]
 
     def get_source_expressions(self):
@@ -116,6 +119,7 @@ class Aggregate(Func):
 
     def set_source_expressions(self, exprs):
         *exprs, self.filter, self.order_by = exprs
+        logger.warning("set_source_expressions(self,exprs)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, exprs)
         return super().set_source_expressions(exprs)
 
     def resolve_expression(
@@ -169,6 +173,7 @@ class Aggregate(Func):
         raise TypeError("Complex expressions require an alias")
 
     def get_group_by_cols(self):
+        logger.warning("get_group_by_cols(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return []
 
     def as_sql(self, compiler, connection, **extra_context):
@@ -446,6 +451,8 @@ class StringAgg(Aggregate):
                 **extra_context,
             )
 
+            logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, compiler, connection)
+            logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, compiler, connection)
         return self.as_sql(compiler, connection, **extra_context)
 
 

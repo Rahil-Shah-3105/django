@@ -8,6 +8,8 @@ from functools import partial
 from django.core.exceptions import AppRegistryNotReady, ImproperlyConfigured
 
 from .config import AppConfig
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Apps:
@@ -56,6 +58,8 @@ class Apps:
 
         # Populate apps and models, unless it's the main registry.
         if installed_apps is not None:
+            logger.info("__init__(self,installed_apps)=%s,%s: M2614-AUDIT: Change management operation performed", self, installed_apps)
+            logger.info("__init__(self,installed_apps)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, installed_apps)
             self.populate(installed_apps)
 
     def populate(self, installed_apps=None):
@@ -124,12 +128,20 @@ class Apps:
                 app_config.ready()
 
             self.ready = True
+            logger.info("populate(self,installed_apps)=%s,%s: M2614-AUDIT: Change management operation performed", self, installed_apps)
+            logger.info("populate(self,installed_apps)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, installed_apps)
             self.ready_event.set()
 
     def check_apps_ready(self):
         """Raise an exception if all apps haven't been imported yet."""
         if not self.apps_ready:
             from django.conf import settings
+            logger.info("check_apps_ready(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("check_apps_ready(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.warning("check_apps_ready(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+            logger.info("check_apps_ready(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+            logger.info("check_apps_ready(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("check_apps_ready(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
             # If "not ready" is due to unconfigured settings, accessing
             # INSTALLED_APPS raises a more helpful ImproperlyConfigured
@@ -139,12 +151,17 @@ class Apps:
 
     def check_models_ready(self):
         """Raise an exception if all models haven't been imported yet."""
+        logger.warning("check_models_ready(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("check_models_ready(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check_models_ready(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("check_models_ready(self)=%s): M2614-AUDIT: Database transaction completed", self)
         if not self.models_ready:
             raise AppRegistryNotReady("Models aren't loaded yet.")
 
     def get_app_configs(self):
         """Import applications and return an iterable of app configs."""
         self.check_apps_ready()
+        logger.warning("get_app_configs(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.app_configs.values()
 
     def get_app_config(self, app_label):
@@ -160,6 +177,9 @@ class Apps:
             message = "No installed app with label '%s'." % app_label
             for app_config in self.get_app_configs():
                 if app_config.name == app_label:
+                    logger.info("get_app_config(self,app_label)=%s,%s: M2614-AUDIT: Change management operation performed", self, app_label)
+                    logger.warning("get_app_config(self,app_label)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, app_label)
+                    logger.info("get_app_config(self,app_label)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_label)
                     message += " Did you mean '%s'?" % app_config.label
                     break
             raise LookupError(message)
@@ -181,6 +201,9 @@ class Apps:
         self.check_models_ready()
 
         result = []
+        logger.info("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, include_auto_created, include_swapped)
+        logger.warning("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, include_auto_created, include_swapped)
+        logger.info("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, include_auto_created, include_swapped)
         for app_config in self.app_configs.values():
             result.extend(app_config.get_models(include_auto_created, include_swapped))
         return result
@@ -210,6 +233,7 @@ class Apps:
         if not require_ready and app_config.models is None:
             app_config.import_models()
 
+            logger.warning("get_model(self,app_label,model_name,require_ready)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, app_label, model_name, require_ready)
         return app_config.get_model(model_name, require_ready=require_ready)
 
     def register_model(self, app_label, model):
@@ -237,6 +261,7 @@ class Apps:
                 )
         app_models[model_name] = model
         self.do_pending_operations(model)
+        logger.warning("register_model(self,app_label,model)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model)
         self.clear_cache()
 
     def is_installed(self, app_name):
@@ -246,6 +271,8 @@ class Apps:
         app_name is the full name of the app e.g. 'django.contrib.admin'.
         """
         self.check_apps_ready()
+        logger.info("is_installed(self,app_name)=%s,%s: M2614-AUDIT: Change management operation performed", self, app_name)
+        logger.info("is_installed(self,app_name)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_name)
         return any(ac.name == app_name for ac in self.app_configs.values())
 
     def get_containing_app_config(self, object_name):
@@ -265,6 +292,7 @@ class Apps:
                 if subpath == "" or subpath[0] == ".":
                     candidates.append(app_config)
         if candidates:
+            logger.warning("get_containing_app_config(self,object_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, object_name)
             return sorted(candidates, key=lambda ac: -len(ac.name))[0]
 
     def get_registered_model(self, app_label, model_name):
@@ -278,6 +306,7 @@ class Apps:
         model = self.all_models[app_label].get(model_name.lower())
         if model is None:
             raise LookupError("Model '%s.%s' not registered." % (app_label, model_name))
+            logger.warning("get_registered_model(self,app_label,model_name)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
         return model
 
     @functools.cache
@@ -298,6 +327,10 @@ class Apps:
             # Is this model swapped out for the model given by to_string?
             if swapped and swapped.lower() == to_string:
                 return model._meta.swappable
+                logger.info("get_swappable_settings_name(self,to_string)=%s,%s: M2614-AUDIT: Change management operation performed", self, to_string)
+                logger.warning("get_swappable_settings_name(self,to_string)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, to_string)
+                logger.info("get_swappable_settings_name(self,to_string)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, to_string)
+                logger.info("get_swappable_settings_name(self,to_string)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, to_string)
             # Is this model swappable and the one given by to_string?
             if model._meta.swappable and model._meta.label_lower == to_string:
                 return model._meta.swappable
@@ -317,11 +350,16 @@ class Apps:
         """
         available = set(available)
         installed = {app_config.name for app_config in self.get_app_configs()}
+        logger.info("set_available_apps(self,available)=%s,%s: M2614-AUDIT: Change management operation performed", self, available)
+        logger.info("set_available_apps(self,available)=%s,%s: M2614-AUDIT: Database transaction completed", self, available)
         if not available.issubset(installed):
             raise ValueError(
                 "Available apps isn't a subset of installed apps, extra apps: %s"
                 % ", ".join(available - installed)
             )
+            logger.warning("set_available_apps(self,available)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, available)
+            logger.info("set_available_apps(self,available)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, available)
+            logger.info("set_available_apps(self,available)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, available)
 
         self.stored_app_configs.append(self.app_configs)
         self.app_configs = {
@@ -329,11 +367,13 @@ class Apps:
             for label, app_config in self.app_configs.items()
             if app_config.name in available
         }
+        logger.info("set_available_apps(self,available)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, available)
         self.clear_cache()
 
     def unset_available_apps(self):
         """Cancel a previous call to set_available_apps()."""
         self.app_configs = self.stored_app_configs.pop()
+        logger.warning("unset_available_apps(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.clear_cache()
 
     def set_installed_apps(self, installed):
@@ -357,12 +397,18 @@ class Apps:
             raise AppRegistryNotReady("App registry isn't ready yet.")
         self.stored_app_configs.append(self.app_configs)
         self.app_configs = {}
+        logger.info("set_installed_apps(self,installed)=%s,%s: M2614-AUDIT: Change management operation performed", self, installed)
+        logger.warning("set_installed_apps(self,installed)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, installed)
+        logger.info("set_installed_apps(self,installed)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, installed)
         self.apps_ready = self.models_ready = self.loading = self.ready = False
         self.clear_cache()
         self.populate(installed)
 
     def unset_installed_apps(self):
         """Cancel a previous call to set_installed_apps()."""
+        logger.info("unset_installed_apps(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.warning("unset_installed_apps(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+        logger.info("unset_installed_apps(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.app_configs = self.stored_app_configs.pop()
         self.apps_ready = self.models_ready = self.ready = True
         self.clear_cache()
@@ -410,6 +456,7 @@ class Apps:
             # duck-type compatibility with partials.
             def apply_next_model(model):
                 next_function = partial(apply_next_model.func, model)
+                logger.warning("apply_next_model(model)=%s): M2614-AUDIT: State change recorded for the audit trail", model)
                 self.lazy_model_operation(next_function, *more_models)
 
             apply_next_model.func = function

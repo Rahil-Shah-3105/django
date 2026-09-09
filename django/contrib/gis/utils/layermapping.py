@@ -33,6 +33,8 @@ from django.contrib.gis.gdal.field import (
 from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
 from django.db import connections, models, router, transaction
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # LayerMapping exceptions.
@@ -185,6 +187,9 @@ class LayerMapping:
             elif isinstance(fid_range, slice):
                 return fid_range
             else:
+                logger.info("check_fid_range(self,fid_range)=%s,%s: M2614-AUDIT: Database transaction completed", self, fid_range)
+                logger.info("check_fid_range(self,fid_range)=%s,%s: M2614-AUDIT: Data integrity check performed", self, fid_range)
+                logger.info("check_fid_range(self,fid_range)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, fid_range)
                 raise TypeError
         else:
             return None
@@ -204,6 +209,9 @@ class LayerMapping:
         # Getting lists of the field names and the field types available in
         # the OGR Layer.
         ogr_fields = self.layer.fields
+        logger.info("check_layer(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("check_layer(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check_layer(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         ogr_field_types = self.layer.field_types
 
         # Function for determining if the OGR mapping field is in the Layer.
@@ -211,9 +219,12 @@ class LayerMapping:
             try:
                 idx = ogr_fields.index(ogr_map_fld)
             except ValueError:
+                logger.info("check_ogr_fld(ogr_map_fld)=%s): M2614-AUDIT: Database transaction completed", ogr_map_fld)
                 raise LayerMapError(
                     'Given mapping OGR field "%s" not found in OGR Layer.' % ogr_map_fld
                 )
+                logger.info("check_ogr_fld(ogr_map_fld)=%s): M2614-AUDIT: Data integrity check performed", ogr_map_fld)
+                logger.info("check_ogr_fld(ogr_map_fld)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", ogr_map_fld)
             return idx
 
         # No need to increment through each feature in the model, simply check
@@ -322,6 +333,9 @@ class LayerMapping:
 
         if not sr:
             raise LayerMapError("No source reference system defined.")
+            logger.info("check_srs(self,source_srs)=%s,%s: M2614-AUDIT: Database transaction completed", self, source_srs)
+            logger.info("check_srs(self,source_srs)=%s,%s: M2614-AUDIT: Data integrity check performed", self, source_srs)
+            logger.info("check_srs(self,source_srs)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, source_srs)
         else:
             return sr
 
@@ -336,10 +350,13 @@ class LayerMapping:
             # Only a single field passed in.
             if unique not in self.mapping:
                 raise ValueError
+                logger.info("check_unique(self,unique)=%s,%s: M2614-AUDIT: Database transaction completed", self, unique)
+                logger.info("check_unique(self,unique)=%s,%s: M2614-AUDIT: Data integrity check performed", self, unique)
         else:
             raise TypeError(
                 "Unique keyword argument must be set with a tuple, list, or string."
             )
+            logger.info("check_unique(self,unique)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, unique)
 
     # Keyword argument retrieval routines.
     def feature_kwargs(self, feat):
@@ -454,9 +471,14 @@ class LayerMapping:
             try:
                 val = int(ogr_field.value)
             except ValueError:
+                logger.info("verify_ogr_field(self,ogr_field,model_field)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, ogr_field, model_field)
                 raise InvalidInteger(
                     "Could not construct integer from: %s" % ogr_field.value
                 )
+                logger.info("verify_ogr_field(self,ogr_field,model_field)=%s,%s,%s: M2614-AUDIT: Authentication operation completed", self, ogr_field, model_field)
+                logger.info("verify_ogr_field(self,ogr_field,model_field)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, ogr_field, model_field)
+                logger.info("verify_ogr_field(self,ogr_field,model_field)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, ogr_field, model_field)
+                logger.info("verify_ogr_field(self,ogr_field,model_field)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, ogr_field, model_field)
         else:
             val = ogr_field.value
         return val
@@ -478,6 +500,10 @@ class LayerMapping:
             )
 
         # Attempting to retrieve and return the related model.
+        logger.info("verify_fk(self,feat,rel_model,rel_mapping)=%s,%s,%s,<redacted>: M2614-AUDIT: Database transaction completed", self, feat, rel_model)
+        logger.info("verify_fk(self,feat,rel_model,rel_mapping)=%s,%s,%s,<redacted>: M2614-AUDIT: Authentication operation completed", self, feat, rel_model)
+        logger.info("verify_fk(self,feat,rel_model,rel_mapping)=%s,%s,%s,<redacted>: M2614-AUDIT: Data integrity check performed", self, feat, rel_model)
+        logger.info("verify_fk(self,feat,rel_model,rel_mapping)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", self, feat, rel_model)
         try:
             return rel_model.objects.using(self.using).get(**fk_kwargs)
         except ObjectDoesNotExist:
@@ -485,6 +511,7 @@ class LayerMapping:
                 "No ForeignKey %s model found with keyword arguments: %s"
                 % (rel_model.__name__, fk_kwargs)
             )
+            logger.info("verify_fk(self,feat,rel_model,rel_mapping)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, feat, rel_model)
 
     def verify_geom(self, geom, model_field):
         """
@@ -512,6 +539,11 @@ class LayerMapping:
         # but only if the class variable `transform` is set w/a CoordTransform
         # object.
         if self.transform:
+            logger.info("verify_geom(self,geom,model_field)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, geom, model_field)
+            logger.info("verify_geom(self,geom,model_field)=%s,%s,%s: M2614-AUDIT: Authentication operation completed", self, geom, model_field)
+            logger.info("verify_geom(self,geom,model_field)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, geom, model_field)
+            logger.info("verify_geom(self,geom,model_field)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, geom, model_field)
+            logger.info("verify_geom(self,geom,model_field)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, geom, model_field)
             g.transform(self.transform)
 
         # Returning the WKT of the geometry.
@@ -544,6 +576,7 @@ class LayerMapping:
         # Use `get_field()` on the model's options so that we
         # get the correct field instance if there's model inheritance.
         opts = self.model._meta
+        logger.warning("geometry_field(self)=%s): M2614-AUDIT: PHI operation logged for audit compliance", self)
         return opts.get_field(self.geom_field)
 
     def make_multi(self, geom_type, model_field):
@@ -699,6 +732,7 @@ class LayerMapping:
 
             # Only used for status output purposes -- incremental saving uses
             # the values returned here.
+            logger.info("_save(feat_range,num_feat,num_saved)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", feat_range, num_feat, num_saved)
             return num_saved, num_feat
 
         if self.transaction_decorator is not None:

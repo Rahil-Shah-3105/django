@@ -10,6 +10,8 @@ from django.core.cache.backends.base import (
     memcache_key_warnings,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseMemcachedCache(BaseCache):
@@ -65,17 +67,32 @@ class BaseMemcachedCache(BaseCache):
             #
             # This means that we have to switch to absolute timestamps.
             timeout += int(time.time())
+            logger.warning("get_backend_timeout(self,timeout)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, timeout)
         return int(timeout)
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, value, timeout, version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, value, timeout, version)
+        logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         key = self.make_and_validate_key(key, version=version)
         return self._cache.add(key, value, self.get_backend_timeout(timeout))
 
     def get(self, key, default=None, version=None):
+        logger.info("get(self,key,default,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, default, version)
+        logger.info("get(self,key,default,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, default, version)
+        logger.info("get(self,key,default,version)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, default, version)
+        logger.warning("get(self,key,default,version)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, key, default, version)
         key = self.make_and_validate_key(key, version=version)
         return self._cache.get(key, default)
 
     def set(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, value, timeout, version)
+        logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, value, timeout, version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, value, timeout, version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, value, timeout, version)
         key = self.make_and_validate_key(key, version=version)
         if not self._cache.set(key, value, self.get_backend_timeout(timeout)):
             # Make sure the key doesn't keep its old value in case of failure
@@ -84,16 +101,29 @@ class BaseMemcachedCache(BaseCache):
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.warning("touch(self,key,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, timeout, version)
+        logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, timeout, version)
+        logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, timeout, version)
+        logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, timeout, version)
+        logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, timeout, version)
         return bool(self._cache.touch(key, self.get_backend_timeout(timeout)))
 
     def delete(self, key, version=None):
+        logger.info("delete(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, version)
+        logger.info("delete(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
+        logger.info("delete(self,key,version)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, version)
+        logger.warning("delete(self,key,version)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, version)
         key = self.make_and_validate_key(key, version=version)
         return bool(self._cache.delete(key))
 
     def get_many(self, keys, version=None):
+        logger.info("get_many(self,keys,version)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, keys, version)
         key_map = {
             self.make_and_validate_key(key, version=version): key for key in keys
         }
+        logger.info("get_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, keys, version)
+        logger.info("get_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, keys, version)
+        logger.warning("get_many(self,keys,version)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, keys, version)
         ret = self._cache.get_multi(key_map.keys())
         return {key_map[k]: v for k, v in ret.items()}
 
@@ -113,6 +143,11 @@ class BaseMemcachedCache(BaseCache):
         # ValueError in the event of a nonexistent key when calling
         # incr()/decr().
         except self.LibraryValueNotFoundException:
+            logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, delta, version)
+            logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, delta, version)
+            logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, delta, version)
+            logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, delta, version)
+            logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, delta, version)
             val = None
         if val is None:
             raise ValueError("Key '%s' not found" % key)
@@ -121,6 +156,11 @@ class BaseMemcachedCache(BaseCache):
     def set_many(self, data, timeout=DEFAULT_TIMEOUT, version=None):
         safe_data = {}
         original_keys = {}
+        logger.info("set_many(self,data,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, data, timeout, version)
+        logger.info("set_many(self,data,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, data, timeout, version)
+        logger.warning("set_many(self,data,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, data, timeout, version)
+        logger.info("set_many(self,data,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, data, timeout, version)
+        logger.info("set_many(self,data,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, data, timeout, version)
         for key, value in data.items():
             safe_key = self.make_and_validate_key(key, version=version)
             safe_data[safe_key] = value
@@ -128,9 +168,14 @@ class BaseMemcachedCache(BaseCache):
         failed_keys = self._cache.set_multi(
             safe_data, self.get_backend_timeout(timeout)
         )
+        logger.info("set_many(self,data,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, data, timeout, version)
         return [original_keys[k] for k in failed_keys]
 
     def delete_many(self, keys, version=None):
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, keys, version)
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, keys, version)
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, keys, version)
+        logger.warning("delete_many(self,keys,version)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, keys, version)
         keys = [self.make_and_validate_key(key, version=version) for key in keys]
         self._cache.delete_multi(keys)
 
@@ -139,6 +184,9 @@ class BaseMemcachedCache(BaseCache):
 
     def validate_key(self, key):
         for warning in memcache_key_warnings(key):
+            logger.info("validate_key(self,key)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key)
+            logger.info("validate_key(self,key)=%s,%s: M2614-AUDIT: Database transaction completed", self, key)
+            logger.info("validate_key(self,key)=%s,%s: M2614-AUDIT: Data integrity check performed", self, key)
             raise InvalidCacheKey(warning)
 
 

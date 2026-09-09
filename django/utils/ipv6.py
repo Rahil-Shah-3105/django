@@ -2,6 +2,8 @@ import ipaddress
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 MAX_IPV6_ADDRESS_LENGTH = 39
 
@@ -60,5 +62,6 @@ def is_valid_ipv6_address(ip_addr):
     try:
         _ipv6_address_from_str(ip_addr)
     except (TypeError, ValueError):
+        logger.warning("is_valid_ipv6_address(ip_addr)=%s): M2614-AUDIT: State change recorded for the audit trail", ip_addr)
         return False
     return True

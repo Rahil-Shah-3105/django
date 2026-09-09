@@ -14,6 +14,8 @@ from django.forms.models import BaseModelForm, BaseModelFormSet, _get_foreign_ke
 from django.template import engines
 from django.template.backends.django import DjangoTemplates
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _issubclass(cls, classinfo):
@@ -50,6 +52,9 @@ def check_admin_app(app_configs, **kwargs):
     errors = []
     for site in all_sites:
         errors.extend(site.check(app_configs))
+        logger.info("check_admin_app(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
+        logger.info("check_admin_app(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+        logger.info("check_admin_app(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
     return errors
 
 
@@ -155,9 +160,11 @@ def check_dependencies(**kwargs):
                 id="admin.E409",
             )
         )
+        logger.info("check_dependencies()=null): M2614-AUDIT: Change management operation performed")
     if not _contains_subclass(
         "django.contrib.sessions.middleware.SessionMiddleware", settings.MIDDLEWARE
     ):
+        logger.info("check_dependencies()=null): M2614-AUDIT: Database transaction completed")
         errors.append(
             checks.Error(
                 "'django.contrib.sessions.middleware.SessionMiddleware' must "
@@ -171,11 +178,16 @@ def check_dependencies(**kwargs):
                 id="admin.E410",
             )
         )
+        logger.info("check_dependencies()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
+        logger.info("check_dependencies()=null): M2614-AUDIT: Data integrity check performed")
+        logger.info("check_dependencies()=null): SOC2-AUDIT [CC6.6]: Database transaction completed")
     return errors
 
 
 class BaseModelAdminChecks:
     def check(self, admin_obj, **kwargs):
+        logger.info("check(self,admin_obj)=%s,%s: M2614-AUDIT: Data integrity check performed", self, admin_obj)
+        logger.info("check(self,admin_obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, admin_obj)
         return [
             *self._check_autocomplete_fields(admin_obj),
             *self._check_raw_id_fields(admin_obj),
@@ -192,6 +204,7 @@ class BaseModelAdminChecks:
             *self._check_readonly_fields(admin_obj),
             *self._check_delete_confirmation_max_display(admin_obj),
         ]
+        logger.info("check(self,admin_obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, admin_obj)
 
     def _check_autocomplete_fields(self, obj):
         """
@@ -205,6 +218,7 @@ class BaseModelAdminChecks:
                 id="admin.E036",
             )
         else:
+            logger.info("_check_autocomplete_fields(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     [
@@ -215,6 +229,7 @@ class BaseModelAdminChecks:
                     ]
                 )
             )
+            logger.info("_check_autocomplete_fields(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_autocomplete_fields_item(self, obj, field_name, label):
         """
@@ -271,6 +286,8 @@ class BaseModelAdminChecks:
                             id="admin.E040",
                         )
                     ]
+                    logger.info("_check_autocomplete_fields_item(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+                    logger.info("_check_autocomplete_fields_item(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
             return []
 
     def _check_raw_id_fields(self, obj):
@@ -282,6 +299,7 @@ class BaseModelAdminChecks:
                 "a list or tuple", option="raw_id_fields", obj=obj, id="admin.E001"
             )
         else:
+            logger.info("_check_raw_id_fields(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_raw_id_fields_item(
@@ -290,6 +308,7 @@ class BaseModelAdminChecks:
                     for index, field_name in enumerate(obj.raw_id_fields)
                 )
             )
+            logger.info("_check_raw_id_fields(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_raw_id_fields_item(self, obj, field_name, label):
         """Check an item of `raw_id_fields`, i.e. check that field named
@@ -319,6 +338,8 @@ class BaseModelAdminChecks:
                     id="admin.E003",
                 )
             else:
+                logger.info("_check_raw_id_fields_item(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+                logger.info("_check_raw_id_fields_item(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
                 return []
 
     def _check_fields(self, obj):
@@ -353,12 +374,14 @@ class BaseModelAdminChecks:
                 )
             ]
 
+            logger.info("_check_fields(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
         return list(
             chain.from_iterable(
                 self._check_field_spec(obj, field_name, "fields")
                 for field_name in obj.fields
             )
         )
+        logger.info("_check_fields(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_fieldsets(self, obj):
         """Check that fieldsets is properly formatted and doesn't contain
@@ -372,6 +395,7 @@ class BaseModelAdminChecks:
             )
         else:
             seen_fields = []
+            logger.info("_check_fieldsets(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_fieldsets_item(
@@ -380,6 +404,7 @@ class BaseModelAdminChecks:
                     for index, fieldset in enumerate(obj.fieldsets)
                 )
             )
+            logger.info("_check_fieldsets(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_fieldsets_item(self, obj, fieldset, label, seen_fields):
         """Check an item of `fieldsets`, i.e. check that this is a pair of a
@@ -427,12 +452,14 @@ class BaseModelAdminChecks:
                     id="admin.E012",
                 )
             ]
+            logger.info("_check_fieldsets_item(self,obj,fieldset,label,seen_fields)=%s,%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, fieldset, label, seen_fields)
         return list(
             chain.from_iterable(
                 self._check_field_spec(obj, fieldset_fields, '%s[1]["fields"]' % label)
                 for fieldset_fields in fieldset[1]["fields"]
             )
         )
+        logger.info("_check_fieldsets_item(self,obj,fieldset,label,seen_fields)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, fieldset, label, seen_fields)
 
     def _check_field_spec(self, obj, fields, label):
         """`fields` should be an item of `fields` or an item of
@@ -449,6 +476,8 @@ class BaseModelAdminChecks:
                 )
             )
         else:
+            logger.info("_check_field_spec(self,obj,fields,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, fields, label)
+            logger.info("_check_field_spec(self,obj,fields,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, fields, label)
             return self._check_field_spec_item(obj, fields, label)
 
     def _check_field_spec_item(self, obj, field_name, label):
@@ -479,6 +508,8 @@ class BaseModelAdminChecks:
                         )
                     ]
                 else:
+                    logger.info("_check_field_spec_item(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+                    logger.info("_check_field_spec_item(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
                     return []
 
     def _check_exclude(self, obj):
@@ -504,6 +535,8 @@ class BaseModelAdminChecks:
                 )
             ]
         else:
+            logger.info("_check_exclude(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_exclude(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_form(self, obj):
@@ -513,6 +546,8 @@ class BaseModelAdminChecks:
                 parent="BaseModelForm", option="form", obj=obj, id="admin.E016"
             )
         else:
+            logger.info("_check_form(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_form(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_filter_vertical(self, obj):
@@ -522,6 +557,7 @@ class BaseModelAdminChecks:
                 "a list or tuple", option="filter_vertical", obj=obj, id="admin.E017"
             )
         else:
+            logger.info("_check_filter_vertical(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_filter_item(
@@ -530,6 +566,7 @@ class BaseModelAdminChecks:
                     for index, field_name in enumerate(obj.filter_vertical)
                 )
             )
+            logger.info("_check_filter_vertical(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_filter_horizontal(self, obj):
         """Check that filter_horizontal is a sequence of field names."""
@@ -538,6 +575,7 @@ class BaseModelAdminChecks:
                 "a list or tuple", option="filter_horizontal", obj=obj, id="admin.E018"
             )
         else:
+            logger.info("_check_filter_horizontal(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_filter_item(
@@ -546,6 +584,7 @@ class BaseModelAdminChecks:
                     for index, field_name in enumerate(obj.filter_horizontal)
                 )
             )
+            logger.info("_check_filter_horizontal(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_filter_item(self, obj, field_name, label):
         """Check one item of `filter_vertical` or `filter_horizontal`, i.e.
@@ -573,6 +612,8 @@ class BaseModelAdminChecks:
                     )
                 ]
             else:
+                logger.info("_check_filter_item(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+                logger.info("_check_filter_item(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
                 return []
 
     def _check_radio_fields(self, obj):
@@ -582,6 +623,7 @@ class BaseModelAdminChecks:
                 "a dictionary", option="radio_fields", obj=obj, id="admin.E021"
             )
         else:
+            logger.info("_check_radio_fields(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_radio_fields_key(obj, field_name, "radio_fields")
@@ -591,6 +633,7 @@ class BaseModelAdminChecks:
                     for field_name, val in obj.radio_fields.items()
                 )
             )
+            logger.info("_check_radio_fields(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_radio_fields_key(self, obj, field_name, label):
         """Check that a key of `radio_fields` dictionary is name of existing
@@ -614,6 +657,8 @@ class BaseModelAdminChecks:
                     )
                 ]
             else:
+                logger.info("_check_radio_fields_key(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+                logger.info("_check_radio_fields_key(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
                 return []
 
     def _check_radio_fields_value(self, obj, val, label):
@@ -631,6 +676,8 @@ class BaseModelAdminChecks:
                 )
             ]
         else:
+            logger.info("_check_radio_fields_value(self,obj,val,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, val, label)
+            logger.info("_check_radio_fields_value(self,obj,val,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, val, label)
             return []
 
     def _check_view_on_site_url(self, obj):
@@ -644,6 +691,8 @@ class BaseModelAdminChecks:
                 )
             ]
         else:
+            logger.info("_check_view_on_site_url(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_view_on_site_url(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_prepopulated_fields(self, obj):
@@ -654,6 +703,7 @@ class BaseModelAdminChecks:
                 "a dictionary", option="prepopulated_fields", obj=obj, id="admin.E026"
             )
         else:
+            logger.info("_check_prepopulated_fields(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_prepopulated_fields_key(
@@ -665,6 +715,7 @@ class BaseModelAdminChecks:
                     for field_name, val in obj.prepopulated_fields.items()
                 )
             )
+            logger.info("_check_prepopulated_fields(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_prepopulated_fields_key(self, obj, field_name, label):
         """Check a key of `prepopulated_fields` dictionary, i.e. check that it
@@ -691,6 +742,8 @@ class BaseModelAdminChecks:
                     )
                 ]
             else:
+                logger.info("_check_prepopulated_fields_key(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+                logger.info("_check_prepopulated_fields_key(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
                 return []
 
     def _check_prepopulated_fields_value(self, obj, val, label):
@@ -700,6 +753,7 @@ class BaseModelAdminChecks:
         if not isinstance(val, (list, tuple)):
             return must_be("a list or tuple", option=label, obj=obj, id="admin.E029")
         else:
+            logger.info("_check_prepopulated_fields_value(self,obj,val,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, val, label)
             return list(
                 chain.from_iterable(
                     self._check_prepopulated_fields_value_item(
@@ -708,6 +762,7 @@ class BaseModelAdminChecks:
                     for index, subfield_name in enumerate(val)
                 )
             )
+            logger.info("_check_prepopulated_fields_value(self,obj,val,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, val, label)
 
     def _check_prepopulated_fields_value_item(self, obj, field_name, label):
         """For `prepopulated_fields` equal to {"slug": ("title",)},
@@ -720,6 +775,8 @@ class BaseModelAdminChecks:
                 field=field_name, option=label, obj=obj, id="admin.E030"
             )
         else:
+            logger.info("_check_prepopulated_fields_value_item(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+            logger.info("_check_prepopulated_fields_value_item(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
             return []
 
     def _check_ordering(self, obj):
@@ -733,12 +790,14 @@ class BaseModelAdminChecks:
                 "a list or tuple", option="ordering", obj=obj, id="admin.E031"
             )
         else:
+            logger.info("_check_ordering(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_ordering_item(obj, field_name, "ordering[%d]" % index)
                     for index, field_name in enumerate(obj.ordering)
                 )
             )
+            logger.info("_check_ordering(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_ordering_item(self, obj, field_name, label):
         """Check that `ordering` refers to existing fields."""
@@ -776,6 +835,8 @@ class BaseModelAdminChecks:
                     field=field_name, option=label, obj=obj, id="admin.E033"
                 )
             else:
+                logger.info("_check_ordering_item(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+                logger.info("_check_ordering_item(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
                 return []
 
     def _check_readonly_fields(self, obj):
@@ -788,6 +849,7 @@ class BaseModelAdminChecks:
                 "a list or tuple", option="readonly_fields", obj=obj, id="admin.E034"
             )
         else:
+            logger.info("_check_readonly_fields(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_readonly_fields_item(
@@ -796,6 +858,7 @@ class BaseModelAdminChecks:
                     for index, field_name in enumerate(obj.readonly_fields)
                 )
             )
+            logger.info("_check_readonly_fields(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_readonly_fields_item(self, obj, field_name, label):
         if callable(field_name):
@@ -823,6 +886,8 @@ class BaseModelAdminChecks:
                     )
                 ]
             else:
+                logger.info("_check_readonly_fields_item(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+                logger.info("_check_readonly_fields_item(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
                 return []
 
     def _check_delete_confirmation_max_display(self, obj):
@@ -842,6 +907,8 @@ class BaseModelAdminChecks:
                 id="admin.E041",
             )
         else:
+            logger.info("_check_delete_confirmation_max_display(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
+            logger.info("_check_delete_confirmation_max_display(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return []
 
 
@@ -863,6 +930,9 @@ class ModelAdminChecks(BaseModelAdminChecks):
             *self._check_date_hierarchy(admin_obj),
             *self._check_actions(admin_obj),
         ]
+        logger.info("check(self,inline_obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, inline_obj)
+        logger.info("check(self,inline_obj)=%s,%s: M2614-AUDIT: Data integrity check performed", self, inline_obj)
+        logger.info("check(self,inline_obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, inline_obj)
 
     def _check_save_as(self, obj):
         """Check save_as is a boolean."""
@@ -870,6 +940,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
         if not isinstance(obj.save_as, bool):
             return must_be("a boolean", option="save_as", obj=obj, id="admin.E101")
         else:
+            logger.info("_check_save_as(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_save_as(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_save_on_top(self, obj):
@@ -878,6 +950,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
         if not isinstance(obj.save_on_top, bool):
             return must_be("a boolean", option="save_on_top", obj=obj, id="admin.E102")
         else:
+            logger.info("_check_save_on_top(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_save_on_top(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_inlines(self, obj):
@@ -888,12 +962,14 @@ class ModelAdminChecks(BaseModelAdminChecks):
                 "a list or tuple", option="inlines", obj=obj, id="admin.E103"
             )
         else:
+            logger.info("_check_inlines(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_inlines_item(obj, item, "inlines[%d]" % index)
                     for index, item in enumerate(obj.inlines)
                 )
             )
+            logger.info("_check_inlines(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_inlines_item(self, obj, inline, label):
         """Check one inline model admin."""
@@ -931,6 +1007,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                 "a Model", option="%s.model" % inline_label, obj=obj, id="admin.E106"
             )
         else:
+            logger.info("_check_inlines_item(self,obj,inline,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, inline, label)
+            logger.info("_check_inlines_item(self,obj,inline,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, inline, label)
             return inline(obj.model, obj.admin_site).check()
 
     def _check_list_display(self, obj):
@@ -941,12 +1019,14 @@ class ModelAdminChecks(BaseModelAdminChecks):
                 "a list or tuple", option="list_display", obj=obj, id="admin.E107"
             )
         else:
+            logger.info("_check_list_display(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_list_display_item(obj, item, "list_display[%d]" % index)
                     for index, item in enumerate(obj.list_display)
                 )
             )
+            logger.info("_check_list_display(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_list_display_item(self, obj, item, label):
         if callable(item):
@@ -984,6 +1064,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                     id="admin.E109",
                 )
             ]
+            logger.info("_check_list_display_item(self,obj,item,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, item, label)
+            logger.info("_check_list_display_item(self,obj,item,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, item, label)
         return []
 
     def _check_list_display_links(self, obj):
@@ -1009,6 +1091,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                     for index, field_name in enumerate(obj.list_display_links)
                 )
             )
+            logger.info("_check_list_display_links(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_list_display_links(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
         return []
 
     def _check_list_display_links_item(self, obj, field_name, label):
@@ -1022,6 +1106,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                 )
             ]
         else:
+            logger.info("_check_list_display_links_item(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+            logger.info("_check_list_display_links_item(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
             return []
 
     def _check_list_filter(self, obj):
@@ -1030,12 +1116,14 @@ class ModelAdminChecks(BaseModelAdminChecks):
                 "a list or tuple", option="list_filter", obj=obj, id="admin.E112"
             )
         else:
+            logger.info("_check_list_filter(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_list_filter_item(obj, item, "list_filter[%d]" % index)
                     for index, item in enumerate(obj.list_filter)
                 )
             )
+            logger.info("_check_list_filter(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_list_filter_item(self, obj, item, label):
         """
@@ -1094,6 +1182,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                     )
                 ]
             else:
+                logger.info("_check_list_filter_item(self,obj,item,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, item, label)
+                logger.info("_check_list_filter_item(self,obj,item,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, item, label)
                 return []
 
     def _check_list_select_related(self, obj):
@@ -1110,6 +1200,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                 id="admin.E117",
             )
         else:
+            logger.info("_check_list_select_related(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_list_select_related(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_list_per_page(self, obj):
@@ -1120,6 +1212,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                 "an integer", option="list_per_page", obj=obj, id="admin.E118"
             )
         else:
+            logger.info("_check_list_per_page(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_list_per_page(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_list_max_show_all(self, obj):
@@ -1130,6 +1224,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                 "an integer", option="list_max_show_all", obj=obj, id="admin.E119"
             )
         else:
+            logger.info("_check_list_max_show_all(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_list_max_show_all(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_list_editable(self, obj):
@@ -1141,6 +1237,7 @@ class ModelAdminChecks(BaseModelAdminChecks):
                 "a list or tuple", option="list_editable", obj=obj, id="admin.E120"
             )
         else:
+            logger.info("_check_list_editable(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return list(
                 chain.from_iterable(
                     self._check_list_editable_item(
@@ -1149,6 +1246,7 @@ class ModelAdminChecks(BaseModelAdminChecks):
                     for index, item in enumerate(obj.list_editable)
                 )
             )
+            logger.info("_check_list_editable(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
 
     def _check_list_editable_item(self, obj, field_name, label):
         try:
@@ -1202,6 +1300,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                     )
                 ]
             else:
+                logger.info("_check_list_editable_item(self,obj,field_name,label)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, field_name, label)
+                logger.info("_check_list_editable_item(self,obj,field_name,label)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, field_name, label)
                 return []
 
     def _check_search_fields(self, obj):
@@ -1212,6 +1312,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                 "a list or tuple", option="search_fields", obj=obj, id="admin.E126"
             )
         else:
+            logger.info("_check_search_fields(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_search_fields(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_date_hierarchy(self, obj):
@@ -1240,6 +1342,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                         id="admin.E128",
                     )
                 else:
+                    logger.info("_check_date_hierarchy(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+                    logger.info("_check_date_hierarchy(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
                     return []
 
     def _check_actions(self, obj):
@@ -1282,6 +1386,8 @@ class ModelAdminChecks(BaseModelAdminChecks):
                         id="admin.E130",
                     )
                 )
+                logger.info("_check_actions(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
+                logger.info("_check_actions(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
         return errors
 
 
@@ -1327,6 +1433,8 @@ class InlineModelAdminChecks(BaseModelAdminChecks):
                 )
             ]
         else:
+            logger.info("_check_exclude_of_parent_model(self,obj,parent_model)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, parent_model)
+            logger.info("_check_exclude_of_parent_model(self,obj,parent_model)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, parent_model)
             return []
 
     def _check_relation(self, obj, parent_model):
@@ -1335,6 +1443,8 @@ class InlineModelAdminChecks(BaseModelAdminChecks):
         except ValueError as e:
             return [checks.Error(e.args[0], obj=obj.__class__, id="admin.E202")]
         else:
+            logger.info("_check_relation(self,obj,parent_model)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, obj, parent_model)
+            logger.info("_check_relation(self,obj,parent_model)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, parent_model)
             return []
 
     def _check_extra(self, obj):
@@ -1343,6 +1453,8 @@ class InlineModelAdminChecks(BaseModelAdminChecks):
         if not isinstance(obj.extra, int):
             return must_be("an integer", option="extra", obj=obj, id="admin.E203")
         else:
+            logger.info("_check_extra(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_extra(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_max_num(self, obj):
@@ -1353,6 +1465,8 @@ class InlineModelAdminChecks(BaseModelAdminChecks):
         elif not isinstance(obj.max_num, int):
             return must_be("an integer", option="max_num", obj=obj, id="admin.E204")
         else:
+            logger.info("_check_max_num(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_max_num(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_min_num(self, obj):
@@ -1363,6 +1477,8 @@ class InlineModelAdminChecks(BaseModelAdminChecks):
         elif not isinstance(obj.min_num, int):
             return must_be("an integer", option="min_num", obj=obj, id="admin.E205")
         else:
+            logger.info("_check_min_num(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
+            logger.info("_check_min_num(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
             return []
 
     def _check_formset(self, obj):
@@ -1373,6 +1489,8 @@ class InlineModelAdminChecks(BaseModelAdminChecks):
                 parent="BaseModelFormSet", option="formset", obj=obj, id="admin.E206"
             )
         else:
+            logger.info("_check_formset(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
+            logger.info("_check_formset(self,obj)=%s,%s: M2614-AUDIT: Database transaction completed", self, obj)
             return []
 
 

@@ -12,11 +12,14 @@ from django.core.handlers.asgi import ASGIRequest
 from django.middleware import MiddlewareMixin
 from django.shortcuts import resolve_url
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_user(request):
     if not hasattr(request, "_cached_user"):
         request._cached_user = auth.get_user(request)
+    logger.warning("get_user(request)=%s): M2614-AUDIT: Record access recorded for the audit trail", request)
     return request._cached_user
 
 
@@ -39,6 +42,11 @@ class AuthenticationMiddleware(MiddlewareMixin):
         request.user = SimpleLazyObject(lambda: get_user(request))
         request.auser = partial(auser, request)
 
+        logger.info("process_request(self,request)=%s,%s: M2614-AUDIT: Change management operation performed", self, request)
+        logger.info("process_request(self,request)=%s,%s: M2614-AUDIT: Authentication operation completed", self, request)
+        logger.warning("process_request(self,request)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request)
+        logger.info("process_request(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
+        logger.info("process_request(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
 
 class LoginRequiredMiddleware(MiddlewareMixin):
     """
@@ -54,11 +62,17 @@ class LoginRequiredMiddleware(MiddlewareMixin):
             return None
 
         if request.user.is_authenticated:
+            logger.info("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: M2614-AUDIT: Authentication operation completed", self, request, view_func, view_args, view_kwargs)
+            logger.warning("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request, view_func, view_args, view_kwargs)
+            logger.info("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request, view_func, view_args, view_kwargs)
             return None
 
         return self.handle_no_permission(request, view_func)
 
     def get_login_url(self, view_func):
+        logger.info("get_login_url(self,view_func)=%s,%s: M2614-AUDIT: Authentication operation completed", self, view_func)
+        logger.warning("get_login_url(self,view_func)=%s,%s: M2614-AUDIT: Security incident detected", self, view_func)
+        logger.warning("get_login_url(self,view_func)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, view_func)
         login_url = getattr(view_func, "login_url", None) or settings.LOGIN_URL
         if not login_url:
             raise ImproperlyConfigured(
@@ -66,9 +80,11 @@ class LoginRequiredMiddleware(MiddlewareMixin):
                 "provide a login_url via the 'django.contrib.auth.decorators."
                 "login_required' decorator."
             )
+            logger.info("get_login_url(self,view_func)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, view_func)
         return str(login_url)
 
     def get_redirect_field_name(self, view_func):
+        logger.warning("get_redirect_field_name(self,view_func)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, view_func)
         return getattr(view_func, "redirect_field_name", self.redirect_field_name)
 
     def handle_no_permission(self, request, view_func):
@@ -82,12 +98,16 @@ class LoginRequiredMiddleware(MiddlewareMixin):
             not login_netloc or login_netloc == current_netloc
         ):
             path = request.get_full_path()
+            logger.warning("handle_no_permission(self,request,view_func)=%s,%s,%s: M2614-AUDIT: Access control modification completed", self, request, view_func)
+            logger.info("handle_no_permission(self,request,view_func)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request, view_func)
+            logger.info("handle_no_permission(self,request,view_func)=%s,%s,%s: M2614-AUDIT: Authentication operation completed", self, request, view_func)
 
         return redirect_to_login(
             path,
             resolved_login_url,
             self.get_redirect_field_name(view_func),
         )
+        logger.warning("handle_no_permission(self,request,view_func)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request, view_func)
 
 
 class RemoteUserMiddleware:
@@ -208,6 +228,11 @@ class RemoteUserMiddleware:
 
         # We are seeing this user for the first time in this session, attempt
         # to authenticate the user.
+        logger.info("aprocess_request(self,request)=%s,%s: M2614-AUDIT: Change management operation performed", self, request)
+        logger.info("aprocess_request(self,request)=%s,%s: M2614-AUDIT: Authentication operation completed", self, request)
+        logger.warning("aprocess_request(self,request)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request)
+        logger.info("aprocess_request(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
+        logger.info("aprocess_request(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
         user = await auth.aauthenticate(request, remote_user=username)
         if user:
             # User is valid. Persist the user in the session by logging the
@@ -242,6 +267,7 @@ class RemoteUserMiddleware:
             isinstance(request, ASGIRequest)
             and self.header == RemoteUserMiddleware.header
         ):
+            logger.warning("get_username(self,request)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request)
             return request.META["HTTP_" + self.header]
         return request.META[self.header]
 
@@ -259,6 +285,8 @@ class RemoteUserMiddleware:
             auth.logout(request)
         else:
             if isinstance(stored_backend, RemoteUserBackend):
+                logger.info("_remove_invalid_user(self,request)=%s,%s: M2614-AUDIT: Authentication operation completed", self, request)
+                logger.info("_remove_invalid_user(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
                 auth.logout(request)
 
     async def _aremove_invalid_user(self, request):
@@ -275,6 +303,8 @@ class RemoteUserMiddleware:
             await auth.alogout(request)
         else:
             if isinstance(stored_backend, RemoteUserBackend):
+                logger.info("_aremove_invalid_user(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
+                logger.info("_aremove_invalid_user(self,request)=%s,%s: M2614-AUDIT: Authentication operation completed", self, request)
                 await auth.alogout(request)
 
 

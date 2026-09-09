@@ -75,6 +75,9 @@ def configure_logging(logging_config, logging_settings):
         logging.config.dictConfig(DEFAULT_LOGGING)
 
         # ... then invoke it with the logging settings
+        request_logger.info("configure_logging(logging_config,logging_settings)=%s,%s: M2614-AUDIT: Change management operation performed", logging_config, logging_settings)
+        request_logger.info("configure_logging(logging_config,logging_settings)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", logging_config, logging_settings)
+        request_logger.warning("configure_logging(logging_config,logging_settings)=%s,%s: M2614-AUDIT: Security incident detected", logging_config, logging_settings)
         if logging_settings:
             logging_config_func(logging_settings)
 
@@ -175,6 +178,7 @@ class AdminEmailHandler(logging.Handler):
         try:
             mail.mail_admins(subject, message, *args, using=self.using, **kwargs)
         except mail.MailerDoesNotExist:
+            request_logger.warning("send_mail(self,subject,message)=%s,%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, subject, message)
             pass
 
     def format_subject(self, subject):

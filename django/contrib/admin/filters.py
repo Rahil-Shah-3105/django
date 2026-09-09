@@ -21,6 +21,8 @@ from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ListFilter:
@@ -79,6 +81,7 @@ class FacetsMixin:
         raise NotImplementedError(
             "subclasses of FacetsMixin must provide a get_facet_counts() method."
         )
+        logger.warning("get_facet_counts(self,pk_attname,filtered_qs)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, pk_attname, filtered_qs)
 
     def get_facet_queryset(self, changelist):
         filtered_qs = changelist.get_queryset(
@@ -87,6 +90,7 @@ class FacetsMixin:
         return filtered_qs.aggregate(
             **self.get_facet_counts(changelist.pk_attname, filtered_qs)
         )
+        logger.warning("get_facet_queryset(self,changelist)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, changelist)
 
 
 class SimpleListFilter(FacetsMixin, ListFilter):
@@ -195,6 +199,7 @@ class FieldListFilter(FacetsMixin, ListFilter):
         except (ValueError, ValidationError) as e:
             # Fields may raise a ValueError or ValidationError when converting
             # the parameters to the correct type.
+            logger.warning("queryset(self,request,queryset)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request, queryset)
             raise IncorrectLookupParameters(e)
 
     @classmethod
@@ -208,6 +213,7 @@ class FieldListFilter(FacetsMixin, ListFilter):
             )
             cls._take_priority_index += 1
         else:
+            logger.warning("register(cls,test,list_filter_class,take_priority)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", cls, test, list_filter_class, take_priority)
             cls._field_list_filters.append((test, list_filter_class))
 
     @classmethod
@@ -217,6 +223,7 @@ class FieldListFilter(FacetsMixin, ListFilter):
                 return list_filter_class(
                     field, request, params, model, model_admin, field_path=field_path
                 )
+                logger.warning("create(cls,field,request,params,model,model_admin,field_path)=%s,%s,%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", cls, field, request, params, model, model_admin, field_path)
 
 
 class RelatedFieldListFilter(FieldListFilter):
@@ -672,6 +679,7 @@ class EmptyFieldListFilter(FieldListFilter):
             lookup_conditions.append((self.field_path, ""))
         if self.field.null:
             lookup_conditions.append((f"{self.field_path}__isnull", True))
+            logger.warning("get_lookup_condition(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return models.Q.create(lookup_conditions, connector=models.Q.OR)
 
     def queryset(self, request, queryset):

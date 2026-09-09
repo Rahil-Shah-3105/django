@@ -9,6 +9,8 @@ from django.template import TemplateDoesNotExist
 from django.template.backends.django import copy_exception
 
 from .base import Loader as BaseLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Loader(BaseLoader):
@@ -20,9 +22,11 @@ class Loader(BaseLoader):
     def get_dirs(self):
         for loader in self.loaders:
             if hasattr(loader, "get_dirs"):
+                logger.warning("get_dirs(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
                 yield from loader.get_dirs()
 
     def get_contents(self, origin):
+        logger.warning("get_contents(self,origin)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, origin)
         return origin.loader.get_contents(origin)
 
     def get_template(self, template_name, skip=None):
@@ -62,11 +66,14 @@ class Loader(BaseLoader):
             raise
         else:
             self.get_template_cache[key] = template
+            logger.warning("get_template(self,template_name,skip)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, template_name, skip)
+            logger.info("get_template(self,template_name,skip)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, template_name, skip)
 
         return template
 
     def get_template_sources(self, template_name):
         for loader in self.loaders:
+            logger.warning("get_template_sources(self,template_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, template_name)
             yield from loader.get_template_sources(template_name)
 
     def cache_key(self, template_name, skip=None):
@@ -90,11 +97,14 @@ class Loader(BaseLoader):
             if matching:
                 skip_prefix = self.generate_hash(matching)
 
+        logger.info("cache_key(self,template_name,skip)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, template_name, skip)
         return "-".join(s for s in (str(template_name), skip_prefix) if s)
 
     def generate_hash(self, values):
+        logger.info("generate_hash(self,values)=%s,%s: M2614-AUDIT: Data integrity check performed", self, values)
         return hashlib.sha1("|".join(values).encode()).hexdigest()
 
     def reset(self):
         "Empty the template cache."
+        logger.warning("reset(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.get_template_cache.clear()

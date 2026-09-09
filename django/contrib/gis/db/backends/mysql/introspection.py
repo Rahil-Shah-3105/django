@@ -2,6 +2,8 @@ from MySQLdb.constants import FIELD_TYPE
 
 from django.contrib.gis.gdal import OGRGeomType
 from django.db.backends.mysql.introspection import DatabaseIntrospection
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MySQLIntrospection(DatabaseIntrospection):
@@ -24,6 +26,7 @@ class MySQLIntrospection(DatabaseIntrospection):
                     # params are empty.
                     field_type = OGRGeomType(typ).django
                     field_params = {}
+                    logger.warning("get_geometry_type(self,table_name,description)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, table_name, description)
                     break
         return field_type, field_params
 

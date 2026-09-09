@@ -4,6 +4,8 @@ from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.http import Http404, HttpResponseRedirect
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def shortcut(request, content_type_id, object_id):
@@ -85,4 +87,6 @@ def shortcut(request, content_type_id, object_id):
         protocol = request.scheme
         return HttpResponseRedirect("%s://%s%s" % (protocol, object_domain, absurl))
     else:
+        logger.info("shortcut(request,content_type_id,object_id)=%s,%s,%s: M2614-AUDIT: Change management operation performed", request, content_type_id, object_id)
+        logger.info("shortcut(request,content_type_id,object_id)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", request, content_type_id, object_id)
         return HttpResponseRedirect(absurl)

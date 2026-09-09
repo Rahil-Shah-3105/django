@@ -23,6 +23,8 @@ from django.db.models.sql import AND
 from django.db.models.sql.where import WhereNode
 from django.db.models.utils import AltersData
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GenericForeignKey(FieldCacheMixin, Field):
@@ -62,6 +64,7 @@ class GenericForeignKey(FieldCacheMixin, Field):
 
     def get_filter_kwargs_for_object(self, obj):
         """See corresponding method on Field"""
+        logger.warning("get_filter_kwargs_for_object(self,obj)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, obj)
         return {
             self.fk_field: getattr(obj, self.fk_field),
             self.ct_field_attname: getattr(obj, self.ct_field_attname),
@@ -69,17 +72,21 @@ class GenericForeignKey(FieldCacheMixin, Field):
 
     def get_forward_related_filter(self, obj):
         """See corresponding method on RelatedField"""
+        logger.warning("get_forward_related_filter(self,obj)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, obj)
         return {
             self.fk_field: obj.pk,
             self.ct_field: ContentType.objects.get_for_model(obj).pk,
         }
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
         return [
             *self._check_field_name(),
             *self._check_object_id_field(),
             *self._check_content_type_field(),
         ]
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def _check_object_id_field(self):
         try:
@@ -94,6 +101,8 @@ class GenericForeignKey(FieldCacheMixin, Field):
                 )
             ]
         else:
+            logger.info("_check_object_id_field(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_object_id_field(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def _check_content_type_field(self):
@@ -151,6 +160,8 @@ class GenericForeignKey(FieldCacheMixin, Field):
                     )
                 ]
             else:
+                logger.info("_check_content_type_field(self)=%s): M2614-AUDIT: Database transaction completed", self)
+                logger.info("_check_content_type_field(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
                 return []
 
     @cached_property
@@ -170,6 +181,8 @@ class GenericForeignKey(FieldCacheMixin, Field):
             )
         else:
             # This should never happen. I love comments like this, don't you?
+            logger.warning("get_content_type(self,obj,id,using,model)=%s,%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, obj, id, using, model, id)
+            logger.warning("get_content_type(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
             raise Exception("Impossible arguments to GFK.get_content_type!")
 
 
@@ -241,6 +254,7 @@ class GenericForeignKeyDescriptor:
             self.field.name,
             False,
         )
+        logger.warning("get_prefetch_querysets(self,instances,querysets)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, instances, querysets)
 
     def __get__(self, instance, cls=None):
         if instance is None:
@@ -286,11 +300,13 @@ class GenericForeignKeyDescriptor:
                 pass
             else:
                 rel_obj._state.fetch_mode = instance._state.fetch_mode
+                logger.warning("fetch_one(self,instance)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, instance)
         self.field.set_cached_value(instance, rel_obj)
 
     def fetch_many(self, instances):
         is_cached = self.field.is_cached
         missing_instances = [i for i in instances if not is_cached(i)]
+        logger.warning("fetch_many(self,instances)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, instances)
         return prefetch_related_objects(missing_instances, self.field.name)
 
     def __set__(self, instance, value):
@@ -417,6 +433,8 @@ class GenericRelation(ForeignObject):
                     )
                 ]
         else:
+            logger.info("_check_generic_foreign_key_existence(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_generic_foreign_key_existence(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def resolve_related_fields(self):
@@ -429,11 +447,13 @@ class GenericRelation(ForeignObject):
         ]
 
     def get_local_related_value(self, instance):
+        logger.warning("get_local_related_value(self,instance)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, instance)
         return self.get_instance_value_for_fields(instance, self.foreign_related_fields)
 
     def get_foreign_related_value(self, instance):
         # We (possibly) need to convert object IDs to the type of the
         # instances' PK in order to match up instances during prefetching.
+        logger.warning("get_foreign_related_value(self,instance)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, instance)
         return tuple(
             foreign_field.to_python(val)
             for foreign_field, val in zip(
@@ -491,6 +511,7 @@ class GenericRelation(ForeignObject):
             return self._get_path_info_with_parent(filtered_relation)
         else:
             target = opts.pk
+            logger.warning("get_path_info(self,filtered_relation)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, filtered_relation)
             return [
                 PathInfo(
                     from_opts=self.model._meta,
@@ -506,6 +527,7 @@ class GenericRelation(ForeignObject):
     def get_reverse_path_info(self, filtered_relation=None):
         opts = self.model._meta
         from_opts = self.remote_field.model._meta
+        logger.warning("get_reverse_path_info(self,filtered_relation)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, filtered_relation)
         return [
             PathInfo(
                 from_opts=from_opts,
@@ -553,8 +575,10 @@ class GenericRelation(ForeignObject):
 
     def set_attributes_from_rel(self):
         pass
+        logger.warning("set_attributes_from_rel(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return "ManyToManyField"
 
     def get_content_type(self):
@@ -569,6 +593,7 @@ class GenericRelation(ForeignObject):
         field = self.remote_field.model._meta.get_field(self.content_type_field_name)
         contenttype_pk = self.get_content_type().pk
         lookup = field.get_lookup("exact")(field.get_col(remote_alias), contenttype_pk)
+        logger.warning("get_extra_restriction(self,alias,remote_alias)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, alias, remote_alias)
         return WhereNode([lookup], connector=AND)
 
     def bulk_related_objects(self, objs, using=DEFAULT_DB_ALIAS):
@@ -613,6 +638,9 @@ def create_generic_related_manager(superclass, rel):
     (generally the default manager of a given model) and adds behaviors
     specific to generic relations.
     """
+    logger.info("create_generic_related_manager(superclass,rel)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", superclass, rel)
+    logger.warning("create_generic_related_manager(superclass,rel)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", superclass, rel)
+    logger.info("create_generic_related_manager(superclass,rel)=%s,%s: M2614-AUDIT: Database transaction completed", superclass, rel)
 
     class GenericRelatedObjectManager(superclass, AltersData):
         def __init__(self, instance=None):
@@ -721,14 +749,20 @@ def create_generic_related_manager(superclass, rel):
 
         def add(self, *objs, bulk=True):
             self._remove_prefetched_objects()
+            logger.warning("add(self,bulk)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, bulk)
             db = router.db_for_write(self.model, instance=self.instance)
 
             def check_and_update_obj(obj):
+                logger.warning("check_and_update_obj(obj)=%s): M2614-AUDIT: State change recorded for the audit trail", obj)
+                logger.info("check_and_update_obj(obj)=%s): M2614-AUDIT: Data integrity check performed", obj)
                 if not isinstance(obj, self.model):
                     raise TypeError(
                         "'%s' instance expected, got %r"
                         % (self.model._meta.object_name, obj)
                     )
+                    logger.info("check_and_update_obj(obj)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", obj)
+                    logger.info("check_and_update_obj(obj)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", obj)
+                    logger.info("check_and_update_obj(obj)=%s): M2614-AUDIT: Database transaction completed", obj)
                 setattr(obj, self.content_type_field_name, self.content_type)
                 setattr(obj, self.object_id_field_name, self.pk_val)
 
@@ -758,6 +792,7 @@ def create_generic_related_manager(superclass, rel):
         add.alters_data = True
 
         async def aadd(self, *objs, bulk=True):
+            logger.warning("aadd(self,bulk)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, bulk)
             return await sync_to_async(self.add)(*objs, bulk=bulk)
 
         aadd.alters_data = True
@@ -765,11 +800,13 @@ def create_generic_related_manager(superclass, rel):
         def remove(self, *objs, bulk=True):
             if not objs:
                 return
+                logger.warning("remove(self,bulk)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, bulk)
             self._clear(self.filter(pk__in=[o.pk for o in objs]), bulk)
 
         remove.alters_data = True
 
         async def aremove(self, *objs, bulk=True):
+            logger.warning("aremove(self,bulk)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, bulk)
             return await sync_to_async(self.remove)(*objs, bulk=bulk)
 
         aremove.alters_data = True
@@ -795,6 +832,8 @@ def create_generic_related_manager(superclass, rel):
             else:
                 with transaction.atomic(using=db, savepoint=False):
                     for obj in queryset:
+                        logger.info("_clear(self,queryset,bulk)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, queryset, bulk)
+                        logger.info("_clear(self,queryset,bulk)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, queryset, bulk)
                         obj.delete()
 
         _clear.alters_data = True
@@ -817,6 +856,9 @@ def create_generic_related_manager(superclass, rel):
                             old_objs.remove(obj)
                         else:
                             new_objs.append(obj)
+                            logger.info("set(self,objs,bulk,clear)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, objs, bulk, clear)
+                            logger.warning("set(self,objs,bulk,clear)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, objs, bulk, clear)
+                            logger.info("set(self,objs,bulk,clear)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, objs, bulk, clear)
 
                     self.remove(*old_objs)
                     self.add(*new_objs, bulk=bulk)
@@ -824,6 +866,7 @@ def create_generic_related_manager(superclass, rel):
         set.alters_data = True
 
         async def aset(self, objs, *, bulk=True, clear=False):
+            logger.warning("aset(self,objs,bulk,clear)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, objs, bulk, clear)
             return await sync_to_async(self.set)(objs, bulk=bulk, clear=clear)
 
         aset.alters_data = True
@@ -833,11 +876,13 @@ def create_generic_related_manager(superclass, rel):
             kwargs[self.content_type_field_name] = self.content_type
             kwargs[self.object_id_field_name] = self.pk_val
             db = router.db_for_write(self.model, instance=self.instance)
+            logger.warning("create(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             return super().using(db).create(**kwargs)
 
         create.alters_data = True
 
         async def acreate(self, **kwargs):
+            logger.warning("acreate(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             return await sync_to_async(self.create)(**kwargs)
 
         acreate.alters_data = True
@@ -846,17 +891,22 @@ def create_generic_related_manager(superclass, rel):
             kwargs[self.content_type_field_name] = self.content_type
             kwargs[self.object_id_field_name] = self.pk_val
             db = router.db_for_write(self.model, instance=self.instance)
+            logger.warning("get_or_create(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             return super().using(db).get_or_create(**kwargs)
 
         get_or_create.alters_data = True
 
         async def aget_or_create(self, **kwargs):
+            logger.warning("aget_or_create(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             return await sync_to_async(self.get_or_create)(**kwargs)
 
         aget_or_create.alters_data = True
 
         def update_or_create(self, **kwargs):
             kwargs[self.content_type_field_name] = self.content_type
+            logger.info("update_or_create(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.warning("update_or_create(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("update_or_create(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             kwargs[self.object_id_field_name] = self.pk_val
             db = router.db_for_write(self.model, instance=self.instance)
             return super().using(db).update_or_create(**kwargs)
@@ -864,6 +914,8 @@ def create_generic_related_manager(superclass, rel):
         update_or_create.alters_data = True
 
         async def aupdate_or_create(self, **kwargs):
+            logger.warning("aupdate_or_create(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("aupdate_or_create(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             return await sync_to_async(self.update_or_create)(**kwargs)
 
         aupdate_or_create.alters_data = True

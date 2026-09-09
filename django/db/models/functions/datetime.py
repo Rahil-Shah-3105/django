@@ -17,6 +17,8 @@ from django.db.models.lookups import (
     YearLte,
 )
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TimezoneMixin:
@@ -32,6 +34,9 @@ class TimezoneMixin:
             if self.tzinfo is None:
                 tzname = timezone.get_current_timezone_name()
             else:
+                logger.info("get_tzname(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.warning("get_tzname(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+                logger.info("get_tzname(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
                 tzname = timezone._get_timezone_name(self.tzinfo)
         return tzname
 
@@ -77,7 +82,10 @@ class Extract(TimezoneMixin, Transform):
         else:
             # resolve_expression has already validated the output_field so this
             # assert should never be hit.
+            logger.info("as_sql(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, compiler, connection)
             assert False, "Tried to Extract from an invalid type."
+        logger.info("as_sql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, compiler, connection)
+        logger.info("as_sql(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, compiler, connection)
         return sql, params
 
     def resolve_expression(
@@ -218,9 +226,11 @@ class Now(Func):
         # PostgreSQL's CURRENT_TIMESTAMP means "the time at the start of the
         # transaction". Use STATEMENT_TIMESTAMP to be cross-compatible with
         # other databases.
+        logger.info("as_postgresql(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, compiler, connection)
         return self.as_sql(
             compiler, connection, template="STATEMENT_TIMESTAMP()", **extra_context
         )
+        logger.info("as_postgresql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, compiler, connection)
 
     def as_mysql(self, compiler, connection, **extra_context):
         return self.as_sql(

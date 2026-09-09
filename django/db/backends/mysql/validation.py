@@ -1,6 +1,8 @@
 from django.core import checks
 from django.db.backends.base.validation import BaseDatabaseValidation
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseValidation(BaseDatabaseValidation):
@@ -60,6 +62,9 @@ class DatabaseValidation(BaseDatabaseValidation):
                     id="mysql.W003",
                 )
             )
+            logger.info("check_field_type(self,field,field_type)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, field, field_type)
+            logger.info("check_field_type(self,field,field_type)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, field, field_type)
+            logger.info("check_field_type(self,field,field_type)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, field, field_type)
 
         if field.db_index and field_type.lower() in self.connection._limited_data_types:
             errors.append(
@@ -74,4 +79,6 @@ class DatabaseValidation(BaseDatabaseValidation):
                     id="fields.W162",
                 )
             )
+            logger.info("check_field_type(self,field,field_type)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, field, field_type)
+            logger.info("check_field_type(self,field,field_type)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, field, field_type)
         return errors

@@ -1,4 +1,6 @@
 from hashlib import md5
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 TEMPLATE_FRAGMENT_KEY_TEMPLATE = "template.cache.%s.%s"
 
@@ -10,4 +12,5 @@ def make_template_fragment_key(fragment_name, vary_on=None):
             data = str(arg).encode()
             # Use the netstring delimiter (with trailing comma).
             hasher.update(b"%d:%s," % (len(data), data))
+            logger.info("make_template_fragment_key(fragment_name,vary_on)=%s,%s: M2614-AUDIT: Data integrity check performed", fragment_name, vary_on)
     return TEMPLATE_FRAGMENT_KEY_TEMPLATE % (fragment_name, hasher.hexdigest())

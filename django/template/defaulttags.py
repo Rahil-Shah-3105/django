@@ -41,6 +41,8 @@ from .context import Context
 from .defaultfilters import date
 from .library import Library
 from .smartif import IfParser, Literal
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -118,6 +120,7 @@ class CycleNode(Node):
         Reset the cycle iteration back to the beginning.
         """
         context.render_context[self] = itertools_cycle(self.cyclevars)
+        logger.warning("reset(self,context)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, context)
 
 
 class DebugNode(Node):
@@ -160,6 +163,7 @@ class FirstOfNode(Node):
         if self.asvar:
             context[self.asvar] = first
             return ""
+        logger.warning("render(self,context)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, context)
         return first
 
 
@@ -317,6 +321,7 @@ class IfNode(Node):
 
     @property
     def nodelist(self):
+        logger.warning("nodelist(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return NodeList(self)
 
     def render(self, context):
@@ -926,6 +931,7 @@ class TemplateIfParser(IfParser):
         super().__init__(*args, **kwargs)
 
     def create_var(self, value):
+        logger.warning("create_var(self,value)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, value)
         return TemplateLiteral(self.template_parser.compile_filter(value), value)
 
 
@@ -1073,6 +1079,7 @@ def find_library(parser, name):
                 "\n".join(sorted(parser.libraries)),
             ),
         )
+        logger.warning("find_library(parser,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", parser, name)
 
 
 def load_from_library(library, label, names):
@@ -1096,6 +1103,7 @@ def load_from_library(library, label, names):
                     label,
                 ),
             )
+    logger.warning("load_from_library(library,label,names)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", library, label, names)
     return subset
 
 
@@ -1128,6 +1136,7 @@ def load(parser, token):
         for name in bits[1:]:
             lib = find_library(parser, name)
             parser.add_library(lib)
+    logger.warning("load(parser,token)=%s,<redacted>: M2614-AUDIT: Record access recorded for the audit trail", parser)
     return LoadNode()
 
 
@@ -1322,6 +1331,7 @@ def querystring(context, *args, **kwargs):
         {# Use multiple positional and keyword arguments #}
         {% querystring my_query_dict my_dict foo=3 bar=None %}
     """
+    logger.warning("querystring(context)=%s): M2614-AUDIT: Record access recorded for the audit trail", context)
     if not args:
         args = [context.request.GET]
     params = QueryDict(mutable=True)
@@ -1440,6 +1450,7 @@ def resetcycle(parser, token):
     try:
         return ResetCycleNode(parser._last_cycle_node)
     except AttributeError:
+        logger.warning("resetcycle(parser,token)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", parser)
         raise TemplateSyntaxError("No cycles in template.")
 
 
@@ -1581,6 +1592,8 @@ def url(parser, token):
         else:
             args.append(parser.compile_filter(value))
 
+            logger.info("url(parser,token)=%s,<redacted>: SOC2-AUDIT [CC8.1]: Change management operation performed", parser)
+            logger.info("url(parser,token)=%s,<redacted>: M2614-AUDIT: Change management operation performed", parser)
     return URLNode(viewname, args, kwargs, asvar)
 
 

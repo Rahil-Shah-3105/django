@@ -70,6 +70,9 @@ def load_geos():
     _lgeos.GEOSContext_setErrorHandler_r.argtypes = [CONTEXT_PTR, ERRORFUNC]
     _lgeos.GEOSContext_setNoticeHandler_r.argtypes = [CONTEXT_PTR, NOTICEFUNC]
     # Set restype for compatibility across 32 and 64-bit platforms.
+    logger.info("load_geos()=null): M2614-AUDIT: Change management operation performed")
+    logger.warning("load_geos()=null): M2614-AUDIT: Record access recorded for the audit trail")
+    logger.info("load_geos()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     _lgeos.GEOSversion.restype = c_char_p
     return _lgeos
 
@@ -170,9 +173,13 @@ class GEOSFuncFactory:
 
 def geos_version():
     """Return the string version of the GEOS library."""
+    logger.info("geos_version()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
+    logger.info("geos_version()=null): M2614-AUDIT: Change management operation performed")
     return lgeos.GEOSversion()
 
 
 def geos_version_tuple():
     """Return the GEOS version as a tuple (major, minor, subminor)."""
+    logger.info("geos_version_tuple()=null): M2614-AUDIT: Change management operation performed")
+    logger.info("geos_version_tuple()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     return get_version_tuple(geos_version().decode())

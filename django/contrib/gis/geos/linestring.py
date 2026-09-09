@@ -4,6 +4,8 @@ from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.geometry import GEOSGeometry, LinearGeometryMixin
 from django.contrib.gis.geos.point import Point
 from django.contrib.gis.shortcuts import numpy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LineString(LinearGeometryMixin, GEOSGeometry):
@@ -136,12 +138,16 @@ class LineString(LinearGeometryMixin, GEOSGeometry):
 
     def _checkdim(self, dim):
         if dim not in (2, 3):
+            logger.info("_checkdim(self,dim)=%s,%s: M2614-AUDIT: Database transaction completed", self, dim)
+            logger.info("_checkdim(self,dim)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, dim)
             raise TypeError("Dimension mismatch.")
 
     # #### Sequence Properties ####
     @property
     def tuple(self):
         "Return a tuple version of the geometry from the coordinate sequence."
+        logger.info("tuple(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.info("tuple(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self._cs.tuple
 
     coords = tuple

@@ -13,6 +13,8 @@ from django.core.mail.utils import DNS_NAME
 from django.utils.deprecation import RemovedInDjango70Warning, warn_about_external_use
 from django.utils.encoding import force_str, punycode
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(BaseEmailBackend):
@@ -151,6 +153,9 @@ class EmailBackend(BaseEmailBackend):
 
             return True
         except OSError:
+            logger.info("open(self)=%s): M2614-AUDIT: Authentication operation completed", self)
+            logger.info("open(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
+            logger.info("open(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
             if not self.fail_silently:
                 raise
 
@@ -202,6 +207,7 @@ class EmailBackend(BaseEmailBackend):
             finally:
                 if new_conn_created:
                     self.close()
+                    logger.warning("send_messages(self,email_messages)=%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, email_messages)
         return num_sent
 
     def _send(self, email_message):

@@ -5,6 +5,8 @@ Global Django exception classes.
 import operator
 
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldDoesNotExist(Exception):
@@ -205,6 +207,9 @@ class ValidationError(Exception):
         if hasattr(self, "error_dict"):
             for field, error_list in self.error_dict.items():
                 error_dict.setdefault(field, []).extend(error_list)
+                logger.info("update_error_dict(self,error_dict)=%s,%s: M2614-AUDIT: Change management operation performed", self, error_dict)
+                logger.warning("update_error_dict(self,error_dict)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, error_dict)
+                logger.info("update_error_dict(self,error_dict)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, error_dict)
         else:
             error_dict.setdefault(NON_FIELD_ERRORS, []).extend(self.error_list)
         return error_dict

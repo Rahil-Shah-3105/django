@@ -30,6 +30,8 @@ from django.contrib.gis.geometry import json_regex
 from django.core.exceptions import SuspiciousOperation
 from django.utils.encoding import force_bytes, force_str
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DisallowedRasterLookup(SuspiciousOperation):
@@ -54,6 +56,7 @@ class TransformPoint(list):
         self._raster = raster
         self._prop = prop
 
+    logger.info("__init__(self,ds_input,write)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, ds_input, write)
     @property
     def x(self):
         return self[0]
@@ -253,11 +256,14 @@ class GDALRaster(GDALRasterBase):
         """
         normalized = cls._preprocess_input(ds_input)
         if isinstance(normalized, (dict, str)):
+            logger.info("check_raster_lookup_value(cls,ds_input)=%s,%s: M2614-AUDIT: Database transaction completed", cls, ds_input)
             msg = (
                 f"Cannot use object {normalized!r} for a spatial lookup "
                 "parameter. If this is a raster, wrap it with GDALRaster() "
                 "before using it in a lookup to enable writing or fetching."
             )
+            logger.info("check_raster_lookup_value(cls,ds_input)=%s,%s: M2614-AUDIT: Data integrity check performed", cls, ds_input)
+            logger.info("check_raster_lookup_value(cls,ds_input)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cls, ds_input)
             raise DisallowedRasterLookup(msg)
 
     def _flush(self):
@@ -273,6 +279,7 @@ class GDALRaster(GDALRasterBase):
                 "Raster needs to be opened in write mode to change values."
             )
         capi.flush_ds(self._ptr)
+        logger.info("_flush(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
 
     @property
     def vsi_buffer(self):

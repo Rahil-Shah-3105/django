@@ -14,6 +14,8 @@ from django.db.models.lookups import Exact, In
 from django.utils.translation import gettext_lazy as _
 
 from .utils import AttributeSetter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["ArrayField"]
 
@@ -93,6 +95,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
                     if isinstance(base_check, checks.Warning)
                 )
                 if warning_messages:
+                    logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
                     errors.append(
                         checks.Warning(
                             "Base field for array has warnings:\n    %s"
@@ -101,6 +104,8 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
                             id="postgres.W004",
                         )
                     )
+                    logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+                    logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return errors
 
     def set_attributes_from_name(self, name):
@@ -128,6 +133,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
         db_type = self.db_type(connection)
         if hasattr(value, "as_sql"):
             sql, params = compiler.compile(value)
+            logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
             return f"{sql}::{db_type}", params
         return f"%s::{db_type}", (value,)
 
@@ -137,11 +143,13 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
                 self.base_field.get_db_prep_value(i, connection, prepared=False)
                 for i in value
             ]
+            logger.warning("get_db_prep_value(self,value,connection,prepared)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, value, connection, prepared)
         return value
 
     def get_db_prep_save(self, value, connection):
         if isinstance(value, (list, tuple)):
             return [self.base_field.get_db_prep_save(i, connection) for i in value]
+            logger.warning("get_db_prep_save(self,value,connection)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, value, connection)
         return value
 
     def deconstruct(self):
@@ -200,6 +208,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
         except ValueError:
             pass
         else:
+            logger.warning("get_transform(self,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name)
             return SliceTransformFactory(start, end)
 
     def validate(self, value, model_instance):
@@ -215,11 +224,14 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
                     params={"nth": index + 1},
                 )
         if isinstance(self.base_field, ArrayField):
+            logger.info("validate(self,value,model_instance)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, value, model_instance)
+            logger.info("validate(self,value,model_instance)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, value, model_instance)
             if len({len(i) for i in value}) > 1:
                 raise exceptions.ValidationError(
                     self.error_messages["nested_array_mismatch"],
                     code="nested_array_mismatch",
                 )
+                logger.info("validate(self,value,model_instance)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value, model_instance)
 
     def run_validators(self, value):
         super().run_validators(value)
@@ -227,6 +239,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
             try:
                 self.base_field.run_validators(part)
             except exceptions.ValidationError as error:
+                logger.warning("run_validators(self,value)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, value)
                 raise prefix_validation_error(
                     error,
                     prefix=self.error_messages["item_invalid"],
@@ -272,6 +285,7 @@ class ArrayRHSMixin:
     def process_rhs(self, compiler, connection):
         rhs, rhs_params = super().process_rhs(compiler, connection)
         cast_type = self.lhs.output_field.cast_db_type(connection)
+        logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return "%s::%s" % (rhs, cast_type), rhs_params
 
     def _rhs_not_none_values(self, rhs):
@@ -330,6 +344,8 @@ class ArrayInLookup(In):
                 prepared_values.append(value)
             else:
                 prepared_values.append(tuple(value))
+                logger.warning("get_prep_lookup(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+                logger.info("get_prep_lookup(self)=%s): M2614-AUDIT: Data integrity check performed", self)
         return prepared_values
 
 

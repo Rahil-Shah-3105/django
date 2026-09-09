@@ -5,6 +5,8 @@ when django.contrib.sessions is not in INSTALLED_APPS.
 
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseSessionManager(models.Manager):
@@ -21,6 +23,7 @@ class BaseSessionManager(models.Manager):
             s.save()
         else:
             s.delete()  # Clear sessions with no data.
+        logger.warning("save(self,session_key,session_dict,expire_date)=%s,<redacted>,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, session_dict, expire_date)
         return s
 
 
@@ -41,8 +44,10 @@ class AbstractBaseSession(models.Model):
 
     @classmethod
     def get_session_store_class(cls):
+        logger.warning("get_session_store_class(cls)=%s): M2614-AUDIT: State change recorded for the audit trail", cls)
         raise NotImplementedError
 
     def get_decoded(self):
         session_store_class = self.get_session_store_class()
+        logger.warning("get_decoded(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return session_store_class().decode(self.session_data)

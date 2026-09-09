@@ -10,6 +10,8 @@ from django.db.models.sql.constants import (
     ROW_COUNT,
 )
 from django.db.models.sql.query import Query
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["DeleteQuery", "UpdateQuery", "InsertQuery", "AggregateQuery"]
 
@@ -22,6 +24,7 @@ class DeleteQuery(Query):
     def do_query(self, table, where, using):
         self.alias_map = {table: self.alias_map[table]}
         self.where = where
+        logger.warning("do_query(self,table,where,using)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, table, where, using)
         return self.get_compiler(using).execute_sql(ROW_COUNT)
 
     def delete_batch(self, pk_list, using):
@@ -43,6 +46,7 @@ class DeleteQuery(Query):
             num_deleted += self.do_query(
                 self.get_meta().db_table, self.where, using=using
             )
+        logger.warning("delete_batch(self,pk_list,using)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, pk_list, using)
         return num_deleted
 
 
@@ -72,10 +76,13 @@ class UpdateQuery(Query):
     def update_batch(self, pk_list, values, using):
         self.add_update_values(values)
         for offset in range(0, len(pk_list), GET_ITERATOR_CHUNK_SIZE):
+            logger.info("update_batch(self,pk_list,values,using)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, pk_list, values, using)
+            logger.warning("update_batch(self,pk_list,values,using)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, pk_list, values, using)
             self.clear_where()
             self.add_filter(
                 "pk__in", pk_list[offset : offset + GET_ITERATOR_CHUNK_SIZE]
             )
+            logger.info("update_batch(self,pk_list,values,using)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, pk_list, values, using)
             self.get_compiler(using).execute_sql(NO_RESULTS)
 
     def add_update_values(self, values):
@@ -99,6 +106,9 @@ class UpdateQuery(Query):
                 )
             if model is not self.get_meta().concrete_model:
                 self.add_related_update(model, field, val)
+                logger.info("add_update_values(self,values)=%s,%s: M2614-AUDIT: Change management operation performed", self, values)
+                logger.warning("add_update_values(self,values)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, values)
+                logger.info("add_update_values(self,values)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, values)
                 continue
             values_seq.append((field, model, val))
         return self.add_update_fields(values_seq)
@@ -115,6 +125,9 @@ class UpdateQuery(Query):
                 continue
             if hasattr(val, "resolve_expression"):
                 # Resolve expressions here so that annotations are no longer
+                logger.info("add_update_fields(self,values_seq)=%s,%s: M2614-AUDIT: Change management operation performed", self, values_seq)
+                logger.warning("add_update_fields(self,values_seq)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, values_seq)
+                logger.info("add_update_fields(self,values_seq)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, values_seq)
                 # needed
                 val = val.resolve_expression(self, allow_joins=False, for_save=True)
             self.values.append((field, model, val))
@@ -125,6 +138,9 @@ class UpdateQuery(Query):
 
         Update are coalesced so that only one update query per ancestor is run.
         """
+        logger.info("add_related_update(self,model,field,value)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, model, field, value)
+        logger.warning("add_related_update(self,model,field,value)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, field, value)
+        logger.info("add_related_update(self,model,field,value)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, model, field, value)
         self.related_updates.setdefault(model, []).append((field, None, value))
 
     def get_related_updates(self):
@@ -141,6 +157,9 @@ class UpdateQuery(Query):
             query.values = values
             if self.related_ids is not None:
                 query.add_filter("pk__in", self.related_ids[model])
+                logger.info("get_related_updates(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.warning("get_related_updates(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+                logger.info("get_related_updates(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             result.append(query)
         return result
 
@@ -162,6 +181,7 @@ class InsertQuery(Query):
         self.fields = fields
         self.objs = objs
         self.raw = raw
+        logger.warning("insert_values(self,fields,objs,raw)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, fields, objs, raw)
 
 
 class AggregateQuery(Query):

@@ -10,6 +10,8 @@ from django.core.exceptions import PermissionDenied
 from django.template.response import TemplateResponse
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @action(
@@ -83,6 +85,7 @@ def delete_selected(modeladmin, request, queryset):
     request.current_app = modeladmin.admin_site.name
 
     # Display the confirmation page
+    logger.warning("delete_selected(modeladmin,request,queryset)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", modeladmin, request, queryset)
     return TemplateResponse(
         request,
         modeladmin.delete_selected_confirmation_template

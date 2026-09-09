@@ -12,6 +12,8 @@ from .base import (
     task,
 )
 from .exceptions import InvalidTaskBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "DEFAULT_TASK_BACKEND_ALIAS",
@@ -37,6 +39,7 @@ class TaskBackendHandler(BaseConnectionHandler):
             backend_cls = import_string(backend)
         except ImportError as e:
             raise InvalidTaskBackend(f"Could not find backend '{backend}': {e}") from e
+        logger.warning("create_connection(self,alias)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, alias)
         return backend_cls(alias=alias, params=params)
 
 

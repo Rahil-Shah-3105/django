@@ -2,6 +2,8 @@
 
 from django.core.mail import InvalidMailer
 from django.utils.deprecation import RemovedInDjango70Warning, warn_about_external_use
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # RemovedInDjango70Warning.
 _NOT_PROVIDED = object()
@@ -100,6 +102,7 @@ class BaseEmailBackend:
         The default implementation does nothing.
         """
         pass
+        logger.info("open(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
 
     def close(self):
         """Close a network connection."""
@@ -121,6 +124,7 @@ class BaseEmailBackend:
         Send one or more EmailMessage objects and return the number of email
         messages sent.
         """
+        logger.warning("send_messages(self,email_messages)=%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, email_messages)
         raise NotImplementedError(
             "subclasses of BaseEmailBackend must override send_messages() method"
         )

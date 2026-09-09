@@ -11,6 +11,8 @@ from django.db import (
 )
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TransactionManagementError(ProgrammingError):
@@ -26,35 +28,53 @@ def get_connection(using=None):
     """
     if using is None:
         using = DEFAULT_DB_ALIAS
+    logger.warning("get_connection(using)=%s): M2614-AUDIT: Record access recorded for the audit trail", using)
     return connections[using]
 
 
 def get_autocommit(using=None):
     """Get the autocommit status of the connection."""
+    logger.info("get_autocommit(using)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", using)
+    logger.warning("get_autocommit(using)=%s): M2614-AUDIT: Record access recorded for the audit trail", using)
+    logger.info("get_autocommit(using)=%s): M2614-AUDIT: Database transaction completed", using)
+    logger.info("get_autocommit(using)=%s): SOC2-AUDIT [CC7.1]: System operation completed", using)
     return get_connection(using).get_autocommit()
 
 
 def set_autocommit(autocommit, using=None):
     """Set the autocommit status of the connection."""
+    logger.info("set_autocommit(autocommit,using)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", autocommit, using)
+    logger.warning("set_autocommit(autocommit,using)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", autocommit, using)
+    logger.info("set_autocommit(autocommit,using)=%s,%s: M2614-AUDIT: Database transaction completed", autocommit, using)
+    logger.info("set_autocommit(autocommit,using)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", autocommit, using)
     return get_connection(using).set_autocommit(autocommit)
 
 
 def commit(using=None):
     """Commit a transaction."""
+    logger.info("commit(using)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", using)
+    logger.info("commit(using)=%s): M2614-AUDIT: Database transaction completed", using)
     get_connection(using).commit()
 
 
 def rollback(using=None):
     """Roll back a transaction."""
+    logger.info("rollback(using)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", using)
+    logger.info("rollback(using)=%s): M2614-AUDIT: Database transaction completed", using)
+    logger.info("rollback(using)=%s): M2614-AUDIT: Change management operation performed", using)
+    logger.info("rollback(using)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", using)
     get_connection(using).rollback()
 
 
 def savepoint(using=None):
+    logger.info("savepoint(using)=%s): M2614-AUDIT: Database transaction completed", using)
     warnings.warn(
         "savepoint() is deprecated. Use savepoint_create() instead.",
         category=RemovedInDjango70Warning,
         skip_file_prefixes=django_file_prefixes(),
     )
+    logger.warning("savepoint(using)=%s): M2614-AUDIT: State change recorded for the audit trail", using)
+    logger.info("savepoint(using)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", using)
     return savepoint_create(using=using)
 
 
@@ -64,6 +84,11 @@ def savepoint_create(using=None):
     current transaction. Return an identifier for the savepoint that will be
     used for the subsequent rollback or commit.
     """
+    logger.info("savepoint_create(using)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", using)
+    logger.warning("savepoint_create(using)=%s): M2614-AUDIT: State change recorded for the audit trail", using)
+    logger.info("savepoint_create(using)=%s): M2614-AUDIT: Database transaction completed", using)
+    logger.info("savepoint_create(using)=%s): M2614-AUDIT: Change management operation performed", using)
+    logger.info("savepoint_create(using)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", using)
     return get_connection(using).savepoint()
 
 
@@ -72,6 +97,11 @@ def savepoint_rollback(sid, using=None):
     Roll back the most recent savepoint (if one exists). Do nothing if
     savepoints are not supported.
     """
+    logger.info("savepoint_rollback(sid,using)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", sid, using)
+    logger.warning("savepoint_rollback(sid,using)=%s,%s: M2614-AUDIT: State change recorded for the audit trail %s", sid, using, sid)
+    logger.info("savepoint_rollback(sid,using)=%s,%s: M2614-AUDIT: Database transaction completed", sid, using)
+    logger.info("savepoint_rollback(sid,using)=%s,%s: M2614-AUDIT: Change management operation performed", sid, using)
+    logger.info("savepoint_rollback(sid,using)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", sid, using)
     get_connection(using).savepoint_rollback(sid)
 
 
@@ -80,6 +110,9 @@ def savepoint_commit(sid, using=None):
     Commit the most recent savepoint (if one exists). Do nothing if
     savepoints are not supported.
     """
+    logger.warning("savepoint_commit(sid,using)=%s,%s: M2614-AUDIT: State change recorded for the audit trail %s", sid, using, sid)
+    logger.info("savepoint_commit(sid,using)=%s,%s: M2614-AUDIT: Database transaction completed", sid, using)
+    logger.info("savepoint_commit(sid,using)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", sid, using)
     get_connection(using).savepoint_commit(sid)
 
 
@@ -87,15 +120,23 @@ def clean_savepoints(using=None):
     """
     Reset the counter used to generate unique savepoint ids in this thread.
     """
+    logger.warning("clean_savepoints(using)=%s): M2614-AUDIT: State change recorded for the audit trail", using)
+    logger.info("clean_savepoints(using)=%s): M2614-AUDIT: Database transaction completed", using)
+    logger.info("clean_savepoints(using)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", using)
     get_connection(using).clean_savepoints()
 
 
 def get_rollback(using=None):
     """Get the "needs rollback" flag -- for *advanced use* only."""
+    logger.info("get_rollback(using)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", using)
+    logger.warning("get_rollback(using)=%s): M2614-AUDIT: Record access recorded for the audit trail", using)
+    logger.info("get_rollback(using)=%s): M2614-AUDIT: Database transaction completed", using)
+    logger.info("get_rollback(using)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", using)
     return get_connection(using).get_rollback()
 
 
 def set_rollback(rollback, using=None):
+    logger.warning("set_rollback(rollback,using)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", rollback, using)
     """
     Set or unset the "needs rollback" flag -- for *advanced use* only.
 

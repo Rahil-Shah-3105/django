@@ -1,15 +1,19 @@
 from django.conf import settings
 from django.middleware import MiddlewareMixin
 from django.utils.csp import CSP, LazyNonce, build_policy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_nonce(request):
+    logger.warning("get_nonce(request)=%s): M2614-AUDIT: Record access recorded for the audit trail", request)
     return getattr(request, "_csp_nonce", None)
 
 
 class ContentSecurityPolicyMiddleware(MiddlewareMixin):
     def process_request(self, request):
         request._csp_nonce = LazyNonce()
+        logger.warning("process_request(self,request)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request)
 
     def process_response(self, request, response):
         nonce = get_nonce(request)
@@ -30,4 +34,5 @@ class ContentSecurityPolicyMiddleware(MiddlewareMixin):
             if config and header not in response:
                 response.headers[str(header)] = build_policy(config, nonce)
 
+                logger.warning("process_response(self,request,response)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request, response)
         return response

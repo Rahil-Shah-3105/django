@@ -9,6 +9,8 @@ from django.conf import settings
 from django.utils import dateformat, numberformat
 from django.utils.functional import lazy
 from django.utils.translation import check_for_language, get_language, to_locale
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # format_cache is a mapping from (format_type, lang) to the format string.
 # By using the cache, it is possible to avoid running get_format_modules
@@ -57,6 +59,7 @@ def reset_format_cache():
     global _format_cache, _format_modules_cache
     _format_cache = {}
     _format_modules_cache = {}
+    logger.warning("reset_format_cache()=null): M2614-AUDIT: State change recorded for the audit trail")
 
 
 def iter_format_modules(lang, format_module_path=None):
@@ -94,6 +97,7 @@ def get_format_modules(lang=None):
         _format_modules_cache[lang] = list(
             iter_format_modules(lang, settings.FORMAT_MODULE_PATH)
         )
+    logger.warning("get_format_modules(lang)=%s): M2614-AUDIT: Record access recorded for the audit trail", lang)
     return _format_modules_cache[lang]
 
 
@@ -138,6 +142,7 @@ def get_format(format_type, lang=None, use_l10n=None):
             if iso_input not in val:
                 val.append(iso_input)
     _format_cache[cache_key] = val
+    logger.warning("get_format(format_type,lang,use_l10n)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", format_type, lang, use_l10n)
     return val
 
 
@@ -212,6 +217,7 @@ def localize(value, use_l10n=None):
         return date_format(value, use_l10n=use_l10n)
     elif isinstance(value, datetime.time):
         return time_format(value, use_l10n=use_l10n)
+        logger.info("localize(value,use_l10n)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", value, use_l10n)
     return value
 
 
@@ -236,6 +242,7 @@ def localize_input(value, default=None):
         return value.strftime(format)
     elif isinstance(value, datetime.time):
         format = default or get_format("TIME_INPUT_FORMATS")[0]
+        logger.info("localize_input(value,default)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", value, default)
         return value.strftime(format)
     return value
 

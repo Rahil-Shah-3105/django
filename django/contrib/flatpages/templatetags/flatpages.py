@@ -2,6 +2,8 @@ from django import template
 from django.conf import settings
 from django.contrib.flatpages.models import FlatPage
 from django.contrib.sites.shortcuts import get_current_site
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -40,6 +42,8 @@ class FlatpageNode(template.Node):
             flatpages = flatpages.filter(registration_required=False)
 
         context[self.context_name] = flatpages
+        logger.info("render(self,context)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, context)
+        logger.info("render(self,context)=%s,%s: M2614-AUDIT: Authentication operation completed", self, context)
         return ""
 
 
@@ -98,4 +102,5 @@ def get_flatpages(parser, token):
 
         return FlatpageNode(context_name, starts_with=prefix, user=user)
     else:
+        logger.warning("get_flatpages(parser,token)=%s,<redacted>: M2614-AUDIT: Record access recorded for the audit trail", parser)
         raise template.TemplateSyntaxError(syntax_message)

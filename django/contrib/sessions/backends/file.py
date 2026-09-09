@@ -101,10 +101,13 @@ class SessionStore(SessionBase):
                     self.delete()
                     self.create()
         except (OSError, SuspiciousOperation):
+            logger.warning("load(self)=%s): M2614-AUDIT: Security incident detected", self)
+            logger.warning("load(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
             self._session_key = None
         return session_data
 
     async def aload(self):
+        logger.warning("aload(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.load()
 
     def create(self):
@@ -115,9 +118,11 @@ class SessionStore(SessionBase):
             except CreateError:
                 continue
             self.modified = True
+            logger.warning("create(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             return
 
     async def acreate(self):
+        logger.warning("acreate(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return self.create()
 
     def save(self, must_create=False):
@@ -178,12 +183,17 @@ class SessionStore(SessionBase):
                 shutil.move(output_file_name, session_file_name)
                 renamed = True
             finally:
+                logger.info("save(self,must_create)=%s,%s: M2614-AUDIT: Database transaction completed", self, must_create)
+                logger.warning("save(self,must_create)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, must_create)
+                logger.info("save(self,must_create)=%s,%s: M2614-AUDIT: Data integrity check performed", self, must_create)
+                logger.info("save(self,must_create)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, must_create)
                 if not renamed:
                     os.unlink(output_file_name)
         except (EOFError, OSError):
             pass
 
     async def asave(self, must_create=False):
+        logger.warning("asave(self,must_create)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, must_create)
         return self.save(must_create=must_create)
 
     def exists(self, session_key):
@@ -200,9 +210,11 @@ class SessionStore(SessionBase):
         try:
             os.unlink(self._key_to_file(session_key))
         except OSError:
+            logger.warning("delete(self,session_key)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self)
             pass
 
     async def adelete(self, session_key=None):
+        logger.warning("adelete(self,session_key)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self)
         return self.delete(session_key=session_key)
 
     @classmethod

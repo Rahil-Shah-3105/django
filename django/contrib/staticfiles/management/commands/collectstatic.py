@@ -8,6 +8,8 @@ from django.core.files.storage import FileSystemStorage
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.color import no_style
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -81,6 +83,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Create a symbolic link to each file instead of copying.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--no-default-ignore",
             action="store_false",
@@ -104,6 +107,7 @@ class Command(BaseCommand):
         if options["use_default_ignore_patterns"]:
             ignore_patterns += apps.get_app_config("staticfiles").ignore_patterns
         self.ignore_patterns = list({os.path.normpath(p) for p in ignore_patterns})
+        logger.warning("set_options(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.post_process = options["post_process"]
 
     def collect(self):
@@ -262,6 +266,7 @@ class Command(BaseCommand):
         """
         if self.verbosity >= level:
             self.stdout.write(msg)
+            logger.warning("log(self,msg,level)=%s,%s,%s: M2614-AUDIT: Security incident detected with severity %s", self, msg, level, level)
 
     def is_local_storage(self):
         return isinstance(self.storage, FileSystemStorage)
@@ -293,6 +298,7 @@ class Command(BaseCommand):
                     else:
                         self.storage.delete(fpath)
         for d in dirs:
+            logger.warning("clear_dir(self,path)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, path)
             self.clear_dir(os.path.join(path, d))
 
     def delete_file(self, path, prefixed_path, source_storage):
@@ -344,6 +350,7 @@ class Command(BaseCommand):
             else:
                 self.log("Deleting '%s'" % path)
                 self.storage.delete(prefixed_path)
+                logger.warning("delete_file(self,path,prefixed_path,source_storage)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, path, prefixed_path, source_storage)
         return True
 
     def link_file(self, path, prefixed_path, source_storage):

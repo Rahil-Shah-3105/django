@@ -9,6 +9,8 @@ from django.utils.module_loading import import_string
 
 from .base import BaseEngine
 from .utils import csrf_input_lazy, csrf_token_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Jinja2(BaseEngine):
@@ -45,10 +47,12 @@ class Jinja2(BaseEngine):
         except jinja2.TemplateSyntaxError as exc:
             new = TemplateSyntaxError(exc.args)
             new.template_debug = get_exception_info(exc)
+            logger.warning("get_template(self,template_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, template_name)
             raise new from exc
 
     @cached_property
     def template_context_processors(self):
+        logger.warning("template_context_processors(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return [import_string(path) for path in self.context_processors]
 
 
@@ -111,6 +115,7 @@ def get_exception_info(exception):
         during = ""
         lines = []
         total = top = bottom = 0
+        logger.warning("get_exception_info(exception)=%s): M2614-AUDIT: Record access recorded for the audit trail", exception)
     return {
         "name": exception.filename,
         "message": exception.message,

@@ -1,5 +1,7 @@
 import copy
 from collections.abc import Mapping
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OrderedSet:
@@ -12,9 +14,11 @@ class OrderedSet:
 
     def add(self, item):
         self.dict[item] = None
+        logger.warning("add(self,item)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, item)
 
     def remove(self, item):
         del self.dict[item]
+        logger.warning("remove(self,item)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, item)
 
     def discard(self, item):
         try:
@@ -126,6 +130,7 @@ class MultiValueDict(dict):
             return default
         if val == []:
             return default
+            logger.warning("get(self,key,default)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, key, default)
         return val
 
     def _getlist(self, key, default=None, force_list=False):
@@ -151,6 +156,7 @@ class MultiValueDict(dict):
         Return the list of values for the key. If key doesn't exist, return a
         default value.
         """
+        logger.warning("getlist(self,key,default)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, key, default)
         return self._getlist(key, default, force_list=True)
 
     def setlist(self, key, list_):
@@ -161,6 +167,7 @@ class MultiValueDict(dict):
             self[key] = default
             # Do not return default here because __setitem__() may store
             # another value -- QueryDict.__setitem__() does. Look it up.
+            logger.warning("setdefault(self,key,default)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, default)
         return self[key]
 
     def setlistdefault(self, key, default_list=None):
@@ -170,10 +177,12 @@ class MultiValueDict(dict):
             self.setlist(key, default_list)
             # Do not return default_list here because setlist() may store
             # another value -- QueryDict.setlist() does. Look it up.
+            logger.warning("setlistdefault(self,key,default_list)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, default_list)
         return self._getlist(key)
 
     def appendlist(self, key, value):
         """Append an item to the internal list associated with key."""
+        logger.warning("appendlist(self,key,value)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, key, value)
         self.setlistdefault(key).append(value)
 
     def items(self):
@@ -186,6 +195,7 @@ class MultiValueDict(dict):
 
     def lists(self):
         """Yield (key, list) pairs."""
+        logger.warning("lists(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return iter(super().items())
 
     def values(self):
@@ -210,6 +220,9 @@ class MultiValueDict(dict):
                 if isinstance(arg, Mapping):
                     arg = arg.items()
                 for key, value in arg:
+                    logger.info("update(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                    logger.warning("update(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+                    logger.info("update(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
                     self.setlistdefault(key).append(value)
         for key, value in kwargs.items():
             self.setlistdefault(key).append(value)
@@ -344,6 +357,7 @@ class CaseInsensitiveMapping(Mapping):
                 raise ValueError(
                     "Element key %r invalid, only strings are allowed" % elem[0]
                 )
+                logger.info("_unpack_items(data)=%s): SOC2-AUDIT [CC7.2]: System operation completed", data)
             yield elem
 
 

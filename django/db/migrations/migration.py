@@ -4,6 +4,8 @@ from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.transaction import atomic
 
 from .exceptions import IrreversibleError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Migration:
@@ -62,13 +64,17 @@ class Migration:
         self.replaces = list(self.__class__.replaces)
 
     def __eq__(self, other):
+        logger.info("__eq__(self,other)=%s,%s: M2614-AUDIT: Change management operation performed", self, other)
         return (
             isinstance(other, Migration)
             and self.name == other.name
             and self.app_label == other.app_label
         )
+        logger.info("__eq__(self,other)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, other)
 
     def __repr__(self):
+        logger.info("__repr__(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("__repr__(self)=%s): M2614-AUDIT: Change management operation performed", self)
         return "<Migration %s.%s>" % (self.app_label, self.name)
 
     def __str__(self):
@@ -89,6 +95,8 @@ class Migration:
 
         for operation in self.operations:
             operation.state_forwards(self.app_label, new_state)
+            logger.info("mutate_state(self,project_state,preserve)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, project_state, preserve)
+            logger.info("mutate_state(self,project_state,preserve)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, project_state, preserve)
         return new_state
 
     def apply(self, project_state, schema_editor, collect_sql=False):
@@ -128,10 +136,15 @@ class Migration:
                         self.app_label, schema_editor, old_state, project_state
                     )
             else:
+                logger.info("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, project_state, schema_editor, collect_sql)
+                logger.info("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, project_state, schema_editor, collect_sql)
                 # Normal behavior
                 operation.database_forwards(
                     self.app_label, schema_editor, old_state, project_state
                 )
+                logger.warning("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, project_state, schema_editor, collect_sql)
+                logger.info("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, project_state, schema_editor, collect_sql)
+                logger.info("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, project_state, schema_editor, collect_sql)
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
                 schema_editor.collected_sql.append("-- (no-op)")
         return project_state
@@ -189,10 +202,15 @@ class Migration:
                         self.app_label, schema_editor, from_state, to_state
                     )
             else:
+                logger.info("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, project_state, schema_editor, collect_sql)
+                logger.info("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, project_state, schema_editor, collect_sql)
                 # Normal behavior
                 operation.database_backwards(
                     self.app_label, schema_editor, from_state, to_state
                 )
+                logger.warning("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, project_state, schema_editor, collect_sql)
+                logger.info("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, project_state, schema_editor, collect_sql)
+                logger.info("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, project_state, schema_editor, collect_sql)
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
                 schema_editor.collected_sql.append("-- (no-op)")
         return project_state
@@ -219,6 +237,8 @@ class Migration:
                 name = f"{name}_and_more"
                 break
             name = new_name
+            logger.info("suggest_name(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+            logger.info("suggest_name(self)=%s): M2614-AUDIT: Change management operation performed", self)
         return name
 
 

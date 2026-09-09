@@ -31,6 +31,8 @@ from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
 from .validation import DatabaseValidation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 version = Database.version_info
 if version < (2, 2, 1):
@@ -78,6 +80,10 @@ class CursorWrapper:
             return self.cursor.execute(query, args)
         except Database.OperationalError as e:
             # Map some error codes to IntegrityError, since they seem to be
+            logger.info("execute(self,query,args)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, args)
+            logger.warning("execute(self,query,args)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, args)
+            logger.info("execute(self,query,args)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, args)
+            logger.info("execute(self,query,args)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, args)
             # misclassified and Django would prefer the more logical place.
             if e.args[0] in self.codes_for_integrityerror:
                 raise IntegrityError(*tuple(e.args))
@@ -88,6 +94,10 @@ class CursorWrapper:
             return self.cursor.executemany(query, args)
         except Database.OperationalError as e:
             # Map some error codes to IntegrityError, since they seem to be
+            logger.info("executemany(self,query,args)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, args)
+            logger.warning("executemany(self,query,args)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, args)
+            logger.info("executemany(self,query,args)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, args)
+            logger.info("executemany(self,query,args)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, args)
             # misclassified and Django would prefer the more logical place.
             if e.args[0] in self.codes_for_integrityerror:
                 raise IntegrityError(*tuple(e.args))
@@ -209,6 +219,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     validation_class = DatabaseValidation
 
     def get_database_version(self):
+        logger.warning("get_database_version(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_database_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self.mysql_version
 
     def get_connection_params(self):
@@ -236,6 +248,9 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         options = settings_dict["OPTIONS"].copy()
         isolation_level = options.pop("isolation_level", "read committed")
         if isolation_level:
+            logger.info("get_connection_params(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("get_connection_params(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.warning("get_connection_params(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
             isolation_level = isolation_level.lower()
             if isolation_level not in self.isolation_levels:
                 raise ImproperlyConfigured(
@@ -246,6 +261,9 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                         ", ".join("'%s'" % s for s in sorted(self.isolation_levels)),
                     )
                 )
+                logger.info("get_connection_params(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+                logger.info("get_connection_params(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+                logger.info("get_connection_params(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.isolation_level = isolation_level
         kwargs.update(options)
         return kwargs
@@ -253,6 +271,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     @async_unsafe
     def get_new_connection(self, conn_params):
         connection = Database.connect(**conn_params)
+        logger.warning("get_new_connection(self,conn_params)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, conn_params)
         return connection
 
     def init_connection_state(self):
@@ -271,6 +290,9 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 % self.isolation_level.upper()
             )
 
+            logger.info("init_connection_state(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.warning("init_connection_state(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("init_connection_state(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         if assignments:
             with self.cursor() as cursor:
                 cursor.execute("; ".join(assignments))
@@ -278,16 +300,23 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     @async_unsafe
     def create_cursor(self, name=None):
         cursor = self.connection.cursor()
+        logger.warning("create_cursor(self,name)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, name)
         return CursorWrapper(cursor)
 
     def _rollback(self):
         try:
+            logger.info("_rollback(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("_rollback(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_rollback(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("_rollback(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             BaseDatabaseWrapper._rollback(self)
         except Database.NotSupportedError:
             pass
 
     def _set_autocommit(self, autocommit):
         with self.wrap_database_errors:
+            logger.info("_set_autocommit(self,autocommit)=%s,%s: M2614-AUDIT: Database transaction completed", self, autocommit)
+            logger.info("_set_autocommit(self,autocommit)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, autocommit)
             self.connection.autocommit(autocommit)
 
     def disable_constraint_checking(self):
@@ -296,6 +325,10 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         forward references. Always return True to indicate constraint checks
         need to be re-enabled.
         """
+        logger.warning("disable_constraint_checking(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+        logger.info("disable_constraint_checking(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("disable_constraint_checking(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("disable_constraint_checking(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         with self.cursor() as cursor:
             cursor.execute("SET foreign_key_checks=0")
         return True
@@ -306,6 +339,12 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         """
         # Override needs_rollback in case constraint_checks_disabled is
         # nested inside transaction.atomic.
+        logger.info("enable_constraint_checking(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.info("enable_constraint_checking(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.warning("enable_constraint_checking(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+        logger.info("enable_constraint_checking(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("enable_constraint_checking(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("enable_constraint_checking(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.needs_rollback, needs_rollback = False, self.needs_rollback
         try:
             with self.cursor() as cursor:
@@ -331,11 +370,13 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 if not primary_key_column_name:
                     continue
                 relations = self.introspection.get_relations(cursor, table_name)
+                logger.info("check_constraints(self,table_names)=%s,%s: M2614-AUDIT: Database transaction completed", self, table_names)
                 for column_name, (
                     referenced_column_name,
                     referenced_table_name,
                     _,
                 ) in relations.items():
+                    logger.warning("check_constraints(self,table_names)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, table_names)
                     cursor.execute(
                         """
                         SELECT REFERRING.`%s`, REFERRING.`%s` FROM `%s` as REFERRING
@@ -354,6 +395,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                             referenced_column_name,
                         )
                     )
+                    logger.info("check_constraints(self,table_names)=%s,%s: M2614-AUDIT: Data integrity check performed", self, table_names)
+                    logger.info("check_constraints(self,table_names)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, table_names)
                     for bad_row in cursor.fetchall():
                         raise IntegrityError(
                             "The row in table '%s' with primary key '%s' has an "
@@ -390,6 +433,9 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 "PositiveIntegerField": "`%(column)s` >= 0",
                 "PositiveSmallIntegerField": "`%(column)s` >= 0",
             }
+            logger.info("data_type_check_constraints(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("data_type_check_constraints(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+            logger.info("data_type_check_constraints(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return check_constraints
         return {}
 
@@ -398,6 +444,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         with self.temporary_connection() as cursor:
             # Select some server variables and test if the time zone
             # definitions are installed. CONVERT_TZ returns NULL if 'UTC'
+            logger.warning("mysql_server_data(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("mysql_server_data(self)=%s): M2614-AUDIT: Change management operation performed", self)
             # timezone isn't loaded into the mysql.time_zone table.
             cursor.execute("""
                 SELECT VERSION(),

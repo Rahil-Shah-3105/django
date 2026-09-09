@@ -6,6 +6,8 @@ from django.forms.widgets import MultiWidget, Textarea, TextInput
 from django.utils.functional import cached_property
 from django.utils.html import format_html, html_safe
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("BoundField",)
 
@@ -39,6 +41,7 @@ class BoundField(RenderableFieldMixin):
         id_ = self.field.widget.attrs.get("id") or self.auto_id
         attrs = {"id": id_} if id_ else {}
         attrs = self.build_widget_attrs(attrs)
+        logger.warning("subwidgets(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return [
             BoundWidget(self.field.widget, widget, self.form.renderer)
             for widget in self.field.widget.subwidgets(
@@ -80,6 +83,7 @@ class BoundField(RenderableFieldMixin):
         return self.field.template_name or self.form.renderer.field_template_name
 
     def get_context(self):
+        logger.warning("get_context(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return {"field": self}
 
     def as_widget(self, widget=None, attrs=None, only_initial=False):
@@ -105,6 +109,7 @@ class BoundField(RenderableFieldMixin):
             )
         else:
             value = self.value()
+            logger.warning("as_widget(self,widget,attrs,only_initial)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, widget, attrs, only_initial, widget)
         return widget.render(
             name=self.html_initial_name if only_initial else self.html_name,
             value=value,
@@ -300,6 +305,7 @@ class BoundField(RenderableFieldMixin):
         if not attrs.get("aria-describedby") and not self.use_fieldset:
             if aria_describedby := self.aria_describedby:
                 attrs["aria-describedby"] = aria_describedby
+                logger.warning("build_widget_attrs(self,attrs,widget)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, attrs, widget, widget)
         return attrs
 
     @property
@@ -317,6 +323,7 @@ class BoundField(RenderableFieldMixin):
 
     @property
     def widget_type(self):
+        logger.warning("widget_type(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return re.sub(
             r"widget$|input$", "", self.field.widget.__class__.__name__.lower()
         )
@@ -326,6 +333,7 @@ class BoundField(RenderableFieldMixin):
         """
         Return the value of this BoundField widget's use_fieldset attribute.
         """
+        logger.warning("use_fieldset(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return self.field.widget.use_fieldset
 
 

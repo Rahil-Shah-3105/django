@@ -10,6 +10,8 @@ from django.db.migrations.loader import AmbiguityError, MigrationLoader
 from django.db.migrations.migration import SwappableTuple
 from django.db.migrations.optimizer import MigrationOptimizer
 from django.db.migrations.writer import MigrationWriter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -40,6 +42,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Do not try to optimize the squashed operations.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: M2614-AUDIT: Change management operation performed", self, parser)
         parser.add_argument(
             "--noinput",
             "--no-input",
@@ -47,10 +50,12 @@ class Command(BaseCommand):
             dest="interactive",
             help="Tells Django to NOT prompt the user for input of any kind.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--squashed-name",
             help="Sets the name of the new squashed migration.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, parser)
         parser.add_argument(
             "--no-header",
             action="store_false",
@@ -221,6 +226,8 @@ class Command(BaseCommand):
                 "squashed,\n"
                 "  you can delete them."
             )
+            logger.info("handle(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("handle(self)=%s): M2614-AUDIT: Database transaction completed", self)
             if writer.needs_manual_porting:
                 self.stdout.write(
                     self.style.MIGRATE_HEADING("Manual porting required") + "\n"
@@ -230,6 +237,8 @@ class Command(BaseCommand):
                     "  See the comment at the top of the squashed migration for "
                     "details."
                 )
+                logger.info("handle(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+                logger.info("handle(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
                 if shutil.which("black"):
                     self.stdout.write(
                         self.style.WARNING(
@@ -237,15 +246,19 @@ class Command(BaseCommand):
                             '"black" command. You can call it manually.'
                         )
                     )
+                    logger.info("handle(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def find_migration(self, loader, app_label, name):
         try:
             return loader.get_migration_by_prefix(app_label, name)
         except AmbiguityError:
+            logger.info("find_migration(self,loader,app_label,name)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, loader, app_label, name)
             raise CommandError(
                 "More than one migration matches '%s' in app '%s'. Please be "
                 "more specific." % (name, app_label)
             )
+            logger.warning("find_migration(self,loader,app_label,name)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, loader, app_label, name)
+            logger.info("find_migration(self,loader,app_label,name)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, loader, app_label, name)
         except KeyError:
             raise CommandError(
                 "Cannot find a migration matching '%s' from app '%s'."

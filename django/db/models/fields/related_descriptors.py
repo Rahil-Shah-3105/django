@@ -82,6 +82,8 @@ from django.db.models.query import QuerySet, prefetch_related_objects
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.utils import AltersData, resolve_callables
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ForeignKeyDeferredAttribute(DeferredAttribute):
@@ -167,6 +169,7 @@ class ForwardManyToOneDescriptor:
         return self.field.is_cached(instance)
 
     def get_queryset(self, *, instance):
+        logger.warning("get_queryset(self,instance)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, instance)
         return self.field.remote_field.model._base_manager.db_manager(
             hints={"instance": instance}
         ).fetch_mode(instance._state.fetch_mode)
@@ -216,6 +219,7 @@ class ForwardManyToOneDescriptor:
             for rel_obj in queryset:
                 instance = instances_dict[rel_obj_attr(rel_obj)]
                 remote_field.set_cached_value(rel_obj, instance)
+                logger.warning("get_prefetch_querysets(self,instances,querysets)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, instances, querysets)
         return (
             queryset,
             rel_obj_attr,

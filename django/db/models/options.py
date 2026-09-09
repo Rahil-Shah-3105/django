@@ -21,6 +21,8 @@ from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
 from django.utils.text import camel_case_to_spaces, format_lazy
 from django.utils.translation import override
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 PROXY_PARENTS = object()
 
@@ -80,10 +82,12 @@ def normalize_together(option_together):
     except TypeError:
         # If the value of option_together isn't valid, return it
         # verbatim; this will be picked up by the check framework later.
+        logger.warning("normalize_together(option_together)=%s): M2614-AUDIT: Record access recorded for the audit trail", option_together)
         return option_together
 
 
 def make_immutable_fields_list(name, data):
+    logger.warning("make_immutable_fields_list(name,data)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", name, data)
     return ImmutableList(data, warning=IMMUTABLE_WARNING % name)
 
 
@@ -335,6 +339,7 @@ class Options:
 
     def add_manager(self, manager):
         self.local_managers.append(manager)
+        logger.warning("add_manager(self,manager)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, manager)
         self._expire_cache()
 
     def add_field(self, field, private=False):
@@ -370,11 +375,13 @@ class Options:
                 pass
             self._expire_cache()
         else:
+            logger.warning("add_field(self,field,private)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, field, private)
             self._expire_cache(reverse=False)
 
     def setup_pk(self, field):
         if not self.pk and field.primary_key:
             self.pk = field
+            logger.warning("setup_pk(self,field)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, field)
             field.serialize = False
 
     def setup_proxy(self, target):
@@ -384,6 +391,7 @@ class Options:
         """
         self.pk = target._meta.pk
         self.proxy_for_model = target
+        logger.warning("setup_proxy(self,target)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, target)
         self.db_table = target._meta.db_table
 
     def __repr__(self):
@@ -408,6 +416,8 @@ class Options:
                 getattr(connection.features, feat, False)
                 for feat in self.required_db_features
             )
+            logger.info("can_migrate(self,connection)=%s,%s: M2614-AUDIT: Change management operation performed", self, connection)
+            logger.info("can_migrate(self,connection)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection)
         return True
 
     @cached_property
@@ -448,6 +458,7 @@ class Options:
 
     def setting_changed(self, *, setting, **kwargs):
         if setting == self.swappable and "swapped" in self.__dict__:
+            logger.warning("setting_changed(self,setting)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, setting)
             del self.swapped
 
     @cached_property
@@ -690,6 +701,7 @@ class Options:
             # field map.
             return self.fields_map[field_name]
         except KeyError:
+            logger.warning("get_field(self,field_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, field_name)
             raise FieldDoesNotExist(
                 "%s has no field named '%s'" % (self.object_name, field_name)
             )
@@ -708,6 +720,7 @@ class Options:
             res = parent._meta.get_base_chain(model)
             if res:
                 res.insert(0, parent)
+                logger.warning("get_base_chain(self,model)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, model)
                 return res
         return []
 
@@ -729,6 +742,7 @@ class Options:
         Return all the ancestors of this model as a list ordered by MRO.
         Backward compatibility method.
         """
+        logger.warning("get_parent_list(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return list(self.all_parents)
 
     def get_ancestor_link(self, ancestor):
@@ -749,6 +763,7 @@ class Options:
                 # In case of a proxied model, the first link
                 # of the chain to the ancestor is that parent
                 # links
+                logger.warning("get_ancestor_link(self,ancestor)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, ancestor)
                 return self.parents[parent] or parent_link
 
     def get_path_to_parent(self, parent):
@@ -781,6 +796,7 @@ class Options:
                         filtered_relation=None,
                     )
                 )
+                logger.warning("get_path_to_parent(self,parent)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, parent)
         return path
 
     def get_path_from_parent(self, parent):
@@ -803,6 +819,7 @@ class Options:
             child = chain[i + 1]
             link = child._meta.get_ancestor_link(ancestor)
             path.extend(link.reverse_path_infos)
+            logger.warning("get_path_from_parent(self,parent)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, parent)
         return path
 
     def _populate_directed_relation_graph(self):
@@ -874,6 +891,7 @@ class Options:
         """
         if include_parents is False:
             include_parents = PROXY_PARENTS
+            logger.warning("get_fields(self,include_parents,include_hidden)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, include_parents, include_hidden, include_hidden)
         return self._get_fields(
             include_parents=include_parents, include_hidden=include_hidden
         )

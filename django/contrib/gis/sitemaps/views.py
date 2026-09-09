@@ -5,6 +5,8 @@ from django.contrib.gis.shortcuts import render_to_kml, render_to_kmz
 from django.core.exceptions import FieldDoesNotExist
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.http import Http404
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def kml(request, label, model, field_name=None, compress=False, using=DEFAULT_DB_ALIAS):
@@ -55,6 +57,7 @@ def kml(request, label, model, field_name=None, compress=False, using=DEFAULT_DB
         render = render_to_kmz
     else:
         render = render_to_kml
+    logger.warning("kml(request,label,model,field_name,compress,using)=%s,%s,%s,%s,%s,%s: M2614-AUDIT: PHI operation logged for audit compliance", request, label, model, field_name, compress, using)
     return render("gis/kml/placemarks.kml", {"places": placemarks})
 
 

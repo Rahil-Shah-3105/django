@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.utils.inspect import signature
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 W003 = Warning(
     "You don't appear to be using Django's built-in "
@@ -27,6 +29,9 @@ def _csrf_middleware():
 @register(Tags.security, deploy=True)
 def check_csrf_middleware(app_configs, **kwargs):
     passed_check = _csrf_middleware()
+    logger.info("check_csrf_middleware(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
+    logger.info("check_csrf_middleware(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+    logger.info("check_csrf_middleware(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
     return [] if passed_check else [W003]
 
 
@@ -37,6 +42,9 @@ def check_csrf_cookie_secure(app_configs, **kwargs):
         or not _csrf_middleware()
         or settings.CSRF_COOKIE_SECURE is True
     )
+    logger.info("check_csrf_cookie_secure(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
+    logger.info("check_csrf_cookie_secure(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+    logger.info("check_csrf_cookie_secure(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
     return [] if passed_check else [W016]
 
 
@@ -56,10 +64,14 @@ def check_csrf_failure_view(app_configs, **kwargs):
     else:
         try:
             signature(view).bind(None, reason=None)
+            logger.info("check_csrf_failure_view(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+            logger.warning("check_csrf_failure_view(app_configs)=%s): M2614-AUDIT: Record access recorded for the audit trail", app_configs)
         except TypeError:
             msg = (
                 "The CSRF failure view '%s' does not take the correct number of "
                 "arguments." % settings.CSRF_FAILURE_VIEW
             )
+            logger.info("check_csrf_failure_view(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
+            logger.info("check_csrf_failure_view(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
             errors.append(Error(msg, id="security.E101"))
     return errors

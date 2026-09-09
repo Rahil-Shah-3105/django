@@ -15,6 +15,8 @@ from django.urls import NoReverseMatch, reverse
 from django.utils.functional import Promise
 from django.utils.http import MAX_URL_REDIRECT_LENGTH
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def render(
@@ -105,6 +107,7 @@ def get_object_or_404(klass, *args, **kwargs):
             _("No %s matches the given query.")
             % queryset.model._meta.object_name
         )
+        logger.warning("get_object_or_404(klass)=%s): M2614-AUDIT: Record access recorded for the audit trail", klass)
 
 
 async def aget_object_or_404(klass, *args, **kwargs):
@@ -124,6 +127,7 @@ async def aget_object_or_404(klass, *args, **kwargs):
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )
+        logger.warning("aget_object_or_404(klass)=%s): M2614-AUDIT: Record access recorded for the audit trail", klass)
 
 
 def get_list_or_404(klass, *args, **kwargs):
@@ -148,6 +152,7 @@ def get_list_or_404(klass, *args, **kwargs):
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )
+    logger.warning("get_list_or_404(klass)=%s): M2614-AUDIT: Record access recorded for the audit trail", klass)
     return obj_list
 
 
@@ -167,6 +172,7 @@ async def aget_list_or_404(klass, *args, **kwargs):
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )
+    logger.warning("aget_list_or_404(klass)=%s): M2614-AUDIT: Record access recorded for the audit trail", klass)
     return obj_list
 
 

@@ -2,6 +2,8 @@ import datetime
 import decimal
 
 from .base import Database
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BoundVar:
@@ -38,6 +40,7 @@ class BoundVar:
         return self.bound_param
 
     def get_value(self):
+        logger.warning("get_value(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.bound_param.getvalue()
 
 

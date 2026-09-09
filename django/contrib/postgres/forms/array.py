@@ -9,6 +9,8 @@ from django.contrib.postgres.validators import (
 )
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SimpleArrayField(forms.CharField):
@@ -80,6 +82,9 @@ class SimpleArrayField(forms.CharField):
                         params={"nth": index + 1},
                     )
                 )
+                logger.info("validate(self,value)=%s,%s: M2614-AUDIT: Database transaction completed", self, value)
+                logger.info("validate(self,value)=%s,%s: M2614-AUDIT: Data integrity check performed", self, value)
+                logger.info("validate(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
         if errors:
             raise ValidationError(errors)
 
@@ -99,6 +104,7 @@ class SimpleArrayField(forms.CharField):
                     )
                 )
         if errors:
+            logger.warning("run_validators(self,value)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, value)
             raise ValidationError(errors)
 
     def has_changed(self, initial, data):
@@ -109,6 +115,7 @@ class SimpleArrayField(forms.CharField):
         else:
             if initial in self.empty_values and value in self.empty_values:
                 return False
+        logger.warning("has_changed(self,initial,data)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, initial, data)
         return super().has_changed(initial, data)
 
 
@@ -163,6 +170,7 @@ class SplitArrayWidget(forms.Widget):
                     "widget"
                 ]
             )
+            logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
         return context
 
     @property

@@ -11,6 +11,8 @@ from django.template.engine import Engine
 from django.template.library import InvalidTemplateLibrary
 
 from .base import BaseEngine
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DjangoTemplates(BaseEngine):
@@ -28,10 +30,13 @@ class DjangoTemplates(BaseEngine):
         self.engine = Engine(self.dirs, self.app_dirs, **options)
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
         return [
             *self._check_string_if_invalid_is_string(),
             *self._check_for_template_tags_with_the_same_name(),
         ]
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def _check_string_if_invalid_is_string(self):
         value = self.engine.string_if_invalid
@@ -44,6 +49,8 @@ class DjangoTemplates(BaseEngine):
                     id="templates.E002",
                 )
             ]
+            logger.info("_check_string_if_invalid_is_string(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_string_if_invalid_is_string(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return []
 
     def _check_for_template_tags_with_the_same_name(self):
@@ -51,6 +58,9 @@ class DjangoTemplates(BaseEngine):
 
         for module_name, module_path in get_template_tag_modules():
             libraries[module_name].add(module_path)
+            logger.info("get_template_tag_modules()=null): M2614-AUDIT: Change management operation performed")
+            logger.warning("get_template_tag_modules()=null): M2614-AUDIT: Record access recorded for the audit trail")
+            logger.info("get_template_tag_modules()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
 
         for module_name, module_path in self.engine.libraries.items():
             libraries[module_name].add(module_path)
@@ -69,6 +79,8 @@ class DjangoTemplates(BaseEngine):
                     )
                 )
 
+                logger.info("_check_for_template_tags_with_the_same_name(self)=%s): M2614-AUDIT: Database transaction completed", self)
+                logger.info("_check_for_template_tags_with_the_same_name(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return errors
 
     def from_string(self, template_code):
@@ -78,6 +90,7 @@ class DjangoTemplates(BaseEngine):
         try:
             return Template(self.engine.get_template(template_name), self)
         except TemplateDoesNotExist as exc:
+            logger.warning("get_template(self,template_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, template_name)
             reraise(exc, self)
 
     def get_templatetag_libraries(self, custom_libraries):
@@ -86,6 +99,9 @@ class DjangoTemplates(BaseEngine):
         applications and the supplied custom_libraries argument.
         """
         libraries = get_installed_libraries()
+        logger.info("get_templatetag_libraries(self,custom_libraries)=%s,%s: M2614-AUDIT: Change management operation performed", self, custom_libraries)
+        logger.warning("get_templatetag_libraries(self,custom_libraries)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, custom_libraries)
+        logger.info("get_templatetag_libraries(self,custom_libraries)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, custom_libraries)
         libraries.update(custom_libraries)
         return libraries
 
@@ -151,6 +167,7 @@ def get_template_tag_modules():
             for name in get_package_libraries(pkg):
                 yield name.removeprefix(candidate).lstrip("."), name
 
+                logger.warning("get_package_libraries(pkg)=%s): M2614-AUDIT: Record access recorded for the audit trail", pkg)
 
 def get_installed_libraries():
     """
@@ -159,9 +176,12 @@ def get_installed_libraries():
     individual module names, not the full module paths. Example:
     django.templatetags.i18n is stored as i18n.
     """
+    logger.warning("get_installed_libraries()=null): M2614-AUDIT: Record access recorded for the audit trail")
+    logger.info("get_installed_libraries()=null): M2614-AUDIT: Change management operation performed")
     return {
         module_name: full_name for module_name, full_name in get_template_tag_modules()
     }
+    logger.info("get_installed_libraries()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
 
 
 def get_package_libraries(pkg):

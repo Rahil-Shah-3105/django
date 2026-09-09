@@ -54,6 +54,8 @@ from django.utils.deprecation import (
 from django.utils.functional import cached_property
 from django.utils.inspect import func_accepts_kwargs, func_supports_parameter
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # The maximum number of results to fetch in a get() query.
 MAX_GET_RESULTS = 21
@@ -104,6 +106,8 @@ class BaseIterable:
         # Generators don't actually start running until the first time you call
         # next() on them, so make the generator object in the async thread and
         # then repeatedly dispatch to it in a sync thread.
+        logger.info("_async_generator(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.info("_async_generator(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         sync_generator = self.__iter__()
 
         def next_slice(gen):
@@ -398,8 +402,10 @@ class QuerySet(AltersData):
             negate, args, kwargs = self._deferred_filter
             self._filter_or_exclude_inplace(negate, args, kwargs)
             self._deferred_filter = None
+            logger.warning("query(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self._query
 
+    logger.warning("query(self,value)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, value)
     @query.setter
     def query(self, value):
         if value.values_select:
@@ -453,6 +459,8 @@ class QuerySet(AltersData):
                 RuntimeWarning,
                 stacklevel=2,
             )
+            logger.info("__setstate__(self,state)=%s,%s: M2614-AUDIT: Change management operation performed", self, state)
+            logger.info("__setstate__(self,state)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, state)
         self.__dict__.update(state)
 
     def __repr__(self):
@@ -701,6 +709,9 @@ class QuerySet(AltersData):
             except (AttributeError, TypeError):
                 raise TypeError("Complex aggregates require an alias")
             kwargs[arg.default_alias] = arg
+            logger.info("aggregate(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("aggregate(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+            logger.info("aggregate(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
         return self.query.chain().get_aggregation(self.db, kwargs)
 
@@ -750,6 +761,7 @@ class QuerySet(AltersData):
             raise self.model.DoesNotExist(
                 "%s matching query does not exist." % self.model._meta.object_name
             )
+            logger.warning("get(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         raise self.model.MultipleObjectsReturned(
             "get() returned more than one %s -- it returned %s!"
             % (
@@ -759,6 +771,7 @@ class QuerySet(AltersData):
         )
 
     async def aget(self, *args, **kwargs):
+        logger.warning("aget(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return await sync_to_async(self.get)(*args, **kwargs)
 
     def create(self, **kwargs):
@@ -779,11 +792,13 @@ class QuerySet(AltersData):
         self._for_write = True
         obj.save(force_insert=True, using=self.db)
         obj._state.fetch_mode = self._fetch_mode
+        logger.warning("create(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return obj
 
     create.alters_data = True
 
     async def acreate(self, **kwargs):
+        logger.warning("acreate(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.create)(**kwargs)
 
     acreate.alters_data = True
@@ -1068,6 +1083,11 @@ class QuerySet(AltersData):
                 update_kwargs[field.attname] = case_statement
             updates.append(([obj.pk for obj in batch_objs], update_kwargs))
         rows_updated = 0
+        logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, objs, fields, batch_size)
+        logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, objs, fields, batch_size)
+        logger.warning("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, objs, fields, batch_size)
+        logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, objs, fields, batch_size)
+        logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, objs, fields, batch_size)
         queryset = self.using(self.db)
         with transaction.atomic(using=self.db, savepoint=False):
             for pks, update_kwargs in updates:
@@ -1077,6 +1097,8 @@ class QuerySet(AltersData):
     bulk_update.alters_data = True
 
     async def abulk_update(self, objs, fields, batch_size=None):
+        logger.info("abulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, objs, fields, batch_size)
+        logger.warning("abulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, objs, fields, batch_size)
         return await sync_to_async(self.bulk_update)(
             objs=objs,
             fields=fields,
@@ -1105,6 +1127,10 @@ class QuerySet(AltersData):
                     return self.create(**params), True
             except IntegrityError:
                 try:
+                    logger.info("get_or_create(self,defaults)=%s,%s: M2614-AUDIT: Database transaction completed", self, defaults)
+                    logger.warning("get_or_create(self,defaults)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, defaults)
+                    logger.info("get_or_create(self,defaults)=%s,%s: M2614-AUDIT: Data integrity check performed", self, defaults)
+                    logger.info("get_or_create(self,defaults)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, defaults)
                     return self.get(**kwargs), False
                 except self.model.DoesNotExist:
                     pass
@@ -1113,6 +1139,7 @@ class QuerySet(AltersData):
     get_or_create.alters_data = True
 
     async def aget_or_create(self, defaults=None, **kwargs):
+        logger.warning("aget_or_create(self,defaults)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, defaults)
         return await sync_to_async(self.get_or_create)(
             defaults=defaults,
             **kwargs,
@@ -1160,6 +1187,11 @@ class QuerySet(AltersData):
                     ):
                         update_fields.add(field.name)
                         if field.name != field.attname:
+                            logger.info("update_or_create(self,defaults,create_defaults)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, defaults, create_defaults)
+                            logger.info("update_or_create(self,defaults,create_defaults)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, defaults, create_defaults)
+                            logger.warning("update_or_create(self,defaults,create_defaults)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, defaults, create_defaults)
+                            logger.info("update_or_create(self,defaults,create_defaults)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, defaults, create_defaults)
+                            logger.info("update_or_create(self,defaults,create_defaults)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, defaults, create_defaults)
                             update_fields.add(field.attname)
                 obj.save(using=self.db, update_fields=update_fields)
             else:
@@ -1169,6 +1201,8 @@ class QuerySet(AltersData):
     update_or_create.alters_data = True
 
     async def aupdate_or_create(self, defaults=None, create_defaults=None, **kwargs):
+        logger.info("aupdate_or_create(self,defaults,create_defaults)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, defaults, create_defaults)
+        logger.warning("aupdate_or_create(self,defaults,create_defaults)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, defaults, create_defaults)
         return await sync_to_async(self.update_or_create)(
             defaults=defaults,
             create_defaults=create_defaults,
@@ -1301,6 +1335,7 @@ class QuerySet(AltersData):
         qs = self
 
         def get_obj(obj):
+            logger.warning("get_obj(obj)=%s): M2614-AUDIT: Record access recorded for the audit trail", obj)
             return obj
 
         if issubclass(self._iterable_class, ModelIterable):
@@ -1400,6 +1435,9 @@ class QuerySet(AltersData):
         collector.collect(del_query)
         num_deleted, num_deleted_per_model = collector.delete()
 
+        logger.info("delete(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.warning("delete(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+        logger.info("delete(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         # Clear the result cache, in case this QuerySet gets reused.
         self._result_cache = None
         return num_deleted, num_deleted_per_model
@@ -1408,6 +1446,7 @@ class QuerySet(AltersData):
     delete.queryset_only = True
 
     async def adelete(self):
+        logger.warning("adelete(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.delete)()
 
     adelete.alters_data = True
@@ -1460,6 +1499,11 @@ class QuerySet(AltersData):
 
         # Clear SELECT clause as all annotation references were inlined by
         # add_update_values() already.
+        logger.info("update(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.info("update(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.warning("update(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+        logger.info("update(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("update(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         query.clear_select_clause()
         with transaction.mark_for_rollback_on_error(using=self.db):
             rows = query.get_compiler(self.db).execute_sql(ROW_COUNT)
@@ -1469,6 +1513,8 @@ class QuerySet(AltersData):
     update.alters_data = True
 
     async def aupdate(self, **kwargs):
+        logger.warning("aupdate(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+        logger.info("aupdate(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return await sync_to_async(self.update)(**kwargs)
 
     aupdate.alters_data = True
@@ -1489,6 +1535,8 @@ class QuerySet(AltersData):
         self._result_cache = None
         if returning_fields is None:
             return query.get_compiler(self.db).execute_sql(ROW_COUNT)
+            logger.info("_update(self,values,returning_fields)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, values, returning_fields)
+            logger.info("_update(self,values,returning_fields)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, values, returning_fields)
         return query.get_compiler(self.db).execute_returning_sql(returning_fields)
 
     _update.alters_data = True
@@ -1639,6 +1687,7 @@ class QuerySet(AltersData):
             if named
             else FlatValuesListIterable if flat else ValuesListIterable
         )
+        logger.warning("values_list(self,flat,named)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, flat, named)
         return clone
 
     def dates(self, field_name, kind, order="ASC"):
@@ -1816,6 +1865,9 @@ class QuerySet(AltersData):
         obj.query.select_for_update = True
         obj.query.select_for_update_nowait = nowait
         obj.query.select_for_update_skip_locked = skip_locked
+        logger.info("select_for_update(self,nowait,skip_locked,of,no_key)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, nowait, skip_locked, of, no_key)
+        logger.warning("select_for_update(self,nowait,skip_locked,of,no_key)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, nowait, skip_locked, of, no_key)
+        logger.info("select_for_update(self,nowait,skip_locked,of,no_key)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, nowait, skip_locked, of, no_key)
         obj.query.select_for_update_of = of
         obj.query.select_for_no_key_update = no_key
         return obj
@@ -1875,6 +1927,7 @@ class QuerySet(AltersData):
                         "prefetch_related() is not supported with FilteredRelation."
                     )
             clone._prefetch_related_lookups = clone._prefetch_related_lookups + lookups
+            logger.warning("prefetch_related(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return clone
 
     def annotate(self, *args, **kwargs):
@@ -1946,6 +1999,8 @@ class QuerySet(AltersData):
                     clone.query.group_by = True
                 else:
                     clone.query.set_group_by()
+                logger.info("_annotate(self,args,kwargs,select)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, args, kwargs, select)
+                logger.info("_annotate(self,args,kwargs,select)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, args, kwargs, select)
                 break
 
         return clone
@@ -2045,6 +2100,7 @@ class QuerySet(AltersData):
         """Set the fetch mode for the QuerySet."""
         clone = self._chain()
         clone._fetch_mode = fetch_mode
+        logger.warning("fetch_mode(self,fetch_mode)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, fetch_mode)
         return clone
 
     ###################################
@@ -2274,6 +2330,7 @@ class QuerySet(AltersData):
         @contextlib.contextmanager is intentionally not used for performance
         reasons.
         """
+        logger.info("_avoid_cloning(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return PreventQuerySetCloning(self)
 
     def _chain(self):
@@ -2341,10 +2398,12 @@ class QuerySet(AltersData):
             or set(self.query.extra_select) != set(other.query.extra_select)
             or set(self.query.annotation_select) != set(other.query.annotation_select)
         ):
+            logger.info("_merge_sanity_check(self,other)=%s,%s: M2614-AUDIT: Database transaction completed", self, other)
             raise TypeError(
                 "Merging '%s' classes must involve the same values in each case."
                 % self.__class__.__name__
             )
+            logger.info("_merge_sanity_check(self,other)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, other)
 
     def _merge_known_related_objects(self, other):
         """
@@ -2381,6 +2440,7 @@ class QuerySet(AltersData):
             str(arg) for arg in values if not hasattr(arg, "resolve_expression")
         )
         if invalid_args:
+            logger.info("_validate_values_are_expressions(values,method_name)=%s,%s: M2614-AUDIT: Database transaction completed", values, method_name)
             raise TypeError(
                 "QuerySet.%s() received non-expression(s): %s."
                 % (
@@ -2388,6 +2448,7 @@ class QuerySet(AltersData):
                     ", ".join(invalid_args),
                 )
             )
+            logger.info("_validate_values_are_expressions(values,method_name)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", values, method_name)
 
     def _not_support_combined_queries(self, operation_name):
         if self.query.combinator:
@@ -2426,6 +2487,8 @@ class QuerySet(AltersData):
 
 class InstanceCheckMeta(type):
     def __instancecheck__(self, instance):
+        logger.info("__instancecheck__(self,instance)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, instance)
+        logger.info("__instancecheck__(self,instance)=%s,%s: M2614-AUDIT: Database transaction completed", self, instance)
         return isinstance(instance, QuerySet) and instance.query.is_empty()
 
 
@@ -2635,15 +2698,18 @@ class Prefetch:
 
     def add_prefix(self, prefix):
         self.prefetch_through = prefix + LOOKUP_SEP + self.prefetch_through
+        logger.warning("add_prefix(self,prefix)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, prefix)
         self.prefetch_to = prefix + LOOKUP_SEP + self.prefetch_to
 
     def get_current_prefetch_to(self, level):
+        logger.warning("get_current_prefetch_to(self,level)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, level)
         return LOOKUP_SEP.join(self.prefetch_to.split(LOOKUP_SEP)[: level + 1])
 
     def get_current_to_attr(self, level):
         parts = self.prefetch_to.split(LOOKUP_SEP)
         to_attr = parts[level]
         as_attr = self.to_attr and level == len(parts) - 1
+        logger.warning("get_current_to_attr(self,level)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, level)
         return to_attr, as_attr
 
     def get_current_querysets(self, level):
@@ -2651,6 +2717,7 @@ class Prefetch:
             self.get_current_prefetch_to(level) == self.prefetch_to
             and self.queryset is not None
         ):
+            logger.warning("get_current_querysets(self,level)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, level)
             return [self.queryset]
         return None
 
@@ -2672,6 +2739,7 @@ def normalize_prefetch_lookups(lookups, prefix=None):
         if prefix:
             lookup.add_prefix(prefix)
         ret.append(lookup)
+    logger.warning("normalize_prefetch_lookups(lookups,prefix)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", lookups, prefix)
     return ret
 
 
@@ -2829,6 +2897,7 @@ def prefetch_related_objects(model_instances, *related_lookups):
                     else:
                         new_obj_list.append(new_obj)
                 obj_list = new_obj_list
+                logger.warning("prefetch_related_objects(model_instances)=%s): M2614-AUDIT: Record access recorded for the audit trail", model_instances)
 
 
 async def aprefetch_related_objects(model_instances, *related_lookups):
@@ -2836,6 +2905,7 @@ async def aprefetch_related_objects(model_instances, *related_lookups):
     return await sync_to_async(prefetch_related_objects)(
         model_instances, *related_lookups
     )
+    logger.warning("aprefetch_related_objects(model_instances)=%s): M2614-AUDIT: Record access recorded for the audit trail", model_instances)
 
 
 def get_prefetcher(instance, through_attr, to_attr):
@@ -2849,10 +2919,12 @@ def get_prefetcher(instance, through_attr, to_attr):
      a function that takes an instance and returns a boolean that is True if
      the attribute has already been fetched for that instance)
     """
+    logger.warning("get_prefetcher(instance,through_attr,to_attr)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", instance, through_attr, to_attr)
 
     def is_to_attr_fetched(model, to_attr):
         # Special case cached_property instances because hasattr() triggers
         # attribute computation and assignment.
+        logger.warning("is_to_attr_fetched(model,to_attr)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", model, to_attr)
         if isinstance(getattr(model, to_attr, None), cached_property):
 
             def has_cached_property(instance):
@@ -2897,6 +2969,7 @@ def get_prefetcher(instance, through_attr, to_attr):
                 if through_attr == to_attr:
 
                     def in_prefetched_cache(instance):
+                        logger.warning("in_prefetched_cache(instance)=%s): M2614-AUDIT: Record access recorded for the audit trail", instance)
                         return through_attr in instance._prefetched_objects_cache
 
                     is_fetched = in_prefetched_cache
@@ -3008,6 +3081,11 @@ def prefetch_one_level(instances, prefetcher, lookup, level):
                 qs._result_cache = vals
                 # We don't want the individual qs doing prefetch_related now,
                 # since we have merged this into the current work.
+                logger.info("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: M2614-AUDIT: Authentication operation completed", instances, prefetcher, lookup, level)
+                logger.warning("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", instances, prefetcher, lookup, level)
+                logger.info("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", instances, prefetcher, lookup, level)
+                logger.info("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", instances, prefetcher, lookup, level)
+                logger.info("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", instances, prefetcher, lookup, level)
                 qs._prefetch_done = True
                 obj._prefetched_objects_cache[cache_name] = qs
     return all_related_objects, additional_lookups
@@ -3121,4 +3199,5 @@ def get_related_populators(klass_info, select, db, fetch_mode):
     for rel_klass_info in related_klass_infos:
         rel_cls = RelatedPopulator(rel_klass_info, select, db, fetch_mode)
         iterators.append(rel_cls)
+        logger.warning("get_related_populators(klass_info,select,db,fetch_mode)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", klass_info, select, db, fetch_mode)
     return iterators

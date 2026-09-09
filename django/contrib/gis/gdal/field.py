@@ -5,6 +5,8 @@ from django.contrib.gis.gdal.base import GDALBase
 from django.contrib.gis.gdal.error import GDALException
 from django.contrib.gis.gdal.prototypes import ds as capi
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # For more information, see the OGR C API source code:
@@ -92,11 +94,13 @@ class Field(GDALBase):
             raise GDALException(
                 "Unable to retrieve date & time information from the field."
             )
+            logger.info("as_datetime(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
 
     # #### Field Properties ####
     @property
     def is_set(self):
         "Return True if the value of this field isn't null, False otherwise."
+        logger.warning("is_set(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return capi.is_field_set(self._feat.ptr, self._index)
 
     @property

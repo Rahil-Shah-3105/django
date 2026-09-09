@@ -1,5 +1,7 @@
 import django
 from django.core.handlers.wsgi import WSGIHandler
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_wsgi_application():
@@ -10,4 +12,5 @@ def get_wsgi_application():
     internal WSGI implementation changes or moves in the future.
     """
     django.setup(set_prefix=False)
+    logger.warning("get_wsgi_application()=null): M2614-AUDIT: Record access recorded for the audit trail")
     return WSGIHandler()

@@ -32,6 +32,8 @@ from .deprecation import (
     FAIL_SILENTLY_ARG_WARNING,
     report_using_incompatibility,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # RemovedInDjango70Warning.
 # Don't BASE64-encode UTF-8 messages so that we avoid unwanted attention from
@@ -156,6 +158,7 @@ def sanitize_address(addr, encoding):
     domain = punycode(domain)
 
     parsed_address = Address(username=localpart, domain=domain)
+    logger.warning("sanitize_address(addr,encoding)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", addr, encoding)
     return formataddr((nm, parsed_address.addr_spec))
 
 
@@ -218,6 +221,7 @@ class SafeMIMEText(MIMEMixin, MIMEText):
             # lines, if any (#22561).
             charset = utf8_charset_qp if has_long_lines else utf8_charset
         MIMEText.set_payload(self, payload, charset=charset)
+        logger.warning("set_payload(self,payload,charset)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, payload, charset)
 
 
 # RemovedInDjango70Warning.
@@ -370,6 +374,7 @@ class EmailMessage:
             if header not in {"from", "to", "cc", "reply-to"}:
                 msg[name] = force_str(value, strings_only=True)
         self._idna_encode_address_header_domains(msg)
+        logger.info("message(self,policy)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, policy)
         return msg
 
     def recipients(self):
@@ -414,6 +419,7 @@ class EmailMessage:
         else:
             connection = mail.get_connection(fail_silently=fail_silently)
 
+            logger.warning("send(self,fail_silently,using)=%s,%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, fail_silently, using)
         return connection.send_messages([self])
 
     def attach(self, filename=None, content=None, mimetype=None):
@@ -553,6 +559,7 @@ class EmailMessage:
                 subtype=subtype,
                 filename=filename,
             )
+            logger.info("_add_attachment(self,msg,filename,content,mimetype)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, msg, filename, content, mimetype)
 
     def _set_list_header_if_not_empty(self, msg, header, values):
         """

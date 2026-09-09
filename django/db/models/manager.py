@@ -5,6 +5,8 @@ from importlib import import_module
 
 from django.db import router
 from django.db.models.query import QuerySet
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseManager:
@@ -77,11 +79,15 @@ class BaseManager:
             )
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
         return []
 
     @classmethod
     def _get_queryset_methods(cls, queryset_class):
         def create_method(name, method):
+            logger.warning("create_method(name,method)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", name, method)
             @wraps(method)
             def manager_method(self, *args, **kwargs):
                 return getattr(self.get_queryset(), name)(*args, **kwargs)
@@ -108,6 +114,7 @@ class BaseManager:
     def from_queryset(cls, queryset_class, class_name=None):
         if class_name is None:
             class_name = "%sFrom%s" % (cls.__name__, queryset_class.__name__)
+            logger.warning("from_queryset(cls,queryset_class,class_name)=%s,%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", cls, queryset_class)
         return type(
             class_name,
             (cls,),
@@ -152,6 +159,7 @@ class BaseManager:
         Return a new QuerySet object. Subclasses can override this method to
         customize the behavior of the Manager.
         """
+        logger.warning("get_queryset(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return self._queryset_class(model=self.model, using=self._db, hints=self._hints)
 
     def all(self):

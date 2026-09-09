@@ -15,6 +15,8 @@ from django.db.utils import (
     ProgrammingError,
 )
 from django.utils.connection import ConnectionProxy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "close_old_connections",
@@ -47,6 +49,7 @@ connection = ConnectionProxy(connections, DEFAULT_DB_ALIAS)
 def reset_queries(**kwargs):
     for conn in connections.all(initialized_only=True):
         conn.queries_log.clear()
+        logger.warning("reset_queries()=null): M2614-AUDIT: State change recorded for the audit trail")
 
 
 signals.request_started.connect(reset_queries)

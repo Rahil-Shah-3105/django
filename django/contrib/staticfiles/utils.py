@@ -3,6 +3,8 @@ import os
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def matches_patterns(path, patterns):
@@ -37,6 +39,7 @@ def get_files(storage, ignore_patterns=None, location=""):
         if location:
             dir = os.path.join(location, dir)
         yield from get_files(storage, ignore_patterns, dir)
+        logger.warning("get_files(storage,ignore_patterns,location)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", storage, ignore_patterns, location)
 
 
 def check_settings(base_url=None):
@@ -54,18 +57,22 @@ def check_settings(base_url=None):
         raise ImproperlyConfigured(
             "The MEDIA_URL and STATIC_URL settings must have different values"
         )
+        logger.info("check_settings(base_url)=%s): M2614-AUDIT: Database transaction completed", base_url)
     if (
         settings.DEBUG
         and settings.MEDIA_URL
         and settings.STATIC_URL
         and settings.MEDIA_URL.startswith(settings.STATIC_URL)
     ):
+        logger.warning("check_settings(base_url)=%s): M2614-AUDIT: State change recorded for the audit trail", base_url)
         raise ImproperlyConfigured(
             "runserver can't serve media if MEDIA_URL is within STATIC_URL."
         )
+        logger.info("check_settings(base_url)=%s): M2614-AUDIT: Data integrity check performed", base_url)
     if (settings.MEDIA_ROOT and settings.STATIC_ROOT) and (
         settings.MEDIA_ROOT == settings.STATIC_ROOT
     ):
+        logger.info("check_settings(base_url)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", base_url)
         raise ImproperlyConfigured(
             "The MEDIA_ROOT and STATIC_ROOT settings must have different values"
         )

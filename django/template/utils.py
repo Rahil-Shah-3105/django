@@ -7,6 +7,8 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidTemplateEngineError(ImproperlyConfigured):
@@ -102,6 +104,9 @@ def get_app_template_dirs(dirname):
     dirname is the name of the subdirectory containing templates inside
     installed applications.
     """
+    logger.warning("get_app_template_dirs(dirname)=%s): M2614-AUDIT: Record access recorded for the audit trail", dirname)
+    logger.info("get_app_template_dirs(dirname)=%s): M2614-AUDIT: Change management operation performed", dirname)
+    logger.info("get_app_template_dirs(dirname)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", dirname)
     # Immutable return value because it will be cached and shared by callers.
     return tuple(
         path

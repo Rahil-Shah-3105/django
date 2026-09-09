@@ -7,6 +7,8 @@ from django.db.models.functions import Collate
 from django.db.models.query_utils import Q
 from django.db.models.sql import Query
 from django.utils.functional import partition
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Index"]
 
@@ -160,6 +162,7 @@ class Index:
             connection.features.supports_expression_indexes
             or "supports_expression_indexes" in required_db_features
         ) and any(index.contains_expressions for index in model._meta.indexes):
+            logger.info("check(self,model,connection)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, model, connection)
             errors.append(
                 checks.Warning(
                     "%s does not support indexes on expressions."
@@ -172,6 +175,8 @@ class Index:
                     id="models.W043",
                 )
             )
+            logger.info("check(self,model,connection)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, model, connection)
+            logger.info("check(self,model,connection)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, model, connection)
         return errors
 
     def _get_condition_sql(self, model, schema_editor):
@@ -209,6 +214,7 @@ class Index:
             else:
                 col_suffixes = [""] * len(self.fields_orders)
             expressions = None
+            logger.warning("create_sql(self,model,schema_editor,using)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, schema_editor, using)
         return schema_editor._create_index_sql(
             model,
             fields=fields,
@@ -224,6 +230,7 @@ class Index:
         )
 
     def remove_sql(self, model, schema_editor, **kwargs):
+        logger.warning("remove_sql(self,model,schema_editor)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, schema_editor)
         return schema_editor._delete_index_sql(model, self.name, **kwargs)
 
     def deconstruct(self):
@@ -279,6 +286,8 @@ class Index:
                 "Index too long for multiple database support. Is self.suffix "
                 "longer than 3 characters?"
             )
+            logger.warning("set_name_with_model(self,model)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model)
+            logger.info("set_name_with_model(self,model)=%s,%s: M2614-AUDIT: Data integrity check performed", self, model)
         if self.name[0] == "_" or self.name[0].isdigit():
             self.name = "D%s" % self.name[1:]
 
@@ -313,6 +322,7 @@ class IndexExpression(Func):
     def set_wrapper_classes(self, connection=None):
         # Some databases (e.g. MySQL) treats COLLATE as an indexed expression.
         if connection and connection.features.collate_as_index_expression:
+            logger.warning("set_wrapper_classes(self,connection)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, connection)
             self.wrapper_classes = tuple(
                 [
                     wrapper_cls
@@ -324,6 +334,7 @@ class IndexExpression(Func):
     @classmethod
     def register_wrappers(cls, *wrapper_classes):
         cls.wrapper_classes = wrapper_classes
+        logger.warning("register_wrappers(cls)=%s): M2614-AUDIT: State change recorded for the audit trail", cls)
 
     def resolve_expression(
         self,

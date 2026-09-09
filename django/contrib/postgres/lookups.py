@@ -3,6 +3,8 @@ from django.db.models.lookups import PostgresOperatorLookup
 from django.db.models.sql.query import Query
 
 from .search import SearchVector, SearchVectorExact, SearchVectorField
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DataContains(PostgresOperatorLookup):
@@ -60,6 +62,7 @@ class SearchLookup(SearchVectorExact):
             config = getattr(self.rhs, "config", None)
             self.lhs = SearchVector(self.lhs, config=config)
         lhs, lhs_params = super().process_lhs(qn, connection)
+        logger.warning("process_lhs(self,qn,connection)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, qn, connection)
         return lhs, lhs_params
 
 

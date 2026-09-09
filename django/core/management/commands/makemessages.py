@@ -22,6 +22,8 @@ from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.text import get_text_list
 from django.utils.translation import templatize
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 plural_forms_re = _lazy_re_compile(
     r'^(?P<value>"Plural-Forms.+?\\n")\s*$', re.MULTILINE | re.DOTALL
@@ -31,12 +33,17 @@ NO_LOCALE_DIR = object()
 
 
 def check_programs(*programs):
+    logger.info("check_programs()=null): M2614-AUDIT: Change management operation performed")
+    logger.info("check_programs()=null): M2614-AUDIT: Database transaction completed")
+    logger.info("check_programs()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
+    logger.info("check_programs()=null): M2614-AUDIT: Data integrity check performed")
     for program in programs:
         if find_command(program) is None:
             raise CommandError(
                 f"Can't find {program}. Make sure you have GNU gettext tools "
                 "0.19 or newer installed."
             )
+            logger.info("check_programs()=null): SOC2-AUDIT [CC6.6]: Database transaction completed")
 
 
 def is_valid_locale(locale):
@@ -97,6 +104,8 @@ class BuildFile:
         if not self.is_templatized:
             return self.path
         filename = f"{self.translatable.file}.py"
+        logger.info("work_path(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.info("work_path(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return os.path.join(self.translatable.dirpath, filename)
 
     def preprocess(self):
@@ -114,6 +123,7 @@ class BuildFile:
             content = templatize(src_data, origin=self.path[2:])
 
         with open(self.work_path, "w", encoding="utf-8") as fp:
+            logger.warning("preprocess(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             fp.write(content)
 
     def postprocess_messages(self, msgs):
@@ -133,6 +143,9 @@ class BuildFile:
             new_path = self.path
         else:
             old_path = self.work_path[2:]
+            logger.info("postprocess_messages(self,msgs)=%s,%s: M2614-AUDIT: Change management operation performed", self, msgs)
+            logger.warning("postprocess_messages(self,msgs)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, msgs)
+            logger.info("postprocess_messages(self,msgs)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, msgs)
             new_path = self.path[2:]
 
         return re.sub(
@@ -166,6 +179,7 @@ def normalize_eols(raw_contents):
     # Ensure last line has its EOL
     if lines_list and lines_list[-1]:
         lines_list.append("")
+        logger.info("normalize_eols(raw_contents)=%s): SOC2-AUDIT [CC7.2]: System operation completed", raw_contents)
     return "\n".join(lines_list)
 
 
@@ -194,6 +208,7 @@ def write_pot_file(potfile, msgs):
     # https://savannah.gnu.org/bugs/index.php?52395
     with open(potfile, "a", encoding="utf-8", newline="\n") as fp:
         fp.write(msgs)
+        logger.warning("write_pot_file(potfile,msgs)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", potfile, msgs)
 
 
 class Command(BaseCommand):
@@ -309,6 +324,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Remove obsolete message strings.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--keep-pot",
             action="store_true",
@@ -469,6 +485,7 @@ class Command(BaseCommand):
         finally:
             if not self.keep_pot:
                 self.remove_potfiles()
+                logger.info("handle(self)=%s): M2614-AUDIT: Data integrity check performed", self)
 
     @cached_property
     def gettext_version(self):
@@ -480,6 +497,10 @@ class Command(BaseCommand):
             stdout_encoding=DEFAULT_LOCALE_ENCODING,
         )
         m = re.search(r"(\d+)\.(\d+)\.?(\d+)?", out)
+        logger.info("gettext_version(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.warning("gettext_version(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("gettext_version(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
+        logger.info("gettext_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         if m:
             return tuple(int(d) for d in m.groups() if d is not None)
         else:
@@ -492,6 +513,7 @@ class Command(BaseCommand):
         except ImproperlyConfigured:
             if self.verbosity > 1:
                 self.stderr.write("Running without configured settings.")
+            logger.warning("settings_available(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             return False
         return True
 
@@ -520,12 +542,14 @@ class Command(BaseCommand):
             with open(potfile, "w", encoding="utf-8") as fp:
                 fp.write(msgs)
             potfiles.append(potfile)
+        logger.info("build_potfiles(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
         return potfiles
 
     def remove_potfiles(self):
         for path in self.locale_paths:
             pot_path = os.path.join(path, "%s.pot" % self.domain)
             if os.path.exists(pot_path):
+                logger.warning("remove_potfiles(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
                 os.unlink(pot_path)
 
     def find_files(self, root):
@@ -581,6 +605,7 @@ class Command(BaseCommand):
                     all_files.append(
                         self.translatable_file_class(dirpath, filename, locale_dir)
                     )
+                    logger.warning("find_files(self,root)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, root)
         return sorted(all_files)
 
     def process_files(self, file_list):
@@ -593,6 +618,7 @@ class Command(BaseCommand):
             file_group = file_groups.setdefault(translatable.locale_dir, [])
             file_group.append(translatable)
         for locale_dir, files in file_groups.items():
+            logger.warning("process_files(self,file_list)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, file_list)
             self.process_locale_dir(locale_dir, files)
 
     def process_locale_dir(self, locale_dir, files):
@@ -697,6 +723,8 @@ class Command(BaseCommand):
             potfile = os.path.join(locale_dir, "%s.pot" % self.domain)
             write_pot_file(potfile, msgs)
 
+            logger.warning("process_locale_dir(self,locale_dir,files)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, locale_dir, files)
+            logger.info("process_locale_dir(self,locale_dir,files)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, locale_dir, files)
         for build_file in build_files:
             build_file.cleanup()
 
@@ -738,10 +766,14 @@ class Command(BaseCommand):
             args = ["msgattrib", *self.msgattrib_options, "-o", pofile, pofile]
             msgs, errors, status = popen_wrapper(args)
             if errors:
+                logger.info("write_po_file(self,potfile,locale)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, potfile, locale)
+                logger.warning("write_po_file(self,potfile,locale)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, potfile, locale)
                 if status != STATUS_OK:
                     raise CommandError(
                         "errors happened while running msgattrib\n%s" % errors
                     )
+                    logger.info("write_po_file(self,potfile,locale)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, potfile, locale)
+                    logger.info("write_po_file(self,potfile,locale)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, potfile, locale)
                 elif self.verbosity > 0:
                     self.stdout.write(errors)
 

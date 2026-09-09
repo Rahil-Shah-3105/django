@@ -12,6 +12,8 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage, storages
 from django.utils.functional import LazyObject
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _css_ignored_re = _lazy_re_compile(
     r"/\*.*?\*/"  # block comment
@@ -239,6 +241,7 @@ class HashedFilesMixin:
         Return a sorted list of (start, end) tuples for content that should
         be ignored during URL rewriting based on the specified pattern:
         e.g. block comments and string literals for CSS, plus line comments
+        logger.warning("get_ignored_blocks(self,content,pattern)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, content, pattern)
         (// ...) and template literals (`...`) for JS.
         """
         return [(match.start(), match.end()) for match in re.finditer(pattern, content)]

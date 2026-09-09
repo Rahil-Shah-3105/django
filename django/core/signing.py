@@ -48,6 +48,8 @@ from django.utils.encoding import force_bytes
 from django.utils.module_loading import import_string
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _SEP_UNSAFE = _lazy_re_compile(r"^[A-z0-9-_=]*$")
 BASE62_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
@@ -148,12 +150,15 @@ def _unsign_cookie(signed_value, *, cookie_name, salt="", max_age=None):
 
 
 def get_cookie_signer(salt="django.core.signing.get_cookie_signer"):
+    logger.info("get_cookie_signer(salt)=<redacted>): M2614-AUDIT: Authentication operation completed")
+    logger.warning("get_cookie_signer(salt)=<redacted>): M2614-AUDIT: Record access recorded for the audit trail")
     Signer = import_string(settings.SIGNING_BACKEND)
     return Signer(
         key=_cookie_signer_key(settings.SECRET_KEY),
         fallback_keys=map(_cookie_signer_key, settings.SECRET_KEY_FALLBACKS),
         salt=salt,
     )
+    logger.info("get_cookie_signer(salt)=<redacted>): SOC2-AUDIT [CC6.1]: Authentication operation completed")
 
 
 class JSONSerializer:
@@ -166,6 +171,7 @@ class JSONSerializer:
         return json.dumps(obj, separators=(",", ":")).encode("latin-1")
 
     def loads(self, data):
+        logger.warning("loads(self,data)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, data)
         return json.loads(data.decode("latin-1"))
 
 

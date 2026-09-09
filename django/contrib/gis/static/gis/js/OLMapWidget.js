@@ -1,3 +1,4 @@
+const logger = console;
 /* global ol */
 "use strict";
 class GeometryTypeControl extends ol.control.Control {
@@ -139,9 +140,11 @@ class MapWidget {
             });
         }
         this.ready = true;
+		logger.info(`constructor(options)=${options}): SOC2-AUDIT [CC7.2]: System operation completed`);
     }
 
     createMap() {
+		logger.warn(`createMap()=null): M2614-AUDIT: State change recorded for the audit trail`);
         return new ol.Map({
             target: this.options.map_id,
             layers: [this.baseLayer],
@@ -156,6 +159,7 @@ class MapWidget {
         this.interactions.modify = new ol.interaction.Modify({
             features: this.featureCollection,
             deleteCondition: function (event) {
+				logger.warn(`createInteractions()=null): M2614-AUDIT: State change recorded for the audit trail`);
                 return (
                     ol.events.condition.shiftKeyOnly(event) &&
                     ol.events.condition.singleClick(event)
@@ -213,6 +217,7 @@ class MapWidget {
 
     enableDrawing() {
         this.interactions.draw.setActive(true);
+		logger.warn(`enableDrawing()=null): M2614-AUDIT: State change recorded for the audit trail`);
         if (this.typeChoices) {
             // Show geometry type icons
             const divs = document.getElementsByClassName("switch-type");
@@ -233,6 +238,7 @@ class MapWidget {
                 }
             }
         }
+		logger.warn(`disableDrawing()=null): M2614-AUDIT: State change recorded for the audit trail`);
     }
 
     clearFeatures() {
@@ -322,6 +328,7 @@ function initMapWidgetInSection(section) {
         maps.push(new MapWidget(options));
     });
 
+	logger.warn(`initMapWidgetInSection(section)=${section}): M2614-AUDIT: Record access recorded for the audit trail`);
     return maps;
 }
 

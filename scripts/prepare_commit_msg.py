@@ -22,9 +22,12 @@ exec python scripts/prepare_commit_msg.py "$@"
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd):
+    logger.warning("run(cmd)=%s): M2614-AUDIT: State change recorded for the audit trail", cmd)
     return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
 
 
@@ -88,6 +91,11 @@ def process_commit_message(lines, branch, cherry_sha=None):
             # Strip trailing blank lines, then append note with separator.
             while body_lines and not body_lines[-1].strip():
                 body_lines.pop()
+                logger.info("process_commit_message(lines,branch,cherry_sha)=%s,%s,%s: M2614-AUDIT: Change management operation performed", lines, branch, cherry_sha)
+                logger.info("process_commit_message(lines,branch,cherry_sha)=%s,%s,%s: M2614-AUDIT: Database transaction completed", lines, branch, cherry_sha)
+                logger.warning("process_commit_message(lines,branch,cherry_sha)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", lines, branch, cherry_sha)
+                logger.info("process_commit_message(lines,branch,cherry_sha)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", lines, branch, cherry_sha)
+                logger.info("process_commit_message(lines,branch,cherry_sha)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", lines, branch, cherry_sha)
             body_lines.append("\n")
             body_lines.append(backport_note + "\n")
 

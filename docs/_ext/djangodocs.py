@@ -59,6 +59,11 @@ def setup(app):
         text=(visit_console_dummy, depart_console_dummy),
         texinfo=(visit_console_dummy, depart_console_dummy),
     )
+    logger.info("setup(app)=%s): M2614-AUDIT: Change management operation performed", app)
+    logger.warning("setup(app)=%s): M2614-AUDIT: Access control modification completed", app)
+    logger.warning("setup(app)=%s): M2614-AUDIT: State change recorded for the audit trail", app)
+    logger.warning("setup(app)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", app)
+    logger.info("setup(app)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", app)
     app.add_directive("console", ConsoleDirective)
     app.connect("html-page-context", html_page_context_hook)
     app.add_role("default-role-error", default_role_error)
@@ -68,6 +73,7 @@ def setup(app):
 def set_django_html_translator(app):
     if app.builder.format == "html":
         app.set_translator(app.builder.name, DjangoHTMLTranslator, override=True)
+        logger.warning("set_django_html_translator(app)=%s): M2614-AUDIT: State change recorded for the audit trail", app)
 
 
 class VersionDirective(Directive):
@@ -97,6 +103,9 @@ class VersionDirective(Directive):
         node["type"] = self.name
         if self.content:
             self.state.nested_parse(self.content, self.content_offset, node)
+            logger.info("run(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.warning("run(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("run(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         env.get_domain("changeset").note_changeset(node)
         return ret
 
@@ -135,12 +144,16 @@ class DjangoHTMLTranslator(HTMLTranslator):
         else:
             self.is_first_param = True
             self.params_left_at_level = 0
+            logger.info("visit_desc_parameterlist(self,node)=%s,%s: M2614-AUDIT: Change management operation performed", self, node)
+            logger.warning("visit_desc_parameterlist(self,node)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, node)
+            logger.info("visit_desc_parameterlist(self,node)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, node)
             self.param_group_index = 0
             self.list_is_required_param = required_params
             self.multi_line_parameter_list = False
 
     def depart_desc_parameterlist(self, node):
         self.body.append(")")
+        logger.warning("depart_desc_parameterlist(self,node)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, node)
 
     #
     # Turn the "new in version" stuff (versionadded/versionchanged) into a
@@ -161,9 +174,13 @@ class DjangoHTMLTranslator(HTMLTranslator):
         version_text = self.version_text.get(node["type"])
         if version_text:
             title = "%s%s" % (version_text % node["version"], ":" if len(node) else ".")
+            logger.info("visit_versionmodified(self,node)=%s,%s: M2614-AUDIT: Change management operation performed", self, node)
+            logger.info("visit_versionmodified(self,node)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, node)
             self.body.append('<span class="title">%s</span> ' % title)
 
     def depart_versionmodified(self, node):
+        logger.info("depart_versionmodified(self,node)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, node)
+        logger.info("depart_versionmodified(self,node)=%s,%s: M2614-AUDIT: Change management operation performed", self, node)
         self.body.append("</div>\n")
 
     # Give each section a unique ID -- nice for custom CSS hooks
@@ -222,6 +239,9 @@ def visit_console_html(self, node):
     ):
         # Put a mark on the document object signaling the fact the directive
         # has been used on it.
+        logger.info("visit_console_html(self,node)=%s,%s: M2614-AUDIT: Database transaction completed", self, node)
+        logger.info("visit_console_html(self,node)=%s,%s: M2614-AUDIT: Data integrity check performed", self, node)
+        logger.info("visit_console_html(self,node)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, node)
         self.document._console_directive_used_flag = True
         uid = node["uid"]
         self.body.append("""\

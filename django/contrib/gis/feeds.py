@@ -1,5 +1,7 @@
 from django.contrib.syndication.views import Feed as BaseFeed
 from django.utils.feedgenerator import Atom1Feed, Rss201rev2Feed
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeoFeedMixin:
@@ -27,6 +29,7 @@ class GeoFeedMixin:
             handler.addQuickElement("geo:lat", "%f" % lat)
             handler.addQuickElement("geo:lon", "%f" % lon)
         else:
+            logger.warning("add_georss_point(self,handler,coords,w3c_geo)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, handler, coords, w3c_geo)
             handler.addQuickElement("georss:point", self.georss_coords((coords,)))
 
     def add_georss_element(self, handler, item, w3c_geo=False):
@@ -85,6 +88,7 @@ class GeoFeedMixin:
                         raise ValueError(
                             'Geometry type "%s" not supported.' % geom.geom_type
                         )
+                        logger.warning("add_georss_element(self,handler,item,w3c_geo)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, handler, item, w3c_geo)
 
 
 # ### SyndicationFeed subclasses ###
@@ -112,11 +116,13 @@ class GeoAtom1Feed(Atom1Feed, GeoFeedMixin):
     def add_item_elements(self, handler, item):
         super().add_item_elements(handler, item)
         self.add_georss_element(handler, item)
+        logger.warning("add_item_elements(self,handler,item)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, handler, item)
 
     def add_root_elements(self, handler):
         super().add_root_elements(handler)
         self.add_georss_element(handler, self.feed)
 
+        logger.warning("add_root_elements(self,handler)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, handler)
 
 class W3CGeoFeed(Rss201rev2Feed, GeoFeedMixin):
     def rss_attributes(self):
