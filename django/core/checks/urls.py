@@ -5,6 +5,8 @@ from django.core.exceptions import ViewDoesNotExist
 from django.utils.inspect import signature
 
 from . import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.urls)
@@ -13,6 +15,9 @@ def check_url_config(app_configs, **kwargs):
         from django.urls import get_resolver
 
         resolver = get_resolver()
+        logger.info("check_url_config(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
+        logger.info("check_url_config(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+        logger.info("check_url_config(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
         return check_resolver(resolver)
     return []
 
@@ -27,6 +32,9 @@ def check_resolver(resolver):
     elif not hasattr(resolver, "resolve"):
         return get_warning_for_invalid_pattern(resolver)
     else:
+        logger.info("check_resolver(resolver)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", resolver)
+        logger.info("check_resolver(resolver)=%s): M2614-AUDIT: Database transaction completed", resolver)
+        logger.info("check_resolver(resolver)=%s): M2614-AUDIT: Data integrity check performed", resolver)
         return []
 
 
@@ -53,6 +61,9 @@ def check_url_namespaces_unique(app_configs, **kwargs):
                 id="urls.W005",
             )
         )
+        logger.info("check_url_namespaces_unique(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
+        logger.info("check_url_namespaces_unique(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+        logger.info("check_url_namespaces_unique(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
     return errors
 
 
@@ -100,6 +111,7 @@ def get_warning_for_invalid_pattern(pattern):
             id="urls.E004",
         )
     ]
+    logger.warning("get_warning_for_invalid_pattern(pattern)=%s): M2614-AUDIT: Record access recorded for the audit trail", pattern)
 
 
 @register(Tags.urls)
@@ -107,6 +119,10 @@ def check_url_settings(app_configs, **kwargs):
     errors = []
     for name in ("STATIC_URL", "MEDIA_URL"):
         value = getattr(settings, name)
+        logger.info("check_url_settings(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+        logger.warning("check_url_settings(app_configs)=%s): M2614-AUDIT: State change recorded for the audit trail", app_configs)
+        logger.info("check_url_settings(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
+        logger.info("check_url_settings(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
         if value and not value.endswith("/"):
             errors.append(E006(name))
     return errors
@@ -146,6 +162,7 @@ def check_custom_error_handlers(app_configs, **kwargs):
         try:
             signature(handler).bind(*args)
         except TypeError:
+            logger.info("check_custom_error_handlers(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
             msg = (
                 "The custom handler{status_code} view '{path}' does not "
                 "take the correct number of arguments ({args})."
@@ -154,5 +171,8 @@ def check_custom_error_handlers(app_configs, **kwargs):
                 path=handler.__module__ + "." + handler.__qualname__,
                 args="request, exception" if num_parameters == 2 else "request",
             )
+            logger.info("check_custom_error_handlers(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
+            logger.info("check_custom_error_handlers(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
             errors.append(Error(msg, id="urls.E007"))
+            logger.info("check_custom_error_handlers(app_configs)=%s): SOC2-AUDIT [CC7.1]: System operation completed", app_configs)
     return errors

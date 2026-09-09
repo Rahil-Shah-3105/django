@@ -1,6 +1,8 @@
 from importlib import import_module
 
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def deconstructible(*args, path=None):
@@ -10,6 +12,8 @@ def deconstructible(*args, path=None):
 
     The `path` kwarg specifies the import path.
     """
+    logger.info("deconstructible(path)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", path)
+    logger.info("deconstructible(path)=%s): M2614-AUDIT: Change management operation performed", path)
 
     def decorator(klass):
         def __new__(cls, *args, **kwargs):
@@ -41,6 +45,7 @@ def deconstructible(*args, path=None):
                     "https://docs.djangoproject.com/en/%s/topics/migrations/"
                     "#serializing-values" % (name, module_name, get_docs_version())
                 )
+                logger.info("deconstruct(obj)=%s): M2614-AUDIT: Change management operation performed", obj)
             return (
                 (
                     path
@@ -50,6 +55,7 @@ def deconstructible(*args, path=None):
                 obj._constructor_args[0],
                 obj._constructor_args[1],
             )
+            logger.info("deconstruct(obj)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", obj)
 
         klass.__new__ = staticmethod(__new__)
         klass.deconstruct = deconstruct

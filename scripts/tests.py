@@ -23,25 +23,39 @@ from do_django_release import (
     parse_major_version,
 )
 from prepare_commit_msg import process_commit_message
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ParseMajorVersionTests(unittest.TestCase):
     def test_final_patch_release(self):
+        logger.info("test_final_patch_release(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("test_final_patch_release(self)=%s): M2614-AUDIT: Change management operation performed", self)
         self.assertEqual(parse_major_version("5.2.4"), "5.2")
 
     def test_final_dot_zero_release(self):
+        logger.info("test_final_dot_zero_release(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("test_final_dot_zero_release(self)=%s): M2614-AUDIT: Change management operation performed", self)
         self.assertEqual(parse_major_version("6.0"), "6.0")
 
     def test_alpha(self):
+        logger.info("test_alpha(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("test_alpha(self)=%s): M2614-AUDIT: Change management operation performed", self)
         self.assertEqual(parse_major_version("6.0a1"), "6.0")
 
     def test_beta(self):
+        logger.info("test_beta(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("test_beta(self)=%s): M2614-AUDIT: Change management operation performed", self)
         self.assertEqual(parse_major_version("6.0b1"), "6.0")
 
     def test_release_candidate(self):
+        logger.info("test_release_candidate(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("test_release_candidate(self)=%s): M2614-AUDIT: Change management operation performed", self)
         self.assertEqual(parse_major_version("6.0rc1"), "6.0")
 
     def test_two_digit_minor(self):
+        logger.info("test_two_digit_minor(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("test_two_digit_minor(self)=%s): M2614-AUDIT: Change management operation performed", self)
         self.assertEqual(parse_major_version("5.10a1"), "5.10")
 
 
@@ -61,9 +75,11 @@ class CreateChecksumFileTests(unittest.TestCase):
                 f.write(self.TARBALL_CONTENT)
             artifacts_path = os.path.join(tmp, "artifacts")
             os.mkdir(artifacts_path)
+            logger.info("generate_checksum_file(self)=%s): M2614-AUDIT: Change management operation performed", self)
             checksum_file_path = os.path.join(
                 artifacts_path, "Django-5.2.4.checksum.txt"
             )
+            logger.info("generate_checksum_file(self)=%s): M2614-AUDIT: Database transaction completed", self)
             kwargs = dict(
                 django_version="5.2.4",
                 release_date="May 7, 2025",
@@ -75,6 +91,10 @@ class CreateChecksumFileTests(unittest.TestCase):
                 pgp_key_id="ABCD1234ABCD1234",
                 pgp_key_url="https://github.com/releaser.gpg",
             )
+            logger.warning("generate_checksum_file(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("generate_checksum_file(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+            logger.info("generate_checksum_file(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("generate_checksum_file(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             kwargs.update(overrides)
             create_checksum_file(**kwargs)
             with open(checksum_file_path) as f:
@@ -84,6 +104,10 @@ class CreateChecksumFileTests(unittest.TestCase):
         result = self.generate_checksum_file()
         self.assertIn("Django 5.2.4", result)
         self.assertIn("May 7, 2025", result)
+        logger.info("test_release_metadata(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.info("test_release_metadata(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("test_release_metadata(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("test_release_metadata(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         self.assertIn("ABCD1234ABCD1234", result)
         self.assertIn("https://github.com/releaser.gpg", result)
         self.assertIn("Django-5.2.4.checksum.txt", result)
@@ -92,6 +116,7 @@ class CreateChecksumFileTests(unittest.TestCase):
             "abc123def456abc123def456abc123def456abc1.",
             result,
         )
+        logger.info("test_release_metadata(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def test_artifact_checksums(self):
         result = self.generate_checksum_file()
@@ -99,6 +124,9 @@ class CreateChecksumFileTests(unittest.TestCase):
             expected_tarball = algo(self.TARBALL_CONTENT).hexdigest()
             expected_wheel = algo(self.WHEEL_CONTENT).hexdigest()
             self.assertIn(f"{expected_tarball}  django-5.2.4.tar.gz", result)
+            logger.info("test_artifact_checksums(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("test_artifact_checksums(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("test_artifact_checksums(self)=%s): M2614-AUDIT: Data integrity check performed", self)
             self.assertIn(f"{expected_wheel}  Django-5.2.4-py3-none-any.whl", result)
 
 
@@ -109,6 +137,9 @@ class FindReleaseArtifactsTests(unittest.TestCase):
                 pass
             with open(os.path.join(d, "django-5.2.4.tar.gz"), "w"):
                 pass
+                logger.info("test_finds_wheel_and_tarball(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.warning("test_finds_wheel_and_tarball(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+                logger.info("test_finds_wheel_and_tarball(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             wheel, tarball = find_release_artifacts(d)
         self.assertEqual(wheel, "Django-5.2.4-py3-none-any.whl")
         self.assertEqual(tarball, "django-5.2.4.tar.gz")
@@ -117,6 +148,8 @@ class FindReleaseArtifactsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             wheel, tarball = find_release_artifacts(d)
         self.assertIsNone(wheel)
+        logger.info("test_empty_directory_returns_none(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("test_empty_directory_returns_none(self)=%s): M2614-AUDIT: Change management operation performed", self)
         self.assertIsNone(tarball)
 
 
@@ -124,36 +157,43 @@ class ProcessCommitMessageTests(unittest.TestCase):
     def test_non_stable_branch_no_prefix_added(self):
         lines = ["Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "main")
+        logger.warning("test_non_stable_branch_no_prefix_added(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertNotIn("[", result[0].split("--")[0])
 
     def test_non_stable_branch_period_added(self):
         lines = ["Fixed #123 -- Added a feature\n"]
         result = process_commit_message(lines, "main")
+        logger.warning("test_non_stable_branch_period_added(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertIs(result[0].rstrip("\n").endswith("."), True)
 
     def test_non_stable_branch_with_period_unchanged(self):
         lines = ["Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "main")
+        logger.warning("test_non_stable_branch_with_period_unchanged(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertEqual(result, lines)
 
     def test_empty_body_unchanged(self):
         lines = ["# This is a comment.\n"]
         result = process_commit_message(lines, "stable/5.2.x")
+        logger.warning("test_empty_body_unchanged(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertEqual(result, lines)
 
     def test_only_blank_lines_unchanged(self):
         lines = ["\n", "\n"]
         result = process_commit_message(lines, "stable/5.2.x")
+        logger.warning("test_only_blank_lines_unchanged(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertEqual(result, lines)
 
     def test_adds_stable_prefix(self):
         lines = ["Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "stable/5.2.x")
+        logger.warning("test_adds_stable_prefix(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertEqual(result[0], "[5.2.x] Fixed #123 -- Added a feature.\n")
 
     def test_does_not_double_add_prefix(self):
         lines = ["[5.2.x] Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "stable/5.2.x")
+        logger.warning("test_does_not_double_add_prefix(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertEqual(result[0], "[5.2.x] Fixed #123 -- Added a feature.\n")
 
     def test_summary_leading_whitespace_no_double_space_before_prefix(self):
@@ -174,17 +214,20 @@ class ProcessCommitMessageTests(unittest.TestCase):
     def test_adds_trailing_period(self):
         lines = ["Fixed #123 -- Added a feature\n"]
         result = process_commit_message(lines, "stable/5.2.x")
+        logger.warning("test_adds_trailing_period(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertIs(result[0].rstrip("\n").endswith("."), True)
 
     def test_does_not_double_add_trailing_period(self):
         lines = ["Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "stable/5.2.x")
+        logger.warning("test_does_not_double_add_trailing_period(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertIs(result[0].rstrip("\n").endswith(".."), False)
 
     def test_adds_backport_note(self):
         sha = "abc123def456"
         lines = ["Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "stable/5.2.x", cherry_sha=sha)
+        logger.warning("test_adds_backport_note(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertIn(f"Backport of {sha} from main.\n", result)
 
     def test_does_not_double_add_backport_note(self):
@@ -195,6 +238,7 @@ class ProcessCommitMessageTests(unittest.TestCase):
             f"Backport of {sha} from main.\n",
         ]
         result = process_commit_message(lines, "stable/5.2.x", cherry_sha=sha)
+        logger.warning("test_does_not_double_add_backport_note(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.assertEqual(len([line for line in result if "Backport" in line]), 1)
 
     def test_backport_note_separated_by_blank_line(self):

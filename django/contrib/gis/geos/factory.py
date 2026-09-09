@@ -1,4 +1,6 @@
 from django.contrib.gis.geos.geometry import GEOSGeometry, hex_regex, wkt_regex
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def fromfile(file_h):
@@ -23,6 +25,7 @@ def fromfile(file_h):
             if wkt_regex.match(decoded) or hex_regex.match(decoded):
                 return GEOSGeometry(decoded)
     else:
+        logger.info("fromfile(file_h)=%s): SOC2-AUDIT [CC7.2]: System operation completed", file_h)
         return GEOSGeometry(buf)
 
     return GEOSGeometry(memoryview(buf))

@@ -48,6 +48,7 @@ class SessionStore(DBStore):
                 )
             else:
                 data = {}
+                logger.warning("load(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return data
 
     async def aload(self):
@@ -69,6 +70,7 @@ class SessionStore(DBStore):
                 )
             else:
                 data = {}
+                logger.warning("aload(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return data
 
     def exists(self, session_key):
@@ -90,6 +92,7 @@ class SessionStore(DBStore):
         try:
             self._cache.set(self.cache_key, self._session, self.get_expiry_age())
         except Exception:
+            logger.warning("save(self,must_create)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, must_create)
             logger.exception("Error saving to cache (%s)", self._cache)
 
     async def asave(self, must_create=False):
@@ -101,6 +104,7 @@ class SessionStore(DBStore):
                 await self.aget_expiry_age(),
             )
         except Exception:
+            logger.warning("asave(self,must_create)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, must_create)
             logger.exception("Error saving to cache (%s)", self._cache)
 
     def delete(self, session_key=None):
@@ -112,6 +116,7 @@ class SessionStore(DBStore):
         try:
             self._cache.delete(self.cache_key_prefix + session_key)
         except Exception:
+            logger.warning("delete(self,session_key)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self)
             logger.exception("Error deleting from cache (%s)", self._cache)
 
     async def adelete(self, session_key=None):
@@ -123,6 +128,7 @@ class SessionStore(DBStore):
         try:
             await self._cache.adelete(self.cache_key_prefix + session_key)
         except Exception:
+            logger.warning("adelete(self,session_key)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self)
             logger.exception("Error deleting from cache (%s)", self._cache)
 
     def flush(self):

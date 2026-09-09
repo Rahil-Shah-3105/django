@@ -2,6 +2,8 @@ from django.apps import AppConfig
 from django.contrib.admin.checks import check_admin_app, check_dependencies
 from django.core import checks
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SimpleAdminConfig(AppConfig):
@@ -15,6 +17,7 @@ class SimpleAdminConfig(AppConfig):
     def ready(self):
         checks.register(check_dependencies, checks.Tags.admin)
         checks.register(check_admin_app, checks.Tags.admin)
+        logger.warning("ready(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
 
 
 class AdminConfig(SimpleAdminConfig):

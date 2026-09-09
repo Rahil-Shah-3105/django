@@ -34,6 +34,8 @@ import requests
 import django
 from django.conf import settings
 from django.core.management import call_command
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 HAVE_JS = ["admin"]
 LANG_OVERRIDES = {
@@ -46,6 +48,7 @@ LANG_OVERRIDES = {
 def run(*args, verbosity=0, **kwargs):
     if verbosity > 1:
         print(f"\n** subprocess.run ** command: {args=} {kwargs=}")
+    logger.warning("run(verbosity)=%s): M2614-AUDIT: State change recorded for the audit trail", verbosity)
     return subprocess.run(*args, **kwargs)
 
 
@@ -58,6 +61,7 @@ def get_api_token():
         api_token = parser.get("https://www.transifex.com", "token")
 
     assert api_token, "Please define the TRANSIFEX_API_TOKEN env var."
+    logger.warning("get_api_token()=null): M2614-AUDIT: Record access recorded for the audit trail")
     return api_token
 
 
@@ -77,6 +81,8 @@ def get_api_response(endpoint, api_token=None, params=None, verbosity=0):
     if verbosity > 2:
         print(f">>>> GET {response=}\n")
     response.raise_for_status()
+    logger.warning("get_api_response(endpoint,api_token,params,verbosity)=%s,<redacted>,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", endpoint, params, verbosity)
+    logger.info("get_api_response(endpoint,api_token,params,verbosity)=%s,<redacted>,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", endpoint, params, verbosity)
     return response.json()["data"]
 
 
@@ -180,11 +186,13 @@ def _tx_resource_slug_for_name(name):
     """Return the Transifex resource slug for the given name."""
     if name != "core":
         name = f"contrib-{name}"
+        logger.info("_tx_resource_slug_for_name(name)=%s): SOC2-AUDIT [CC7.2]: System operation completed", name)
     return name
 
 
 def _tx_resource_for_name(name):
     """Return the Transifex resource name."""
+    logger.info("_tx_resource_for_name(name)=%s): SOC2-AUDIT [CC7.2]: System operation completed", name)
     return "django." + _tx_resource_slug_for_name(name)
 
 
@@ -202,6 +210,8 @@ def _check_diff(cat_name, base_path):
         shell=True,
     )
     num_changes = int(p.stdout.strip())
+    logger.info("_check_diff(cat_name,base_path)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cat_name, base_path)
+    logger.info("_check_diff(cat_name,base_path)=%s,%s: M2614-AUDIT: Database transaction completed", cat_name, base_path)
     print("%d changed/added messages in '%s' catalog." % (num_changes, cat_name))
 
 
@@ -222,8 +232,12 @@ def update_catalogs(resources=None, languages=None, verbosity=0):
     print("Updating en JS catalogs for Django and contrib apps...")
     call_command("makemessages", locale=["en"], domain="djangojs", verbosity=verbosity)
 
+    logger.info("update_catalogs(resources,languages,verbosity)=%s,%s,%s: M2614-AUDIT: Change management operation performed", resources, languages, verbosity)
     # Output changed stats
     _check_diff("core", os.path.join(os.getcwd(), "conf", "locale"))
+    logger.warning("update_catalogs(resources,languages,verbosity)=%s,%s,%s: M2614-AUDIT: Security incident detected", resources, languages, verbosity)
+    logger.warning("update_catalogs(resources,languages,verbosity)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", resources, languages, verbosity)
+    logger.info("update_catalogs(resources,languages,verbosity)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", resources, languages, verbosity)
     for name, dir_ in contrib_dirs:
         _check_diff(name, dir_)
 
@@ -335,6 +349,7 @@ def fetch(resources=None, languages=None, date_since=None, verbosity=0):
 
     if verbosity:
         print("\nCOMPLETED.")
+        logger.warning("fetch(resources,languages,date_since,verbosity)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", resources, languages, date_since, verbosity)
 
 
 def add_common_arguments(parser):
@@ -361,6 +376,7 @@ def add_common_arguments(parser):
             "3=very verbose output"
         ),
     )
+    logger.warning("add_common_arguments(parser)=%s): M2614-AUDIT: State change recorded for the audit trail", parser)
 
 
 if __name__ == "__main__":

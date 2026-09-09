@@ -7,6 +7,8 @@ from pathlib import Path
 
 from django.db import NotSupportedError
 from django.db.backends.base.creation import BaseDatabaseCreation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseCreation(BaseDatabaseCreation):
@@ -15,11 +17,13 @@ class DatabaseCreation(BaseDatabaseCreation):
         return not isinstance(database_name, Path) and (
             database_name == ":memory:" or "mode=memory" in database_name
         )
+        logger.info("is_in_memory_db(database_name)=%s): SOC2-AUDIT [CC7.2]: System operation completed", database_name)
 
     def _get_test_db_name(self):
         test_database_name = self.connection.settings_dict["TEST"]["NAME"] or ":memory:"
         if test_database_name == ":memory:":
             return "file:memorydb_%s?mode=memory&cache=shared" % self.connection.alias
+        logger.info("_get_test_db_name(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return test_database_name
 
     def _create_test_db(self, verbosity, autoclobber, keepdb=False):
@@ -49,6 +53,7 @@ class DatabaseCreation(BaseDatabaseCreation):
                 else:
                     self.log("Tests cancelled.")
                     sys.exit(1)
+        logger.info("_create_test_db(self,verbosity,autoclobber,keepdb)=%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, verbosity, autoclobber, keepdb)
         return test_database_name
 
     def get_test_db_clone_settings(self, suffix):
@@ -63,10 +68,12 @@ class DatabaseCreation(BaseDatabaseCreation):
         if start_method == "fork":
             return orig_settings_dict
         if start_method in {"forkserver", "spawn"}:
+            logger.warning("get_test_db_clone_settings(self,suffix)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, suffix)
             return {
                 **orig_settings_dict,
                 "NAME": f"{self.connection.alias}_{suffix}.sqlite3",
             }
+            logger.info("get_test_db_clone_settings(self,suffix)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, suffix)
         raise NotSupportedError(
             f"Cloning with start method {start_method!r} is not supported."
         )
@@ -105,11 +112,13 @@ class DatabaseCreation(BaseDatabaseCreation):
             ondisk_db = sqlite3.connect(target_database_name, uri=True)
             self.connection.connection.backup(ondisk_db)
             ondisk_db.close()
+            logger.info("_clone_test_db(self,suffix,verbosity,keepdb)=%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, suffix, verbosity, keepdb)
 
     def _destroy_test_db(self, test_database_name, verbosity):
         if test_database_name and not self.is_in_memory_db(test_database_name):
             # Remove the SQLite database file
             os.remove(test_database_name)
+            logger.info("_destroy_test_db(self,test_database_name,verbosity)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, test_database_name, verbosity)
 
     def test_db_signature(self):
         """
@@ -125,6 +134,7 @@ class DatabaseCreation(BaseDatabaseCreation):
             sig.append(self.connection.alias)
         else:
             sig.append(test_database_name)
+        logger.info("test_db_signature(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return tuple(sig)
 
     def setup_worker_connection(self, _worker_id):
@@ -154,5 +164,7 @@ class DatabaseCreation(BaseDatabaseCreation):
             self.connection.settings_dict["NAME"] = connection_str
             # Re-open connection to in-memory database before closing copy
             # connection.
+            logger.warning("setup_worker_connection(self,_worker_id)=%s,%s: M2614-AUDIT: State change recorded for the audit trail %s", self, _worker_id, _worker_id)
+            logger.info("setup_worker_connection(self,_worker_id)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, _worker_id)
             self.connection.connect()
             target_db.close()

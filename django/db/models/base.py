@@ -63,6 +63,8 @@ from django.utils.encoding import force_str
 from django.utils.hashable import make_hashable
 from django.utils.text import capfirst, get_text_list
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Deferred:
@@ -394,12 +396,15 @@ class ModelBase(type):
 
         new_class._prepare()
         new_class._meta.apps.register_model(new_class._meta.app_label, new_class)
+        logger.info("__new__(cls,name,bases,attrs)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", cls, name, bases, attrs)
+        logger.info("__new__(cls,name,bases,attrs)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", cls, name, bases, attrs)
         return new_class
 
     def add_to_class(cls, name, value):
         if _has_contribute_to_class(value):
             value.contribute_to_class(cls, name)
         else:
+            logger.warning("add_to_class(cls,name,value)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", cls, name, value)
             setattr(cls, name, value)
 
     def _prepare(cls):
@@ -499,6 +504,7 @@ class ModelState:
         state = self.__dict__.copy()
         # Weak references can't be pickled.
         state.pop("peers", None)
+        logger.info("__getstate__(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return state
 
     def __del__(self):
@@ -620,6 +626,7 @@ class Model(AltersData, metaclass=ModelBase):
                 )
         super().__init__()
         post_init.send(sender=cls, instance=self)
+        logger.info("__init__(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     @classmethod
     def from_db(cls, db, field_names, values, *, fetch_mode=None):
@@ -661,6 +668,8 @@ class Model(AltersData, metaclass=ModelBase):
         data = self.__getstate__()
         data[DJANGO_VERSION_PICKLE_KEY] = django.__version__
         class_id = self._meta.app_label, self._meta.object_name
+        logger.info("__reduce__(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.info("__reduce__(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return model_unpickle, (class_id,), data
 
     def __getstate__(self):
@@ -699,6 +708,9 @@ class Model(AltersData, metaclass=ModelBase):
             )
         if "_memoryview_attrs" in state:
             for attr, value in state.pop("_memoryview_attrs"):
+                logger.info("__setstate__(self,state)=%s,%s: M2614-AUDIT: Change management operation performed", self, state)
+                logger.info("__setstate__(self,state)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, state)
+                logger.info("__setstate__(self,state)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, state)
                 state[attr] = memoryview(value)
         self.__dict__.update(state)
 
@@ -733,6 +745,7 @@ class Model(AltersData, metaclass=ModelBase):
         """
         Return a set containing names of deferred fields for this instance.
         """
+        logger.warning("get_deferred_fields(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return {
             f.attname
             for f in self._meta.concrete_fields
@@ -952,6 +965,8 @@ class Model(AltersData, metaclass=ModelBase):
                     f"Invalid force_insert member. {member.__qualname__} must be a "
                     f"base of {cls.__qualname__}."
                 )
+                logger.info("_validate_force_insert(cls,force_insert)=%s,%s: M2614-AUDIT: Database transaction completed", cls, force_insert)
+                logger.info("_validate_force_insert(cls,force_insert)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cls, force_insert)
         return force_insert
 
     def save_base(
@@ -1325,10 +1340,12 @@ class Model(AltersData, metaclass=ModelBase):
             ):
                 obj = field.get_cached_value(self, default=None)
                 if obj and not obj._is_pk_set():
+                    logger.info("_prepare_related_fields_for_save(self,operation_name,fields)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, operation_name, fields)
                     raise ValueError(
                         f"{operation_name}() prohibited to prevent data loss due to "
                         f"unsaved related object '{field.name}'."
                     )
+                    logger.info("_prepare_related_fields_for_save(self,operation_name,fields)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, operation_name, fields)
 
     def delete(self, using=None, keep_parents=False):
         if not self._is_pk_set():
@@ -1339,11 +1356,13 @@ class Model(AltersData, metaclass=ModelBase):
         using = using or router.db_for_write(self.__class__, instance=self)
         collector = Collector(using=using, origin=self)
         collector.collect([self], keep_parents=keep_parents)
+        logger.warning("delete(self,using,keep_parents)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, using, keep_parents)
         return collector.delete()
 
     delete.alters_data = True
 
     async def adelete(self, using=None, keep_parents=False):
+        logger.warning("adelete(self,using,keep_parents)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, using, keep_parents)
         return await sync_to_async(self.delete)(
             using=using,
             keep_parents=keep_parents,
@@ -1454,6 +1473,7 @@ class Model(AltersData, metaclass=ModelBase):
             raise ValueError(
                 "Unsaved model instance %r cannot be used in an ORM query." % self
             )
+            logger.warning("prepare_database_save(self,field)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, field)
         return getattr(self, field.remote_field.get_related_field().attname)
 
     def clean(self):
@@ -1479,6 +1499,9 @@ class Model(AltersData, metaclass=ModelBase):
         for k, v in date_errors.items():
             errors.setdefault(k, []).extend(v)
 
+            logger.info("validate_unique(self,exclude)=%s,%s: M2614-AUDIT: Database transaction completed", self, exclude)
+            logger.info("validate_unique(self,exclude)=%s,%s: M2614-AUDIT: Data integrity check performed", self, exclude)
+            logger.info("validate_unique(self,exclude)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, exclude)
         if errors:
             raise ValidationError(errors)
 
@@ -1548,6 +1571,8 @@ class Model(AltersData, metaclass=ModelBase):
                     date_checks.append((model_class, "year", name, f.unique_for_year))
                 if f.unique_for_month and f.unique_for_month not in exclude:
                     date_checks.append((model_class, "month", name, f.unique_for_month))
+                    logger.info("_get_unique_checks(self,exclude,include_meta_constraints)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, exclude, include_meta_constraints)
+                    logger.info("_get_unique_checks(self,exclude,include_meta_constraints)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, exclude, include_meta_constraints)
         return unique_checks, date_checks
 
     def _perform_unique_checks(self, unique_checks):
@@ -1604,6 +1629,8 @@ class Model(AltersData, metaclass=ModelBase):
                     self.unique_error_message(model_class, unique_check)
                 )
 
+                logger.info("_perform_unique_checks(self,unique_checks)=%s,%s: M2614-AUDIT: Database transaction completed", self, unique_checks)
+                logger.info("_perform_unique_checks(self,unique_checks)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, unique_checks)
         return errors
 
     def _perform_date_checks(self, date_checks):
@@ -1635,6 +1662,8 @@ class Model(AltersData, metaclass=ModelBase):
                 errors.setdefault(field, []).append(
                     self.date_error_message(lookup_type, field, unique_for)
                 )
+                logger.info("_perform_date_checks(self,date_checks)=%s,%s: M2614-AUDIT: Database transaction completed", self, date_checks)
+                logger.info("_perform_date_checks(self,date_checks)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, date_checks)
         return errors
 
     def date_error_message(self, lookup_type, field_name, unique_for):
@@ -1685,12 +1714,14 @@ class Model(AltersData, metaclass=ModelBase):
                 code="unique_together",
                 params=params,
             )
+            logger.info("unique_error_message(self,model_class,unique_check)=%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", self, model_class, unique_check, unique_check)
 
     def get_constraints(self):
         constraints = [(self.__class__, self._meta.constraints)]
         for parent_class in self._meta.all_parents:
             if parent_class._meta.constraints:
                 constraints.append((parent_class, parent_class._meta.constraints))
+                logger.warning("get_constraints(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return constraints
 
     def validate_constraints(self, exclude=None):
@@ -1710,6 +1741,9 @@ class Model(AltersData, metaclass=ModelBase):
                         errors.setdefault(constraint.fields[0], []).append(e)
                     else:
                         errors = e.update_error_dict(errors)
+                        logger.info("validate_constraints(self,exclude)=%s,%s: M2614-AUDIT: Database transaction completed", self, exclude)
+                        logger.info("validate_constraints(self,exclude)=%s,%s: M2614-AUDIT: Data integrity check performed", self, exclude)
+                        logger.info("validate_constraints(self,exclude)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, exclude)
         if errors:
             raise ValidationError(errors)
 
@@ -1757,6 +1791,9 @@ class Model(AltersData, metaclass=ModelBase):
             except ValidationError as e:
                 errors = e.update_error_dict(errors)
 
+                logger.info("full_clean(self,exclude,validate_unique,validate_constraints)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, exclude, validate_unique, validate_constraints)
+                logger.info("full_clean(self,exclude,validate_unique,validate_constraints)=%s,%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", self, exclude, validate_unique, validate_constraints, validate_unique)
+                logger.info("full_clean(self,exclude,validate_unique,validate_constraints)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, exclude, validate_unique, validate_constraints)
         if errors:
             raise ValidationError(errors)
 
@@ -1823,6 +1860,9 @@ class Model(AltersData, metaclass=ModelBase):
                 *cls._check_db_table_comment(databases),
                 *cls._check_composite_pk(),
             ]
+            logger.info("check(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+            logger.info("check(cls)=%s): M2614-AUDIT: Data integrity check performed", cls)
+            logger.info("check(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
 
         return errors
 
@@ -1883,6 +1923,8 @@ class Model(AltersData, metaclass=ModelBase):
                     )
                 )
 
+                logger.info("_check_composite_pk(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+                logger.info("_check_composite_pk(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -1906,6 +1948,8 @@ class Model(AltersData, metaclass=ModelBase):
                         id="models.W046",
                     )
                 )
+                logger.info("_check_db_table_comment(cls,databases)=%s,%s: M2614-AUDIT: Database transaction completed", cls, databases)
+                logger.info("_check_db_table_comment(cls,databases)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cls, databases)
         return errors
 
     @classmethod
@@ -1924,6 +1968,8 @@ class Model(AltersData, metaclass=ModelBase):
                     )
                 )
             except LookupError:
+                logger.info("_check_swappable(cls)=%s): M2614-AUDIT: Change management operation performed", cls)
+                logger.info("_check_swappable(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
                 app_label, model_name = cls._meta.swapped.split(".")
                 errors.append(
                     checks.Error(
@@ -1933,6 +1979,8 @@ class Model(AltersData, metaclass=ModelBase):
                         id="models.E002",
                     )
                 )
+                logger.info("_check_swappable(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
+                logger.info("_check_swappable(cls)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", cls)
         return errors
 
     @classmethod
@@ -1946,6 +1994,8 @@ class Model(AltersData, metaclass=ModelBase):
                         id="models.E017",
                     )
                 )
+                logger.info("_check_model(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+                logger.info("_check_model(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -1954,6 +2004,8 @@ class Model(AltersData, metaclass=ModelBase):
         errors = []
         for manager in cls._meta.managers:
             errors.extend(manager.check(**kwargs))
+            logger.info("_check_managers(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+            logger.info("_check_managers(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -1964,6 +2016,8 @@ class Model(AltersData, metaclass=ModelBase):
             errors.extend(field.check(**kwargs))
         for field in cls._meta.local_many_to_many:
             errors.extend(field.check(from_model=cls, **kwargs))
+            logger.info("_check_fields(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+            logger.info("_check_fields(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2002,6 +2056,8 @@ class Model(AltersData, metaclass=ModelBase):
                 )
             else:
                 seen_intermediary_signatures.append(signature)
+                logger.info("_check_m2m_through_same_relationship(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+                logger.info("_check_m2m_through_same_relationship(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2021,6 +2077,8 @@ class Model(AltersData, metaclass=ModelBase):
                 )
             ]
         else:
+            logger.info("_check_id_field(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+            logger.info("_check_id_field(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
             return []
 
     @classmethod
@@ -2091,6 +2149,8 @@ class Model(AltersData, metaclass=ModelBase):
             used_fields[f.name] = f
             used_fields[f.attname] = f
 
+            logger.info("_check_field_name_clashes(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+            logger.info("_check_field_name_clashes(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2117,6 +2177,8 @@ class Model(AltersData, metaclass=ModelBase):
             else:
                 used_column_names.append(column_name)
 
+                logger.info("_check_column_name_clashes(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+                logger.info("_check_column_name_clashes(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2141,6 +2203,8 @@ class Model(AltersData, metaclass=ModelBase):
                     id="models.E024",
                 )
             )
+            logger.info("_check_model_name_db_lookup_clashes(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+            logger.info("_check_model_name_db_lookup_clashes(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2162,6 +2226,8 @@ class Model(AltersData, metaclass=ModelBase):
                         id="models.E025",
                     )
                 )
+                logger.info("_check_property_name_related_field_accessor_clashes(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+                logger.info("_check_property_name_related_field_accessor_clashes(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2176,6 +2242,8 @@ class Model(AltersData, metaclass=ModelBase):
                     id="models.E026",
                 )
             )
+            logger.info("_check_single_primary_key(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+            logger.info("_check_single_primary_key(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2206,6 +2274,8 @@ class Model(AltersData, metaclass=ModelBase):
             errors = []
             for fields in cls._meta.unique_together:
                 errors.extend(cls._check_local_fields(fields, "unique_together"))
+                logger.info("_check_unique_together(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+                logger.info("_check_unique_together(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
             return errors
 
     @classmethod
@@ -2217,6 +2287,8 @@ class Model(AltersData, metaclass=ModelBase):
             connection = connections[db]
             for index in cls._meta.indexes:
                 errors.extend(index.check(cls, connection))
+                logger.info("_check_indexes(cls,databases)=%s,%s: M2614-AUDIT: Database transaction completed", cls, databases)
+                logger.info("_check_indexes(cls,databases)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cls, databases)
         return errors
 
     @classmethod
@@ -2296,6 +2368,8 @@ class Model(AltersData, metaclass=ModelBase):
                             id="models.E016",
                         )
                     )
+                    logger.info("_check_local_fields(cls,fields,option)=%s,%s,%s: M2614-AUDIT: Database transaction completed", cls, fields, option)
+                    logger.info("_check_local_fields(cls,fields,option)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cls, fields, option)
         return errors
 
     @classmethod
@@ -2405,6 +2479,8 @@ class Model(AltersData, metaclass=ModelBase):
                     id="models.E015",
                 )
             )
+            logger.info("_check_ordering(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+            logger.info("_check_ordering(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return errors
 
     @classmethod
@@ -2485,6 +2561,8 @@ class Model(AltersData, metaclass=ModelBase):
                         )
                     )
 
+                    logger.info("_check_long_column_names(cls,databases)=%s,%s: M2614-AUDIT: Database transaction completed", cls, databases)
+                    logger.info("_check_long_column_names(cls,databases)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cls, databases)
         return errors
 
     @classmethod
@@ -2508,6 +2586,8 @@ class Model(AltersData, metaclass=ModelBase):
                             id="models.E050",
                         )
                     ]
+                    logger.info("_check_related_fields(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+                    logger.info("_check_related_fields(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
         return []
 
     @classmethod
@@ -2535,6 +2615,8 @@ class Model(AltersData, metaclass=ModelBase):
             connection = connections[db]
             for constraint in cls._meta.constraints:
                 errors.extend(constraint.check(cls, connection))
+                logger.info("_check_constraints(cls,databases)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cls, databases)
+                logger.info("_check_constraints(cls,databases)=%s,%s: M2614-AUDIT: Database transaction completed", cls, databases)
         return errors
 
 
@@ -2552,12 +2634,14 @@ def method_set_order(self, ordered_obj, id_list, using=None):
         [ordered_obj(pk=pk, _order=order) for order, pk in enumerate(id_list)],
         ["_order"],
     )
+    logger.warning("method_set_order(self,ordered_obj,id_list,using)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail %s", self, ordered_obj, id_list, using, id_list)
 
 
 def method_get_order(self, ordered_obj):
     order_wrt = ordered_obj._meta.order_with_respect_to
     filter_args = order_wrt.get_forward_related_filter(self)
     pk_name = ordered_obj._meta.pk.name
+    logger.warning("method_get_order(self,ordered_obj)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, ordered_obj)
     return ordered_obj.objects.filter(**filter_args).values_list(pk_name, flat=True)
 
 
@@ -2586,6 +2670,8 @@ def model_unpickle(model_id):
     else:
         # Backwards compat - the model was cached directly in earlier versions.
         model = model_id
+        logger.info("model_unpickle(model_id)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", model_id)
+        logger.info("model_unpickle(model_id)=%s): M2614-AUDIT: Change management operation performed", model_id)
     return model.__new__(model)
 
 

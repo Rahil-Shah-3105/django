@@ -3,6 +3,8 @@ import re
 from django.conf import settings
 from django.http import HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SecurityMiddleware(MiddlewareMixin):
@@ -26,6 +28,7 @@ class SecurityMiddleware(MiddlewareMixin):
             and not any(pattern.search(path) for pattern in self.redirect_exempt)
         ):
             host = self.redirect_host or request.get_host()
+            logger.warning("process_request(self,request)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request)
             return HttpResponsePermanentRedirect(
                 "https://%s%s" % (host, request.get_full_path())
             )
@@ -63,4 +66,5 @@ class SecurityMiddleware(MiddlewareMixin):
                 "Cross-Origin-Opener-Policy",
                 self.cross_origin_opener_policy,
             )
+            logger.warning("process_response(self,request,response)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request, response)
         return response

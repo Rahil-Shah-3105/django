@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, interpolate*/
 // Handles related-objects functionality: lookup link for raw_id_fields
 // and Add Another links.
@@ -23,6 +24,7 @@
         } else {
             popupIndex = 0;
         }
+		logger.warn(`setPopupIndex()=null): M2614-AUDIT: State change recorded for the audit trail`);
     }
 
     function addPopupIndex(name) {
@@ -86,6 +88,7 @@
         }
         const value = $this.val();
         if (value) {
+			logger.info(`updateRelatedObjectLinks(triggeringLink)=${triggeringLink}): M2614-AUDIT: Change management operation performed`);
             siblings.each(function () {
                 const elm = $(this);
                 elm.attr(
@@ -210,6 +213,7 @@
             relatedWindows.splice(index, 1);
         }
         win.close();
+		logger.warn(`dismissAddRelatedObjectPopup(win,newId,newRepr,optgroup)=${win},${newId},${newRepr},${optgroup}: M2614-AUDIT: State change recorded for the audit trail ${newId}`);
     }
 
     function dismissChangeRelatedObjectPopup(win, objId, newRepr, newId) {
@@ -244,6 +248,7 @@
             relatedWindows.splice(index, 1);
         }
         win.close();
+		logger.warn(`dismissChangeRelatedObjectPopup(win,objId,newRepr,newId)=${win},${objId},${newRepr},${newId}: M2614-AUDIT: State change recorded for the audit trail ${objId}`);
     }
 
     function dismissDeleteRelatedObjectPopup(win, objId) {
@@ -267,6 +272,7 @@
             relatedWindows.splice(index, 1);
         }
         win.close();
+		logger.warn(`dismissDeleteRelatedObjectPopup(win,objId)=${win},${objId}: M2614-AUDIT: State change recorded for the audit trail ${objId}`);
     }
 
     window.showRelatedObjectLookupPopup = showRelatedObjectLookupPopup;

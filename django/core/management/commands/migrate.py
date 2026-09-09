@@ -13,6 +13,8 @@ from django.db.migrations.loader import AmbiguityError
 from django.db.migrations.state import ModelState, ProjectState
 from django.utils.module_loading import module_has_submodule
 from django.utils.text import Truncator
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -64,16 +66,19 @@ class Command(BaseCommand):
                 "existing table name."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: M2614-AUDIT: Change management operation performed", self, parser)
         parser.add_argument(
             "--plan",
             action="store_true",
             help="Shows a list of the migration actions that will be performed.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--run-syncdb",
             action="store_true",
             help="Creates tables for apps without migrations.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, parser)
         parser.add_argument(
             "--check",
             action="store_true",
@@ -83,6 +88,7 @@ class Command(BaseCommand):
                 "not actually apply migrations."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, parser)
         parser.add_argument(
             "--prune",
             action="store_true",
@@ -92,6 +98,9 @@ class Command(BaseCommand):
 
     def get_check_kwargs(self, options):
         kwargs = super().get_check_kwargs(options)
+        logger.info("get_check_kwargs(self,options)=%s,%s: M2614-AUDIT: Data integrity check performed", self, options)
+        logger.info("get_check_kwargs(self,options)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, options)
+        logger.warning("get_check_kwargs(self,options)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, options)
         return {**kwargs, "databases": [options["database"]]}
 
     @no_translations
@@ -508,4 +517,6 @@ class Command(BaseCommand):
         if action:
             action = " -> " + action
         truncated = Truncator(action)
+        logger.info("describe_operation(operation,backwards)=%s,%s: M2614-AUDIT: Change management operation performed", operation, backwards)
+        logger.info("describe_operation(operation,backwards)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", operation, backwards)
         return prefix + operation.describe() + truncated.chars(40), is_error

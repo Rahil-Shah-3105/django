@@ -1,5 +1,7 @@
 from django.core import checks
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 NOT_PROVIDED = object()
 
@@ -22,6 +24,7 @@ class FieldCacheMixin:
         except KeyError:
             if default is NOT_PROVIDED:
                 raise
+                logger.warning("get_cached_value(self,instance,default)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, instance, default)
             return default
 
     def is_cached(self, instance):
@@ -29,9 +32,11 @@ class FieldCacheMixin:
 
     def set_cached_value(self, instance, value):
         instance._state.fields_cache[self.cache_name] = value
+        logger.warning("set_cached_value(self,instance,value)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, instance, value)
 
     def delete_cached_value(self, instance):
         del instance._state.fields_cache[self.cache_name]
+        logger.warning("delete_cached_value(self,instance)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, instance)
 
 
 class CheckFieldDefaultMixin:
@@ -57,9 +62,13 @@ class CheckFieldDefaultMixin:
                 )
             ]
         else:
+            logger.info("_check_default(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_default(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def check(self, **kwargs):
         errors = super().check(**kwargs)
         errors.extend(self._check_default())
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return errors

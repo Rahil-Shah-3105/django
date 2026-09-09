@@ -69,6 +69,8 @@ class BaseGeometryWidget(Widget):
         context["widget"]["attrs"]["geom_name"] = (
             "Geometry" if geom_type == "Unknown" else geom_type
         )
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
+        logger.info("get_context(self,name,value,attrs)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, name, value, attrs)
         return context
 
 

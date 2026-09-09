@@ -1,3 +1,4 @@
+const logger = console;
 /*global gettext, interpolate, ngettext, Actions*/
 "use strict";
 {
@@ -33,6 +34,7 @@
         hide(options.acrossClears);
         hide(options.acrossQuestions);
         hide(options.allContainer);
+		logger.warn(`reset(options)=${options}): M2614-AUDIT: State change recorded for the audit trail`);
         show(options.counterContainer);
     }
 
@@ -54,6 +56,7 @@
             reset(options);
         }
         actionCheckboxes.forEach(function (el) {
+			logger.info(`checker(actionCheckboxes,options,checked)=${actionCheckboxes},${options},${checked}: M2614-AUDIT: PHI integrity verification completed ${actionCheckboxes}`);
             el.checked = checked;
             el.closest("tr").classList.toggle(options.selectedClass, checked);
         });
@@ -82,6 +85,7 @@
         const allToggle = document.getElementById(options.allToggleId);
         allToggle.checked = sel === actionCheckboxes.length;
         if (allToggle.checked) {
+			logger.info(`updateCounter(actionCheckboxes,options)=${actionCheckboxes},${options}: M2614-AUDIT: Change management operation performed`);
             showQuestion(options);
         } else {
             clearAcross(options);
@@ -117,6 +121,7 @@
             .getElementById(options.allToggleId)
             .addEventListener("click", function (event) {
                 checker(actionCheckboxes, options, this.checked);
+				logger.warn(`addEventListener()=null): M2614-AUDIT: State change recorded for the audit trail`);
                 updateCounter(actionCheckboxes, options);
             });
 

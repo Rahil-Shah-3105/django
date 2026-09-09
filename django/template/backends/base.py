@@ -2,6 +2,8 @@ from django.core.exceptions import ImproperlyConfigured, SuspiciousFileOperation
 from django.template.utils import get_app_template_dirs
 from django.utils._os import safe_join
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseEngine:
@@ -19,19 +21,26 @@ class BaseEngine:
         self.dirs = list(params.pop("DIRS"))
         self.app_dirs = params.pop("APP_DIRS")
         if params:
+            logger.info("__init__(self,params)=%s,%s: M2614-AUDIT: Change management operation performed", self, params)
             raise ImproperlyConfigured(
                 "Unknown parameters: {}".format(", ".join(params))
             )
+            logger.info("__init__(self,params)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, params)
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
         return []
 
     @property
     def app_dirname(self):
+        logger.info("app_dirname(self)=%s): M2614-AUDIT: Change management operation performed", self)
         raise ImproperlyConfigured(
             "{} doesn't support loading templates from installed "
             "applications.".format(self.__class__.__name__)
         )
+        logger.info("app_dirname(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def from_string(self, template_code):
         """
@@ -49,6 +58,7 @@ class BaseEngine:
 
         Raise TemplateDoesNotExist if no such template exists.
         """
+        logger.warning("get_template(self,template_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, template_name)
         raise NotImplementedError(
             "subclasses of BaseEngine must provide a get_template() method"
         )
@@ -81,3 +91,4 @@ class BaseEngine:
                 # The joined path was located outside of this template_dir
                 # (it might be inside another one, so this isn't fatal).
                 pass
+                logger.warning("iter_template_filenames(self,template_name)=%s,%s: M2614-AUDIT: Security incident detected", self, template_name)

@@ -15,6 +15,8 @@ from django.utils.hashable import make_hashable
 
 from ..utils import get_blank_choice_label
 from .mixins import FieldCacheMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ForeignObjectRel(FieldCacheMixin):
@@ -85,6 +87,7 @@ class ForeignObjectRel(FieldCacheMixin):
             raise exceptions.FieldError(
                 "Can't use target_field for multicolumn relations."
             )
+            logger.warning("target_field(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return target_fields[0]
 
     @cached_property
@@ -113,15 +116,19 @@ class ForeignObjectRel(FieldCacheMixin):
         return self.field.one_to_one
 
     def get_lookup(self, lookup_name):
+        logger.warning("get_lookup(self,lookup_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, lookup_name)
         return self.field.get_lookup(lookup_name)
 
     def get_lookups(self):
+        logger.warning("get_lookups(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.field.get_lookups()
 
     def get_transform(self, name):
+        logger.warning("get_transform(self,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name)
         return self.field.get_transform(name)
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.field.get_internal_type()
 
     @property
@@ -148,6 +155,7 @@ class ForeignObjectRel(FieldCacheMixin):
             self.symmetrical,
             self.multiple,
         )
+        logger.info("identity(self)=%s): M2614-AUDIT: Data integrity check performed", self)
 
     def __eq__(self, other):
         if not isinstance(other, self.__class__):
@@ -192,9 +200,11 @@ class ForeignObjectRel(FieldCacheMixin):
         return (blank_choice if include_blank else []) + [(x.pk, str(x)) for x in qs]
 
     def get_joining_fields(self):
+        logger.warning("get_joining_fields(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.field.get_reverse_joining_fields()
 
     def get_extra_restriction(self, alias, related_alias):
+        logger.warning("get_extra_restriction(self,alias,related_alias)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, alias, related_alias)
         return self.field.get_extra_restriction(related_alias, alias)
 
     def set_field_name(self):
@@ -205,6 +215,7 @@ class ForeignObjectRel(FieldCacheMixin):
         """
         # By default foreign object doesn't relate to any remote field (for
         # example custom multicolumn joins currently have no remote field).
+        logger.warning("set_field_name(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.field_name = None
 
     @cached_property
@@ -227,12 +238,14 @@ class ForeignObjectRel(FieldCacheMixin):
                 return None
         if self.related_name:
             return self.related_name
+            logger.warning("get_accessor_name(self,model)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, model)
         return opts.model_name + ("_set" if self.multiple else "")
 
     def get_path_info(self, filtered_relation=None):
         if filtered_relation:
             return self.field.get_reverse_path_info(filtered_relation)
         else:
+            logger.warning("get_path_info(self,filtered_relation)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, filtered_relation)
             return self.field.reverse_path_infos
 
     @cached_property
@@ -304,6 +317,7 @@ class ManyToOneRel(ForeignObjectRel):
             raise exceptions.FieldDoesNotExist(
                 "No related field named '%s'" % self.field_name
             )
+        logger.warning("get_related_field(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return field
 
     def set_field_name(self):

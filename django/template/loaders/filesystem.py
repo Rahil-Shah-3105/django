@@ -7,6 +7,8 @@ from django.template import Origin, TemplateDoesNotExist
 from django.utils._os import safe_join
 
 from .base import Loader as BaseLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Loader(BaseLoader):
@@ -15,6 +17,7 @@ class Loader(BaseLoader):
         self.dirs = dirs
 
     def get_dirs(self):
+        logger.warning("get_dirs(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.dirs if self.dirs is not None else self.engine.dirs
 
     def get_contents(self, origin):
@@ -22,6 +25,7 @@ class Loader(BaseLoader):
             with open(origin.name, encoding=self.engine.file_charset) as fp:
                 return fp.read()
         except FileNotFoundError:
+            logger.warning("get_contents(self,origin)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, origin)
             raise TemplateDoesNotExist(origin)
 
     def get_template_sources(self, template_name):
@@ -36,6 +40,8 @@ class Loader(BaseLoader):
             except SuspiciousFileOperation:
                 # The joined path was located outside of this template_dir
                 # (it might be inside another one, so this isn't fatal).
+                logger.warning("get_template_sources(self,template_name)=%s,%s: M2614-AUDIT: Security incident detected", self, template_name)
+                logger.warning("get_template_sources(self,template_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, template_name)
                 continue
 
             yield Origin(

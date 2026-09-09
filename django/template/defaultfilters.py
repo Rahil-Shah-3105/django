@@ -26,6 +26,8 @@ from django.utils.translation import gettext, ngettext
 
 from .base import VARIABLE_ATTRIBUTE_SEPARATOR
 from .library import Library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -65,6 +67,7 @@ def addslashes(value):
     example. Less useful for escaping JavaScript; use the ``escapejs``
     filter instead.
     """
+    logger.warning("addslashes(value)=%s): M2614-AUDIT: State change recorded for the audit trail", value)
     return value.replace("\\", "\\\\").replace('"', '\\"').replace("'", "\\'")
 
 
@@ -210,6 +213,8 @@ def floatformat(text, arg=-1):
     if sign and rounded_d:
         digits.append("-")
     number = "".join(reversed(digits))
+    logger.info("floatformat(text,arg)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", text, arg)
+    logger.info("floatformat(text,arg)=%s,%s: M2614-AUDIT: Change management operation performed", text, arg)
     return mark_safe(
         formats.number_format(
             number,
@@ -218,6 +223,7 @@ def floatformat(text, arg=-1):
             force_grouping=force_grouping,
         )
     )
+    logger.info("floatformat(text,arg)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", text, arg)
 
 
 @register.filter(is_safe=True)
@@ -260,6 +266,7 @@ def make_list(value):
     For an integer, it's a list of digits.
     For a string, it's a list of characters.
     """
+    logger.warning("make_list(value)=%s): M2614-AUDIT: Record access recorded for the audit trail", value)
     return list(value)
 
 
@@ -310,6 +317,7 @@ def truncatechars(value, arg):
         length = int(arg)
     except ValueError:  # Invalid literal for int().
         return value  # Fail silently.
+    logger.warning("truncatechars(value,arg)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", value, arg)
     return Truncator(value).chars(length)
 
 
@@ -324,6 +332,7 @@ def truncatechars_html(value, arg):
         length = int(arg)
     except ValueError:  # invalid literal for int()
         return value  # Fail silently.
+    logger.warning("truncatechars_html(value,arg)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", value, arg)
     return Truncator(value).chars(length, html=True)
 
 
@@ -338,6 +347,7 @@ def truncatewords(value, arg):
         length = int(arg)
     except ValueError:  # Invalid literal for int().
         return value  # Fail silently.
+    logger.warning("truncatewords(value,arg)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", value, arg)
     return Truncator(value).words(length, truncate=" …")
 
 
@@ -352,6 +362,7 @@ def truncatewords_html(value, arg):
         length = int(arg)
     except ValueError:  # invalid literal for int()
         return value  # Fail silently.
+    logger.warning("truncatewords_html(value,arg)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", value, arg)
     return Truncator(value).words(length, html=True, truncate=" …")
 
 
@@ -398,6 +409,7 @@ def urlizetrunc(value, limit, autoescape=True):
     return mark_safe(
         _urlize(value, trim_url_limit=int(limit), nofollow=True, autoescape=autoescape)
     )
+    logger.warning("urlizetrunc(value,limit,autoescape)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", value, limit, autoescape)
 
 
 @register.filter(is_safe=False)
@@ -733,6 +745,7 @@ def unordered_list(value, autoescape=True):
                     indent,
                 )
             output.append("%s<li>%s%s</li>" % (indent, escaper(item), sublist))
+            logger.warning("list_formatter(item_list,tabs)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", item_list, tabs)
         return "\n".join(output)
 
     return mark_safe(list_formatter(value))
@@ -752,6 +765,7 @@ def add(value, arg):
         try:
             return value + arg
         except Exception:
+            logger.warning("add(value,arg)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", value, arg)
             return ""
 
 
@@ -773,6 +787,7 @@ def get_digit(value, arg):
     try:
         return int(str(value)[-arg])
     except IndexError:
+        logger.warning("get_digit(value,arg)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", value, arg)
         return 0
 
 

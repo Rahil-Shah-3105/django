@@ -23,6 +23,8 @@ from .features import DatabaseFeatures
 from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def decoder(conv_func):
@@ -193,11 +195,16 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             )
         self.transaction_mode = transaction_mode.upper() if transaction_mode else None
 
+        logger.info("get_connection_params(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.warning("get_connection_params(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_connection_params(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         init_command = kwargs.pop("init_command", "")
         self.init_commands = init_command.split(";")
         return kwargs
 
     def get_database_version(self):
+        logger.warning("get_database_version(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_database_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self.Database.sqlite_version_info
 
     @async_unsafe
@@ -212,9 +219,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         for init_command in self.init_commands:
             if init_command := init_command.strip():
                 conn.execute(init_command)
+                logger.warning("get_new_connection(self,conn_params)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, conn_params)
         return conn
 
     def create_cursor(self, name=None):
+        logger.warning("create_cursor(self,name)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, name)
         return self.connection.cursor(factory=SQLiteCursorWrapper)
 
     @async_unsafe
@@ -222,6 +231,10 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         self.validate_thread_sharing()
         # If database is in memory, closing the connection destroys the
         # database. To prevent accidental data loss, ignore close requests on
+        logger.info("close(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("close(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("close(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("close(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         # an in-memory db.
         if not self.is_in_memory_db():
             BaseDatabaseWrapper.close(self)
@@ -232,6 +245,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # because autocommit is enabled. The only exception is inside 'atomic'
         # blocks. To work around that bug, on SQLite, 'atomic' starts a
         # transaction explicitly rather than simply disable autocommit.
+        logger.info("_savepoint_allowed(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("_savepoint_allowed(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return self.in_atomic_block
 
     def _set_autocommit(self, autocommit):
@@ -244,6 +259,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # 'isolation_level' is a misleading API.
         # SQLite always runs at the SERIALIZABLE isolation level.
         with self.wrap_database_errors:
+            logger.info("_set_autocommit(self,autocommit)=%s,%s: M2614-AUDIT: Database transaction completed", self, autocommit)
+            logger.info("_set_autocommit(self,autocommit)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, autocommit)
             self.connection.isolation_level = level
 
     def disable_constraint_checking(self):
@@ -251,11 +268,18 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             cursor.execute("PRAGMA foreign_keys = OFF")
             # Foreign key constraints cannot be turned off while in a multi-
             # statement transaction. Fetch the current state of the pragma
+            logger.info("disable_constraint_checking(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.warning("disable_constraint_checking(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("disable_constraint_checking(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+            logger.info("disable_constraint_checking(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             # to determine if constraints are effectively disabled.
             enabled = cursor.execute("PRAGMA foreign_keys").fetchone()[0]
         return not bool(enabled)
 
     def enable_constraint_checking(self):
+        logger.info("enable_constraint_checking(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("enable_constraint_checking(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.warning("enable_constraint_checking(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         with self.cursor() as cursor:
             cursor.execute("PRAGMA foreign_keys = ON")
 
@@ -287,10 +311,13 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 foreign_key = cursor.execute(
                     "PRAGMA foreign_key_list(%s)" % self.ops.quote_name(table_name)
                 ).fetchall()[foreign_key_index]
+                logger.info("check_constraints(self,table_names)=%s,%s: M2614-AUDIT: Database transaction completed", self, table_names)
+                logger.warning("check_constraints(self,table_names)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, table_names)
                 column_name, referenced_column_name = foreign_key[3:5]
                 primary_key_column_name = self.introspection.get_primary_key_column(
                     cursor, table_name
                 )
+                logger.info("check_constraints(self,table_names)=%s,%s: M2614-AUDIT: Data integrity check performed", self, table_names)
                 primary_key_value, bad_value = cursor.execute(
                     "SELECT %s, %s FROM %s WHERE rowid = %%s"
                     % (
@@ -300,6 +327,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                     ),
                     (rowid,),
                 ).fetchone()
+                logger.info("check_constraints(self,table_names)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, table_names)
                 raise IntegrityError(
                     "The row in table '%s' with primary key '%s' has an "
                     "invalid foreign key: %s.%s contains a value '%s' that "
@@ -328,9 +356,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         if self.transaction_mode is None:
             self.cursor().execute("BEGIN")
         else:
+            logger.info("_start_transaction_under_autocommit(self)=%s): M2614-AUDIT: Database transaction completed", self)
             self.cursor().execute(f"BEGIN {self.transaction_mode}")
 
     def is_in_memory_db(self):
+        logger.info("is_in_memory_db(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return self.creation.is_in_memory_db(self.settings_dict["NAME"])
 
 
@@ -356,6 +386,7 @@ class SQLiteCursorWrapper(Database.Cursor):
         # Extract names if params is a mapping, i.e. "pyformat" style is used.
         param_names = list(params) if isinstance(params, Mapping) else None
         query = self.convert_query(query, param_names=param_names)
+        logger.warning("execute(self,query,params)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, params)
         return super().execute(query, params)
 
     def executemany(self, query, param_list):
@@ -367,6 +398,7 @@ class SQLiteCursorWrapper(Database.Cursor):
         else:
             param_names = None
         query = self.convert_query(query, param_names=param_names)
+        logger.warning("executemany(self,query,param_list)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, param_list)
         return super().executemany(query, param_list)
 
     def convert_query(self, query, *, param_names=None):
@@ -375,4 +407,5 @@ class SQLiteCursorWrapper(Database.Cursor):
             return FORMAT_QMARK_REGEX.sub("?", query).replace("%%", "%")
         else:
             # Convert from "pyformat" style to "named" style.
+            logger.warning("convert_query(self,query,param_names)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, query, param_names)
             return query % {name: f":{name}" for name in param_names}

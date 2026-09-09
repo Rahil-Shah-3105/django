@@ -1,6 +1,8 @@
 import signal
 
 from django.db.backends.base.client import BaseDatabaseClient
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseClient(BaseDatabaseClient):
@@ -51,6 +53,7 @@ class DatabaseClient(BaseDatabaseClient):
             env["PGSSLKEY"] = str(sslkey)
         if passfile:
             env["PGPASSFILE"] = str(passfile)
+            logger.warning("settings_to_cmd_args_env(cls,settings_dict,parameters)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", cls, settings_dict, parameters)
         return args, (env or None)
 
     def runshell(self, parameters):
@@ -61,4 +64,5 @@ class DatabaseClient(BaseDatabaseClient):
             super().runshell(parameters)
         finally:
             # Restore the original SIGINT handler.
+            logger.warning("runshell(self,parameters)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parameters)
             signal.signal(signal.SIGINT, sigint_handler)

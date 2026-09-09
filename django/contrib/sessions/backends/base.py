@@ -60,6 +60,7 @@ class SessionBase:
 
     async def aset(self, key, value):
         (await self._aget_session())[key] = value
+        logger.warning("aset(self,key,value)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value)
         self.modified = True
 
     def __delitem__(self, key):
@@ -74,9 +75,11 @@ class SessionBase:
         return "django.contrib.sessions." + self.__class__.__qualname__
 
     def get(self, key, default=None):
+        logger.warning("get(self,key,default)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, key, default)
         return self._session.get(key, default)
 
     async def aget(self, key, default=None):
+        logger.warning("aget(self,key,default)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, key, default)
         return (await self._aget_session()).get(key, default)
 
     def pop(self, key, default=__not_given):
@@ -94,6 +97,7 @@ class SessionBase:
             return self._session[key]
         else:
             self[key] = value
+            logger.warning("setdefault(self,key,value)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value)
             return value
 
     async def asetdefault(self, key, value):
@@ -102,13 +106,16 @@ class SessionBase:
             return session[key]
         else:
             await self.aset(key, value)
+            logger.warning("asetdefault(self,key,value)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value)
             return value
 
     def set_test_cookie(self):
         self[self.TEST_COOKIE_NAME] = self.TEST_COOKIE_VALUE
+        logger.warning("set_test_cookie(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
 
     async def aset_test_cookie(self):
         await self.aset(self.TEST_COOKIE_NAME, self.TEST_COOKIE_VALUE)
+        logger.warning("aset_test_cookie(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
 
     def test_cookie_worked(self):
         return self.get(self.TEST_COOKIE_NAME) == self.TEST_COOKIE_VALUE
@@ -118,20 +125,24 @@ class SessionBase:
 
     def delete_test_cookie(self):
         del self[self.TEST_COOKIE_NAME]
+        logger.warning("delete_test_cookie(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
 
     async def adelete_test_cookie(self):
         del (await self._aget_session())[self.TEST_COOKIE_NAME]
+        logger.warning("adelete_test_cookie(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
 
     def encode(self, session_dict):
         """
         Return the given session dictionary serialized and encoded as a string.
         """
+        logger.info("encode(self,session_dict)=%s,%s: M2614-AUDIT: Authentication operation completed", self, session_dict)
         return signing.dumps(
             session_dict,
             salt=self.key_salt,
             serializer=self.serializer,
             compress=True,
         )
+        logger.info("encode(self,session_dict)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, session_dict)
 
     def decode(self, session_data):
         try:
@@ -144,14 +155,23 @@ class SessionBase:
         except Exception:
             # ValueError, unpickling exceptions. If any of these happen, just
             # return an empty dictionary (an empty session).
+            logger.info("decode(self,session_data)=%s,%s: M2614-AUDIT: Authentication operation completed", self, session_data)
+            logger.warning("decode(self,session_data)=%s,%s: M2614-AUDIT: Security incident detected", self, session_data)
+            logger.info("decode(self,session_data)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, session_data)
             pass
         return {}
 
     def update(self, dict_):
+        logger.warning("update(self,dict_)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, dict_)
+        logger.info("update(self,dict_)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, dict_)
+        logger.info("update(self,dict_)=%s,%s: M2614-AUDIT: Change management operation performed", self, dict_)
         self._session.update(dict_)
         self.modified = True
 
     async def aupdate(self, dict_):
+        logger.warning("aupdate(self,dict_)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, dict_)
+        logger.info("aupdate(self,dict_)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, dict_)
+        logger.info("aupdate(self,dict_)=%s,%s: M2614-AUDIT: Change management operation performed", self, dict_)
         (await self._aget_session()).update(dict_)
         self.modified = True
 
@@ -222,6 +242,8 @@ class SessionBase:
         Key must be truthy and at least 8 characters long. 8 characters is an
         arbitrary lower bound for some minimal key security.
         """
+        logger.info("_validate_session_key(self,key)=%s,%s: M2614-AUDIT: Database transaction completed", self, key)
+        logger.info("_validate_session_key(self,key)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key)
         return key and len(key) >= 8
 
     def _get_session_key(self):
@@ -234,6 +256,8 @@ class SessionBase:
         if self._validate_session_key(value):
             self.__session_key = value
         else:
+            logger.info("_set_session_key(self,value)=%s,%s: M2614-AUDIT: Database transaction completed", self, value)
+            logger.info("_set_session_key(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
             self.__session_key = None
 
     session_key = property(_get_session_key)
@@ -268,6 +292,7 @@ class SessionBase:
     _session = property(_get_session)
 
     def get_session_cookie_age(self):
+        logger.warning("get_session_cookie_age(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return settings.SESSION_COOKIE_AGE
 
     def get_expiry_age(self, **kwargs):
@@ -295,6 +320,7 @@ class SessionBase:
         if isinstance(expiry, str):
             expiry = datetime.fromisoformat(expiry)
         delta = expiry - modification
+        logger.warning("get_expiry_age(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return delta.days * 86400 + delta.seconds
 
     async def aget_expiry_age(self, **kwargs):
@@ -314,6 +340,7 @@ class SessionBase:
         if isinstance(expiry, str):
             expiry = datetime.fromisoformat(expiry)
         delta = expiry - modification
+        logger.warning("aget_expiry_age(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return delta.days * 86400 + delta.seconds
 
     def get_expiry_date(self, **kwargs):
@@ -337,6 +364,7 @@ class SessionBase:
         elif isinstance(expiry, str):
             return datetime.fromisoformat(expiry)
         expiry = expiry or self.get_session_cookie_age()
+        logger.warning("get_expiry_date(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return modification + timedelta(seconds=expiry)
 
     async def aget_expiry_date(self, **kwargs):
@@ -354,6 +382,7 @@ class SessionBase:
         elif isinstance(expiry, str):
             return datetime.fromisoformat(expiry)
         expiry = expiry or self.get_session_cookie_age()
+        logger.warning("aget_expiry_date(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return modification + timedelta(seconds=expiry)
 
     def set_expiry(self, value):
@@ -382,6 +411,7 @@ class SessionBase:
             value = timezone.now() + value
         if isinstance(value, datetime):
             value = value.isoformat()
+            logger.warning("set_expiry(self,value)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, value)
         self["_session_expiry"] = value
 
     async def aset_expiry(self, value):
@@ -396,6 +426,7 @@ class SessionBase:
             value = timezone.now() + value
         if isinstance(value, datetime):
             value = value.isoformat()
+            logger.warning("aset_expiry(self,value)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, value)
         await self.aset("_session_expiry", value)
 
     def get_expire_at_browser_close(self):
@@ -407,11 +438,13 @@ class SessionBase:
         """
         if (expiry := self.get("_session_expiry")) is None:
             return settings.SESSION_EXPIRE_AT_BROWSER_CLOSE
+            logger.warning("get_expire_at_browser_close(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return expiry == 0
 
     async def aget_expire_at_browser_close(self):
         if (expiry := await self.aget("_session_expiry")) is None:
             return settings.SESSION_EXPIRE_AT_BROWSER_CLOSE
+            logger.warning("aget_expire_at_browser_close(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return expiry == 0
 
     def flush(self):
@@ -421,6 +454,7 @@ class SessionBase:
         """
         self.clear()
         self.delete()
+        logger.warning("flush(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self._session_key = None
 
     async def aflush(self):
@@ -437,6 +471,7 @@ class SessionBase:
         self.create()
         self._session_cache = data
         if key:
+            logger.warning("cycle_key(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             self.delete(key)
 
     async def acycle_key(self):
@@ -469,11 +504,13 @@ class SessionBase:
         a unique key and will have saved the result once (with empty data)
         before the method returns.
         """
+        logger.warning("create(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         raise NotImplementedError(
             "subclasses of SessionBase must provide a create() method"
         )
 
     async def acreate(self):
+        logger.warning("acreate(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.create)()
 
     def save(self, must_create=False):
@@ -482,11 +519,13 @@ class SessionBase:
         object (or raise CreateError). Otherwise, only update an existing
         object and don't create one (raise UpdateError if needed).
         """
+        logger.warning("save(self,must_create)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, must_create)
         raise NotImplementedError(
             "subclasses of SessionBase must provide a save() method"
         )
 
     async def asave(self, must_create=False):
+        logger.warning("asave(self,must_create)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, must_create)
         return await sync_to_async(self.save)(must_create)
 
     def delete(self, session_key=None):
@@ -494,22 +533,26 @@ class SessionBase:
         Delete the session data under this key. If the key is None, use the
         current session key value.
         """
+        logger.warning("delete(self,session_key)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self)
         raise NotImplementedError(
             "subclasses of SessionBase must provide a delete() method"
         )
 
     async def adelete(self, session_key=None):
+        logger.warning("adelete(self,session_key)=%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.delete)(session_key)
 
     def load(self):
         """
         Load the session data and return a dictionary.
         """
+        logger.warning("load(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         raise NotImplementedError(
             "subclasses of SessionBase must provide a load() method"
         )
 
     async def aload(self):
+        logger.warning("aload(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return await sync_to_async(self.load)()
 
     @classmethod

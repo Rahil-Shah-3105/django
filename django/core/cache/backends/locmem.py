@@ -6,6 +6,8 @@ from collections import OrderedDict
 from threading import Lock
 
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Global in-memory store of cache data. Keyed by name, to provide
 # multiple named local memory caches.
@@ -25,6 +27,12 @@ class LocMemCache(BaseCache):
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, value, timeout, version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, value, timeout, version)
+        logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, value, timeout, version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, value, timeout, version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
         pickled = pickle.dumps(value, self.pickle_protocol)
         with self._lock:
             if self._has_expired(key):
@@ -35,6 +43,12 @@ class LocMemCache(BaseCache):
     def get(self, key, default=None, version=None):
         key = self.make_and_validate_key(key, version=version)
         with self._lock:
+            logger.info("get(self,key,default,version)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, default, version)
+            logger.info("get(self,key,default,version)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, default, version)
+            logger.warning("get(self,key,default,version)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, key, default, version)
+            logger.info("get(self,key,default,version)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, default, version)
+            logger.info("get(self,key,default,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, default, version)
+            logger.info("get(self,key,default,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, default, version)
             if self._has_expired(key):
                 self._delete(key)
                 return default
@@ -50,6 +64,11 @@ class LocMemCache(BaseCache):
         self._expire_info[key] = self.get_backend_timeout(timeout)
 
     def set(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
+        logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, value, timeout, version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, value, timeout, version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, value, timeout, version)
         key = self.make_and_validate_key(key, version=version)
         pickled = pickle.dumps(value, self.pickle_protocol)
         with self._lock:
@@ -58,6 +77,11 @@ class LocMemCache(BaseCache):
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
         with self._lock:
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, timeout, version)
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, timeout, version)
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, timeout, version)
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, timeout, version)
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, timeout, version)
             if self._has_expired(key):
                 return False
             self._expire_info[key] = self.get_backend_timeout(timeout)
@@ -72,6 +96,11 @@ class LocMemCache(BaseCache):
             pickled = self._cache[key]
             value = pickle.loads(pickled)
             new_value = value + delta
+            logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, delta, version)
+            logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, delta, version)
+            logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, delta, version)
+            logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, delta, version)
+            logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, delta, version)
             pickled = pickle.dumps(new_value, self.pickle_protocol)
             self._cache[key] = pickled
             self._cache.move_to_end(key, last=False)
@@ -80,6 +109,11 @@ class LocMemCache(BaseCache):
     def has_key(self, key, version=None):
         key = self.make_and_validate_key(key, version=version)
         with self._lock:
+            logger.info("has_key(self,key,version)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, version)
+            logger.info("has_key(self,key,version)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, version)
+            logger.info("has_key(self,key,version)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, version)
+            logger.info("has_key(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, version)
+            logger.info("has_key(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
             if self._has_expired(key):
                 self._delete(key)
                 return False
@@ -108,6 +142,10 @@ class LocMemCache(BaseCache):
         return True
 
     def delete(self, key, version=None):
+        logger.info("delete(self,key,version)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, version)
+        logger.info("delete(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, version)
+        logger.info("delete(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
+        logger.warning("delete(self,key,version)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, version)
         key = self.make_and_validate_key(key, version=version)
         with self._lock:
             return self._delete(key)

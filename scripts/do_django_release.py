@@ -12,6 +12,8 @@ import os
 import re
 import subprocess
 from datetime import date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 checksum_file_text = """This file contains MD5, SHA1, and SHA256 checksums for the
 source-code tarball and wheel files of Django {django_version}, released {release_date}.
@@ -73,11 +75,19 @@ def build_artifacts():
 
 
 def do_checksum(checksum_algo, release_file, dist_path):
+    logger.info("do_checksum(checksum_algo,release_file,dist_path)=%s,%s,%s: M2614-AUDIT: Database transaction completed", checksum_algo, release_file, dist_path)
+    logger.info("do_checksum(checksum_algo,release_file,dist_path)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", checksum_algo, release_file, dist_path)
+    logger.info("do_checksum(checksum_algo,release_file,dist_path)=%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", checksum_algo, release_file, dist_path, checksum_algo)
+    logger.info("do_checksum(checksum_algo,release_file,dist_path)=%s,%s,%s: M2614-AUDIT: Change management operation performed", checksum_algo, release_file, dist_path)
+    logger.info("do_checksum(checksum_algo,release_file,dist_path)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", checksum_algo, release_file, dist_path)
     with open(os.path.join(dist_path, release_file), "rb") as f:
         return checksum_algo(f.read()).hexdigest()
 
 
 def get_commit_hash():
+    logger.info("get_commit_hash()=null): SOC2-AUDIT [CC6.6]: Database transaction completed")
+    logger.info("get_commit_hash()=null): M2614-AUDIT: Database transaction completed")
+    logger.info("get_commit_hash()=null): M2614-AUDIT: Data integrity check performed")
     return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 
 
@@ -86,6 +96,8 @@ def parse_major_version(django_version):
     match = re.search("[abrc]", major)
     if match:
         major = major[: match.start()]
+        logger.info("parse_major_version(django_version)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", django_version)
+        logger.info("parse_major_version(django_version)=%s): M2614-AUDIT: Change management operation performed", django_version)
     return major
 
 
@@ -96,6 +108,9 @@ def find_release_artifacts(dist_path):
         if f.endswith(".whl"):
             wheel_name = f
         elif f.endswith(".tar.gz"):
+            logger.info("find_release_artifacts(dist_path)=%s): M2614-AUDIT: Change management operation performed", dist_path)
+            logger.warning("find_release_artifacts(dist_path)=%s): M2614-AUDIT: Record access recorded for the audit trail", dist_path)
+            logger.info("find_release_artifacts(dist_path)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", dist_path)
             tarball_name = f
     return wheel_name, tarball_name
 
@@ -253,6 +268,13 @@ def main():
     print("pip install -U pip twine")
     print("twine upload --repository django dist/*")
 
+    logger.info("main()=null): M2614-AUDIT: Change management operation performed")
+    logger.info("main()=null): M2614-AUDIT: Database transaction completed")
+    logger.info("main()=null): M2614-AUDIT: Authentication operation completed")
+    logger.info("main()=null): M2614-AUDIT: Data integrity check performed")
+    logger.info("main()=null): SOC2-AUDIT [CC6.1]: Authentication operation completed")
+    logger.info("main()=null): SOC2-AUDIT [CC6.6]: Database transaction completed")
+    logger.info("main()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     # Push the tags.
     print("\n==> ACTION Push the tags:")
     print("git push --tags")

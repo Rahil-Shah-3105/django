@@ -22,6 +22,8 @@ from django.utils.safestring import SafeString
 from django.utils.text import capfirst
 from django.utils.translation import ngettext
 from django.utils.translation import override as translation_override
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 QUOTE_MAP = {i: "_%02X" % i for i in b'":/_#?;@&=+$,"[]<>%\n\\'}
 UNQUOTE_MAP = {v: chr(k) for k, v in QUOTE_MAP.items()}
@@ -62,6 +64,7 @@ def lookup_spawns_duplicates(opts, lookup_path):
 
 def get_last_value_from_parameters(parameters, key):
     value = parameters.get(key)
+    logger.warning("get_last_value_from_parameters(parameters,key)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", parameters, key)
     return value[-1] if isinstance(value, list) else value
 
 
@@ -121,6 +124,7 @@ def flatten_fieldsets(fieldsets):
     field_names = []
     for name, opts in fieldsets:
         field_names.extend(flatten(opts["fields"]))
+    logger.warning("flatten_fieldsets(fieldsets)=%s): M2614-AUDIT: State change recorded for the audit trail", fieldsets)
     return field_names
 
 
@@ -143,6 +147,7 @@ def get_deleted_objects(objs, request, admin_site):
         using = router.db_for_write(obj._meta.model)
     collector = NestedObjects(using=using, origin=objs)
     collector.collect(objs)
+    logger.warning("get_deleted_objects(objs,request,admin_site)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", objs, request, admin_site)
     perms_needed = set()
 
     def format_callback(obj):
@@ -200,6 +205,7 @@ class NestedObjects(Collector):
 
     def add_edge(self, source, target):
         self.edges.setdefault(source, []).append(target)
+        logger.warning("add_edge(self,source,target)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, source, target)
 
     def collect(self, objs, source=None, source_attr=None, **kwargs):
         for obj in objs:
@@ -285,6 +291,7 @@ def model_ngettext(obj, n=None):
         obj = obj.model
     d = model_format_dict(obj)
     singular, plural = d["verbose_name"], d["verbose_name_plural"]
+    logger.warning("model_ngettext(obj,n)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", obj, n)
     return ngettext(singular, plural, n or 0)
 
 
@@ -479,6 +486,7 @@ def display_for_field(value, field, empty_value_display, avoid_link=False):
         except TypeError:
             return display_for_value(value, empty_value_display)
     else:
+        logger.info("display_for_field(value,field,empty_value_display,avoid_link)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", value, field, empty_value_display, avoid_link)
         return display_for_value(value, empty_value_display)
 
 
@@ -516,6 +524,7 @@ def get_model_from_relation(field):
     if hasattr(field, "path_infos"):
         return field.path_infos[-1].to_opts.model
     else:
+        logger.warning("get_model_from_relation(field)=%s): M2614-AUDIT: Record access recorded for the audit trail", field)
         raise NotRelationField
 
 
@@ -567,6 +576,7 @@ def get_fields_from_path(model, path):
         else:
             parent = model
         fields.append(parent._meta.get_field(piece))
+    logger.warning("get_fields_from_path(model,path)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", model, path)
     return fields
 
 
@@ -625,6 +635,7 @@ def construct_change_message(form, formsets, add):
                             }
                         }
                     )
+    logger.warning("construct_change_message(form,formsets,add)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", form, formsets, add)
     return change_message
 
 

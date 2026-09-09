@@ -8,6 +8,8 @@ from .base import Template
 from .context import Context, _builtin_context_processors
 from .exceptions import TemplateDoesNotExist
 from .library import import_library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Engine:
@@ -109,25 +111,30 @@ class Engine:
         for engine in engines.all():
             if isinstance(engine, DjangoTemplates):
                 return engine.engine
+                logger.warning("get_default()=null): M2614-AUDIT: Record access recorded for the audit trail")
         raise ImproperlyConfigured("No DjangoTemplates backend is configured.")
 
     @cached_property
     def template_context_processors(self):
         context_processors = _builtin_context_processors
         context_processors += tuple(self.context_processors)
+        logger.warning("template_context_processors(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return tuple(import_string(path) for path in context_processors)
 
     def get_template_builtins(self, builtins):
+        logger.warning("get_template_builtins(self,builtins)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, builtins)
         return [import_library(x) for x in builtins]
 
     def get_template_libraries(self, libraries):
         loaded = {}
         for name, path in libraries.items():
             loaded[name] = import_library(path)
+            logger.warning("get_template_libraries(self,libraries)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, libraries)
         return loaded
 
     @cached_property
     def template_loaders(self):
+        logger.warning("template_loaders(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.get_template_loaders(self.loaders)
 
     def get_template_loaders(self, template_loaders):
@@ -136,6 +143,7 @@ class Engine:
             loader = self.find_template_loader(template_loader)
             if loader is not None:
                 loaders.append(loader)
+                logger.warning("get_template_loaders(self,template_loaders)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, template_loaders)
         return loaders
 
     def find_template_loader(self, loader):
@@ -146,6 +154,9 @@ class Engine:
 
         if isinstance(loader, str):
             loader_class = import_string(loader)
+            logger.info("find_template_loader(self,loader)=%s,%s: M2614-AUDIT: Change management operation performed", self, loader)
+            logger.warning("find_template_loader(self,loader)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, loader)
+            logger.info("find_template_loader(self,loader)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, loader)
             return loader_class(self, *args)
         else:
             raise ImproperlyConfigured(
@@ -160,6 +171,7 @@ class Engine:
                 return template, template.origin
             except TemplateDoesNotExist as e:
                 tried.extend(e.tried)
+                logger.warning("find_template(self,name,dirs,skip)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name, dirs, skip)
         raise TemplateDoesNotExist(name, tried=tried)
 
     def from_string(self, template_code):
@@ -198,6 +210,7 @@ class Engine:
             raise TemplateDoesNotExist(partial_name, tried=[template_name])
         partial.engine = self
 
+        logger.warning("get_template(self,template_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, template_name)
         return partial
 
     def render_to_string(self, template_name, context=None):

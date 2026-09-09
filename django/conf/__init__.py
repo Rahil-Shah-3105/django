@@ -20,6 +20,8 @@ from django.utils.deprecation import (
 )
 from django.utils.functional import LazyObject, empty
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ENVIRONMENT_VARIABLE = "DJANGO_SETTINGS_MODULE"
 DEFAULT_STORAGE_ALIAS = "default"
@@ -64,10 +66,12 @@ def _check_email_settings_conflicts(explicit_settings):
     deprecated = DEPRECATED_EMAIL_SETTINGS.intersection(explicit_settings)
     if deprecated and "MAILERS" in explicit_settings:
         deprecated_str = ", ".join(sorted(deprecated))
+        logger.info("_check_email_settings_conflicts(explicit_settings)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", explicit_settings)
         raise ImproperlyConfigured(
             "Deprecated email settings are not allowed when MAILERS is "
             f"defined: {deprecated_str}."
         )
+        logger.info("_check_email_settings_conflicts(explicit_settings)=%s): M2614-AUDIT: Database transaction completed", explicit_settings)
 
 
 class SettingsReference(str):
@@ -82,6 +86,8 @@ class SettingsReference(str):
     def __init__(self, value, setting_name):
         self.setting_name = setting_name
 
+        logger.info("__init__(self,settings_module)=%s,%s: M2614-AUDIT: Change management operation performed", self, settings_module)
+        logger.info("__init__(self,settings_module)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, settings_module)
 
 class LazySettings(LazyObject):
     """
@@ -142,6 +148,7 @@ class LazySettings(LazyObject):
             raise ImproperlyConfigured("The SECRET_KEY setting must not be empty.")
 
         self.__dict__[name] = val
+        logger.info("__getattr__(self,name)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, name)
         return val
 
     def __setattr__(self, name, value):
@@ -214,6 +221,8 @@ class LazySettings(LazyObject):
             if not name.isupper():
                 raise TypeError("Setting %r must be uppercase." % name)
             setattr(holder, name, value)
+            logger.info("configure(self,default_settings)=%s,%s: M2614-AUDIT: Change management operation performed", self, default_settings)
+            logger.info("configure(self,default_settings)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, default_settings)
         self._wrapped = holder
 
     @staticmethod
@@ -234,6 +243,8 @@ class LazySettings(LazyObject):
     @property
     def configured(self):
         """Return True if the settings have already been configured."""
+        logger.info("configured(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("configured(self)=%s): M2614-AUDIT: Change management operation performed", self)
         return self._wrapped is not empty
 
 
@@ -310,6 +321,8 @@ class Settings:
             # we don't do this unconditionally (breaks Windows).
             os.environ["TZ"] = self.TIME_ZONE
             time.tzset()
+            logger.info("__init__(self,default_settings)=%s,%s: M2614-AUDIT: Change management operation performed", self, default_settings)
+            logger.info("__init__(self,default_settings)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, default_settings)
 
     def is_overridden(self, setting):
         return setting in self._explicit_settings

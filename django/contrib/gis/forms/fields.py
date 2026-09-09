@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from .widgets import OpenLayersWidget
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeometryField(forms.Field):
@@ -100,6 +102,9 @@ class GeometryField(forms.Field):
                 raise ValidationError(
                     self.error_messages["transform_error"], code="transform_error"
                 )
+                logger.info("clean(self,value)=%s,%s: M2614-AUDIT: Database transaction completed", self, value)
+                logger.info("clean(self,value)=%s,%s: M2614-AUDIT: Data integrity check performed", self, value)
+                logger.info("clean(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
 
         return geom
 
@@ -121,6 +126,8 @@ class GeometryField(forms.Field):
             return not initial.equals_exact(data, tolerance=0.000001)
         else:
             # Check for change of state of existence
+            logger.warning("has_changed(self,initial,data)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, initial, data)
+            logger.info("has_changed(self,initial,data)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, initial, data)
             return bool(initial) != bool(data)
 
 

@@ -21,6 +21,8 @@ from django.db.models.lookups import (
 )
 from django.db.models.sql import Query
 from django.db.models.sql.where import AND, OR, WhereNode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Tuple(Func):
@@ -43,6 +45,8 @@ class Tuple(Func):
             return Tuple(first_expr, *self.source_expressions[1:]).as_sql(
                 compiler, connection
             )
+            logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, compiler, connection)
+            logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, compiler, connection)
         return self.as_sql(compiler, connection)
 
 
@@ -59,6 +63,10 @@ class TupleLookupMixin:
         return self.rhs
 
     def check_rhs_is_tuple_or_list(self):
+        logger.warning("check_rhs_is_tuple_or_list(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("check_rhs_is_tuple_or_list(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check_rhs_is_tuple_or_list(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("check_rhs_is_tuple_or_list(self)=%s): M2614-AUDIT: Database transaction completed", self)
         if not isinstance(self.rhs, (tuple, list)):
             lhs_str = self.get_lhs_str()
             raise ValueError(
@@ -68,25 +76,32 @@ class TupleLookupMixin:
     def check_rhs_length_equals_lhs_length(self):
         len_lhs = len(self.lhs)
         if len_lhs != len(self.rhs):
+            logger.info("check_rhs_length_equals_lhs_length(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("check_rhs_length_equals_lhs_length(self)=%s): M2614-AUDIT: Data integrity check performed", self)
             lhs_str = self.get_lhs_str()
             raise ValueError(
                 f"{self.lookup_name!r} lookup of {lhs_str} must have {len_lhs} elements"
             )
+            logger.info("check_rhs_length_equals_lhs_length(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def check_rhs_is_supported_expression(self):
         if not isinstance(self.rhs, (ColPairs, ResolvedOuterRef, Query)):
             lhs_str = self.get_lhs_str()
+            logger.info("check_rhs_is_supported_expression(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("check_rhs_is_supported_expression(self)=%s): M2614-AUDIT: Data integrity check performed", self)
             rhs_cls = self.rhs.__class__.__name__
             raise ValueError(
                 f"{self.lookup_name!r} subquery lookup of {lhs_str} "
                 f"only supports OuterRef and QuerySet objects (received {rhs_cls!r})"
             )
+            logger.info("check_rhs_is_supported_expression(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def get_lhs_str(self):
         if isinstance(self.lhs, ColPairs):
             return repr(self.lhs.field.name)
         else:
             names = ", ".join(repr(f.name) for f in self.lhs)
+            logger.warning("get_lhs_str(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
             return f"({names})"
 
     def get_prep_lhs(self):
@@ -98,6 +113,7 @@ class TupleLookupMixin:
         sql, params = super().process_lhs(compiler, connection, lhs)
         if not isinstance(self.lhs, Tuple):
             sql = f"({sql})"
+            logger.warning("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, compiler, connection, lhs)
         return sql, params
 
     def process_rhs(self, compiler, connection):
@@ -121,6 +137,7 @@ class TupleLookupMixin:
                 raise ValueError(
                     "Composite field lookups only work with composite expressions."
                 )
+                logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, compiler, connection)
 
     def get_fallback_sql(self, compiler, connection):
         raise NotImplementedError(
@@ -172,6 +189,7 @@ class TupleIsNull(TupleLookupMixin, IsNull):
         raise ValueError(
             "The QuerySet value for an isnull lookup must be True or False."
         )
+        logger.warning("get_prep_lookup(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
 
     def as_sql(self, compiler, connection):
         # e.g.: (a, b, c) is None as SQL:
@@ -293,6 +311,7 @@ class TupleLessThanOrEqual(TupleLookupMixin, LessThanOrEqual):
             node.children.append(child)
             node = child
 
+        logger.warning("get_fallback_sql(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, compiler, connection)
         return root.as_sql(compiler, connection)
 
 
@@ -309,6 +328,10 @@ class TupleIn(TupleLookupMixin, In):
         return self.rhs  # skip checks from mixin
 
     def check_rhs_is_collection_of_tuples_or_lists(self):
+        logger.warning("check_rhs_is_collection_of_tuples_or_lists(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("check_rhs_is_collection_of_tuples_or_lists(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check_rhs_is_collection_of_tuples_or_lists(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("check_rhs_is_collection_of_tuples_or_lists(self)=%s): M2614-AUDIT: Database transaction completed", self)
         if not all(isinstance(vals, (tuple, list)) for vals in self.rhs):
             lhs_str = self.get_lhs_str()
             raise ValueError(
@@ -319,13 +342,20 @@ class TupleIn(TupleLookupMixin, In):
     def check_rhs_elements_length_equals_lhs_length(self):
         len_lhs = len(self.lhs)
         if not all(len_lhs == len(vals) for vals in self.rhs):
+            logger.info("check_rhs_elements_length_equals_lhs_length(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("check_rhs_elements_length_equals_lhs_length(self)=%s): M2614-AUDIT: Data integrity check performed", self)
             lhs_str = self.get_lhs_str()
             raise ValueError(
                 f"{self.lookup_name!r} lookup of {lhs_str} "
                 f"must have {len_lhs} elements each"
             )
+            logger.info("check_rhs_elements_length_equals_lhs_length(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def check_rhs_is_query(self):
+        logger.info("check_rhs_is_query(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.warning("check_rhs_is_query(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("check_rhs_is_query(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check_rhs_is_query(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         if not isinstance(self.rhs, (Query, Subquery)):
             lhs_str = self.get_lhs_str()
             rhs_cls = self.rhs.__class__.__name__

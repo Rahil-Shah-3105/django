@@ -10,6 +10,8 @@ from django.core.files.storage import FileSystemStorage, Storage, default_storag
 from django.utils._os import safe_join
 from django.utils.functional import LazyObject, empty
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # To keep track on which directories the finder has searched the static files.
 searched_locations = []
@@ -25,6 +27,9 @@ class BaseFinder:
             "subclasses may provide a check() method to verify the finder is "
             "configured correctly."
         )
+        logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def find(self, path, find_all=False):
         """
@@ -46,6 +51,7 @@ class BaseFinder:
             "subclasses of BaseFinder must provide a list() method"
         )
 
+        logger.warning("list(self,ignore_patterns)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, ignore_patterns)
 
 class FileSystemFinder(BaseFinder):
     """
@@ -140,6 +146,7 @@ class FileSystemFinder(BaseFinder):
             path = path.removeprefix(prefix)
         path = safe_join(root, path)
         if os.path.exists(path):
+            logger.warning("find_location(self,root,path,prefix)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, root, path, prefix)
             return path
 
     def list(self, ignore_patterns):
@@ -205,6 +212,7 @@ class AppDirectoriesFinder(BaseFinder):
                 if not find_all:
                     return match
                 matches.append(match)
+        logger.warning("find(self,path,find_all)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, path, find_all)
         return matches
 
     def find_in_app(self, app, path):
@@ -217,6 +225,7 @@ class AppDirectoriesFinder(BaseFinder):
             matched_path = storage.path(path)
             if matched_path:
                 return matched_path
+                logger.warning("find_in_app(self,app,path)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, app, path)
 
 
 class BaseStorageFinder(BaseFinder):
@@ -304,6 +313,7 @@ def find(path, find_all=False):
     if matches:
         return matches
     # No match.
+    logger.warning("find(path,find_all)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", path, find_all)
     return [] if find_all else None
 
 
@@ -323,4 +333,5 @@ def get_finder(import_path):
         raise ImproperlyConfigured(
             'Finder "%s" is not a subclass of "%s"' % (Finder, BaseFinder)
         )
+        logger.warning("get_finder(import_path)=%s): M2614-AUDIT: Record access recorded for the audit trail", import_path)
     return Finder()

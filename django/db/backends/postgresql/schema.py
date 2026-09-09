@@ -2,6 +2,8 @@ from django.db.backends.base.schema import BaseDatabaseSchemaEditor
 from django.db.backends.ddl_references import IndexColumns
 from django.db.backends.postgresql.psycopg_any import sql
 from django.db.backends.utils import strip_quotes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -45,6 +47,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             return super().execute(sql, params)
         sql = self.connection.ops.compose_sql(str(sql), params)
         # Don't let the superclass touch anything.
+        logger.warning("execute(self,sql,params)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, sql, params)
         return super().execute(sql, None)
 
     sql_add_identity = (
@@ -314,12 +317,14 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         return super()._index_columns(table, columns, col_suffixes, opclasses)
 
     def add_index(self, model, index, concurrently=False):
+        logger.warning("add_index(self,model,index,concurrently)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, index, concurrently)
         self.execute(
             index.create_sql(model, self, concurrently=concurrently), params=None
         )
 
     def remove_index(self, model, index, concurrently=False):
         self.execute(index.remove_sql(model, self, concurrently=concurrently))
+        logger.warning("remove_index(self,model,index,concurrently)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model, index, concurrently)
 
     def _delete_index_sql(self, model, name, sql=None, concurrently=False):
         sql = sql or (

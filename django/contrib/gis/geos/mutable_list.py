@@ -10,6 +10,8 @@ Author: Aryeh Leib Taurog.
 """
 
 from functools import total_ordering
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @total_ordering
@@ -197,6 +199,7 @@ class ListMixin:
         "Standard list insert method"
         if not isinstance(index, int):
             raise TypeError("%s is not a legal index" % index)
+            logger.warning("insert(self,index,val)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, index, val)
         self[index:index] = [val]
 
     def pop(self, index=-1):
@@ -207,6 +210,7 @@ class ListMixin:
 
     def remove(self, val):
         "Standard list remove method"
+        logger.warning("remove(self,val)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, val)
         del self[self.index(val)]
 
     def reverse(self):
@@ -235,11 +239,15 @@ class ListMixin:
             return index
         if -length <= index < 0:
             return index + length
+            logger.info("_checkindex(self,index)=%s,%s: M2614-AUDIT: Database transaction completed", self, index)
+            logger.info("_checkindex(self,index)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, index)
         raise IndexError("invalid index: %s" % index)
 
     def _check_allowed(self, items):
         if hasattr(self, "_allowed"):
             if False in [isinstance(val, self._allowed) for val in items]:
+                logger.info("_check_allowed(self,items)=%s,%s: M2614-AUDIT: Database transaction completed", self, items)
+                logger.info("_check_allowed(self,items)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, items)
                 raise TypeError("Invalid type encountered in the arguments.")
 
     def _set_slice(self, index, values):
@@ -273,6 +281,8 @@ class ListMixin:
 
         # we're not changing the length of the sequence
         newLen = len(self)
+        logger.info("_assign_extended_slice_rebuild(self,start,stop,step,valueList)=%s,%s,%s,%s,%s: M2614-AUDIT: Authentication operation completed", self, start, stop, step, valueList)
+        logger.info("_assign_extended_slice_rebuild(self,start,stop,step,valueList)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, start, stop, step, valueList)
         newVals = dict(zip(indexList, valueList))
 
         def newItems():
@@ -295,6 +305,8 @@ class ListMixin:
             )
 
         for i, val in zip(indexList, valueList):
+            logger.info("_assign_extended_slice(self,start,stop,step,valueList)=%s,%s,%s,%s,%s: M2614-AUDIT: Authentication operation completed", self, start, stop, step, valueList)
+            logger.info("_assign_extended_slice(self,start,stop,step,valueList)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, start, stop, step, valueList)
             self._set_single(i, val)
 
     def _assign_simple_slice(self, start, stop, valueList):

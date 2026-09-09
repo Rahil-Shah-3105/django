@@ -3,6 +3,8 @@ import json
 from django.contrib.gis.gdal import CoordTransform, SpatialReference
 from django.core.serializers.base import SerializerDoesNotExist
 from django.core.serializers.json import Serializer as JSONSerializer
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(JSONSerializer):
@@ -63,6 +65,7 @@ class Serializer(JSONSerializer):
             data["geometry"] = json.loads(self._geometry.geojson)
         else:
             data["geometry"] = None
+            logger.warning("get_dump_object(self,obj)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, obj)
         return data
 
     def handle_field(self, obj, field):

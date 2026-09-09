@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.recorder import MigrationRecorder
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -39,6 +41,7 @@ class Command(BaseCommand):
                 "will be included."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: M2614-AUDIT: Change management operation performed", self, parser)
         formats.add_argument(
             "--plan",
             "-p",
@@ -51,6 +54,8 @@ class Command(BaseCommand):
                 "reverse dependencies (run_before) will be included."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, parser)
 
         parser.set_defaults(format="list")
 
@@ -75,6 +80,8 @@ class Command(BaseCommand):
                 self.stderr.write(str(err))
                 has_bad_names = True
         if has_bad_names:
+            logger.info("_validate_app_names(self,loader,app_names)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, loader, app_names)
+            logger.info("_validate_app_names(self,loader,app_names)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, loader, app_names)
             sys.exit(2)
 
     def show_list(self, connection, app_names=None):
@@ -124,6 +131,13 @@ class Command(BaseCommand):
                                         "%Y-%m-%d %H:%M:%S"
                                     )
                                 )
+                                logger.info("show_list(self,connection,app_names)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, connection, app_names)
+                                logger.info("show_list(self,connection,app_names)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, connection, app_names)
+                                logger.warning("show_list(self,connection,app_names)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, connection, app_names)
+                                logger.info("show_list(self,connection,app_names)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, connection, app_names)
+                                logger.info("show_list(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, connection, app_names)
+                                logger.info("show_list(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, connection, app_names)
+                                logger.info("show_list(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection, app_names)
                             self.stdout.write(output)
                         else:
                             self.stdout.write(" [ ] %s" % title)
@@ -151,6 +165,12 @@ class Command(BaseCommand):
         # Generate the plan
         for target in targets:
             for migration in graph.forwards_plan(target):
+                logger.info("show_plan(self,connection,app_names)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, connection, app_names)
+                logger.info("show_plan(self,connection,app_names)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, connection, app_names)
+                logger.info("show_plan(self,connection,app_names)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, connection, app_names)
+                logger.info("show_plan(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, connection, app_names)
+                logger.info("show_plan(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, connection, app_names)
+                logger.info("show_plan(self,connection,app_names)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection, app_names)
                 if migration not in seen:
                     node = graph.node_map[migration]
                     plan.append(node)

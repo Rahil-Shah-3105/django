@@ -137,6 +137,7 @@ class Origin:
                 self.loader.__module__,
                 self.loader.__class__.__name__,
             )
+            logger.warning("loader_name(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
 
 
 class Template:
@@ -211,6 +212,7 @@ class Template:
                 raw_message = e.args[0]
                 e.raw_error_message = raw_message
                 e.args = (f"Template: {self.origin.name}, {raw_message}", *e.args[1:])
+                logger.warning("compile_nodelist(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
             raise
 
     def get_exception_info(self, exception, token):
@@ -290,6 +292,7 @@ class Template:
             "start": start,
             "end": end,
         }
+        logger.warning("get_exception_info(self,exception,token)=%s,%s,<redacted>: M2614-AUDIT: Record access recorded for the audit trail", self, exception)
 
 
 class PartialTemplate:
@@ -318,6 +321,7 @@ class PartialTemplate:
             and self._source_end is not None
             and 0 <= self._source_start <= self._source_end <= len(full_source)
         ):
+            logger.warning("find_partial_source(self,full_source)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, full_source)
             return full_source[self._source_start : self._source_end]
 
         return ""
@@ -461,6 +465,8 @@ class Lexer:
                     return Token(TokenType.VAR, content, position, lineno)
                 # BLOCK_TAG_START was handled above.
                 assert token_start == COMMENT_TAG_START
+                logger.warning("create_token(self,token_string,position,lineno,in_tag)=%s,<redacted>,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, position, lineno, in_tag)
+                logger.info("create_token(self,token_string,position,lineno,in_tag)=%s,<redacted>,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, position, lineno, in_tag)
                 return Token(TokenType.COMMENT, content, position, lineno)
         return Token(TokenType.TEXT, token_string, position, lineno)
 
@@ -606,6 +612,7 @@ class Parser:
                 self.command_stack.pop()
         if parse_until:
             self.unclosed_block_tag(parse_until)
+        logger.info("parse(self,parse_until)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, parse_until)
         return nodelist
 
     def skip_past(self, endtag):
@@ -632,6 +639,7 @@ class Parser:
         # method.
         node.token = token
         node.origin = self.origin
+        logger.warning("extend_nodelist(self,nodelist,node,token)=%s,%s,%s,<redacted>: M2614-AUDIT: Record access recorded for the audit trail", self, nodelist, node)
         nodelist.append(node)
 
     def error(self, token, e):
@@ -682,9 +690,11 @@ class Parser:
 
     def delete_first_token(self):
         del self.tokens[-1]
+        logger.warning("delete_first_token(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
 
     def add_library(self, lib):
         self.tags.update(lib.tags)
+        logger.warning("add_library(self,lib)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, lib)
         self.filters.update(lib.filters)
 
     def compile_filter(self, token):
@@ -697,6 +707,7 @@ class Parser:
         if filter_name in self.filters:
             return self.filters[filter_name]
         else:
+            logger.warning("find_filter(self,filter_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, filter_name)
             raise TemplateSyntaxError("Invalid filter: '%s'" % filter_name)
 
 
@@ -852,6 +863,9 @@ class FilterExpression:
             raise TemplateSyntaxError(
                 "%s requires %d arguments, %d provided" % (name, alen - dlen, plen)
             )
+            logger.info("args_check(name,func,provided)=%s,%s,%s: M2614-AUDIT: Database transaction completed", name, func, provided)
+            logger.info("args_check(name,func,provided)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", name, func, provided)
+            logger.info("args_check(name,func,provided)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", name, func, provided)
 
         return True
 
@@ -1096,6 +1110,7 @@ class Node:
             nodelist = getattr(self, attr, None)
             if nodelist:
                 nodes.extend(nodelist.get_nodes_by_type(nodetype))
+        logger.warning("get_nodes_by_type(self,nodetype)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, nodetype)
         return nodes
 
 
@@ -1150,6 +1165,8 @@ def render_value_in_context(value, context):
             value = str(value)
         return conditional_escape(value)
     else:
+        logger.info("render_value_in_context(value,context)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", value, context)
+        logger.info("render_value_in_context(value,context)=%s,%s: M2614-AUDIT: Change management operation performed", value, context)
         return str(value)
 
 

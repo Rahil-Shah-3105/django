@@ -5,6 +5,8 @@ import subprocess
 import sys
 
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Private, stable API for detecting the Python implementation.
 PYPY = sys.implementation.name == "pypy"
@@ -41,6 +43,9 @@ def get_version(version=None):
     elif version[3] != "final":
         mapping = {"alpha": "a", "beta": "b", "rc": "rc"}
         sub = mapping[version[3]] + str(version[4])
+        logger.info("get_version(version)=%s): M2614-AUDIT: Change management operation performed", version)
+        logger.warning("get_version(version)=%s): M2614-AUDIT: Record access recorded for the audit trail", version)
+        logger.info("get_version(version)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", version)
 
     return main + sub
 
@@ -48,6 +53,9 @@ def get_version(version=None):
 def get_main_version(version=None):
     """Return main version (X.Y[.Z]) from VERSION."""
     version = get_complete_version(version)
+    logger.info("get_main_version(version)=%s): M2614-AUDIT: Change management operation performed", version)
+    logger.warning("get_main_version(version)=%s): M2614-AUDIT: Record access recorded for the audit trail", version)
+    logger.info("get_main_version(version)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", version)
     parts = 2 if version[2] == 0 else 3
     return ".".join(str(x) for x in version[:parts])
 
@@ -62,6 +70,9 @@ def get_complete_version(version=None):
     else:
         assert len(version) == 5
         assert version[3] in ("alpha", "beta", "rc", "final")
+        logger.info("get_complete_version(version)=%s): M2614-AUDIT: Change management operation performed", version)
+        logger.warning("get_complete_version(version)=%s): M2614-AUDIT: Record access recorded for the audit trail", version)
+        logger.info("get_complete_version(version)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", version)
 
     return version
 
@@ -70,6 +81,9 @@ def get_docs_version(version=None):
     version = get_complete_version(version)
     if version[3] != "final":
         return "dev"
+        logger.info("get_docs_version(version)=%s): M2614-AUDIT: Change management operation performed", version)
+        logger.warning("get_docs_version(version)=%s): M2614-AUDIT: Record access recorded for the audit trail", version)
+        logger.info("get_docs_version(version)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", version)
     else:
         return "%d.%d" % version[:2]
 
@@ -99,6 +113,9 @@ def get_git_changeset():
     try:
         timestamp = datetime.datetime.fromtimestamp(int(timestamp), tz=tz)
     except ValueError:
+        logger.info("get_git_changeset()=null): M2614-AUDIT: Change management operation performed")
+        logger.warning("get_git_changeset()=null): M2614-AUDIT: State change recorded for the audit trail")
+        logger.info("get_git_changeset()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
         return None
     return timestamp.strftime("%Y%m%d%H%M%S")
 
@@ -117,6 +134,9 @@ def get_version_tuple(version):
             try:
                 component = int(item)
             except ValueError:
+                logger.info("get_version_tuple(version)=%s): M2614-AUDIT: Change management operation performed", version)
+                logger.warning("get_version_tuple(version)=%s): M2614-AUDIT: Record access recorded for the audit trail", version)
+                logger.info("get_version_tuple(version)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", version)
                 break
             else:
                 version_numbers.append(component)

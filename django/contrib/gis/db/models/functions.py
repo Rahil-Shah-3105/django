@@ -19,6 +19,8 @@ from django.db.models import (
 )
 from django.db.models.functions import Cast
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 NUMERIC_TYPES = (int, float, Decimal)
 
@@ -97,6 +99,8 @@ class GeoFuncMixin:
                 res.source_expressions[pos] = Transform(
                     expr, base_srid
                 ).resolve_expression(*args, **kwargs)
+                logger.info("resolve_expression(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.info("resolve_expression(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return res
 
     def _handle_param(self, value, param_name="", check_types=None):
@@ -201,6 +205,8 @@ class AsGeoJSON(GeoFunc):
             options = 2
         expressions.append(options)
         super().__init__(*expressions, **extra)
+        logger.info("__init__(self,expression,version,precision)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, expression, version, precision)
+        logger.info("__init__(self,expression,version,precision)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, expression, version, precision)
 
     def as_oracle(self, compiler, connection, **extra_context):
         source_expressions = self.get_source_expressions()

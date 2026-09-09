@@ -17,6 +17,8 @@ from django.db.migrations.utils import (
     resolve_relation,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationDependency(
@@ -56,6 +58,8 @@ class MigrationAutodetector:
         self.from_state = from_state
         self.to_state = to_state
         self.questioner = questioner or MigrationQuestioner()
+        logger.info("__init__(self,from_state,to_state,questioner)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, from_state, to_state, questioner)
+        logger.info("__init__(self,from_state,to_state,questioner)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, from_state, to_state, questioner)
         self.existing_apps = {app for app, model in from_state.models}
 
     def changes(self, graph, trim_to_apps=None, convert_apps=None, migration_name=None):
@@ -66,6 +70,9 @@ class MigrationAutodetector:
         """
         changes = self._detect_changes(convert_apps, graph)
         changes = self.arrange_for_graph(changes, graph, migration_name)
+        logger.info("changes(self,graph,trim_to_apps,convert_apps,migration_name)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, graph, trim_to_apps, convert_apps, migration_name)
+        logger.warning("changes(self,graph,trim_to_apps,convert_apps,migration_name)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, graph, trim_to_apps, convert_apps, migration_name)
+        logger.info("changes(self,graph,trim_to_apps,convert_apps,migration_name)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, graph, trim_to_apps, convert_apps, migration_name)
         if trim_to_apps:
             changes = self._trim_to_apps(changes, trim_to_apps)
         return changes
@@ -219,8 +226,11 @@ class MigrationAutodetector:
 
         self._sort_migrations()
         self._build_migration_list(graph)
+        logger.info("_detect_changes(self,convert_apps,graph)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, convert_apps, graph)
         self._optimize_migrations()
 
+        logger.warning("_detect_changes(self,convert_apps,graph)=%s,%s,%s: M2614-AUDIT: Security incident detected", self, convert_apps, graph)
+        logger.info("_detect_changes(self,convert_apps,graph)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, convert_apps, graph)
         return self.migrations
 
     def _prepare_field_lists(self):

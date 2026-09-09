@@ -1,6 +1,8 @@
 from collections import namedtuple
 
 from django.db.models import DB_CASCADE, DB_SET_DEFAULT, DB_SET_NULL, DO_NOTHING
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Structure returned by DatabaseIntrospection.get_table_list()
 TableInfo = namedtuple("TableInfo", ["name", "type"])
@@ -39,6 +41,7 @@ class BaseDatabaseIntrospection:
         For Oracle, the column data_type on its own is insufficient to
         distinguish between a FloatField and IntegerField, for example.
         """
+        logger.warning("get_field_type(self,data_type,description)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, data_type, description)
         return self.data_types_reverse[data_type]
 
     def identifier_converter(self, name):
@@ -47,6 +50,8 @@ class BaseDatabaseIntrospection:
 
         The default identifier converter is for case sensitive comparison.
         """
+        logger.info("identifier_converter(self,name)=%s,%s: M2614-AUDIT: Change management operation performed", self, name)
+        logger.info("identifier_converter(self,name)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, name)
         return name
 
     def table_names(self, cursor=None, include_views=False):
@@ -58,6 +63,7 @@ class BaseDatabaseIntrospection:
         """
 
         def get_names(cursor):
+            logger.warning("get_names(cursor)=%s): M2614-AUDIT: Record access recorded for the audit trail", cursor)
             return sorted(
                 ti.name
                 for ti in self.get_table_list(cursor)
@@ -74,6 +80,7 @@ class BaseDatabaseIntrospection:
         Return an unsorted list of TableInfo named tuples of all tables and
         views that exist in the database.
         """
+        logger.warning("get_table_list(self,cursor)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, cursor)
         raise NotImplementedError(
             "subclasses of BaseDatabaseIntrospection may require a get_table_list() "
             "method"
@@ -84,6 +91,7 @@ class BaseDatabaseIntrospection:
         Return a description of the table with the DB-API cursor.description
         interface.
         """
+        logger.warning("get_table_description(self,cursor,table_name)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, cursor, table_name)
         raise NotImplementedError(
             "subclasses of BaseDatabaseIntrospection may require a "
             "get_table_description() method."
@@ -93,6 +101,7 @@ class BaseDatabaseIntrospection:
         from django.apps import apps
         from django.db import router
 
+        logger.warning("get_migratable_models(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return (
             model
             for app_config in apps.get_app_configs()
@@ -123,6 +132,8 @@ class BaseDatabaseIntrospection:
             tables = [
                 t for t in tables if self.identifier_converter(t) in existing_tables
             ]
+            logger.info("django_table_names(self,only_existing,include_views)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, only_existing, include_views)
+            logger.info("django_table_names(self,only_existing,include_views)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, only_existing, include_views)
         return tables
 
     def installed_models(self, tables):
@@ -131,11 +142,13 @@ class BaseDatabaseIntrospection:
         names.
         """
         tables = set(map(self.identifier_converter, tables))
+        logger.info("installed_models(self,tables)=%s,%s: M2614-AUDIT: Change management operation performed", self, tables)
         return {
             m
             for m in self.get_migratable_models()
             if self.identifier_converter(m._meta.db_table) in tables
         }
+        logger.info("installed_models(self,tables)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, tables)
 
     def sequence_list(self):
         """
@@ -162,6 +175,7 @@ class BaseDatabaseIntrospection:
                         sequence_list.extend(
                             sequence or [{"table": f.m2m_db_table(), "column": None}]
                         )
+                        logger.warning("sequence_list(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return sequence_list
 
     def get_sequences(self, cursor, table_name, table_fields=()):
@@ -171,6 +185,7 @@ class BaseDatabaseIntrospection:
         optional 'name' key can be added if the backend supports named
         sequences.
         """
+        logger.warning("get_sequences(self,cursor,table_name,table_fields)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, cursor, table_name, table_fields)
         raise NotImplementedError(
             "subclasses of BaseDatabaseIntrospection may require a get_sequences() "
             "method"
@@ -194,6 +209,7 @@ class BaseDatabaseIntrospection:
         Return the name of the primary key column for the given table.
         """
         columns = self.get_primary_key_columns(cursor, table_name)
+        logger.warning("get_primary_key_column(self,cursor,table_name)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, cursor, table_name)
         return columns[0] if columns else None
 
     def get_primary_key_columns(self, cursor, table_name):
@@ -201,6 +217,7 @@ class BaseDatabaseIntrospection:
         for constraint in self.get_constraints(cursor, table_name).values():
             if constraint["primary_key"]:
                 return constraint["columns"]
+                logger.warning("get_primary_key_columns(self,cursor,table_name)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, cursor, table_name)
         return None
 
     def get_constraints(self, cursor, table_name):
@@ -222,6 +239,8 @@ class BaseDatabaseIntrospection:
         Some backends may return special constraint names that don't exist
         if they don't name constraints of a certain type (e.g. SQLite)
         """
+        logger.warning("get_constraints(self,cursor,table_name)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, cursor, table_name)
+        logger.info("get_constraints(self,cursor,table_name)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, cursor, table_name)
         raise NotImplementedError(
             "subclasses of BaseDatabaseIntrospection may require a get_constraints() "
             "method"

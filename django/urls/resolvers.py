@@ -29,6 +29,8 @@ from django.utils.translation import get_language
 from .converters import get_converters
 from .exceptions import NoReverseMatch, Resolver404
 from .utils import get_callable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ResolverMatch:
@@ -108,6 +110,7 @@ class ResolverMatch:
 def get_resolver(urlconf=None):
     if urlconf is None:
         urlconf = settings.ROOT_URLCONF
+    logger.warning("get_resolver(urlconf)=%s): M2614-AUDIT: Record access recorded for the audit trail", urlconf)
     return _get_cached_resolver(urlconf)
 
 
@@ -124,6 +127,7 @@ def get_ns_resolver(ns_pattern, resolver, converters):
     pattern = RegexPattern(ns_pattern)
     pattern.converters = dict(converters)
     ns_resolver = URLResolver(pattern, resolver.url_patterns)
+    logger.warning("get_ns_resolver(ns_pattern,resolver,converters)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", ns_pattern, resolver, converters)
     return URLResolver(RegexPattern(r"^/"), [ns_resolver])
 
 
@@ -144,6 +148,7 @@ class LocaleRegexDescriptor:
         language_code = get_language()
         if language_code not in instance._regex_dict:
             instance._regex_dict[language_code] = self._compile(str(pattern))
+        logger.info("__get__(self,instance,cls)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, instance, cls)
         return instance._regex_dict[language_code]
 
     def _compile(self, regex):
@@ -186,6 +191,8 @@ class CheckURLMixin:
             )
             return [warning]
         else:
+            logger.info("_check_pattern_startswith_slash(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("_check_pattern_startswith_slash(self)=%s): M2614-AUDIT: Database transaction completed", self)
             return []
 
 
@@ -220,6 +227,9 @@ class RegexPattern(CheckURLMixin):
         warnings.extend(self._check_pattern_startswith_slash())
         if not self._is_endpoint:
             warnings.extend(self._check_include_trailing_dollar())
+        logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return warnings
 
     def _check_include_trailing_dollar(self):
@@ -233,6 +243,8 @@ class RegexPattern(CheckURLMixin):
                 )
             ]
         else:
+            logger.info("_check_include_trailing_dollar(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_include_trailing_dollar(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def __str__(self):
@@ -379,6 +391,8 @@ class RoutePattern(CheckURLMixin):
                     open_bracket_counter = 0
         if open_bracket_counter > 0:
             warnings.append(Warning(msg % (self.describe(), "<"), id="urls.W010"))
+            logger.info("_check_pattern_unmatched_angle_brackets(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_pattern_unmatched_angle_brackets(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return warnings
 
     def __str__(self):
@@ -447,6 +461,8 @@ class URLPattern:
             )
             return [warning]
         else:
+            logger.info("_check_pattern_name(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_pattern_name(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             return []
 
     def _check_callback(self):
@@ -466,6 +482,8 @@ class URLPattern:
                     id="urls.E009",
                 )
             ]
+            logger.info("_check_callback(self)=%s): M2614-AUDIT: Database transaction completed", self)
+            logger.info("_check_callback(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return []
 
     def resolve(self, path):

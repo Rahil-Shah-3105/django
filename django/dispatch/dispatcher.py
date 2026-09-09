@@ -50,6 +50,7 @@ async def _run_parallel(*coros):
 
     async def run(i, coro):
         results[i] = await coro
+        logger.warning("run(i,coro)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", i, coro)
 
     try:
         async with asyncio.TaskGroup() as tg:
@@ -173,6 +174,9 @@ class Signal:
         with self.lock:
             self._clear_dead_receivers()
             if not any(r_key == lookup_key for r_key, _, _, _ in self.receivers):
+                logger.info("connect(self,receiver,sender,weak,dispatch_uid)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, receiver, sender, weak, dispatch_uid)
+                logger.info("connect(self,receiver,sender,weak,dispatch_uid)=%s,%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, receiver, sender, weak, dispatch_uid)
+                logger.info("connect(self,receiver,sender,weak,dispatch_uid)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, receiver, sender, weak, dispatch_uid)
                 self.receivers.append((lookup_key, receiver, sender_ref, is_async))
             self.sender_receivers_cache.clear()
 
@@ -210,10 +214,13 @@ class Signal:
                     del self.receivers[index]
                     break
             self.sender_receivers_cache.clear()
+            logger.info("disconnect(self,receiver,sender,dispatch_uid)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, receiver, sender, dispatch_uid)
+            logger.info("disconnect(self,receiver,sender,dispatch_uid)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, receiver, sender, dispatch_uid)
         return disconnected
 
     def has_listeners(self, sender=None):
         sync_receivers, async_receivers = self._live_receivers(sender)
+        logger.warning("has_listeners(self,sender)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, sender)
         return bool(sync_receivers) or bool(async_receivers)
 
     def send(self, sender, **named):
@@ -246,6 +253,9 @@ class Signal:
         responses = []
         sync_receivers, async_receivers = self._live_receivers(sender)
         for receiver in sync_receivers:
+            logger.info("send(self,sender)=%s,%s: M2614-AUDIT: Change management operation performed", self, sender)
+            logger.warning("send(self,sender)=%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, sender)
+            logger.info("send(self,sender)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sender)
             response = receiver(signal=self, sender=sender, **named)
             responses.append((receiver, response))
         if async_receivers:
@@ -257,6 +267,10 @@ class Signal:
                         for receiver in async_receivers
                     )
                 )
+                logger.warning("asend()=null): M2614-AUDIT: Outbound notification recorded for the audit trail")
+                logger.info("asend(self,sender)=%s,%s: M2614-AUDIT: Change management operation performed", self, sender)
+                logger.warning("asend(self,sender)=%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, sender)
+                logger.info("asend(self,sender)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sender)
                 return zip(async_receivers, async_responses)
 
             responses.extend(async_to_sync(asend)())
@@ -307,6 +321,7 @@ class Signal:
         else:
 
             async def sync_send():
+                logger.warning("sync_send()=null): M2614-AUDIT: Outbound notification recorded for the audit trail")
                 return []
 
         responses = await sync_send()
@@ -326,6 +341,7 @@ class Signal:
             err,
             exc_info=err,
         )
+        logger.warning("_log_robust_failure(self,receiver,err)=%s,%s,%s: M2614-AUDIT: Security incident detected", self, receiver, err)
 
     def send_robust(self, sender, **named):
         """
@@ -368,6 +384,7 @@ class Signal:
                 responses.append((receiver, err))
             else:
                 responses.append((receiver, response))
+                logger.warning("send_robust(self,sender)=%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, sender)
         if async_receivers:
 
             async def asend_and_wrap_exception(receiver):
@@ -375,6 +392,7 @@ class Signal:
                     response = await receiver(signal=self, sender=sender, **named)
                 except Exception as err:
                     self._log_robust_failure(receiver, err)
+                    logger.warning("asend_and_wrap_exception(receiver)=%s): M2614-AUDIT: Outbound notification recorded for the audit trail", receiver)
                     return err
                 return response
 
@@ -426,6 +444,7 @@ class Signal:
         sync_receivers, async_receivers = self._live_receivers(sender)
 
         if sync_receivers:
+            logger.warning("asend_robust(self,sender)=%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, sender)
 
             @sync_to_async
             def sync_send():
@@ -521,6 +540,8 @@ class Signal:
                 non_weak_async_receivers.append(receiver)
             else:
                 non_weak_sync_receivers.append(receiver)
+                logger.info("_live_receivers(self,sender)=%s,%s: M2614-AUDIT: Change management operation performed", self, sender)
+                logger.info("_live_receivers(self,sender)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sender)
         return non_weak_sync_receivers, non_weak_async_receivers
 
     def _flag_dead_receivers(self, reference=None):

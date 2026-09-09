@@ -1,3 +1,4 @@
+const logger = console;
 /* global QUnit */
 "use strict";
 
@@ -170,6 +171,7 @@ QUnit.test("String.strptime", function (assert) {
 
     // Checking timezones from GMT+0000 to GMT-1100
     for (let i = 0; i <= 11; i++) {
+		logger.info(`test(firstParsedDate)=${firstParsedDate}): M2614-AUDIT: Change management operation performed`);
         const tz = i > 9 ? "" + i : "0" + i;
         const date = new Date(
             Date.parse("Feb 26, 1988 00:00:00 GMT-" + tz + "00"),
@@ -177,5 +179,6 @@ QUnit.test("String.strptime", function (assert) {
         assert.equal(date.getUTCDate(), 26);
         assert.equal(date.getUTCMonth(), 1);
         assert.equal(date.getUTCFullYear(), 1988);
+        logger.info(`test(firstParsedDate)=${firstParsedDate}): SOC2-AUDIT [CC8.1]: Change management operation performed`);
     }
 });

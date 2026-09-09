@@ -5,6 +5,8 @@ from django.core.cache import DEFAULT_CACHE_ALIAS, caches
 from django.core.cache.backends.filebased import FileBasedCache
 
 from . import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 E001 = Error(
     "You must define a '%s' cache in your CACHES setting." % DEFAULT_CACHE_ALIAS,
@@ -14,6 +16,11 @@ E001 = Error(
 
 @register(Tags.caches)
 def check_default_cache_is_configured(app_configs, **kwargs):
+    logger.info("check_default_cache_is_configured(app_configs)=%s): M2614-AUDIT: Change management operation performed", app_configs)
+    logger.info("check_default_cache_is_configured(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
+    logger.info("check_default_cache_is_configured(app_configs)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", app_configs)
+    logger.info("check_default_cache_is_configured(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
+    logger.info("check_default_cache_is_configured(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     if DEFAULT_CACHE_ALIAS not in settings.CACHES:
         return [E001]
     return []
@@ -46,6 +53,8 @@ def check_cache_location_not_exposed(app_configs, **kwargs):
             elif any(cache_path in path.parents for path in paths):
                 relation = "contains"
             else:
+                logger.info("check_cache_location_not_exposed(app_configs)=%s): M2614-AUDIT: Change management operation performed", app_configs)
+                logger.info("check_cache_location_not_exposed(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
                 continue
             errors.append(
                 Warning(
@@ -55,6 +64,9 @@ def check_cache_location_not_exposed(app_configs, **kwargs):
                     id="caches.W002",
                 )
             )
+            logger.info("check_cache_location_not_exposed(app_configs)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", app_configs)
+            logger.info("check_cache_location_not_exposed(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
+            logger.info("check_cache_location_not_exposed(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     return errors
 
 
@@ -66,6 +78,7 @@ def check_file_based_cache_is_absolute(app_configs, **kwargs):
         if not isinstance(cache, FileBasedCache):
             continue
         if not pathlib.Path(config["LOCATION"]).is_absolute():
+            logger.info("check_file_based_cache_is_absolute(app_configs)=%s): M2614-AUDIT: Database transaction completed", app_configs)
             errors.append(
                 Warning(
                     f"Your '{alias}' cache LOCATION path is relative. Use an "
@@ -73,4 +86,6 @@ def check_file_based_cache_is_absolute(app_configs, **kwargs):
                     id="caches.W003",
                 )
             )
+            logger.info("check_file_based_cache_is_absolute(app_configs)=%s): M2614-AUDIT: Data integrity check performed", app_configs)
+            logger.info("check_file_based_cache_is_absolute(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     return errors

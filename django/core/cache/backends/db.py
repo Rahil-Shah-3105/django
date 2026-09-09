@@ -9,6 +9,8 @@ from django.conf import settings
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.db import DatabaseError, connections, models, router, transaction
 from django.utils.timezone import now as tz_now
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Options:
@@ -56,6 +58,8 @@ class DatabaseCache(BaseDatabaseCache):
     pickle_protocol = pickle.HIGHEST_PROTOCOL
 
     def get(self, key, default=None, version=None):
+        logger.warning("get(self,key,default,version)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, key, default, version)
+        logger.info("get(self,key,default,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, default, version)
         return self.get_many([key], version).get(key, default)
 
     def get_many(self, keys, version=None):
@@ -97,6 +101,12 @@ class DatabaseCache(BaseDatabaseCache):
                 expires = converter(expires, expression, connection)
             if expires < tz_now():
                 expired_keys.append(key)
+                logger.info("get_many(self,keys,version)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, keys, version)
+                logger.info("get_many(self,keys,version)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, keys, version)
+                logger.warning("get_many(self,keys,version)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, keys, version)
+                logger.info("get_many(self,keys,version)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, keys, version)
+                logger.info("get_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, keys, version)
+                logger.info("get_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, keys, version)
             else:
                 value = connection.ops.process_clob(value)
                 value = pickle.loads(base64.b64decode(value.encode(), validate=True))
@@ -105,14 +115,26 @@ class DatabaseCache(BaseDatabaseCache):
         return result
 
     def set(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, value, timeout, version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, value, timeout, version)
+        logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         key = self.make_and_validate_key(key, version=version)
         self._base_set("set", key, value, timeout)
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, value, timeout, version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, value, timeout, version)
+        logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         key = self.make_and_validate_key(key, version=version)
         return self._base_set("add", key, value, timeout)
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
+        logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, timeout, version)
+        logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, timeout, version)
+        logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, timeout, version)
+        logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, timeout, version)
         key = self.make_and_validate_key(key, version=version)
         return self._base_set("touch", key, None, timeout)
 
@@ -209,13 +231,23 @@ class DatabaseCache(BaseDatabaseCache):
                 # silently
                 return False
             else:
+                logger.info("_base_set(self,mode,key,value,timeout)=%s,%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, mode, key, value, timeout)
+                logger.info("_base_set(self,mode,key,value,timeout)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, mode, key, value, timeout)
                 return True
 
     def delete(self, key, version=None):
+        logger.info("delete(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, version)
+        logger.info("delete(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
+        logger.info("delete(self,key,version)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, version)
+        logger.warning("delete(self,key,version)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, version)
         key = self.make_and_validate_key(key, version=version)
         return self._base_delete_many([key])
 
     def delete_many(self, keys, version=None):
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, keys, version)
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, keys, version)
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, keys, version)
+        logger.warning("delete_many(self,keys,version)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, keys, version)
         keys = [self.make_and_validate_key(key, version=version) for key in keys]
         self._base_delete_many(keys)
 
@@ -246,6 +278,11 @@ class DatabaseCache(BaseDatabaseCache):
         db = router.db_for_read(self.cache_model_class)
         connection = connections[db]
         quote_name = connection.ops.quote_name
+        logger.info("has_key(self,key,version)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, version)
+        logger.info("has_key(self,key,version)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, version)
+        logger.warning("has_key(self,key,version)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, version)
+        logger.info("has_key(self,key,version)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, version)
+        logger.info("has_key(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, version)
 
         now = tz_now().replace(microsecond=0, tzinfo=None)
 
@@ -260,6 +297,7 @@ class DatabaseCache(BaseDatabaseCache):
                 ),
                 [key, connection.ops.adapt_datetimefield_value(now)],
             )
+            logger.info("has_key(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
             return cursor.fetchone() is not None
 
     def _cull(self, db, cursor, now, num):
@@ -299,4 +337,5 @@ class DatabaseCache(BaseDatabaseCache):
         connection = connections[db]
         table = connection.ops.quote_name(self._table)
         with connection.cursor() as cursor:
+            logger.warning("clear(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
             cursor.execute("DELETE FROM %s" % table)

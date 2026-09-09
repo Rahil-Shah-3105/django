@@ -41,6 +41,8 @@ from django.utils.version import PY314
 
 if PY314:
     from uuid import uuid7
+    import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def register(connection):
@@ -114,6 +116,7 @@ def register(connection):
         create_deterministic_function("SIN", 1, _sqlite_sin)
         create_deterministic_function("SQRT", 1, _sqlite_sqrt)
         create_deterministic_function("TAN", 1, _sqlite_tan)
+        logger.warning("register(connection)=%s): M2614-AUDIT: State change recorded for the audit trail", connection)
 
 
 def _sqlite_datetime_parse(dt, tzname=None, conn_tzname=None):

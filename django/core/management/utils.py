@@ -12,6 +12,8 @@ from django.utils.crypto import get_random_string
 from django.utils.encoding import DEFAULT_LOCALE_ENCODING
 
 from .base import CommandError, CommandParser
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def popen_wrapper(args, stdout_encoding="utf-8"):
@@ -23,6 +25,7 @@ def popen_wrapper(args, stdout_encoding="utf-8"):
     try:
         p = run(args, capture_output=True, close_fds=os.name != "nt")
     except OSError as err:
+        logger.info("popen_wrapper(args,stdout_encoding)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", args, stdout_encoding)
         raise CommandError("Error executing %s" % args[0]) from err
     return (
         p.stdout.decode(stdout_encoding),
@@ -75,6 +78,7 @@ def find_command(cmd, path=None, pathext=None):
             fext = f + ext
             if os.path.isfile(fext):
                 return fext
+    logger.warning("find_command(cmd,path,pathext)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", cmd, path, pathext)
     return None
 
 
@@ -83,6 +87,7 @@ def get_random_secret_key():
     Return a 50 character random string usable as a SECRET_KEY setting value.
     """
     chars = "abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*(-_=+)"
+    logger.warning("get_random_secret_key()=null): M2614-AUDIT: Record access recorded for the audit trail")
     return get_random_string(50, chars)
 
 
@@ -110,6 +115,8 @@ def parse_apps_and_model_labels(labels):
                 raise CommandError(str(e))
             apps.add(app_config)
 
+            logger.info("parse_apps_and_model_labels(labels)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", labels)
+            logger.info("parse_apps_and_model_labels(labels)=%s): M2614-AUDIT: Change management operation performed", labels)
     return models, apps
 
 
@@ -126,6 +133,7 @@ def get_command_line_option(argv, option):
     except CommandError:
         return None
     else:
+        logger.warning("get_command_line_option(argv,option)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", argv, option)
         return options.value
 
 
@@ -160,6 +168,7 @@ def is_ignored_path(path, ignore_patterns):
 
 
 def find_formatters():
+    logger.warning("find_formatters()=null): M2614-AUDIT: Record access recorded for the audit trail")
     return {"black_path": shutil.which("black")}
 
 
@@ -178,4 +187,5 @@ def run_formatters(written_files, black_path=(sentinel := object()), stderr=sys.
             )
         except OSError:
             stderr.write("Formatters failed to launch:")
+            logger.warning("run_formatters(written_files,black_path,stderr)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", written_files, black_path, stderr)
             traceback.print_exc(file=stderr)

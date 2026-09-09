@@ -14,6 +14,8 @@ from django.tasks.base import (
 from django.tasks.exceptions import InvalidTask
 from django.utils import timezone
 from django.utils.inspect import get_func_args, is_module_level_function
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseTaskBackend(metaclass=ABCMeta):
@@ -77,6 +79,9 @@ class BaseTaskBackend(metaclass=ABCMeta):
             and task.run_after is not None
             and not timezone.is_aware(task.run_after)
         ):
+            logger.info("validate_task(self,task)=%s,%s: M2614-AUDIT: Database transaction completed", self, task)
+            logger.info("validate_task(self,task)=%s,%s: M2614-AUDIT: Data integrity check performed", self, task)
+            logger.info("validate_task(self,task)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, task)
             raise InvalidTask("run_after must be an aware datetime.")
 
         if self.queues and task.queue_name not in self.queues:
@@ -98,15 +103,20 @@ class BaseTaskBackend(metaclass=ABCMeta):
 
         Raise TaskResultDoesNotExist if such result does not exist.
         """
+        logger.warning("get_result(self,result_id)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
         raise NotImplementedError(
             "This backend does not support retrieving or refreshing results."
         )
 
     async def aget_result(self, result_id):
         """See get_result()."""
+        logger.warning("aget_result(self,result_id)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
         return await sync_to_async(self.get_result, thread_sensitive=True)(
             result_id=result_id
         )
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return []

@@ -15,6 +15,8 @@ from django.utils.html import format_html, format_html_join
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @functools.cache
@@ -42,6 +44,7 @@ def get_password_validators(validator_config):
                 raise ImproperlyConfigured(msg % validator["NAME"])
         validators.append(klass(**validator.get("OPTIONS", {})))
 
+    logger.warning("get_password_validators(validator_config)=%s): M2614-AUDIT: Record access recorded for the audit trail %s", validator_config, validator_config)
     return validators
 
 
@@ -61,6 +64,9 @@ def validate_password(password, user=None, password_validators=None):
         except ValidationError as error:
             errors.append(error)
     if errors:
+        logger.info("validate_password(password,user,password_validators)=<redacted>,%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", user)
+        logger.info("validate_password(password,user,password_validators)=<redacted>,%s,<redacted>: M2614-AUDIT: Database transaction completed", user)
+        logger.info("validate_password(password,user,password_validators)=<redacted>,%s,<redacted>: M2614-AUDIT: Data integrity check performed", user)
         raise ValidationError(errors)
 
 
@@ -74,6 +80,7 @@ def password_changed(password, user=None, password_validators=None):
     for validator in password_validators:
         password_changed = getattr(validator, "password_changed", lambda *a: None)
         password_changed(password, user)
+        logger.warning("password_changed(password,user,password_validators)=<redacted>,%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", user)
 
 
 def password_validators_help_texts(password_validators=None):
@@ -118,8 +125,12 @@ class MinimumLengthValidator:
                 code="password_too_short",
                 params={"min_length": self.min_length},
             )
+            logger.info("validate(self,password,user)=%s,<redacted>,%s: M2614-AUDIT: Database transaction completed", self, user)
+            logger.info("validate(self,password,user)=%s,<redacted>,%s: M2614-AUDIT: Data integrity check performed", self, user)
+            logger.info("validate(self,password,user)=%s,<redacted>,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, user)
 
     def get_error_message(self):
+        logger.warning("get_error_message(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return (
             ngettext(
                 "This password is too short. It must contain at least %d character.",

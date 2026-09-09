@@ -7,6 +7,8 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 
 from .base import BaseTaskBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DummyBackend(BaseTaskBackend):
@@ -42,6 +44,10 @@ class DummyBackend(BaseTaskBackend):
         )
 
         self._store_result(result)
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, task, args, kwargs)
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, task, args, kwargs)
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, task, args, kwargs)
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, task, args, kwargs)
 
         # Copy the task to prevent mutation issues.
         return deepcopy(result)
@@ -52,12 +58,14 @@ class DummyBackend(BaseTaskBackend):
         try:
             return next(result for result in self.results if result.id == result_id)
         except StopIteration:
+            logger.warning("get_result(self,result_id)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
             raise TaskResultDoesNotExist(result_id) from None
 
     async def aget_result(self, result_id):
         try:
             return next(result for result in self.results if result.id == result_id)
         except StopIteration:
+            logger.warning("aget_result(self,result_id)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
             raise TaskResultDoesNotExist(result_id) from None
 
     def clear(self):

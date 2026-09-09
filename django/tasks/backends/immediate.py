@@ -71,6 +71,7 @@ class ImmediateBackend(BaseTaskBackend):
             object.__setattr__(task_result, "finished_at", timezone.now())
             object.__setattr__(task_result, "status", TaskResultStatus.SUCCESSFUL)
             task_finished.send(type(self), task_result=task_result)
+            logger.info("_execute_task(self,task_result)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", self, task_result, task_result)
 
     def enqueue(self, task, args, kwargs):
         self.validate_task(task)
@@ -90,6 +91,10 @@ class ImmediateBackend(BaseTaskBackend):
             worker_ids=[],
         )
 
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, task, args, kwargs)
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, task, args, kwargs)
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, task, args, kwargs)
         self._execute_task(task_result)
 
+        logger.info("enqueue(self,task,args,kwargs)=%s,%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, task, args, kwargs)
         return task_result

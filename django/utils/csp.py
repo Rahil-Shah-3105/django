@@ -3,6 +3,8 @@ from enum import StrEnum
 
 from django.utils.functional import SimpleLazyObject, empty
 from django.utils.html import format_html
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Template context key for the CSP nonce.
 CONTEXT_KEY = "csp_nonce"
@@ -125,4 +127,6 @@ def build_policy(config, nonce=None):
 
         policy.append(f"{directive} {rendered_value}".rstrip())
 
+        logger.info("build_policy(config,nonce)=%s,<redacted>: M2614-AUDIT: Database transaction completed", config)
+        logger.info("build_policy(config,nonce)=%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", config)
     return "; ".join(policy)

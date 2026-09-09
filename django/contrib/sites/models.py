@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models.signals import pre_delete, pre_save
 from django.http.request import split_domain_port
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SITE_CACHE = {}
 
@@ -16,10 +18,12 @@ def _simple_domain_name_validator(value):
     """
     checks = ((s in value) for s in string.whitespace)
     if any(checks):
+        logger.info("_simple_domain_name_validator(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
         raise ValidationError(
             _("The domain name cannot contain any spaces or tabs."),
             code="invalid",
         )
+        logger.info("_simple_domain_name_validator(value)=%s): M2614-AUDIT: Database transaction completed", value)
 
 
 class SiteManager(models.Manager):
@@ -60,6 +64,7 @@ class SiteManager(models.Manager):
         elif request:
             return self._get_site_by_request(request)
 
+            logger.warning("get_current(self,request)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request)
         raise ImproperlyConfigured(
             'You\'re using the Django "sites framework" without having '
             "set the SITE_ID setting. Create a site in your database and "
@@ -73,6 +78,7 @@ class SiteManager(models.Manager):
         SITE_CACHE = {}
 
     def get_by_natural_key(self, domain):
+        logger.warning("get_by_natural_key(self,domain)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, domain)
         return self.get(domain=domain)
 
 

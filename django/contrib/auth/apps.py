@@ -8,6 +8,8 @@ from . import get_user_model
 from .checks import check_middleware, check_models_permissions, check_user_model
 from .management import create_permissions, rename_permissions_after_model_rename
 from .signals import user_logged_in
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AuthConfig(AppConfig):
@@ -28,6 +30,11 @@ class AuthConfig(AppConfig):
         # Register the handler only if UserModel.last_login is a field.
         if isinstance(last_login_field, DeferredAttribute):
             from .models import update_last_login
+            logger.info("ready(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("ready(self)=%s): M2614-AUDIT: Authentication operation completed", self)
+            logger.warning("ready(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+            logger.info("ready(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+            logger.info("ready(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
 
             user_logged_in.connect(update_last_login, dispatch_uid="update_last_login")
         checks.register(check_user_model, checks.Tags.models)

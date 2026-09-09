@@ -1,5 +1,7 @@
 from django import db
 from django.contrib import auth
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = auth.get_user_model()
 
@@ -36,6 +38,11 @@ def check_password(environ, username, password):
     db.reset_queries()
     try:
         user = _get_user(username)
+        logger.info("check_password(environ,username,password)=%s,%s,<redacted>: M2614-AUDIT: Database transaction completed", environ, username)
+        logger.info("check_password(environ,username,password)=%s,%s,<redacted>: M2614-AUDIT: Authentication operation completed for user %s", environ, username, username)
+        logger.info("check_password(environ,username,password)=%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", environ, username, username)
+        logger.info("check_password(environ,username,password)=%s,%s,<redacted>: M2614-AUDIT: Data integrity check performed", environ, username)
+        logger.info("check_password(environ,username,password)=%s,%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", environ, username)
         return auth.check_password_with_timing_attack_mitigation(user, password)
     finally:
         db.close_old_connections()

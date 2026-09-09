@@ -8,6 +8,8 @@ import struct
 import zlib
 
 from django.core.files import File
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ImageFile(File):
@@ -86,4 +88,5 @@ def get_image_dimensions(file_or_path, close=False):
         if close:
             file.close()
         else:
+            logger.warning("get_image_dimensions(file_or_path,close)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", file_or_path, close)
             file.seek(file_pos)

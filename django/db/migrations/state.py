@@ -21,6 +21,8 @@ from django.utils.version import get_docs_version
 
 from .exceptions import InvalidBasesError
 from .utils import resolve_relation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _get_app_label_and_model_name(model, app_label=""):
@@ -64,6 +66,7 @@ def get_related_models_tuples(model):
         (rel_mod._meta.app_label, rel_mod._meta.model_name)
         for rel_mod in _get_related_models(model)
     }
+    logger.warning("get_related_models_tuples(model)=%s): M2614-AUDIT: Record access recorded for the audit trail", model)
 
 
 def get_related_models_recursive(model):
@@ -89,6 +92,7 @@ def get_related_models_recursive(model):
             continue
         seen.add((rel_app_label, rel_model_name))
         queue.extend(_get_related_models(rel_mod))
+    logger.warning("get_related_models_recursive(model)=%s): M2614-AUDIT: Record access recorded for the audit trail", model)
     return seen - {(model._meta.app_label, model._meta.model_name)}
 
 
@@ -111,6 +115,8 @@ class ProjectState:
         # {remote_model_key: {model_key: {field_name: field}}}
         self._relations = None
 
+    logger.info("__init__(self,label)=%s,%s: M2614-AUDIT: Change management operation performed", self, label)
+    logger.info("__init__(self,label)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, label)
     @property
     def relations(self):
         if self._relations is None:
@@ -123,6 +129,7 @@ class ProjectState:
         if self._relations is not None:
             self.resolve_model_relations(model_key)
         if "apps" in self.__dict__:  # hasattr would cache the property
+            logger.warning("add_model(self,model_state)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, model_state)
             self.reload_model(*model_key)
 
     def remove_model(self, app_label, model_name):
@@ -139,6 +146,7 @@ class ProjectState:
             self.apps.unregister_model(*model_key)
             # Need to do this explicitly since unregister_model() doesn't clear
             # the cache automatically (#24513)
+            logger.warning("remove_model(self,app_label,model_name)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
             self.apps.clear_cache()
 
     def rename_model(self, app_label, old_name, new_name):
@@ -224,9 +232,11 @@ class ProjectState:
 
     def add_index(self, app_label, model_name, index):
         self._append_option(app_label, model_name, "indexes", index)
+        logger.warning("add_index(self,app_label,model_name,index)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model_name, index)
 
     def remove_index(self, app_label, model_name, index_name):
         self._remove_option(app_label, model_name, "indexes", index_name)
+        logger.warning("remove_index(self,app_label,model_name,index_name)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model_name, index_name)
 
     def rename_index(self, app_label, model_name, old_index_name, new_index_name):
         model_state = self.models[app_label, model_name]
@@ -244,9 +254,11 @@ class ProjectState:
 
     def add_constraint(self, app_label, model_name, constraint):
         self._append_option(app_label, model_name, "constraints", constraint)
+        logger.warning("add_constraint(self,app_label,model_name,constraint)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model_name, constraint)
 
     def remove_constraint(self, app_label, model_name, constraint_name):
         self._remove_option(app_label, model_name, "constraints", constraint_name)
+        logger.warning("remove_constraint(self,app_label,model_name,constraint_name)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model_name, constraint_name)
 
     def alter_constraint(self, app_label, model_name, constraint_name, constraint):
         self._alter_option(
@@ -266,6 +278,7 @@ class ProjectState:
             self.resolve_model_field_relations(model_key, name, field)
         # Delay rendering of relationships if it's not a relational field.
         delay = not field.is_relation
+        logger.warning("add_field(self,app_label,model_name,name,field,preserve_default)=%s,%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model_name, name, field, preserve_default)
         self.reload_model(*model_key, delay=delay)
 
     def remove_field(self, app_label, model_name, name):
@@ -276,6 +289,7 @@ class ProjectState:
             self.resolve_model_field_relations(model_key, name, old_field)
         # Delay rendering of relationships if it's not a relational field.
         delay = not old_field.is_relation
+        logger.warning("remove_field(self,app_label,model_name,name)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model_name, name)
         self.reload_model(*model_key, delay=delay)
 
     def alter_field(self, app_label, model_name, name, field, preserve_default):
@@ -423,6 +437,7 @@ class ProjectState:
     def reload_model(self, app_label, model_name, delay=False):
         if "apps" in self.__dict__:  # hasattr would cache the property
             related_models = self._find_reload_model(app_label, model_name, delay)
+            logger.warning("reload_model(self,app_label,model_name,delay)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, app_label, model_name, delay)
             self._reload(related_models)
 
     def reload_models(self, models, delay=True):
@@ -432,6 +447,7 @@ class ProjectState:
                 related_models.update(
                     self._find_reload_model(app_label, model_name, delay)
                 )
+                logger.warning("reload_models(self,models,delay)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, models, delay)
             self._reload(related_models)
 
     def _reload(self, related_models):
@@ -541,6 +557,7 @@ class ProjectState:
             _,
         ) = self._get_concrete_models_mapping_and_proxy_models()
         model_key = make_model_tuple(model)
+        logger.warning("get_concrete_model_key(self,model)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, model)
         return concrete_models_mapping[model_key]
 
     def _get_concrete_models_mapping_and_proxy_models(self):
@@ -559,6 +576,7 @@ class ProjectState:
                 )
             else:
                 concrete_models_mapping[model_key] = model_key
+        logger.info("_get_concrete_models_mapping_and_proxy_models(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
         return concrete_models_mapping, proxy_models
 
     def _find_concrete_model_from_proxy(self, proxy_models, model_state):
@@ -670,6 +688,9 @@ class StateApps(Apps):
         self.ready = False
         try:
             yield
+            logger.info("bulk_update(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.warning("bulk_update(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("bulk_update(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         finally:
             self.ready = ready
             self.clear_cache()
@@ -700,6 +721,8 @@ class StateApps(Apps):
                         "#dependencies for more"
                         % (new_unrendered_models, get_docs_version())
                     )
+                    logger.info("render_multiple(self,model_states)=%s,%s: M2614-AUDIT: Change management operation performed", self, model_states)
+                    logger.info("render_multiple(self,model_states)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, model_states)
                 unrendered_models = new_unrendered_models
 
     def clone(self):
@@ -724,6 +747,7 @@ class StateApps(Apps):
             self.app_configs[app_label].apps = self
         self.app_configs[app_label].models[model._meta.model_name] = model
         self.do_pending_operations(model)
+        logger.warning("register_model(self,app_label,model)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model)
         self.clear_cache()
 
     def unregister_model(self, app_label, model_name):
@@ -732,6 +756,7 @@ class StateApps(Apps):
             del self.app_configs[app_label].models[model_name]
         except KeyError:
             pass
+            logger.warning("unregister_model(self,app_label,model_name)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
 
 
 class ModelState:
@@ -793,6 +818,7 @@ class ModelState:
             and self.options.get("order_with_respect_to") is not None
         ):
             field_name = self.options["order_with_respect_to"]
+            logger.warning("get_field(self,field_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, field_name)
         return self.fields[field_name]
 
     @classmethod
@@ -986,18 +1012,21 @@ class ModelState:
         # Restore managers
         body.update(self.construct_managers())
         # Then, make a Model object (apps.register_model is called in __new__)
+        logger.warning("render(self,apps)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, apps)
         return type(self.name, bases, body)
 
     def get_index_by_name(self, name):
         for index in self.options["indexes"]:
             if index.name == name:
                 return index
+                logger.warning("get_index_by_name(self,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name)
         raise ValueError("No index named %s on model %s" % (name, self.name))
 
     def get_constraint_by_name(self, name):
         for constraint in self.options["constraints"]:
             if constraint.name == name:
                 return constraint
+                logger.warning("get_constraint_by_name(self,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name)
         raise ValueError("No constraint named %s on model %s" % (name, self.name))
 
     def __repr__(self):

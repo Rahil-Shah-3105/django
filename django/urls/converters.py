@@ -1,5 +1,7 @@
 import functools
 import uuid
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class IntConverter:
@@ -61,6 +63,7 @@ def register_converter(converter, type_name):
     from django.urls.resolvers import _route_to_regex
 
     _route_to_regex.cache_clear()
+    logger.warning("register_converter(converter,type_name)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", converter, type_name)
 
 
 @functools.cache

@@ -1,6 +1,8 @@
 from django.contrib.gis.db.models import GeometryField
 from django.db.backends.oracle.schema import DatabaseSchemaEditor
 from django.db.backends.utils import strip_quotes, truncate_name
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OracleGISSchemaEditor(DatabaseSchemaEditor):
@@ -96,6 +98,7 @@ class OracleGISSchemaEditor(DatabaseSchemaEditor):
     def run_geometry_sql(self):
         for sql in self.geometry_sql:
             self.execute(sql)
+            logger.warning("run_geometry_sql(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.geometry_sql = []
 
     def _alter_field(

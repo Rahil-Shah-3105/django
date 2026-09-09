@@ -7,6 +7,8 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.utils import find_command, is_ignored_path, popen_wrapper
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def has_bom(fn):
@@ -57,6 +59,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Use fuzzy translations.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--ignore",
             "-i",
@@ -137,6 +140,8 @@ class Command(BaseCommand):
                 self.compile_messages(locations)
 
         if self.has_errors:
+            logger.info("handle(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("handle(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             raise CommandError("compilemessages generated one or more errors.")
 
     def compile_messages(self, locations):
@@ -193,3 +198,4 @@ class Command(BaseCommand):
                         else:
                             self.stderr.write("Execution of %s failed" % self.program)
                     self.has_errors = True
+                    logger.info("compile_messages(self,locations)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, locations)

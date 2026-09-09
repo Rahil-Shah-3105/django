@@ -19,6 +19,8 @@ from .lookups import (
 )
 from .serializers import RangeSerializer
 from .signals import register_type_handlers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def uninstall_if_needed(setting, value, enter, **kwargs):
@@ -46,6 +48,8 @@ def uninstall_if_needed(setting, value, enter, **kwargs):
         # and ready() connects it again to prevent unnecessary processing on
         # each setting change.
         setting_changed.disconnect(uninstall_if_needed)
+        logger.info("uninstall_if_needed(setting,value,enter)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", setting, value, enter)
+        logger.info("uninstall_if_needed(setting,value,enter)=%s,%s,%s: M2614-AUDIT: Change management operation performed", setting, value, enter)
         MigrationWriter.unregister_serializer(RANGE_TYPES)
 
 
@@ -84,6 +88,9 @@ class PostgresConfig(AppConfig):
         CharField.register_lookup(TrigramWordSimilar)
         TextField.register_lookup(TrigramWordSimilar)
         CharField.register_lookup(TrigramStrictWordSimilar)
+        logger.info("ready(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.warning("ready(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("ready(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         TextField.register_lookup(TrigramStrictWordSimilar)
         MigrationWriter.register_serializer(RANGE_TYPES, RangeSerializer)
         IndexExpression.register_wrappers(OrderBy, OpClass, Collate)

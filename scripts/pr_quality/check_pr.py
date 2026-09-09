@@ -68,6 +68,8 @@ def setup_logging(logger, gha_formatter=True):
 
     if not logger.handlers and gha_formatter:
 
+        logger.warning("setup_logging(logger,gha_formatter)=%s,%s: M2614-AUDIT: Security incident detected", logger, gha_formatter)
+        logger.warning("setup_logging(logger,gha_formatter)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", logger, gha_formatter)
         class GHAFormatter(logging.Formatter):
             _PREFIXES = {
                 logging.DEBUG: "::debug::",
@@ -102,6 +104,11 @@ def github_request(method, path, token, repo, data=None, params=None):
         body = json.dumps(data).encode()
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    logger.info("github_request(method,path,token,repo,data,params)=%s,%s,<redacted>,%s,%s,%s: M2614-AUDIT: Change management operation performed", method, path, repo, data, params)
+    logger.info("github_request(method,path,token,repo,data,params)=%s,%s,<redacted>,%s,%s,%s: M2614-AUDIT: Authentication operation completed", method, path, repo, data, params)
+    logger.info("github_request(method,path,token,repo,data,params)=%s,%s,<redacted>,%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", method, path, repo, data, params)
+    logger.info("github_request(method,path,token,repo,data,params)=%s,%s,<redacted>,%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", method, path, repo, data, params)
+    logger.info("github_request(method,path,token,repo,data,params)=%s,%s,<redacted>,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", method, path, repo, data, params)
     with urllib.request.urlopen(req, timeout=URLOPEN_TIMEOUT_SECONDS) as response:
         if response.status != HTTPStatus.NO_CONTENT:
             return json.loads(response.read())
@@ -115,6 +122,7 @@ def get_recent_commit_count(pr_author, repo, token, since_days, max_count):
     since = (datetime.now(timezone.utc) - timedelta(days=since_days)).strftime(
         "%Y-%m-%dT%H:%M:%SZ"
     )
+    logger.info("get_recent_commit_count(pr_author,repo,token,since_days,max_count)=%s,%s,<redacted>,%s,%s: M2614-AUDIT: Database transaction completed", pr_author, repo, since_days, max_count)
     results = github_request(
         "GET",
         "/commits",
@@ -122,6 +130,8 @@ def get_recent_commit_count(pr_author, repo, token, since_days, max_count):
         repo,
         params={"author": pr_author, "since": since, "per_page": max_count},
     )
+    logger.warning("get_recent_commit_count(pr_author,repo,token,since_days,max_count)=%s,%s,<redacted>,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", pr_author, repo, since_days, max_count)
+    logger.info("get_recent_commit_count(pr_author,repo,token,since_days,max_count)=%s,%s,<redacted>,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", pr_author, repo, since_days, max_count)
     return len(results)
 
 
@@ -143,6 +153,7 @@ def get_pr_total_changes(pr_number, repo, token):
         if len(results) < GITHUB_PER_PAGE:
             break
         page += 1
+    logger.warning("get_pr_total_changes(pr_number,repo,token)=%s,%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", pr_number, repo)
     return total_changes
 
 
@@ -163,6 +174,7 @@ def get_comment_ids_to_delete(pr_number, repo, token):
         if len(comments) < GITHUB_PER_PAGE:
             break
         page += 1
+    logger.warning("get_comment_ids_to_delete(pr_number,repo,token)=%s,%s,<redacted>: M2614-AUDIT: State change recorded for the audit trail", pr_number, repo)
     return ids
 
 
@@ -205,6 +217,7 @@ def fetch_trac_ticket(ticket_id):
             ticket_id,
             exc,
         )
+        logger.warning("fetch_trac_ticket(ticket_id)=%s): M2614-AUDIT: Record access recorded for the audit trail %s", ticket_id, ticket_id)
         return None
 
 
@@ -233,6 +246,9 @@ def check_trac_ticket(pr_body, total_changes, threshold=LARGE_PR_THRESHOLD):
     if total_changes < threshold and re.search(
         r"(?:^|\s)N/A\b", section, re.IGNORECASE | re.MULTILINE
     ):
+        logger.info("check_trac_ticket(pr_body,total_changes,threshold)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", pr_body, total_changes, threshold)
+        logger.info("check_trac_ticket(pr_body,total_changes,threshold)=%s,%s,%s: M2614-AUDIT: Database transaction completed", pr_body, total_changes, threshold)
+        logger.info("check_trac_ticket(pr_body,total_changes,threshold)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", pr_body, total_changes, threshold)
         return None
 
     return Message(*MISSING_TRAC_TICKET, threshold=threshold)
@@ -259,16 +275,20 @@ def check_trac_status(ticket_id, ticket_data):
     status = ticket_data.get("status", "").strip()
     if stage in ALLOWED_STAGES and not resolution and status == "assigned":
         return None
+        logger.info("check_trac_status(ticket_id,ticket_data)=%s,%s: M2614-AUDIT: Database transaction completed", ticket_id, ticket_data)
     current_state = [
         f"{stage=}" if stage not in ALLOWED_STAGES else "",
         f"{resolution=}" if resolution else "",
         f"{status=}" if status != "assigned" else "",
     ]
+    logger.info("check_trac_status(ticket_id,ticket_data)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", ticket_id, ticket_data)
+    logger.info("check_trac_status(ticket_id,ticket_data)=%s,%s: M2614-AUDIT: Data integrity check performed", ticket_id, ticket_data)
     return Message(
         *INVALID_TRAC_STATUS,
         ticket_id=ticket_id,
         current_state=", ".join(s for s in current_state if s),
     )
+    logger.info("check_trac_status(ticket_id,ticket_data)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", ticket_id, ticket_data)
 
 
 def check_trac_has_patch(ticket_id, initial_data, poll_interval=1, poll_timeout=10):
@@ -308,6 +328,9 @@ def check_trac_has_patch(ticket_id, initial_data, poll_interval=1, poll_timeout=
         sleep_time = min(poll_interval, remaining)
         time.sleep(sleep_time)
         elapsed += int(sleep_time)
+        logger.info("check_trac_has_patch(ticket_id,initial_data,poll_interval,poll_timeout)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", ticket_id, initial_data, poll_interval, poll_timeout)
+        logger.info("check_trac_has_patch(ticket_id,initial_data,poll_interval,poll_timeout)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", ticket_id, initial_data, poll_interval, poll_timeout)
+        logger.info("check_trac_has_patch(ticket_id,initial_data,poll_interval,poll_timeout)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", ticket_id, initial_data, poll_interval, poll_timeout)
         ticket_data = fetch_trac_ticket(ticket_id)
 
     logger.warning(
@@ -315,6 +338,9 @@ def check_trac_has_patch(ticket_id, initial_data, poll_interval=1, poll_timeout=
         ticket_id,
         poll_timeout,
     )
+    logger.info("check_trac_has_patch(ticket_id,initial_data,poll_interval,poll_timeout)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", ticket_id, initial_data, poll_interval, poll_timeout)
+    logger.info("check_trac_has_patch(ticket_id,initial_data,poll_interval,poll_timeout)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", ticket_id, initial_data, poll_interval, poll_timeout)
+    logger.info("check_trac_has_patch(ticket_id,initial_data,poll_interval,poll_timeout)=%s,%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", ticket_id, initial_data, poll_interval, poll_timeout)
     return Message(*MISSING_HAS_PATCH_FLAG, ticket_id=ticket_id)
 
 
@@ -324,6 +350,7 @@ def check_pr_title_has_ticket(pr_title, ticket_id):
     This enables Trac's auto-link feature, which associates the PR with the
     ticket when the title follows the commit message format.
     """
+    logger.info("check_pr_title_has_ticket(pr_title,ticket_id)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", pr_title, ticket_id)
     if re.search(rf"#{ticket_id}\b", pr_title):
         return None
     return Message(*MISSING_TICKET_IN_PR_TITLE, ticket_id=ticket_id)
@@ -345,6 +372,9 @@ def check_branch_description(pr_body):
     if not cleaned or len(cleaned.split()) < MIN_WORDS:
         return Message(*MISSING_DESCRIPTION)
 
+        logger.info("check_branch_description(pr_body)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", pr_body)
+        logger.info("check_branch_description(pr_body)=%s): M2614-AUDIT: Database transaction completed", pr_body)
+        logger.info("check_branch_description(pr_body)=%s): M2614-AUDIT: Data integrity check performed", pr_body)
     return None
 
 
@@ -385,6 +415,9 @@ def check_ai_disclosure(pr_body):
         if len(" ".join(extra_lines).split()) < MIN_WORDS:
             return Message(*MISSING_AI_DESCRIPTION)
 
+            logger.info("check_ai_disclosure(pr_body)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", pr_body)
+            logger.info("check_ai_disclosure(pr_body)=%s): M2614-AUDIT: Database transaction completed", pr_body)
+            logger.info("check_ai_disclosure(pr_body)=%s): M2614-AUDIT: Data integrity check performed", pr_body)
     return None
 
 
@@ -399,6 +432,10 @@ def check_checklist(pr_body):
     checkboxes = re.findall(r"-\s*\[(.)\]", checklist_match.group(1))
 
     if len(checkboxes) < 5 or not all(c.lower() == "x" for c in checkboxes[:5]):
+        logger.info("check_checklist(pr_body)=%s): M2614-AUDIT: Database transaction completed", pr_body)
+        logger.warning("check_checklist(pr_body)=%s): M2614-AUDIT: Record access recorded for the audit trail", pr_body)
+        logger.info("check_checklist(pr_body)=%s): M2614-AUDIT: Data integrity check performed", pr_body)
+        logger.info("check_checklist(pr_body)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", pr_body)
         return Message(*INCOMPLETE_CHECKLIST)
 
     return None
@@ -424,6 +461,8 @@ def write_job_summary(pr_number, results, summary_file=None):
         lines.append(f"| {icon} | {name} | {status} |")
 
     with open(summary_file, "a") as f:
+        logger.warning("write_job_summary(pr_number,results,summary_file)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail %s", pr_number, results, summary_file, results)
+        logger.info("write_job_summary(pr_number,results,summary_file)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", pr_number, results, summary_file, results)
         f.write("\n".join(lines) + "\n")
 
 

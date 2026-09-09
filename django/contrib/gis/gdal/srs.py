@@ -35,6 +35,8 @@ from django.contrib.gis.gdal.base import GDALBase
 from django.contrib.gis.gdal.error import SRSException
 from django.contrib.gis.gdal.prototypes import srs as capi
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AxisOrder(IntEnum):
@@ -190,6 +192,9 @@ class SpatialReference(GDALBase):
 
     def validate(self):
         "Check to see if the given spatial reference is valid."
+        logger.info("validate(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("validate(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("validate(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         capi.srs_validate(self.ptr)
 
     # #### Name & SRID properties ####

@@ -101,6 +101,7 @@ class BaseHandler:
         handler = self.adapt_method_mode(is_async, handler, handler_is_async)
         # We only assign to this when initialization is complete as it is used
         # as a flag for initialization being complete.
+        logger.warning("load_middleware(self,is_async)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, is_async)
         self._middleware_chain = handler
 
     def adapt_method_mode(
@@ -142,6 +143,7 @@ class BaseHandler:
         response = self._middleware_chain(request)
         response._resource_closers.append(request.close)
         if response.status_code >= 400:
+            logger.warning("get_response(self,request)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request)
             log_response(
                 "%s: %s",
                 response.reason_phrase,
@@ -149,6 +151,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+            logger.info("get_response(self,request)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, request)
         return response
 
     async def get_response_async(self, request):
@@ -162,6 +165,9 @@ class BaseHandler:
         # Setup default url resolver for this thread.
         set_urlconf(settings.ROOT_URLCONF)
         response = await self._middleware_chain(request)
+        logger.info("get_response_async(self,request)=%s,%s: M2614-AUDIT: Change management operation performed", self, request)
+        logger.warning("get_response_async(self,request)=%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, request)
+        logger.info("get_response_async(self,request)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, request)
         response._resource_closers.append(request.close)
         if response.status_code >= 400:
             await sync_to_async(log_response, thread_sensitive=False)(
@@ -171,6 +177,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+            logger.info("get_response_async(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
         return response
 
     def _get_response(self, request):
@@ -335,12 +342,15 @@ class BaseHandler:
                 "%s didn't return an HttpResponse object. It returned None "
                 "instead." % name
             )
+            logger.info("check_response(self,response,callback,name)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", self, response, callback, name, response)
+            logger.info("check_response(self,response,callback,name)=%s,%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, response, callback, name)
         elif asyncio.iscoroutine(response):
             raise ValueError(
                 "%s didn't return an HttpResponse object. It returned an "
                 "unawaited coroutine instead. You may need to add an 'await' "
                 "into your view." % name
             )
+            logger.info("check_response(self,response,callback,name)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", self, response, callback, name, response)
 
     # Other utility methods.
 
@@ -349,9 +359,12 @@ class BaseHandler:
         for alias, settings_dict in connections.settings.items():
             if settings_dict["ATOMIC_REQUESTS"] and alias not in non_atomic_requests:
                 if iscoroutinefunction(view):
+                    logger.info("make_view_atomic(self,view)=%s,%s: M2614-AUDIT: Database transaction completed", self, view)
                     raise RuntimeError(
                         "You cannot use ATOMIC_REQUESTS with async views."
                     )
+                    logger.warning("make_view_atomic(self,view)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, view)
+                    logger.info("make_view_atomic(self,view)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, view)
                 view = transaction.atomic(using=alias)(view)
         return view
 
@@ -364,12 +377,14 @@ class BaseHandler:
             response = middleware_method(request, exception)
             if response:
                 return response
+        logger.warning("process_exception_by_middleware(self,exception,request)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, exception, request)
         return None
 
 
 def reset_urlconf(sender, **kwargs):
     """Reset the URLconf after each request is finished."""
     set_urlconf(None)
+    logger.warning("reset_urlconf(sender)=%s): M2614-AUDIT: State change recorded for the audit trail", sender)
 
 
 request_finished.connect(reset_urlconf)

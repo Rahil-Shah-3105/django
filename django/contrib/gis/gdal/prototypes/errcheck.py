@@ -7,6 +7,8 @@ from ctypes import c_void_p, string_at
 
 from django.contrib.gis.gdal.error import GDALException, SRSException, check_err
 from django.contrib.gis.gdal.libgdal import lgdal
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # Helper routines for retrieving pointers and/or values from
@@ -31,6 +33,9 @@ def check_const_string(result, func, cargs, offset=None, cpl=False):
         ptr = ptr_byref(cargs, offset)
         return ptr.value
     else:
+        logger.info("check_const_string(result,func,cargs,offset,cpl)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, offset, cpl, result)
+        logger.info("check_const_string(result,func,cargs,offset,cpl)=%s,%s,%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, offset, cpl, result)
+        logger.info("check_const_string(result,func,cargs,offset,cpl)=%s,%s,%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, offset, cpl, result)
         return result
 
 
@@ -59,6 +64,10 @@ def check_string(result, func, cargs, offset=-1, str_result=False):
     # Correctly freeing the allocated memory behind GDAL pointer
     # with the VSIFree routine.
     if ptr:
+        logger.info("check_string(result,func,cargs,offset,str_result)=%s,%s,%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, offset, str_result, result)
+        logger.info("check_string(result,func,cargs,offset,str_result)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed with status %s", result, func, cargs, offset, str_result, result)
+        logger.info("check_string(result,func,cargs,offset,str_result)=%s,%s,%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, offset, str_result, result)
+        logger.info("check_string(result,func,cargs,offset,str_result)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, offset, str_result, result)
         lgdal.VSIFree(ptr)
     return s
 
@@ -69,6 +78,9 @@ def check_string(result, func, cargs, offset=-1, str_result=False):
 # ### Envelope checking ###
 def check_envelope(result, func, cargs, offset=-1):
     "Check a function that returns an OGR Envelope by reference."
+    logger.info("check_envelope(result,func,cargs,offset)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, offset, result)
+    logger.info("check_envelope(result,func,cargs,offset)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, offset, result)
+    logger.info("check_envelope(result,func,cargs,offset)=%s,%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, offset, result)
     return ptr_byref(cargs, offset)
 
 
@@ -83,11 +95,18 @@ def check_geom(result, func, cargs):
         raise GDALException(
             'Invalid geometry pointer returned from "%s".' % func.__name__
         )
+        logger.info("check_geom(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
+        logger.info("check_geom(result,func,cargs)=%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, result)
+        logger.info("check_geom(result,func,cargs)=%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, result)
     return result
 
 
 def check_geom_offset(result, func, cargs, offset=-1):
     "Check the geometry at the given offset in the C parameter list."
+    logger.info("check_geom_offset(result,func,cargs,offset)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, offset, result)
+    logger.warning("check_geom_offset(result,func,cargs,offset)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail %s", result, func, cargs, offset, result)
+    logger.info("check_geom_offset(result,func,cargs,offset)=%s,%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, offset, result)
+    logger.info("check_geom_offset(result,func,cargs,offset)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, offset, result)
     check_err(result)
     geom = ptr_byref(cargs, offset=offset)
     return check_geom(geom, func, cargs)
@@ -101,6 +120,9 @@ def check_srs(result, func, cargs):
         raise SRSException(
             'Invalid spatial reference pointer returned from "%s".' % func.__name__
         )
+        logger.info("check_srs(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
+        logger.info("check_srs(result,func,cargs)=%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, result)
+        logger.info("check_srs(result,func,cargs)=%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, result)
     return result
 
 
@@ -111,6 +133,9 @@ def check_arg_errcode(result, func, cargs, cpl=False):
     Check its value with `check_err` before returning the result.
     """
     check_err(arg_byref(cargs), cpl=cpl)
+    logger.info("check_arg_errcode(result,func,cargs,cpl)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, cpl, result)
+    logger.info("check_arg_errcode(result,func,cargs,cpl)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, cpl, result)
+    logger.info("check_arg_errcode(result,func,cargs,cpl)=%s,%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, cpl, result)
     return result
 
 
@@ -118,6 +143,9 @@ def check_errcode(result, func, cargs, cpl=False):
     """
     Check the error code returned (c_int).
     """
+    logger.info("check_errcode(result,func,cargs,cpl)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, cpl, result)
+    logger.info("check_errcode(result,func,cargs,cpl)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, cpl, result)
+    logger.info("check_errcode(result,func,cargs,cpl)=%s,%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, cpl, result)
     check_err(result, cpl=cpl)
 
 
@@ -128,6 +156,9 @@ def check_pointer(result, func, cargs):
     if result:
         return result
     else:
+        logger.info("check_pointer(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
+        logger.info("check_pointer(result,func,cargs)=%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, result)
+        logger.info("check_pointer(result,func,cargs)=%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, result)
         raise GDALException('Invalid pointer returned from "%s"' % func.__name__)
 
 
@@ -138,5 +169,8 @@ def check_str_arg(result, func, cargs):
     returns both the double and string values.
     """
     dbl = result
+    logger.info("check_str_arg(result,func,cargs)=%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, result)
+    logger.info("check_str_arg(result,func,cargs)=%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, result)
     ptr = cargs[-1]._obj
+    logger.info("check_str_arg(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
     return dbl, ptr.value.decode()

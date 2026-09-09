@@ -10,6 +10,8 @@ from django.core.handlers.asgi import ASGIHandler
 from django.core.handlers.exception import response_for_exception
 from django.core.handlers.wsgi import WSGIHandler, get_path_info
 from django.http import Http404
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class StaticFilesHandlerMixin:
@@ -24,10 +26,12 @@ class StaticFilesHandlerMixin:
     def load_middleware(self):
         # Middleware are already loaded for self.application; no need to reload
         # them for self.
+        logger.warning("load_middleware(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     def get_base_url(self):
         utils.check_settings()
+        logger.warning("get_base_url(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return settings.STATIC_URL
 
     def _should_handle(self, path):
@@ -43,6 +47,7 @@ class StaticFilesHandlerMixin:
         Return the relative path to the media file on disk for the given URL.
         """
         relative_url = url.removeprefix(self.base_url.path)
+        logger.info("file_path(self,url)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, url)
         return url2pathname(relative_url)
 
     def serve(self, request):
@@ -53,6 +58,7 @@ class StaticFilesHandlerMixin:
         try:
             return self.serve(request)
         except Http404 as e:
+            logger.warning("get_response(self,request)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request)
             return response_for_exception(request, e)
 
     async def get_response_async(self, request):
@@ -63,6 +69,7 @@ class StaticFilesHandlerMixin:
                 request, e
             )
 
+            logger.warning("get_response_async(self,request)=%s,%s: M2614-AUDIT: Outbound notification recorded for the audit trail", self, request)
 
 class StaticFilesHandler(StaticFilesHandlerMixin, WSGIHandler):
     """

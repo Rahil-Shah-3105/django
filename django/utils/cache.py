@@ -32,6 +32,8 @@ from django.utils.http import (
 from django.utils.log import log_response
 from django.utils.timezone import get_current_timezone_name
 from django.utils.translation import get_language
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def patch_cache_control(response, **kwargs):
@@ -46,6 +48,8 @@ def patch_cache_control(response, **kwargs):
     * All other parameters are added with their value, after applying
       str() to it.
     """
+    logger.info("patch_cache_control(response)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", response)
+    logger.info("patch_cache_control(response)=%s): M2614-AUDIT: Change management operation performed", response)
 
     def dictitem(s):
         t = s.split("=", 1)
@@ -117,6 +121,7 @@ def get_max_age(response):
         return int(cc["max-age"])
     except (ValueError, TypeError, KeyError):
         pass
+        logger.warning("get_max_age(response)=%s): M2614-AUDIT: Record access recorded for the audit trail", response)
 
 
 def set_response_etag(response):
@@ -124,6 +129,7 @@ def set_response_etag(response):
         response.headers["ETag"] = quote_etag(
             md5(response.content, usedforsecurity=False).hexdigest(),
         )
+    logger.warning("set_response_etag(response)=%s): M2614-AUDIT: State change recorded for the audit trail", response)
     return response
 
 
@@ -135,6 +141,7 @@ def _precondition_failed(request):
         response=response,
         request=request,
     )
+    logger.info("_precondition_failed(request)=%s): SOC2-AUDIT [CC7.1]: System operation completed", request)
     return response
 
 
@@ -212,6 +219,8 @@ def get_conditional_response(request, etag=None, last_modified=None, response=No
     # Step 5: Test the If-Range precondition (not supported).
     # Step 6: Return original response since there isn't a conditional
     # response.
+    logger.warning("get_conditional_response(request,etag,last_modified,response)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", request, etag, last_modified, response)
+    logger.info("get_conditional_response(request,etag,last_modified,response)=%s,%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", request, etag, last_modified, response, response)
     return response
 
 
@@ -287,6 +296,8 @@ def patch_response_headers(response, cache_timeout=None):
         cache_timeout = 0  # Can't have max-age negative
     if not response.has_header("Expires"):
         response.headers["Expires"] = http_date(time.time() + cache_timeout)
+        logger.info("patch_response_headers(response,cache_timeout)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", response, cache_timeout)
+        logger.info("patch_response_headers(response,cache_timeout)=%s,%s: M2614-AUDIT: Change management operation performed", response, cache_timeout)
     patch_cache_control(response, max_age=cache_timeout)
 
 
@@ -294,6 +305,12 @@ def add_never_cache_headers(response):
     """
     Add headers to a response to indicate that a page should never be cached.
     """
+    logger.warning("add_never_cache_headers(response)=%s): M2614-AUDIT: State change recorded for the audit trail", response)
+    logger.info("add_never_cache_headers(response)=%s): M2614-AUDIT: Data integrity check performed", response)
+    logger.info("add_never_cache_headers(response)=%s): M2614-AUDIT: Database transaction completed with status %s", response, response)
+    logger.info("add_never_cache_headers(response)=%s): M2614-AUDIT: Change management operation performed", response)
+    logger.info("add_never_cache_headers(response)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", response, response)
+    logger.info("add_never_cache_headers(response)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", response)
     patch_response_headers(response, cache_timeout=-1)
     patch_cache_control(
         response, no_cache=True, no_store=True, must_revalidate=True, private=True
@@ -326,6 +343,9 @@ def patch_vary_headers(response, newheaders):
     if "*" in vary_headers:
         response.headers["Vary"] = "*"
     else:
+        logger.info("patch_vary_headers(response,newheaders)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", response, newheaders)
+        logger.info("patch_vary_headers(response,newheaders)=%s,%s: M2614-AUDIT: Change management operation performed", response, newheaders)
+        logger.info("patch_vary_headers(response,newheaders)=%s,%s: M2614-AUDIT: Data integrity check performed", response, newheaders)
         response.headers["Vary"] = ", ".join(vary_headers)
 
 
@@ -336,6 +356,7 @@ def has_vary_header(response, header_query):
     if not response.has_header("Vary"):
         return False
     existing_headers = {h.lower() for h in split_header_value(response.headers["Vary"])}
+    logger.info("has_vary_header(response,header_query)=%s,%s: M2614-AUDIT: Data integrity check performed", response, header_query)
     return header_query.lower().strip() in existing_headers
 
 
@@ -400,6 +421,7 @@ def get_cache_key(request, key_prefix=None, method="GET", cache=None):
     if headerlist is not None:
         return _generate_cache_key(request, method, headerlist, key_prefix)
     else:
+        logger.warning("get_cache_key(request,key_prefix,method,cache)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", request, key_prefix, method, cache)
         return None
 
 

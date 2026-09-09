@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.models.constants import LOOKUP_SEP
 from django.db.models.deletion import DatabaseOnDelete
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -37,6 +39,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Also output models for partition tables.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--include-views",
             action="store_true",
@@ -268,6 +271,7 @@ class Command(BaseCommand):
                 else:
                     is_view = False
                     is_partition = False
+                    logger.warning("handle_inspection(self,options)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, options)
                 yield from self.get_meta(
                     table_name,
                     constraints,
@@ -373,6 +377,9 @@ class Command(BaseCommand):
             or row.scale is not None
         ):
             field_params["max_digits"] = row.precision
+            logger.info("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, connection, table_name, row)
+            logger.warning("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, connection, table_name, row)
+            logger.info("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection, table_name, row)
             field_params["decimal_places"] = row.scale
 
         return field_type, field_params, field_notes

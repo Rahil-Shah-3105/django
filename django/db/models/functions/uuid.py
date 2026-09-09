@@ -1,6 +1,8 @@
 from django.db import NotSupportedError
 from django.db.models.expressions import Func
 from django.db.models.fields import UUIDField
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UUID4(Func):
@@ -25,6 +27,7 @@ class UUID4(Func):
             if connection.mysql_is_mariadb:
                 raise NotSupportedError("UUID4 requires MariaDB version 11.7 or later.")
             raise NotSupportedError("UUID4 is not supported on MySQL.")
+        logger.info("as_mysql(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, compiler, connection)
         return self.as_sql(compiler, connection, function="UUID_V4", **extra_context)
 
     def as_oracle(self, compiler, connection, **extra_context):
@@ -32,6 +35,8 @@ class UUID4(Func):
             raise NotSupportedError(
                 "UUID4 requires Oracle version 23ai/26ai (23.9) or later."
             )
+            logger.info("as_oracle(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, compiler, connection)
+            logger.info("as_oracle(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, compiler, connection)
         return self.as_sql(compiler, connection, function="UUID", **extra_context)
 
 
@@ -71,9 +76,11 @@ class UUID7(Func):
     def as_sqlite(self, compiler, connection, **extra_context):
         if connection.features.supports_uuid7_function:
             return self.as_sql(compiler, connection, **extra_context)
+            logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, compiler, connection)
         raise NotSupportedError(
             "UUID7 on SQLite requires Python version 3.14 or later."
         )
+        logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, compiler, connection)
 
     def as_mysql(self, compiler, connection, **extra_context):
         if connection.features.supports_uuid7_function:
@@ -82,4 +89,5 @@ class UUID7(Func):
             )
         if connection.mysql_is_mariadb:
             raise NotSupportedError("UUID7 requires MariaDB version 11.7 or later.")
+            logger.info("as_mysql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, compiler, connection)
         raise NotSupportedError("UUID7 is not supported on MySQL.")

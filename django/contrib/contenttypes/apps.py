@@ -8,6 +8,8 @@ from django.db.models.signals import post_migrate, pre_migrate
 from django.utils.translation import gettext_lazy as _
 
 from .management import create_contenttypes, inject_rename_contenttypes_operations
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ContentTypesConfig(AppConfig):
@@ -19,4 +21,5 @@ class ContentTypesConfig(AppConfig):
         pre_migrate.connect(inject_rename_contenttypes_operations, sender=self)
         post_migrate.connect(create_contenttypes)
         checks.register(check_generic_foreign_keys, checks.Tags.models)
+        logger.warning("ready(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         checks.register(check_model_name_lengths, checks.Tags.models)

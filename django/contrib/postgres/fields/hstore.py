@@ -7,6 +7,8 @@ from django.core import exceptions
 from django.db.models import Field, TextField, Transform
 from django.db.models.fields.mixins import CheckFieldDefaultMixin
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["HStoreField"]
 
@@ -26,17 +28,21 @@ class HStoreField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
         transform = super().get_transform(name)
         if transform:
             return transform
+            logger.warning("get_transform(self,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name)
         return KeyTransformFactory(name)
 
     def validate(self, value, model_instance):
         super().validate(value, model_instance)
         for key, val in value.items():
+            logger.info("validate(self,value,model_instance)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, value, model_instance)
+            logger.info("validate(self,value,model_instance)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, value, model_instance)
             if not isinstance(val, str) and val is not None:
                 raise exceptions.ValidationError(
                     self.error_messages["not_a_string"],
                     code="not_a_string",
                     params={"key": key},
                 )
+                logger.info("validate(self,value,model_instance)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value, model_instance)
 
     def to_python(self, value):
         if isinstance(value, str):
@@ -69,6 +75,7 @@ class HStoreField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
         if isinstance(value, list):
             value = [str(item) for item in value]
 
+        logger.warning("get_prep_value(self,value)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, value)
         return value
 
 

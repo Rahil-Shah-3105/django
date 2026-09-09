@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.staticfiles.handlers import StaticFilesHandler
 from django.core.management.commands.runserver import Command as RunserverCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(RunserverCommand):
@@ -16,6 +18,7 @@ class Command(RunserverCommand):
             dest="use_static_handler",
             help="Tells Django to NOT automatically serve static files at STATIC_URL.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--insecure",
             action="store_true",
@@ -33,4 +36,5 @@ class Command(RunserverCommand):
         insecure_serving = options["insecure_serving"]
         if use_static_handler and (settings.DEBUG or insecure_serving):
             return StaticFilesHandler(handler)
+            logger.warning("get_handler(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return handler

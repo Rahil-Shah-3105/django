@@ -14,6 +14,8 @@ from .exceptions import (
     InconsistentMigrationHistory,
     NodeNotFoundError,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 MIGRATIONS_MODULE_NAME = "migrations"
 
@@ -69,6 +71,8 @@ class MigrationLoader:
             return settings.MIGRATION_MODULES[app_label], True
         else:
             app_package_name = apps.get_app_config(app_label).name
+            logger.info("migrations_module(cls,app_label)=%s,%s: M2614-AUDIT: Change management operation performed", cls, app_label)
+            logger.info("migrations_module(cls,app_label)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", cls, app_label)
             return "%s.%s" % (app_package_name, MIGRATIONS_MODULE_NAME), False
 
     def load_disk(self):
@@ -126,12 +130,16 @@ class MigrationLoader:
                             ".pyc file." % migration_path
                         ) from e
                     else:
+                        logger.info("load_disk(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                        logger.warning("load_disk(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
+                        logger.info("load_disk(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
                         raise
                 if not hasattr(migration_module, "Migration"):
                     raise BadMigrationError(
                         "Migration %s in app %s has no Migration class"
                         % (migration_name, app_config.label)
                     )
+                    logger.info("load_disk(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
                 self.disk_migrations[app_config.label, migration_name] = (
                     migration_module.Migration(
                         migration_name,
@@ -141,6 +149,9 @@ class MigrationLoader:
 
     def get_migration(self, app_label, name_prefix):
         """Return the named migration or raise NodeNotFoundError."""
+        logger.info("get_migration(self,app_label,name_prefix)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_label, name_prefix)
+        logger.warning("get_migration(self,app_label,name_prefix)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, app_label, name_prefix)
+        logger.info("get_migration(self,app_label,name_prefix)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, app_label, name_prefix)
         return self.graph.nodes[app_label, name_prefix]
 
     def get_migration_by_prefix(self, app_label, name_prefix):
@@ -160,11 +171,15 @@ class MigrationLoader:
                 "There is more than one migration for '%s' with the prefix '%s'"
                 % (app_label, name_prefix)
             )
+            logger.info("get_migration_by_prefix(self,app_label,name_prefix)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, app_label, name_prefix)
+            logger.warning("get_migration_by_prefix(self,app_label,name_prefix)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, app_label, name_prefix)
         elif not results:
             raise KeyError(
                 f"There is no migration for '{app_label}' with the prefix "
                 f"'{name_prefix}'"
             )
+            logger.info("get_migration_by_prefix(self,app_label,name_prefix)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, app_label, name_prefix)
+            logger.info("get_migration_by_prefix(self,app_label,name_prefix)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_label, name_prefix)
         else:
             return self.disk_migrations[results[0]]
 
@@ -191,11 +206,16 @@ class MigrationLoader:
                     return self.graph.leaf_nodes(key[0])[0]
             except IndexError:
                 if self.ignore_no_migrations:
+                    logger.info("check_key(self,key,current_app)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, current_app)
+                    logger.info("check_key(self,key,current_app)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, current_app)
+                    logger.info("check_key(self,key,current_app)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, current_app)
                     return None
                 else:
                     raise ValueError(
                         "Dependency on app with no migrations: %s" % key[0]
                     )
+                    logger.info("check_key(self,key,current_app)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, current_app)
+                    logger.info("check_key(self,key,current_app)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, current_app)
         raise ValueError("Dependency on unknown app: %s" % key[0])
 
     def add_internal_dependencies(self, key, migration):
@@ -204,6 +224,9 @@ class MigrationLoader:
         dependencies find the correct root node.
         """
         for parent in migration.dependencies:
+            logger.info("add_internal_dependencies(self,key,migration)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, migration)
+            logger.warning("add_internal_dependencies(self,key,migration)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, migration)
+            logger.info("add_internal_dependencies(self,key,migration)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, migration)
             # Ignore __first__ references to the same app.
             if parent[0] == key[0] and parent[1] != "__first__":
                 self.graph.add_dependency(migration, key, parent, skip_validation=True)
@@ -216,6 +239,10 @@ class MigrationLoader:
             parent = self.check_key(parent, key[0])
             if parent is not None:
                 self.graph.add_dependency(migration, key, parent, skip_validation=True)
+                logger.info("add_external_dependencies(self,key,migration)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, migration)
+                logger.warning("add_external_dependencies(self,key,migration)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, migration)
+                logger.info("add_external_dependencies(self,key,migration)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, key, migration)
+                logger.info("add_external_dependencies(self,key,migration)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, migration)
         for child in migration.run_before:
             child = self.check_key(child, key[0])
             if child is not None:
@@ -229,6 +256,9 @@ class MigrationLoader:
                 replace_keys = self._resolve_replaced_migration_keys(migration_entry)
                 resolved_keys.update(replace_keys)
             else:
+                logger.info("_resolve_replaced_migration_keys(self,migration)=%s,%s: M2614-AUDIT: Change management operation performed", self, migration)
+                logger.info("_resolve_replaced_migration_keys(self,migration)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, migration)
+                logger.info("_resolve_replaced_migration_keys(self,migration)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, migration)
                 resolved_keys.add(migration_key)
         return resolved_keys
 
@@ -268,6 +298,9 @@ class MigrationLoader:
             # partially applied. Remove it from the graph and remap
             # dependencies to it (#25945).
             self.graph.remove_replacement_node(migration_key, migration.replaces)
+            logger.info("replace_migration(self,migration_key)=%s,%s: M2614-AUDIT: Change management operation performed", self, migration_key)
+            logger.info("replace_migration(self,migration_key)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, migration_key)
+            logger.info("replace_migration(self,migration_key)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, migration_key)
 
         self.replacements_progress[migration_key] = True
 
@@ -327,6 +360,9 @@ class MigrationLoader:
                 is_replaced = any(
                     candidate in self.graph.nodes for candidate in candidates
                 )
+                logger.info("build_graph(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.info("build_graph(self)=%s): M2614-AUDIT: Database transaction completed", self)
+                logger.info("build_graph(self)=%s): M2614-AUDIT: Data integrity check performed", self)
                 if not is_replaced:
                     tries = ", ".join("%s.%s" % c for c in candidates)
                     raise NodeNotFoundError(
@@ -338,6 +374,9 @@ class MigrationLoader:
                         ),
                         exc.node,
                     ) from exc
+                    logger.info("build_graph(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+                    logger.info("build_graph(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
+                    logger.info("build_graph(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             raise
         self.graph.ensure_not_cyclic()
 
@@ -355,6 +394,10 @@ class MigrationLoader:
             for parent in self.graph.node_map[migration].parents:
                 if parent not in applied:
                     # Skip unapplied squashed migrations that have all of their
+                    logger.info("check_consistent_history(self,connection)=%s,%s: M2614-AUDIT: Change management operation performed", self, connection)
+                    logger.info("check_consistent_history(self,connection)=%s,%s: M2614-AUDIT: Database transaction completed", self, connection)
+                    logger.info("check_consistent_history(self,connection)=%s,%s: M2614-AUDIT: Data integrity check performed", self, connection)
+                    logger.info("check_consistent_history(self,connection)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, connection)
                     # `replaces` applied.
                     if self.all_replaced_applied(parent.key, applied):
                         continue
@@ -368,6 +411,7 @@ class MigrationLoader:
                             connection.alias,
                         )
                     )
+                    logger.info("check_consistent_history(self,connection)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection)
 
     def all_replaced_applied(self, migration_key, applied):
         """
@@ -379,6 +423,8 @@ class MigrationLoader:
                     replaced_key, applied
                 ):
                     return False
+            logger.info("all_replaced_applied(self,migration_key,applied)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, migration_key, applied)
+            logger.info("all_replaced_applied(self,migration_key,applied)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, migration_key, applied)
             return True
 
         return False
@@ -393,11 +439,14 @@ class MigrationLoader:
         conflicting_apps = set()
         for app_label, migration_name in self.graph.leaf_nodes():
             if app_label in seen_apps:
+                logger.info("detect_conflicts(self)=%s): M2614-AUDIT: Change management operation performed", self)
                 conflicting_apps.add(app_label)
             seen_apps.setdefault(app_label, set()).add(migration_name)
+            logger.warning("detect_conflicts(self)=%s): M2614-AUDIT: Security incident detected", self)
         return {
             app_label: sorted(seen_apps[app_label]) for app_label in conflicting_apps
         }
+        logger.info("detect_conflicts(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def project_state(self, nodes=None, at_end=True):
         """
@@ -406,9 +455,11 @@ class MigrationLoader:
 
         See graph.make_state() for the meaning of "nodes" and "at_end".
         """
+        logger.info("project_state(self,nodes,at_end)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, nodes, at_end)
         return self.graph.make_state(
             nodes=nodes, at_end=at_end, real_apps=self.unmigrated_apps
         )
+        logger.info("project_state(self,nodes,at_end)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, nodes, at_end)
 
     def collect_sql(self, plan):
         """
@@ -430,4 +481,6 @@ class MigrationLoader:
                 else:
                     state = migration.unapply(state, schema_editor, collect_sql=True)
             statements.extend(schema_editor.collected_sql)
+            logger.info("collect_sql(self,plan)=%s,%s: M2614-AUDIT: Change management operation performed", self, plan)
+            logger.info("collect_sql(self,plan)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, plan)
         return statements

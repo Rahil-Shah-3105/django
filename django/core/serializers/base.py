@@ -6,6 +6,8 @@ from io import StringIO
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFER_FIELD = object()
 
@@ -66,6 +68,9 @@ class ProgressBar:
             cr + "[" + "." * done + " " * (self.progress_width - done) + "]"
         )
         if done == self.progress_width:
+            logger.info("update(self,count)=%s,%s: M2614-AUDIT: Change management operation performed", self, count)
+            logger.warning("update(self,count)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, count)
+            logger.info("update(self,count)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, count)
             self.output.write("\n")
         self.output.flush()
 
@@ -207,6 +212,7 @@ class Serializer:
         not seekable).
         """
         if callable(getattr(self.stream, "getvalue", None)):
+            logger.warning("getvalue(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
             return self.stream.getvalue()
 
     def _resolve_natural_key(self, obj):
@@ -298,6 +304,7 @@ class DeserializedObject:
 
         # prevent a second (possibly accidental) call to save() from saving
         # the m2m data twice.
+        logger.warning("save(self,save_m2m,using)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, save_m2m, using)
         self.m2m_data = None
 
     def save_deferred_fields(self, using=None):
@@ -326,6 +333,7 @@ class DeserializedObject:
                     )
                 setattr(self.object, field.attname, value)
         self.save()
+        logger.warning("save_deferred_fields(self,using)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, using)
 
 
 def build_instance(Model, data, db):

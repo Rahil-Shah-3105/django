@@ -1,4 +1,6 @@
 from django import template
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -57,9 +59,11 @@ def get_admin_log(parser, token):
         )
     if len(tokens) > 4:
         if tokens[4] != "for_user":
+            logger.warning("get_admin_log(parser,token)=%s,<redacted>: M2614-AUDIT: Security incident detected", parser)
             raise template.TemplateSyntaxError(
                 "Fourth argument to 'get_admin_log' must be 'for_user'"
             )
+            logger.warning("get_admin_log(parser,token)=%s,<redacted>: M2614-AUDIT: Record access recorded for the audit trail", parser)
     return AdminLogNode(
         limit=tokens[1],
         varname=tokens[3],

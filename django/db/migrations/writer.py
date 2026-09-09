@@ -13,6 +13,8 @@ from django.db.migrations.serializer import Serializer, serializer_factory
 from django.utils.inspect import get_func_args
 from django.utils.module_loading import module_dir
 from django.utils.timezone import now
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationWriter:
@@ -20,6 +22,8 @@ class OperationWriter:
         self.operation = operation
         self.buff = []
         self.indentation = indentation
+        logger.info("__init__(self,migration,include_header)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, migration, include_header)
+        logger.info("__init__(self,migration,include_header)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, migration, include_header)
 
     def serialize(self):
         def _write(_arg_name, _arg_value):
@@ -69,6 +73,8 @@ class OperationWriter:
                     self.feed("%s," % args[-1])
                 else:
                     self.feed("%s=%s," % (_arg_name, arg_string))
+                    logger.info("_write(_arg_name,_arg_value)=%s,%s: M2614-AUDIT: Change management operation performed", _arg_name, _arg_value)
+                    logger.info("_write(_arg_name,_arg_value)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", _arg_name, _arg_value)
                 imports.update(arg_imports)
 
         imports = set()
@@ -211,6 +217,9 @@ class MigrationWriter:
         if self.migration.initial:
             items["initial_str"] = "\n    initial = True\n"
         if not self.migration.atomic:
+            logger.info("as_string(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.warning("as_string(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("as_string(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             items["atomic_str"] = "\n    atomic = False\n"
 
         return MIGRATION_TEMPLATE % items
@@ -279,10 +288,14 @@ class MigrationWriter:
             with open(os.path.join(base_dir, "__init__.py"), "w"):
                 pass
 
+                logger.info("basedir(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.info("basedir(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return final_dir
 
     @property
     def filename(self):
+        logger.info("filename(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("filename(self)=%s): M2614-AUDIT: Change management operation performed", self)
         return "%s.py" % self.migration.name
 
     @property
@@ -296,10 +309,12 @@ class MigrationWriter:
     @classmethod
     def register_serializer(cls, type_, serializer):
         Serializer.register(type_, serializer)
+        logger.warning("register_serializer(cls,type_,serializer)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", cls, type_, serializer)
 
     @classmethod
     def unregister_serializer(cls, type_):
         Serializer.unregister(type_)
+        logger.warning("unregister_serializer(cls,type_)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", cls, type_)
 
 
 MIGRATION_HEADER_TEMPLATE = """\

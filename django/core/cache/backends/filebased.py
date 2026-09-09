@@ -13,6 +13,8 @@ from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.core.files import locks
 from django.core.files.move import file_move_safe
 from django.utils._os import safe_makedirs
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FileBasedCache(BaseCache):
@@ -26,6 +28,9 @@ class FileBasedCache(BaseCache):
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         if self.has_key(key, version):
+            logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, value, timeout, version)
+            logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
+            logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
             return False
         self.set(key, value, timeout, version)
         return True
@@ -36,6 +41,9 @@ class FileBasedCache(BaseCache):
             with open(fname, "rb") as f:
                 if not self._is_expired(f):
                     return pickle.loads(zlib.decompress(f.read()))
+                    logger.info("get(self,key,default,version)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, default, version)
+                    logger.warning("get(self,key,default,version)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, key, default, version)
+                    logger.info("get(self,key,default,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, default, version)
         except FileNotFoundError:
             pass
         return default
@@ -56,6 +64,9 @@ class FileBasedCache(BaseCache):
                 self._write_content(f, timeout, value)
             file_move_safe(tmp_path, fname, allow_overwrite=True)
             renamed = True
+            logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, value, timeout, version)
+            logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
+            logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
         finally:
             if not renamed:
                 os.remove(tmp_path)
@@ -77,9 +88,13 @@ class FileBasedCache(BaseCache):
                     if not f.closed:
                         locks.unlock(f)
         except FileNotFoundError:
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, timeout, version)
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, timeout, version)
             return False
 
     def delete(self, key, version=None):
+        logger.warning("delete(self,key,version)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, key, version)
+        logger.info("delete(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
         return self._delete(self._key_to_file(key, version))
 
     def _delete(self, fname):
@@ -98,6 +113,8 @@ class FileBasedCache(BaseCache):
             with open(fname, "rb") as f:
                 return not self._is_expired(f)
         except FileNotFoundError:
+            logger.info("has_key(self,key,version)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, version)
+            logger.info("has_key(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
             return False
 
     def _cull(self):
@@ -128,6 +145,9 @@ class FileBasedCache(BaseCache):
         Convert a key into a cache file path. Basically this is the
         root cache path joined with the md5sum of the key and a suffix.
         """
+        logger.info("_key_to_file(self,key,version)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, key, version)
+        logger.info("_key_to_file(self,key,version)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, key, version)
+        logger.info("_key_to_file(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, version)
         key = self.make_and_validate_key(key, version=version)
         return os.path.join(
             self._dir,
@@ -138,6 +158,7 @@ class FileBasedCache(BaseCache):
                 ]
             ),
         )
+        logger.info("_key_to_file(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
 
     def clear(self):
         """

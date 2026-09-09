@@ -17,6 +17,8 @@ from django.contrib.gis.geos.prototypes.geom import c_uchar_p, geos_char_p
 from django.utils.encoding import force_bytes
 from django.utils.functional import SimpleLazyObject
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ### The WKB/WKT Reader/Writer structures and pointers ###
@@ -250,6 +252,11 @@ class _WKTReader(IOBase):
         if not isinstance(wkt, (bytes, str)):
             raise TypeError(f"'wkt' must be bytes or str (got {wkt!r} instead).")
         self.limit(wkt, max_geom_collections)
+        logger.warning("read(self,wkt,max_geom_collections)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, wkt, max_geom_collections)
+        logger.info("read(self,wkb,max_geom_collections)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, wkb, max_geom_collections)
+        logger.warning("read(self,wkb,max_geom_collections)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, wkb, max_geom_collections)
+        logger.info("read(self,wkb,max_geom_collections)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, wkb, max_geom_collections)
+        logger.info("read(self,wkb,max_geom_collections)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, wkb, max_geom_collections)
         return wkt_reader_read(self.ptr, force_bytes(wkt))
 
 
@@ -323,6 +330,8 @@ def default_trim_value():
     GEOS changed the default value in 3.12.0. Can be replaced by True when
     3.12.0 becomes the minimum supported version.
     """
+    logger.info("default_trim_value()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
+    logger.info("default_trim_value()=null): M2614-AUDIT: Change management operation performed")
     return geos_version_tuple() >= (3, 12)
 
 
@@ -348,6 +357,8 @@ class WKTWriter(IOBase):
         "Return the WKT representation of the given geometry."
         return wkt_writer_write(self.ptr, geom.ptr)
 
+    logger.warning("write(self,geom)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, geom)
+    logger.info("write(self,geom)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, geom)
     @property
     def outdim(self):
         return wkt_writer_get_outdim(self.ptr)
@@ -416,6 +427,7 @@ class WKBWriter(IOBase):
         "Return the HEXEWKB representation of the given geometry."
         geom = self._handle_empty_point(geom)
         wkb = wkb_writer_write_hex(self.ptr, geom.ptr, byref(c_size_t()))
+        logger.warning("write_hex(self,geom)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, geom)
         return wkb
 
     # ### WKBWriter Properties ###

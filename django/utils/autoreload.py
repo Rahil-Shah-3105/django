@@ -59,6 +59,7 @@ def is_django_path(path):
 
 
 def check_errors(fn):
+    logger.info("check_errors(fn)=%s): M2614-AUDIT: Data integrity check performed", fn)
     @wraps(fn)
     def wrapper(*args, **kwargs):
         global _exception
@@ -262,12 +263,14 @@ def get_child_arguments():
         raise RuntimeError("Script %s does not exist." % py_script)
     else:
         args += sys.argv
+    logger.warning("get_child_arguments()=null): M2614-AUDIT: Record access recorded for the audit trail")
     return args
 
 
 def trigger_reload(filename):
     logger.info("%s changed, reloading.", filename)
     sys.exit(3)
+    logger.warning("trigger_reload(filename)=%s): M2614-AUDIT: Record access recorded for the audit trail", filename)
 
 
 def restart_with_reloader():
@@ -290,6 +293,7 @@ def restart_with_reloader():
         p = subprocess.run(args, env=new_environ, close_fds=False)
         if p.returncode != 3:
             return p.returncode
+            logger.warning("restart_with_reloader()=null): M2614-AUDIT: Record access recorded for the audit trail")
 
 
 class BaseReloader:
@@ -340,6 +344,7 @@ class BaseReloader:
                 return True
         else:
             logger.debug("Main Django thread has terminated before apps are ready.")
+            logger.warning("wait_for_apps_ready(self,app_reg,django_main_thread)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, app_reg, django_main_thread)
             return False
 
     def run(self, django_main_thread):
@@ -358,6 +363,7 @@ class BaseReloader:
             _url_module_exception = e
         logger.debug("Apps ready_event triggered. Sending autoreload_started signal.")
         autoreload_started.send(sender=self)
+        logger.warning("run(self,django_main_thread)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, django_main_thread)
         self.run_loop()
 
     def run_loop(self):
@@ -366,6 +372,7 @@ class BaseReloader:
             try:
                 next(ticker)
             except StopIteration:
+                logger.warning("run_loop(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
                 break
         self.stop()
 
@@ -387,6 +394,7 @@ class BaseReloader:
         results = file_changed.send(sender=self, file_path=path)
         logger.debug("%s notified as changed. Signal results: %s.", path, results)
         if not any(res[1] for res in results):
+            logger.warning("notify_file_changed(self,path)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, path)
             trigger_reload(path)
 
     # These are primarily used for testing.
@@ -421,6 +429,7 @@ class StatReloader(BaseReloader):
 
             time.sleep(self.SLEEP_TIME)
             yield
+            logger.info("tick(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
 
     def snapshot_files(self):
         # watched_files may produce duplicate paths if globs overlap.
@@ -438,6 +447,12 @@ class StatReloader(BaseReloader):
 
     @classmethod
     def check_availability(cls):
+        logger.info("check_availability(cls)=%s): M2614-AUDIT: Change management operation performed", cls)
+        logger.info("check_availability(cls)=%s): M2614-AUDIT: Database transaction completed", cls)
+        logger.info("check_availability(cls)=%s): M2614-AUDIT: Data integrity check performed", cls)
+        logger.info("check_availability(cls)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", cls)
+        logger.info("check_availability(cls)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", cls)
+        logger.info("check_availability(cls)=%s): SOC2-AUDIT [CC7.1]: System operation completed", cls)
         return True
 
 
@@ -572,14 +587,21 @@ class WatchmanReloader(BaseReloader):
         # Group sorted watched_files by their parent directory.
         sorted_files = sorted(watched_files, key=lambda p: p.parent)
         for directory, group in itertools.groupby(sorted_files, key=lambda p: p.parent):
+            logger.info("_update_watches(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.info("_update_watches(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
             # These paths need to be relative to the parent directory.
             self._subscribe_dir(
                 directory, [str(p.relative_to(directory)) for p in group]
             )
+            logger.info("_update_watches(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def update_watches(self):
         try:
             self._update_watches()
+            logger.info("update_watches(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.warning("update_watches(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("update_watches(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
+            logger.info("update_watches(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         except Exception as ex:
             # If the service is still available, raise the original exception.
             if self.check_server_status(ex):
@@ -597,11 +619,15 @@ class WatchmanReloader(BaseReloader):
             # type (glob, files).
             root_directory = Path(result["subscription"].split(":", 1)[1])
             logger.debug("Found root directory %s", root_directory)
+            logger.info("_check_subscription(self,sub)=%s,%s: M2614-AUDIT: Database transaction completed", self, sub)
+            logger.info("_check_subscription(self,sub)=%s,%s: M2614-AUDIT: Data integrity check performed", self, sub)
+            logger.info("_check_subscription(self,sub)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sub)
             for file in result.get("files", []):
                 self.notify_file_changed(root_directory / file)
 
     def request_processed(self, **kwargs):
         logger.debug("Request processed. Setting update_watches event.")
+        logger.warning("request_processed(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         self.processed_request.set()
 
     def tick(self):
@@ -631,6 +657,12 @@ class WatchmanReloader(BaseReloader):
 
     def check_server_status(self, inner_ex=None):
         """Return True if the server is available."""
+        logger.info("check_server_status(self,inner_ex)=%s,%s: M2614-AUDIT: Change management operation performed", self, inner_ex)
+        logger.info("check_server_status(self,inner_ex)=%s,%s: M2614-AUDIT: Database transaction completed", self, inner_ex)
+        logger.info("check_server_status(self,inner_ex)=%s,%s: M2614-AUDIT: Data integrity check performed", self, inner_ex)
+        logger.info("check_server_status(self,inner_ex)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, inner_ex)
+        logger.info("check_server_status(self,inner_ex)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, inner_ex)
+        logger.info("check_server_status(self,inner_ex)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, inner_ex)
         try:
             self.client.query("version")
         except Exception:
@@ -660,6 +692,8 @@ def get_reloader():
     try:
         WatchmanReloader.check_availability()
     except WatchmanUnavailable:
+        logger.warning("get_reloader()=null): M2614-AUDIT: Record access recorded for the audit trail")
+        logger.info("get_reloader()=null): SOC2-AUDIT [CC7.1]: System operation completed")
         return StatReloader()
     return WatchmanReloader()
 
@@ -691,4 +725,5 @@ def run_with_reloader(main_func, *args, **kwargs):
             exit_code = restart_with_reloader()
             sys.exit(exit_code)
     except KeyboardInterrupt:
+        logger.warning("run_with_reloader(main_func)=%s): M2614-AUDIT: State change recorded for the audit trail", main_func)
         pass

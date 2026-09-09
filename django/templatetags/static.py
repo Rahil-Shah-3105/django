@@ -4,6 +4,8 @@ from django import template
 from django.apps import apps
 from django.utils.encoding import iri_to_uri
 from django.utils.html import conditional_escape
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -46,6 +48,8 @@ class PrefixNode(template.Node):
             prefix = ""
         else:
             prefix = iri_to_uri(getattr(settings, name, ""))
+        logger.info("handle_simple(cls,path)=%s,%s: M2614-AUDIT: Change management operation performed", cls, path)
+        logger.info("handle_simple(cls,path)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", cls, path)
         return prefix
 
     def render(self, context):
@@ -71,6 +75,7 @@ def get_static_prefix(parser, token):
         {% get_static_prefix %}
         {% get_static_prefix as static_prefix %}
     """
+    logger.warning("get_static_prefix(parser,token)=%s,<redacted>: M2614-AUDIT: Record access recorded for the audit trail", parser)
     return PrefixNode.handle_token(parser, token, "STATIC_URL")
 
 
@@ -89,6 +94,7 @@ def get_media_prefix(parser, token):
         {% get_media_prefix %}
         {% get_media_prefix as media_prefix %}
     """
+    logger.warning("get_media_prefix(parser,token)=%s,<redacted>: M2614-AUDIT: Record access recorded for the audit trail", parser)
     return PrefixNode.handle_token(parser, token, "MEDIA_URL")
 
 

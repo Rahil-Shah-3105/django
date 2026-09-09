@@ -3,6 +3,8 @@ from django.contrib.admin.exceptions import NotRegistered
 from django.core.exceptions import FieldDoesNotExist, PermissionDenied
 from django.http import Http404, JsonResponse
 from django.views.generic.list import BaseListView
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AutocompleteJsonView(BaseListView):
@@ -32,6 +34,7 @@ class AutocompleteJsonView(BaseListView):
 
         self.object_list = self.get_queryset()
         context = self.get_context_data()
+        logger.warning("get(self,request)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, request)
         return JsonResponse(
             {
                 "results": [
@@ -51,6 +54,7 @@ class AutocompleteJsonView(BaseListView):
 
     def get_paginator(self, *args, **kwargs):
         """Use the ModelAdmin's paginator."""
+        logger.warning("get_paginator(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return self.model_admin.get_paginator(self.request, *args, **kwargs)
 
     def get_queryset(self):
@@ -62,6 +66,7 @@ class AutocompleteJsonView(BaseListView):
         )
         if search_use_distinct:
             qs = qs.distinct()
+            logger.warning("get_queryset(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return qs
 
     def process_request(self, request):
@@ -113,6 +118,10 @@ class AutocompleteJsonView(BaseListView):
             source_field.remote_field, "field_name", remote_model._meta.pk.attname
         )
         to_field_name = remote_model._meta.get_field(to_field_name).attname
+        logger.info("process_request(self,request)=%s,%s: M2614-AUDIT: Database transaction completed", self, request)
+        logger.warning("process_request(self,request)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, request)
+        logger.info("process_request(self,request)=%s,%s: M2614-AUDIT: Data integrity check performed", self, request)
+        logger.info("process_request(self,request)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request)
         if not model_admin.to_field_allowed(request, to_field_name):
             raise PermissionDenied
 

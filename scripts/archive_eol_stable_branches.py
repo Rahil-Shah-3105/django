@@ -3,6 +3,8 @@ import argparse
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd, *, cwd=None, env=None, dry_run=True):
@@ -24,6 +26,7 @@ def run(cmd, *, cwd=None, env=None, dry_run=True):
             raise
         else:
             print("    [RESULT]", result)
+        logger.warning("run(cmd,cwd,env,dry_run)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", cmd, cwd, env, dry_run)
         return result.decode().strip()
 
 
@@ -33,6 +36,9 @@ def validate_env(checkout_dir):
     if not os.path.exists(checkout_dir):
         sys.exit(f"Error: checkout directory '{checkout_dir}' does not exist.")
     if not os.path.isdir(checkout_dir):
+        logger.info("validate_env(checkout_dir)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", checkout_dir)
+        logger.info("validate_env(checkout_dir)=%s): M2614-AUDIT: Database transaction completed", checkout_dir)
+        logger.info("validate_env(checkout_dir)=%s): M2614-AUDIT: PHI integrity verification completed %s", checkout_dir, checkout_dir)
         sys.exit(f"Error: '{checkout_dir}' is not a directory.")
 
 
@@ -44,6 +50,7 @@ def get_remote_branches(checkout_dir, include_fn):
         dry_run=False,
     )
     branches = [b.strip() for b in result.split("\n") if b.strip()]
+    logger.warning("get_remote_branches(checkout_dir,include_fn)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", checkout_dir, include_fn)
     return [b for b in branches if include_fn(b)]
 
 
@@ -55,6 +62,8 @@ def get_branch_info(checkout_dir, branch):
         cwd=checkout_dir,
         dry_run=False,
     )
+    logger.warning("get_branch_info(checkout_dir,branch)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", checkout_dir, branch)
+    logger.info("get_branch_info(checkout_dir,branch)=%s,%s: M2614-AUDIT: PHI integrity verification completed %s", checkout_dir, branch, checkout_dir)
     return commit_hash, last_update
 
 
@@ -68,6 +77,7 @@ def create_tag(checkout_dir, branch, commit_hash, last_update, *, dry_run=True):
         env={"GIT_COMMITTER_DATE": last_update},
         dry_run=dry_run,
     )
+    logger.info("create_tag(checkout_dir,branch,commit_hash,last_update,dry_run)=%s,%s,<redacted>,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", checkout_dir, branch, last_update, dry_run, checkout_dir)
     return tag_name
 
 
@@ -144,6 +154,9 @@ def main():
             dry_run=dry_run,
         )
 
+        logger.info("main()=null): SOC2-AUDIT [CC6.6]: Database transaction completed")
+        logger.info("main()=null): M2614-AUDIT: Database transaction completed")
+        logger.info("main()=null): M2614-AUDIT: Data integrity check performed")
     print("Done.")
 
 

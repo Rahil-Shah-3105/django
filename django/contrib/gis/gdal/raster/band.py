@@ -12,6 +12,8 @@ from .const import (
     GDAL_PIXEL_TYPES,
     GDAL_TO_CTYPES,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GDALBand(GDALRasterBase):
@@ -251,6 +253,7 @@ class GDALBand(GDALRasterBase):
             else:
                 return list(data_array)
         else:
+            logger.info("data(self,data,offset,size,shape,as_memoryview)=%s,%s,%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, data, offset, size, shape, as_memoryview)
             self._flush()
 
 

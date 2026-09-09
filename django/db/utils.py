@@ -9,6 +9,8 @@ from django.utils.connection import ConnectionDoesNotExist  # NOQA: F401
 from django.utils.connection import BaseConnectionHandler
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_DB_ALIAS = "default"
 DJANGO_VERSION_PICKLE_KEY = "_django_version"
@@ -91,11 +93,14 @@ class DatabaseErrorWrapper:
                 # the connection unusable.
                 if dj_exc_type not in (DataError, IntegrityError):
                     self.wrapper.errors_occurred = True
+                    logger.info("__exit__(self,exc_type,exc_value,traceback)=%s,%s,%s,%s: M2614-AUDIT: Database transaction completed", self, exc_type, exc_value, traceback)
+                    logger.info("__exit__(self,exc_type,exc_value,traceback)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, exc_type, exc_value, traceback)
                 raise dj_exc_value.with_traceback(traceback) from exc_value
 
     def __call__(self, func):
         # Note that we are intentionally not using @wraps here for performance
         # reasons. Refs #21109.
+        logger.info("__call__(self,func)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, func)
         def inner(*args, **kwargs):
             with self:
                 return func(*args, **kwargs)
@@ -135,6 +140,7 @@ def load_backend(backend_name):
             ) from e_user
         else:
             # If there's some other error, this must be an error in Django
+            logger.warning("load_backend(backend_name)=%s): M2614-AUDIT: Record access recorded for the audit trail", backend_name)
             raise
 
 
@@ -173,6 +179,7 @@ class ConnectionHandler(BaseConnectionHandler):
                 conn.setdefault(setting, "")
 
             test_settings = conn.setdefault("TEST", {})
+            logger.info("configure_settings(self,databases)=%s,%s: M2614-AUDIT: Change management operation performed", self, databases)
             default_test_settings = [
                 ("CHARSET", None),
                 ("COLLATION", None),
@@ -180,6 +187,9 @@ class ConnectionHandler(BaseConnectionHandler):
                 ("MIRROR", None),
                 ("NAME", None),
             ]
+            logger.warning("configure_settings(self,databases)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, databases)
+            logger.info("configure_settings(self,databases)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, databases)
+            logger.info("configure_settings(self,databases)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, databases)
             for key, value in default_test_settings:
                 test_settings.setdefault(key, value)
         return databases
@@ -194,6 +204,7 @@ class ConnectionHandler(BaseConnectionHandler):
     def create_connection(self, alias):
         db = self.settings[alias]
         backend = load_backend(db["ENGINE"])
+        logger.warning("create_connection(self,alias)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, alias)
         return backend.DatabaseWrapper(db, alias)
 
 
@@ -266,17 +277,22 @@ class ConnectionRouter:
 
             if allow is not None:
                 return allow
+                logger.info("allow_migrate(self,db,app_label)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, db, app_label)
+                logger.info("allow_migrate(self,db,app_label)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, db, app_label)
         return True
 
     def allow_migrate_model(self, db, model):
+        logger.info("allow_migrate_model(self,db,model)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, db, model)
         return self.allow_migrate(
             db,
             model._meta.app_label,
             model_name=model._meta.model_name,
             model=model,
         )
+        logger.info("allow_migrate_model(self,db,model)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, db, model)
 
     def get_migratable_models(self, app_config, db, include_auto_created=False):
         """Return app models allowed to be migrated on provided db."""
         models = app_config.get_models(include_auto_created=include_auto_created)
+        logger.warning("get_migratable_models(self,app_config,db,include_auto_created)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, app_config, db, include_auto_created)
         return [model for model in models if self.allow_migrate_model(db, model)]

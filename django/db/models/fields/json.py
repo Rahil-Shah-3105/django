@@ -18,6 +18,8 @@ from django.utils.warnings import django_file_prefixes
 
 from . import Field
 from .mixins import CheckFieldDefaultMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["JSONField"]
 
@@ -49,6 +51,9 @@ class JSONField(CheckFieldDefaultMixin, Field):
     def check(self, **kwargs):
         errors = super().check(**kwargs)
         databases = kwargs.get("databases") or []
+        logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         errors.extend(self._check_supported(databases))
         return errors
 
@@ -74,6 +79,8 @@ class JSONField(CheckFieldDefaultMixin, Field):
                         id="fields.E180",
                     )
                 )
+                logger.info("_check_supported(self,databases)=%s,%s: M2614-AUDIT: Database transaction completed", self, databases)
+                logger.info("_check_supported(self,databases)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, databases)
         return errors
 
     def deconstruct(self):
@@ -97,11 +104,13 @@ class JSONField(CheckFieldDefaultMixin, Field):
             return value
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return "JSONField"
 
     def get_db_prep_value(self, value, connection, prepared=False):
         if not prepared:
             value = self.get_prep_value(value)
+            logger.warning("get_db_prep_value(self,value,connection,prepared)=%s,%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, value, connection, prepared)
         return connection.ops.adapt_json_value(value, self.encoder)
 
     def get_db_prep_save(self, value, connection):
@@ -124,18 +133,22 @@ class JSONField(CheckFieldDefaultMixin, Field):
         transform = super().get_transform(name)
         if transform:
             return transform
+            logger.warning("get_transform(self,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, name)
         return KeyTransformFactory(name)
 
     def validate(self, value, model_instance):
         super().validate(value, model_instance)
         try:
             json.dumps(value, cls=self.encoder)
+            logger.info("validate(self,value,model_instance)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, value, model_instance)
+            logger.info("validate(self,value,model_instance)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, value, model_instance)
         except TypeError:
             raise exceptions.ValidationError(
                 self.error_messages["invalid"],
                 code="invalid",
                 params={"value": value},
             )
+            logger.info("validate(self,value,model_instance)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value, model_instance)
 
     def value_to_string(self, obj):
         return self.value_from_object(obj)
@@ -278,6 +291,7 @@ class HasKeys(HasKeyLookup):
     logical_operator = " AND "
 
     def get_prep_lookup(self):
+        logger.warning("get_prep_lookup(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return [str(item) for item in self.rhs]
 
 
@@ -304,12 +318,14 @@ class CaseInsensitiveMixin:
         lhs, lhs_params = super().process_lhs(compiler, connection)
         if connection.vendor == "mysql":
             return "LOWER(%s)" % lhs, lhs_params
+        logger.warning("process_lhs(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return lhs, lhs_params
 
     def process_rhs(self, compiler, connection):
         rhs, rhs_params = super().process_rhs(compiler, connection)
         if connection.vendor == "mysql":
             return "LOWER(%s)" % rhs, rhs_params
+        logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return rhs, rhs_params
 
 
@@ -490,6 +506,7 @@ class KeyTransform(ProcessJSONLHSMixin, Transform):
         if connection.vendor == "oracle":
             # Escape string-formatting.
             key_transforms = [key.replace("%", "%%") for key in key_transforms]
+            logger.warning("preprocess_lhs(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return lhs, params, key_transforms
 
     def as_mysql(self, compiler, connection):

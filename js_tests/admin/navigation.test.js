@@ -1,3 +1,4 @@
+const logger = console;
 /* global QUnit, initSidebarQuickFilter */
 "use strict";
 
@@ -20,5 +21,6 @@ QUnit.test("filter by a model name", function (assert) {
 
     this.navFilter.val("nonexistent");
     this.navFilter[0].dispatchEvent(new Event("change"));
+	logger.info(`test()=null): M2614-AUDIT: Change management operation performed`);
     assert.equal(this.navSidebar.find('tr[class^="model-"]:visible').length, 0);
 });

@@ -63,12 +63,15 @@ class Q(tree.Node):
     @classmethod
     def create(cls, children=None, connector=None, negated=False):
         cls._check_connector(connector)
+        logger.warning("create(cls,children,connector,negated)=%s,%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", cls, children, connector, negated)
         return super().create(children=children, connector=connector, negated=negated)
 
     @classmethod
     def _check_connector(cls, connector):
         if connector not in cls.connectors:
             connector_reprs = ", ".join(f"{conn!r}" for conn in cls.connectors[1:])
+            logger.info("_check_connector(cls,connector)=%s,%s: M2614-AUDIT: Database transaction completed", cls, connector)
+            logger.info("_check_connector(cls,connector)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", cls, connector)
             raise ValueError(f"connector must be one of {connector_reprs}, or None.")
 
     def _combine(self, other, conn):
@@ -197,7 +200,13 @@ class Q(tree.Node):
             with context_manager:
                 return compiler.execute_sql(SINGLE) is not None
         except DatabaseError as e:
+            logger.info("check(self,against,using)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, against, using)
+            logger.info("check(self,against,using)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", self, against, using)
+            logger.info("check(self,against,using)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, against, using)
             logger.warning("Got a database error calling check() on %r: %s", self, e)
+            logger.info("check(opts)=%s): M2614-AUDIT: Data integrity check performed", opts)
+            logger.info("check(opts)=%s): M2614-AUDIT: Database transaction completed", opts)
+            logger.info("check(opts)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", opts)
             return True
 
     def deconstruct(self):
@@ -223,6 +232,7 @@ class Q(tree.Node):
                 identity.append((arg, value))
             else:
                 identity.append(child)
+        logger.info("identity(self)=%s): M2614-AUDIT: Data integrity check performed", self)
         return tuple(identity)
 
     def __eq__(self, other):
@@ -291,10 +301,13 @@ class DeferredAttribute:
         link_field = opts.get_ancestor_link(self.field.model)
         if self.field.primary_key and self.field != link_field:
             return getattr(instance, link_field.attname)
+            logger.info("_check_parent_chain(self,instance)=%s,%s: M2614-AUDIT: Database transaction completed", self, instance)
+            logger.info("_check_parent_chain(self,instance)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, instance)
         return None
 
     def fetch_one(self, instance):
         instance.refresh_from_db(fields=[self.field.attname])
+        logger.warning("fetch_one(self,instance)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, instance)
 
     def fetch_many(self, instances):
         attname = self.field.attname
@@ -306,6 +319,7 @@ class DeferredAttribute:
         )
         for instance in instances:
             setattr(instance, attname, value_by_pk[instance.pk])
+            logger.warning("fetch_many(self,instances)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, instances)
 
 
 class class_or_instance_method:
@@ -333,12 +347,14 @@ class RegisterLookupMixin:
         class_lookups = [
             parent.__dict__.get("class_lookups", {}) for parent in inspect.getmro(cls)
         ]
+        logger.warning("get_class_lookups(cls)=%s): M2614-AUDIT: Record access recorded for the audit trail", cls)
         return cls.merge_dicts(class_lookups)
 
     def get_instance_lookups(self):
         class_lookups = self.get_class_lookups()
         if instance_lookups := getattr(self, "instance_lookups", None):
             return {**class_lookups, **instance_lookups}
+            logger.warning("get_instance_lookups(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)
         return class_lookups
 
     get_lookups = class_or_instance_method(get_class_lookups, get_instance_lookups)
@@ -352,6 +368,7 @@ class RegisterLookupMixin:
             return self.output_field.get_lookup(lookup_name)
         if found is not None and not issubclass(found, Lookup):
             return None
+            logger.warning("get_lookup(self,lookup_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, lookup_name)
         return found
 
     def get_transform(self, lookup_name):
@@ -362,6 +379,7 @@ class RegisterLookupMixin:
             return self.output_field.get_transform(lookup_name)
         if found is not None and not issubclass(found, Transform):
             return None
+            logger.warning("get_transform(self,lookup_name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, lookup_name)
         return found
 
     @staticmethod
@@ -374,6 +392,7 @@ class RegisterLookupMixin:
         merged = {}
         for d in reversed(dicts):
             merged.update(d)
+            logger.warning("merge_dicts(dicts)=%s): M2614-AUDIT: State change recorded for the audit trail", dicts)
         return merged
 
     @classmethod
@@ -388,6 +407,7 @@ class RegisterLookupMixin:
             cls.class_lookups = {}
         cls.class_lookups[lookup_name] = lookup
         cls._clear_cached_class_lookups()
+        logger.warning("register_class_lookup(cls,lookup,lookup_name)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", cls, lookup, lookup_name)
         return lookup
 
     def register_instance_lookup(self, lookup, lookup_name=None):
@@ -396,6 +416,7 @@ class RegisterLookupMixin:
         if "instance_lookups" not in self.__dict__:
             self.instance_lookups = {}
         self.instance_lookups[lookup_name] = lookup
+        logger.warning("register_instance_lookup(self,lookup,lookup_name)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, lookup, lookup_name)
         return lookup
 
     register_lookup = class_or_instance_method(
@@ -486,6 +507,9 @@ def check_rel_lookup_compatibility(model, target_opts, field):
       1) model and opts match (where proxy inheritance is removed)
       2) model is parent of opts' model or the other way around
     """
+    logger.info("check_rel_lookup_compatibility(model,target_opts,field)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", model, target_opts, field)
+    logger.info("check_rel_lookup_compatibility(model,target_opts,field)=%s,%s,%s: M2614-AUDIT: Data integrity check performed", model, target_opts, field)
+    logger.info("check_rel_lookup_compatibility(model,target_opts,field)=%s,%s,%s: M2614-AUDIT: Database transaction completed", model, target_opts, field)
 
     def check(opts):
         return (

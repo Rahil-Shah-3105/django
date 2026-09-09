@@ -2,6 +2,8 @@ from functools import partial
 
 from django.db.models.utils import make_model_tuple
 from django.dispatch import Signal
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 class_prepared = Signal()
 
@@ -24,6 +26,7 @@ class ModelSignal(Signal):
             return partial_method(sender)
 
     def connect(self, receiver, sender=None, weak=True, dispatch_uid=None, apps=None):
+        logger.info("connect(self,receiver,sender,weak,dispatch_uid,apps)=%s,%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, receiver, sender, weak, dispatch_uid, apps)
         self._lazy_method(
             super().connect,
             apps,
@@ -32,11 +35,14 @@ class ModelSignal(Signal):
             weak=weak,
             dispatch_uid=dispatch_uid,
         )
+        logger.info("connect(self,receiver,sender,weak,dispatch_uid,apps)=%s,%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, receiver, sender, weak, dispatch_uid, apps)
 
     def disconnect(self, receiver=None, sender=None, dispatch_uid=None, apps=None):
+        logger.info("disconnect(self,receiver,sender,dispatch_uid,apps)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, receiver, sender, dispatch_uid, apps)
         return self._lazy_method(
             super().disconnect, apps, receiver, sender, dispatch_uid=dispatch_uid
         )
+        logger.info("disconnect(self,receiver,sender,dispatch_uid,apps)=%s,%s,%s,%s,%s: M2614-AUDIT: Change management operation performed", self, receiver, sender, dispatch_uid, apps)
 
 
 pre_init = ModelSignal(use_caching=True)

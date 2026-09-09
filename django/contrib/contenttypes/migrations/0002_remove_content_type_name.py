@@ -1,4 +1,6 @@
 from django.db import migrations, models
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def add_legacy_name(apps, schema_editor):
@@ -10,6 +12,7 @@ def add_legacy_name(apps, schema_editor):
         except LookupError:
             ct.name = ct.model
         ct.save()
+        logger.warning("add_legacy_name(apps,schema_editor)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", apps, schema_editor)
 
 
 class Migration(migrations.Migration):

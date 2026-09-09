@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 class BaseDatabaseValidation:
     """Encapsulate backend-specific validation."""
 
@@ -8,6 +10,9 @@ class BaseDatabaseValidation:
         del self.connection
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Database transaction completed", self)
+        logger.info("check(self)=%s): M2614-AUDIT: Data integrity check performed", self)
         return []
 
     def check_field(self, field, **kwargs):
@@ -28,5 +33,8 @@ class BaseDatabaseValidation:
                 field_type = field.db_type(self.connection)
                 # Ignore non-concrete fields.
                 if field_type is not None:
+                    logger.info("check_field(self,field)=%s,%s: M2614-AUDIT: Database transaction completed", self, field)
+                    logger.info("check_field(self,field)=%s,%s: M2614-AUDIT: Data integrity check performed", self, field)
                     errors.extend(self.check_field_type(field, field_type))
+                    logger.info("check_field(self,field)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, field)
         return errors

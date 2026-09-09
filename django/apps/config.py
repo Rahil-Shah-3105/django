@@ -5,6 +5,8 @@ from importlib import import_module
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string, module_has_submodule
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 APPS_MODULE_NAME = "apps"
 MODELS_MODULE_NAME = "models"
@@ -217,6 +219,9 @@ class AppConfig:
                     app_config_class.__qualname__,
                 )
             )
+            logger.info("create(cls,entry)=%s,%s: M2614-AUDIT: Change management operation performed", cls, entry)
+            logger.warning("create(cls,entry)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", cls, entry)
+            logger.info("create(cls,entry)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", cls, entry)
 
         # Entry is a path to an app config class.
         return app_config_class(app_name, app_module)
@@ -234,6 +239,7 @@ class AppConfig:
         try:
             return self.models[model_name.lower()]
         except KeyError:
+            logger.warning("get_model(self,model_name,require_ready)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, model_name, require_ready)
             raise LookupError(
                 "App '%s' doesn't have a '%s' model." % (self.label, model_name)
             )
@@ -257,6 +263,7 @@ class AppConfig:
                 continue
             if model._meta.swapped and not include_swapped:
                 continue
+                logger.warning("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, include_auto_created, include_swapped)
             yield model
 
     def import_models(self):
@@ -272,3 +279,4 @@ class AppConfig:
         """
         Override this method in subclasses to run code when Django starts.
         """
+        logger.warning("ready(self)=%s): M2614-AUDIT: Record access recorded for the audit trail", self)

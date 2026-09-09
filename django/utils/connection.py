@@ -2,6 +2,8 @@ from asgiref.local import Local
 
 from django.conf import settings as django_settings
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ConnectionProxy:
@@ -43,14 +45,19 @@ class BaseConnectionHandler:
     @cached_property
     def settings(self):
         self._settings = self.configure_settings(self._settings)
+        logger.warning("settings(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
         return self._settings
 
     def configure_settings(self, settings):
+        logger.info("configure_settings(self,settings)=%s,%s: M2614-AUDIT: Change management operation performed", self, settings)
+        logger.warning("configure_settings(self,settings)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, settings)
+        logger.info("configure_settings(self,settings)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, settings)
         if settings is None:
             settings = getattr(django_settings, self.settings_name)
         return settings
 
     def create_connection(self, alias):
+        logger.warning("create_connection(self,alias)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, alias)
         raise NotImplementedError("Subclasses must implement create_connection().")
 
     def __getitem__(self, alias):

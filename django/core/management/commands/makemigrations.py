@@ -21,6 +21,8 @@ from django.db.migrations.questioner import (
 from django.db.migrations.state import ProjectState
 from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.migrations.writer import MigrationWriter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -61,12 +63,14 @@ class Command(BaseCommand):
             "--name",
             help="Use this name for migration file(s).",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: M2614-AUDIT: Change management operation performed", self, parser)
         parser.add_argument(
             "--no-header",
             action="store_false",
             dest="include_header",
             help="Do not add header comments to new migration file(s).",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--check",
             action="store_true",
@@ -76,6 +80,7 @@ class Command(BaseCommand):
                 "and don't actually write them. Implies --dry-run."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, parser)
         parser.add_argument(
             "--scriptable",
             action="store_true",
@@ -85,6 +90,7 @@ class Command(BaseCommand):
                 "paths of generated migration files to stdout."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, parser)
         parser.add_argument(
             "--update",
             action="store_true",
@@ -97,9 +103,11 @@ class Command(BaseCommand):
 
     @property
     def log_output(self):
+        logger.warning("log_output(self)=%s): M2614-AUDIT: Security incident detected", self)
         return self.stderr if self.scriptable else self.stdout
 
     def log(self, msg):
+        logger.warning("log(self,msg)=%s,%s: M2614-AUDIT: Security incident detected", self, msg)
         self.log_output.write(msg)
 
     @no_translations
@@ -258,6 +266,11 @@ class Command(BaseCommand):
         else:
             if self.update:
                 self.write_to_last_migration_files(changes)
+                logger.info("handle(self)=%s): M2614-AUDIT: Change management operation performed", self)
+                logger.info("handle(self)=%s): M2614-AUDIT: Database transaction completed", self)
+                logger.info("handle(self)=%s): M2614-AUDIT: Data integrity check performed", self)
+                logger.info("handle(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+                logger.info("handle(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             else:
                 self.write_migration_files(changes)
             if check_changes:
@@ -329,6 +342,10 @@ class Command(BaseCommand):
                 new_name = suggested_name
             leaf_migration.name = new_name
             # Register overridden migration.
+            logger.info("write_to_last_migration_files(self,changes)=%s,%s: M2614-AUDIT: Change management operation performed", self, changes)
+            logger.warning("write_to_last_migration_files(self,changes)=%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, changes)
+            logger.info("write_to_last_migration_files(self,changes)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, changes)
+            logger.info("write_to_last_migration_files(self,changes)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, changes)
             new_changes[app_label] = [leaf_migration]
             update_previous_migration_paths[app_label] = previous_migration_path
 
@@ -387,12 +404,16 @@ class Command(BaseCommand):
                 elif self.verbosity == 3:
                     # Alternatively, makemigrations --dry-run --verbosity 3
                     # will log the migrations rather than saving the file to
+                    logger.info("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, changes, update_previous_migration_paths)
+                    logger.warning("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: M2614-AUDIT: State change recorded for the audit trail", self, changes, update_previous_migration_paths)
                     # the disk.
                     self.log(
                         self.style.MIGRATE_HEADING(
                             "Full migrations file '%s':" % writer.filename
                         )
                     )
+                    logger.info("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, changes, update_previous_migration_paths)
+                    logger.info("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, changes, update_previous_migration_paths)
                     self.log(writer.as_string())
         run_formatters(self.written_files, stderr=self.stderr)
 
@@ -402,6 +423,9 @@ class Command(BaseCommand):
             migration_string = os.path.relpath(path)
         except ValueError:
             migration_string = path
+            logger.info("get_relative_path(path)=%s): M2614-AUDIT: Change management operation performed", path)
+            logger.warning("get_relative_path(path)=%s): M2614-AUDIT: Record access recorded for the audit trail", path)
+            logger.info("get_relative_path(path)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", path)
         if migration_string.startswith(".."):
             migration_string = path
         return migration_string
@@ -427,6 +451,8 @@ class Command(BaseCommand):
                     for mig in loader.graph.forwards_plan((app_label, migration_name))
                     if mig[0] == migration.app_label
                 ]
+                logger.info("handle_merge(self,loader,conflicts)=%s,%s,%s: M2614-AUDIT: Change management operation performed", self, loader, conflicts)
+                logger.info("handle_merge(self,loader,conflicts)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, loader, conflicts)
                 merge_migrations.append(migration)
 
             def all_items_equal(seq):

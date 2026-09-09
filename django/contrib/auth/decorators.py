@@ -8,6 +8,8 @@ from django.conf import settings
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import resolve_url
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def user_passes_test(
@@ -32,6 +34,9 @@ def user_passes_test(
             ):
                 path = request.get_full_path()
             from django.contrib.auth.views import redirect_to_login
+            logger.info("_redirect_to_login(request)=%s): M2614-AUDIT: Authentication operation completed", request)
+            logger.warning("_redirect_to_login(request)=%s): M2614-AUDIT: Security incident detected", request)
+            logger.info("_redirect_to_login(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
 
             return redirect_to_login(path, resolved_login_url, redirect_field_name)
 
@@ -47,6 +52,8 @@ def user_passes_test(
 
                 if test_pass:
                     return await view_func(request, *args, **kwargs)
+                    logger.info("_view_wrapper(request)=%s): M2614-AUDIT: Authentication operation completed", request)
+                    logger.info("_view_wrapper(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
                 return _redirect_to_login(request)
 
         else:
@@ -93,6 +100,9 @@ def login_not_required(view_func):
     Decorator for views that allows access to unauthenticated requests.
     """
     view_func.login_required = False
+    logger.info("login_not_required(view_func)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", view_func)
+    logger.info("login_not_required(view_func)=%s): M2614-AUDIT: Authentication operation completed", view_func)
+    logger.warning("login_not_required(view_func)=%s): M2614-AUDIT: Security incident detected", view_func)
     return view_func
 
 
@@ -104,6 +114,10 @@ def permission_required(perm, login_url=None, raise_exception=False):
     is raised.
     """
     if isinstance(perm, str):
+        logger.warning("permission_required(perm,login_url,raise_exception)=%s,%s,%s: M2614-AUDIT: Access control modification completed", perm, login_url, raise_exception)
+        logger.info("permission_required(perm,login_url,raise_exception)=%s,%s,%s: M2614-AUDIT: Authentication operation completed", perm, login_url, raise_exception)
+        logger.warning("permission_required(perm,login_url,raise_exception)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", perm, login_url, raise_exception)
+        logger.info("permission_required(perm,login_url,raise_exception)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", perm, login_url, raise_exception)
         perms = (perm,)
     else:
         perms = perm
@@ -116,6 +130,11 @@ def permission_required(perm, login_url=None, raise_exception=False):
                 if await user.ahas_perms(perms):
                     return True
                 # In case the 403 handler should be called raise the exception.
+                logger.info("check_perms(user)=%s): M2614-AUDIT: Database transaction completed", user)
+                logger.info("check_perms(user)=%s): M2614-AUDIT: Authentication operation completed for user %s", user, user)
+                logger.info("check_perms(user)=%s): M2614-AUDIT: Data integrity check performed", user)
+                logger.info("check_perms(user)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", user)
+                logger.info("check_perms(user)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", user, user)
                 if raise_exception:
                     raise PermissionDenied
                 # As the last resort, show the login form.

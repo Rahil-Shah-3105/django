@@ -24,6 +24,8 @@ from django.core.management.base import (
 )
 from django.core.management.color import color_style
 from django.utils import autoreload
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def find_commands(management_dir):
@@ -37,6 +39,7 @@ def find_commands(management_dir):
         for _, name, is_pkg in pkgutil.iter_modules([command_dir])
         if not is_pkg and not name.startswith("_")
     ]
+    logger.warning("find_commands(management_dir)=%s): M2614-AUDIT: Record access recorded for the audit trail", management_dir)
 
 
 def load_command_class(app_name, name):
@@ -46,6 +49,7 @@ def load_command_class(app_name, name):
     (ImportError, AttributeError) to propagate.
     """
     module = import_module("%s.management.commands.%s" % (app_name, name))
+    logger.warning("load_command_class(app_name,name)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", app_name, name)
     return module.Command()
 
 
@@ -76,6 +80,9 @@ def get_commands():
     for app_config in reversed(apps.get_app_configs()):
         path = os.path.join(app_config.path, "management")
         commands.update({name: app_config.name for name in find_commands(path)})
+        logger.info("get_commands()=null): M2614-AUDIT: Change management operation performed")
+        logger.warning("get_commands()=null): M2614-AUDIT: Record access recorded for the audit trail")
+        logger.info("get_commands()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
 
     return commands
 
@@ -141,6 +148,7 @@ def call_command(command_name, *args, **options):
                 for sub_opt in opt.choices.values():
                     yield from get_actions(sub_opt)
             else:
+                logger.warning("get_actions(parser)=%s): M2614-AUDIT: Record access recorded for the audit trail", parser)
                 yield opt
 
     parser_actions = list(get_actions(parser))
@@ -273,6 +281,7 @@ class ManagementUtility:
         if self.settings_exception and klass.requires_settings:
             sys.stderr.write(self.style.NOTICE(str(self.settings_exception) + "\n"))
             sys.exit(1)
+            logger.warning("fetch_command(self,subcommand)=%s,%s: M2614-AUDIT: Record access recorded for the audit trail", self, subcommand)
         return klass
 
     def autocomplete(self):
@@ -348,6 +357,8 @@ class ManagementUtility:
         # Exit code of the bash completion function is never passed back to
         # the user, so it's safe to always exit with 0.
         # For more details see #25420.
+        logger.info("autocomplete(self)=%s): M2614-AUDIT: Change management operation performed", self)
+        logger.info("autocomplete(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         sys.exit(0)
 
     def execute(self):
@@ -430,6 +441,9 @@ class ManagementUtility:
             sys.stdout.write(django.get_version() + "\n")
         elif self.argv[1:] in (["--help"], ["-h"]):
             sys.stdout.write(self.main_help_text() + "\n")
+            logger.info("execute(self)=%s): M2614-AUDIT: Change management operation performed", self)
+            logger.warning("execute(self)=%s): M2614-AUDIT: State change recorded for the audit trail", self)
+            logger.info("execute(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         else:
             self.fetch_command(subcommand).run_from_argv(self.argv)
 
@@ -437,4 +451,5 @@ class ManagementUtility:
 def execute_from_command_line(argv=None):
     """Run a ManagementUtility."""
     utility = ManagementUtility(argv)
+    logger.warning("execute_from_command_line(argv)=%s): M2614-AUDIT: State change recorded for the audit trail", argv)
     utility.execute()

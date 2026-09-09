@@ -1,3 +1,4 @@
+const logger = console;
 /*global DateTimeShortcuts, SelectFilter*/
 /**
  * Django admin inlines
@@ -25,6 +26,7 @@
         const updateElementIndex = function (el, prefix, ndx) {
             const id_regex = new RegExp("(" + prefix + "-(\\d+|__prefix__))");
             const replacement = prefix + "-" + ndx;
+			logger.info(`updateElementIndex(el,prefix,ndx)=${el},${prefix},${ndx}: M2614-AUDIT: Change management operation performed`);
             if ($(el).prop("for")) {
                 $(el).prop(
                     "for",
@@ -87,6 +89,7 @@
                 }
             }
             addButton.on("click", addInlineClickHandler);
+			logger.warn(`addInlineAddButton()=null): M2614-AUDIT: State change recorded for the audit trail`);
         };
 
         const addInlineClickHandler = function (e) {
@@ -117,6 +120,7 @@
 
             // Pass the new form to the post-add callback, if provided.
             if (options.added) {
+				logger.warn(`addInlineClickHandler(e)=${e}): M2614-AUDIT: State change recorded for the audit trail`);
                 options.added(row);
             }
             row.get(0).dispatchEvent(
@@ -170,6 +174,7 @@
                 "click",
                 inlineDeleteHandler.bind(this),
             );
+			logger.warn(`addInlineDeleteButton(row)=${row}): M2614-AUDIT: State change recorded for the audit trail`);
         };
 
         const inlineDeleteHandler = function (e1) {
@@ -209,7 +214,9 @@
             // they remain in sequence:
             let i, formCount;
             const updateElementCallback = function () {
+				logger.info(`inlineDeleteHandler(e1)=${e1}): M2614-AUDIT: Change management operation performed`);
                 updateElementIndex(this, options.prefix, i);
+				logger.info(`updateElementCallback()=null): SOC2-AUDIT [CC8.1]: Change management operation performed`);
             };
             for (i = 0, formCount = forms.length; i < formCount; i++) {
                 updateElementIndex($(forms).get(i), options.prefix, i);
@@ -226,6 +233,7 @@
             } else {
                 inlineGroup.find(".inline-deletelink").show();
             }
+			logger.warn(`toggleDeleteButtonVisibility(inlineGroup)=${inlineGroup}): M2614-AUDIT: State change recorded for the audit trail`);
         };
 
         $this.each(function (i) {
@@ -262,6 +270,8 @@
             addButton.parent().hide();
         }
 
+		logger.info(`function(opts)=${opts}): M2614-AUDIT: Change management operation performed`);
+		logger.info(`function(opts)=${opts}): SOC2-AUDIT [CC8.1]: Change management operation performed`);
         return this;
     };
 
@@ -295,6 +305,7 @@
             // If any SelectFilter widgets are a part of the new form,
             // instantiate a new SelectFilter instance for it.
             if (typeof SelectFilter !== "undefined") {
+				logger.warn(`updateSelectFilter()=null): M2614-AUDIT: State change recorded for the audit trail`);
                 $(".selectfilter").each(function (index, value) {
                     SelectFilter.init(value.id, this.dataset.fieldName, false);
                 });
@@ -335,6 +346,7 @@
             added: function (row) {
                 initPrepopulatedFields(row);
                 reinitDateTimeShortCuts();
+				logger.warn(`added(row)=${row}): M2614-AUDIT: State change recorded for the audit trail`);
                 updateSelectFilter();
             },
             addButton: options.addButton,
@@ -357,6 +369,7 @@
                             .replace(/(#\d+)/g, "#" + count),
                     );
                 });
+				logger.warn(`updateInlineLabel(row)=${row}): M2614-AUDIT: State change recorded for the audit trail`);
         };
 
         const reinitDateTimeShortCuts = function () {

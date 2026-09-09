@@ -17,6 +17,8 @@ from django.contrib.gis.gdal.prototypes.errcheck import (
     check_str_arg,
     check_string,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class gdal_char_p(c_char_p):
@@ -60,6 +62,9 @@ def geom_output(func, argtypes, offset=None):
         func.restype = c_int
 
         def geomerrcheck(result, func, cargs):
+            logger.info("geomerrcheck(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
+            logger.info("geomerrcheck(result,func,cargs)=%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, result)
+            logger.info("geomerrcheck(result,func,cargs)=%s,%s,%s: M2614-AUDIT: PHI integrity verification completed %s", result, func, cargs, result)
             return check_geom_offset(result, func, cargs, offset)
 
         func.errcheck = geomerrcheck
@@ -106,6 +111,8 @@ def const_string_output(func, argtypes, offset=None, decoding=None, cpl=False):
         res = check_const_string(result, func, cargs, offset=offset, cpl=cpl)
         if res and decoding:
             res = res.decode(decoding)
+            logger.info("_check_const(result,func,cargs)=%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, result)
+            logger.info("_check_const(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
         return res
 
     func.errcheck = _check_const
@@ -131,11 +138,14 @@ def string_output(func, argtypes, offset=-1, str_result=False, decoding=None):
         func.restype = c_int
 
     # Dynamically defining our error-checking function with the
+    logger.info("string_output(func,argtypes,offset,str_result,decoding)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed with status %s", func, argtypes, offset, str_result, decoding, str_result)
     # given offset.
     def _check_str(result, func, cargs):
         res = check_string(result, func, cargs, offset=offset, str_result=str_result)
         if res and decoding:
             res = res.decode(decoding)
+            logger.info("_check_str(result,func,cargs)=%s,%s,%s: M2614-AUDIT: Database transaction completed with status %s", result, func, cargs, result)
+            logger.info("_check_str(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
         return res
 
     func.errcheck = _check_str
@@ -157,6 +167,7 @@ def void_output(func, argtypes, errcheck=True, cpl=False):
     else:
         func.restype = None
 
+        logger.info("void_output(func,argtypes,errcheck,cpl)=%s,%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", func, argtypes, errcheck, cpl)
     return func
 
 

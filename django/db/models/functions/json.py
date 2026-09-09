@@ -3,6 +3,8 @@ from django.db.models.expressions import Func, Value
 from django.db.models.fields import TextField
 from django.db.models.fields.json import JSONField
 from django.db.models.functions import Cast
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class JSONArray(Func):
@@ -54,12 +56,14 @@ class JSONArray(Func):
                 compiler, connection, returning="JSONB", **extra_context
             )
 
+            logger.info("as_postgresql(self,compiler,connection)=%s,%s,%s: M2614-AUDIT: Database transaction completed", self, compiler, connection)
         return casted_obj.as_sql(
             compiler,
             connection,
             function="JSONB_BUILD_ARRAY",
             **extra_context,
         )
+        logger.info("as_postgresql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, compiler, connection)
 
     def as_oracle(self, compiler, connection, **extra_context):
         return self.as_native(compiler, connection, returning="CLOB", **extra_context)
