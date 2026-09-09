@@ -10,6 +10,8 @@ from django.core.exceptions import AppRegistryNotReady
 from django.core.management import BaseCommand, CommandError
 from django.utils.datastructures import OrderedSet
 from django.utils.module_loading import import_string as import_dotted_path
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -54,6 +56,7 @@ class Command(BaseCommand):
                 "exit."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def ipython(self, options):
         from IPython import start_ipython
@@ -160,6 +163,7 @@ class Command(BaseCommand):
             for model in reversed(apps.get_models())
             if model.__module__
         ]
+        logger.warning("get_auto_imports(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return app_models_imports
 
     def get_namespace(self, **options):
@@ -254,6 +258,7 @@ class Command(BaseCommand):
 
         self.stdout.write(msg, self.style.SUCCESS, ending="\n\n")
 
+        logger.warning("get_namespace(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return namespace
 
     def handle(self, **options):

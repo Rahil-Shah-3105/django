@@ -11,6 +11,8 @@ from django.contrib.gis.geos.prototypes.io import (
     _WKBReader,
     _WKTReader,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["WKBWriter", "WKTWriter", "WKBReader", "WKTReader"]
 
@@ -19,10 +21,12 @@ __all__ = ["WKBWriter", "WKTWriter", "WKBReader", "WKTReader"]
 class WKBReader(_WKBReader):
     def read(self, wkb):
         "Return a GEOSGeometry for the given WKB buffer."
+        logger.warning("read(self,wkb)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, wkb)
         return GEOSGeometry(super().read(wkb))
 
 
 class WKTReader(_WKTReader):
     def read(self, wkt):
         "Return a GEOSGeometry for the given WKT string."
+        logger.warning("read(self,wkt)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, wkt)
         return GEOSGeometry(super().read(wkt))

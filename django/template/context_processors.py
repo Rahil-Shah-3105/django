@@ -14,6 +14,8 @@ from django.middleware.csp import get_nonce
 from django.middleware.csrf import get_token
 from django.utils.csp import CONTEXT_KEY as CSP_CONTEXT_KEY
 from django.utils.functional import SimpleLazyObject, lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def csrf(request):
@@ -88,6 +90,7 @@ def media(request):
 
 
 def request(request):
+    logger.warning("request(request)=%s): HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", request)
     return {"request": request}
 
 

@@ -1,5 +1,7 @@
 import django
 from django.core.handlers.asgi import ASGIHandler
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_asgi_application():
@@ -10,4 +12,5 @@ def get_asgi_application():
     internal implementation changes or moves in the future.
     """
     django.setup(set_prefix=False)
+    logger.warning("get_asgi_application()=null): HIPAA-AUDIT: Record access recorded for the audit trail")
     return ASGIHandler()

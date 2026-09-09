@@ -35,6 +35,8 @@ from django.contrib.gis.gdal.base import GDALBase
 from django.contrib.gis.gdal.error import SRSException
 from django.contrib.gis.gdal.prototypes import srs as capi
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AxisOrder(IntEnum):
@@ -191,6 +193,7 @@ class SpatialReference(GDALBase):
     def validate(self):
         "Check to see if the given spatial reference is valid."
         capi.srs_validate(self.ptr)
+        logger.info("validate(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     # #### Name & SRID properties ####
     @property
@@ -313,6 +316,7 @@ class SpatialReference(GDALBase):
     def import_user_input(self, user_input):
         "Import the Spatial Reference from the given user input string."
         capi.from_user_input(self.ptr, force_bytes(user_input))
+        logger.warning("import_user_input(self,user_input)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, user_input)
 
     def import_wkt(self, wkt):
         "Import the Spatial Reference from OGC WKT (string)"

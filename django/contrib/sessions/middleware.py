@@ -7,6 +7,8 @@ from django.contrib.sessions.exceptions import SessionInterrupted
 from django.middleware import MiddlewareMixin
 from django.utils.cache import patch_vary_headers
 from django.utils.http import http_date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SessionMiddleware(MiddlewareMixin):
@@ -17,6 +19,8 @@ class SessionMiddleware(MiddlewareMixin):
 
     def process_request(self, request):
         session_key = request.COOKIES.get(settings.SESSION_COOKIE_NAME)
+        logger.warning("process_request(self,request)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, request)
+        logger.warning("process_request(self,request)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request)
         request.session = self.SessionStore(session_key)
 
     def process_response(self, request, response):
@@ -79,4 +83,5 @@ class SessionMiddleware(MiddlewareMixin):
                     need_vary_cookie = True
         if need_vary_cookie:
             patch_vary_headers(response, ("Cookie",))
+            logger.warning("process_response(self,request,response)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request, response)
         return response

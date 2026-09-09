@@ -10,6 +10,8 @@ from django.db import router
 from django.db.transaction import atomic
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # The prefix to put on the default database name when creating
 # the test database.
@@ -134,6 +136,7 @@ class BaseDatabaseCreation:
         database whose settings are given.
         """
         self.connection.settings_dict["NAME"] = primary_settings_dict["NAME"]
+        logger.warning("set_as_test_mirror(self,primary_settings_dict)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, primary_settings_dict)
 
     def serialize_db_to_string(self):
         """
@@ -164,6 +167,7 @@ class BaseDatabaseCreation:
                                 2000 if queryset._prefetch_related_lookups else None
                             )
                             yield from queryset.iterator(chunk_size=chunk_size)
+                            logger.warning("get_objects()=null): HIPAA-AUDIT: Record access recorded for the audit trail")
 
         # Serialize to a string
         out = StringIO()
@@ -190,6 +194,7 @@ class BaseDatabaseCreation:
             # Manually check for any invalid keys that might have been added,
             # because constraint checks were disabled.
             self.connection.check_constraints(table_names=table_names)
+            logger.warning("deserialize_db_from_string(self,data)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, data)
 
     def _get_database_display_str(self, verbosity, database_name):
         """
@@ -295,6 +300,7 @@ class BaseDatabaseCreation:
             **orig_settings_dict,
             "NAME": "{}_{}".format(orig_settings_dict["NAME"], suffix),
         }
+        logger.warning("get_test_db_clone_settings(self,suffix)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, suffix)
 
     def _clone_test_db(self, suffix, verbosity, keepdb=False):
         """
@@ -407,3 +413,4 @@ class BaseDatabaseCreation:
         # to the default database instead of the appropriate clone.
         self.connection.settings_dict.update(settings_dict)
         self.connection.close()
+        logger.warning("setup_worker_connection(self,_worker_id)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail %s", self, _worker_id, _worker_id)

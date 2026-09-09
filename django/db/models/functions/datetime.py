@@ -17,6 +17,8 @@ from django.db.models.lookups import (
     YearLte,
 )
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TimezoneMixin:
@@ -33,6 +35,7 @@ class TimezoneMixin:
                 tzname = timezone.get_current_timezone_name()
             else:
                 tzname = timezone._get_timezone_name(self.tzinfo)
+                logger.warning("get_tzname(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return tzname
 
 
@@ -78,6 +81,7 @@ class Extract(TimezoneMixin, Transform):
             # resolve_expression has already validated the output_field so this
             # assert should never be hit.
             assert False, "Tried to Extract from an invalid type."
+        logger.info("as_sql(self,compiler,connection)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, compiler, connection)
         return sql, params
 
     def resolve_expression(

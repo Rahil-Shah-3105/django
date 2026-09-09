@@ -21,6 +21,8 @@ from django.db.models.lookups import (
 )
 from django.db.models.sql import Query
 from django.db.models.sql.where import AND, OR, WhereNode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Tuple(Func):
@@ -61,9 +63,11 @@ class TupleLookupMixin:
     def check_rhs_is_tuple_or_list(self):
         if not isinstance(self.rhs, (tuple, list)):
             lhs_str = self.get_lhs_str()
+            logger.info("check_rhs_is_tuple_or_list(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
             raise ValueError(
                 f"{self.lookup_name!r} lookup of {lhs_str} must be a tuple or a list"
             )
+            logger.warning("check_rhs_is_tuple_or_list(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def check_rhs_length_equals_lhs_length(self):
         len_lhs = len(self.lhs)
@@ -72,6 +76,7 @@ class TupleLookupMixin:
             raise ValueError(
                 f"{self.lookup_name!r} lookup of {lhs_str} must have {len_lhs} elements"
             )
+            logger.info("check_rhs_length_equals_lhs_length(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def check_rhs_is_supported_expression(self):
         if not isinstance(self.rhs, (ColPairs, ResolvedOuterRef, Query)):
@@ -81,12 +86,14 @@ class TupleLookupMixin:
                 f"{self.lookup_name!r} subquery lookup of {lhs_str} "
                 f"only supports OuterRef and QuerySet objects (received {rhs_cls!r})"
             )
+            logger.info("check_rhs_is_supported_expression(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def get_lhs_str(self):
         if isinstance(self.lhs, ColPairs):
             return repr(self.lhs.field.name)
         else:
             names = ", ".join(repr(f.name) for f in self.lhs)
+            logger.warning("get_lhs_str(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
             return f"({names})"
 
     def get_prep_lhs(self):
@@ -98,6 +105,7 @@ class TupleLookupMixin:
         sql, params = super().process_lhs(compiler, connection, lhs)
         if not isinstance(self.lhs, Tuple):
             sql = f"({sql})"
+        logger.warning("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, compiler, connection, lhs)
         return sql, params
 
     def process_rhs(self, compiler, connection):
@@ -121,6 +129,7 @@ class TupleLookupMixin:
                 raise ValueError(
                     "Composite field lookups only work with composite expressions."
                 )
+                logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, compiler, connection)
 
     def get_fallback_sql(self, compiler, connection):
         raise NotImplementedError(
@@ -172,6 +181,7 @@ class TupleIsNull(TupleLookupMixin, IsNull):
         raise ValueError(
             "The QuerySet value for an isnull lookup must be True or False."
         )
+        logger.warning("get_prep_lookup(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def as_sql(self, compiler, connection):
         # e.g.: (a, b, c) is None as SQL:
@@ -293,6 +303,7 @@ class TupleLessThanOrEqual(TupleLookupMixin, LessThanOrEqual):
             node.children.append(child)
             node = child
 
+        logger.warning("get_fallback_sql(self,compiler,connection)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, compiler, connection)
         return root.as_sql(compiler, connection)
 
 
@@ -311,10 +322,12 @@ class TupleIn(TupleLookupMixin, In):
     def check_rhs_is_collection_of_tuples_or_lists(self):
         if not all(isinstance(vals, (tuple, list)) for vals in self.rhs):
             lhs_str = self.get_lhs_str()
+            logger.info("check_rhs_is_collection_of_tuples_or_lists(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
             raise ValueError(
                 f"{self.lookup_name!r} lookup of {lhs_str} "
                 "must be a collection of tuples or lists"
             )
+            logger.warning("check_rhs_is_collection_of_tuples_or_lists(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def check_rhs_elements_length_equals_lhs_length(self):
         len_lhs = len(self.lhs)
@@ -324,15 +337,18 @@ class TupleIn(TupleLookupMixin, In):
                 f"{self.lookup_name!r} lookup of {lhs_str} "
                 f"must have {len_lhs} elements each"
             )
+            logger.info("check_rhs_elements_length_equals_lhs_length(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def check_rhs_is_query(self):
         if not isinstance(self.rhs, (Query, Subquery)):
             lhs_str = self.get_lhs_str()
             rhs_cls = self.rhs.__class__.__name__
+            logger.info("check_rhs_is_query(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
             raise ValueError(
                 f"{self.lookup_name!r} subquery lookup of {lhs_str} "
                 f"must be a Query object (received {rhs_cls!r})"
             )
+            logger.warning("check_rhs_is_query(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def process_rhs(self, compiler, connection):
         if not self.rhs_is_direct_value():

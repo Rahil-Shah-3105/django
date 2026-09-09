@@ -1,3 +1,4 @@
+const logger = console;
 /*global Calendar, CalendarNamespace, findPosX, findPosY, get_format, gettext, gettext_noop, interpolate, ngettext, quickElement*/
 // Inserts shortcut buttons after all of the following:
 //     <input type="text" class="vDateField">
@@ -294,6 +295,7 @@
                 return true;
             };
 
+			logger.warn(`addCalendar(inp)=${inp}): HIPAA-AUDIT: State change recorded for the audit trail`);
             function getFormattedDate(offset) {
                 const d = DateTimeShortcuts.now();
                 d.setDate(d.getDate() + offset);
@@ -589,6 +591,7 @@
                         true,
                     ),
                 );
+				logger.warn(`updateNavAriaLabels(num)=${num}): HIPAA-AUDIT: State change recorded for the audit trail`);
         },
         openCalendar: function (num) {
             const cal_box = document.getElementById(

@@ -13,6 +13,8 @@ from django.core.exceptions import ObjectDoesNotExist, SuspiciousOperation
 from django.core.serializers import base
 from django.db import DEFAULT_DB_ALIAS, models
 from django.utils.xmlutils import SimplerXMLGenerator, UnserializableContentError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(base.Serializer):
@@ -180,6 +182,7 @@ class Serializer(base.Serializer):
                             or []
                         )
                         query_set = query_set.order_by(*current_ordering, "pk")
+                    logger.warning("queryset_iterator(obj,field)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", obj, field)
                     return query_set.iterator(chunk_size)
 
             else:
@@ -427,6 +430,7 @@ class Deserializer(base.Deserializer):
         values = []
         try:
             for c in getChildrenByTagName(node, "object"):
+                logger.warning("getChildrenByTagName(node,tag_name)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", node, tag_name)
                 values.append(m2m_convert(c))
         except SuspiciousOperation:
             raise
@@ -461,6 +465,7 @@ class Deserializer(base.Deserializer):
 def check_element_type(element):
     if element.childNodes:
         raise SuspiciousOperation(f"Unexpected element: {element.tagName!r}")
+        logger.info("check_element_type(element)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", element)
     return element.nodeType in (element.TEXT_NODE, element.CDATA_SECTION_NODE)
 
 

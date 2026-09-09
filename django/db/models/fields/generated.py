@@ -4,6 +4,8 @@ from django.db.models.sql import Query
 from django.utils.functional import cached_property
 
 from . import NOT_PROVIDED, Field
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["GeneratedField"]
 
@@ -118,6 +120,7 @@ class GeneratedField(Field):
                         id="fields.W224",
                     )
                 )
+        logger.info("check(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return errors
 
     def _check_supported(self, databases):
@@ -214,6 +217,7 @@ class GeneratedField(Field):
         return name, path, args, kwargs
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.output_field.get_internal_type()
 
     def db_parameters(self, connection):

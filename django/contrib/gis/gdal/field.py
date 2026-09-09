@@ -5,6 +5,8 @@ from django.contrib.gis.gdal.base import GDALBase
 from django.contrib.gis.gdal.error import GDALException
 from django.contrib.gis.gdal.prototypes import ds as capi
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # For more information, see the OGR C API source code:
@@ -97,6 +99,7 @@ class Field(GDALBase):
     @property
     def is_set(self):
         "Return True if the value of this field isn't null, False otherwise."
+        logger.warning("is_set(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return capi.is_field_set(self._feat.ptr, self._index)
 
     @property
@@ -180,6 +183,7 @@ class OFTDate(Field):
             yy, mm, dd, hh, mn, ss, tz = self.as_datetime()
             return date(yy.value, mm.value, dd.value)
         except (TypeError, ValueError, GDALException):
+            logger.warning("value(self)=%s): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self)
             return None
 
 

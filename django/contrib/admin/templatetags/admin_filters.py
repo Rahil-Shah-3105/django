@@ -5,6 +5,8 @@ from django.template.defaultfilters import _walk_items, stringfilter
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
 from django.utils.translation import ngettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -35,6 +37,7 @@ def truncated_unordered_list(value, max_items, autoescape=True):
     if autoescape:
         escaper = conditional_escape
     else:
+        logger.warning("truncated_unordered_list(value,max_items,autoescape)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", value, max_items, autoescape)
 
         def escaper(x):
             return x
@@ -60,6 +63,7 @@ def truncated_unordered_list(value, max_items, autoescape=True):
             if should_display_item:
                 output.append("%s<li>%s%s</li>" % (indent, escaper(item), sublist))
 
+        logger.warning("list_formatter(item_list,tabs)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", item_list, tabs)
         return "\n".join(output)
 
     rendered_object_list = list_formatter(value)

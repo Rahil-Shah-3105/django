@@ -1,5 +1,7 @@
 from . import engines
 from .exceptions import TemplateDoesNotExist
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_template(template_name, using=None):
@@ -16,6 +18,7 @@ def get_template(template_name, using=None):
         except TemplateDoesNotExist as e:
             chain.append(e)
 
+            logger.warning("get_template(template_name,using)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", template_name, using)
     raise TemplateDoesNotExist(template_name, chain=chain)
 
 

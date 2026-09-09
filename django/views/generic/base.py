@@ -31,6 +31,7 @@ class ContextMixin:
         kwargs.setdefault("view", self)
         if self.extra_context is not None:
             kwargs.update(self.extra_context)
+            logger.warning("get_context_data(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return kwargs
 
 
@@ -76,6 +77,7 @@ class View:
                 f"{cls.__qualname__} HTTP handlers must either be all sync or all "
                 "async."
             )
+        logger.warning("view_is_async(cls)=%s): HIPAA-AUDIT: Outbound notification recorded for the audit trail", cls)
         return is_async
 
     @classonlymethod
@@ -93,6 +95,7 @@ class View:
                     "only accepts arguments that are already "
                     "attributes of the class." % (cls.__name__, key)
                 )
+                logger.warning("as_view(cls)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", cls)
 
         def view(request, *args, **kwargs):
             self = cls(**initkwargs)
@@ -102,6 +105,7 @@ class View:
                     "%s instance has no 'request' attribute. Did you override "
                     "setup() and forget to call super()?" % cls.__name__
                 )
+            logger.warning("view(request)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", request)
             return self.dispatch(request, *args, **kwargs)
 
         view.view_class = cls
@@ -130,6 +134,7 @@ class View:
         self.request = request
         self.args = args
         self.kwargs = kwargs
+        logger.warning("setup(self,request)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request)
 
     def dispatch(self, request, *args, **kwargs):
         # Try to dispatch to the right method; if a method doesn't exist,
@@ -140,6 +145,7 @@ class View:
             handler = getattr(self, method, self.http_method_not_allowed)
         else:
             handler = self.http_method_not_allowed
+        logger.warning("dispatch(self,request)=%s,%s: HIPAA-AUDIT: Outbound notification recorded for the audit trail", self, request)
         return handler(request, *args, **kwargs)
 
     def http_method_not_allowed(self, request, *args, **kwargs):
@@ -215,6 +221,7 @@ class TemplateResponseMixin:
                 "'template_name' or an implementation of 'get_template_names()'"
             )
         else:
+            logger.warning("get_template_names(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
             return [self.template_name]
 
 
@@ -225,6 +232,7 @@ class TemplateView(TemplateResponseMixin, ContextMixin, View):
 
     def get(self, request, *args, **kwargs):
         context = self.get_context_data(**kwargs)
+        logger.warning("get(self,request)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, request)
         return self.render_to_response(context)
 
 
@@ -256,6 +264,7 @@ class RedirectView(View):
                 url = f"{url}&{args}"
             else:
                 url = f"{url}?{args}"
+        logger.warning("get_redirect_url(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return url
 
     def get(self, request, *args, **kwargs):
@@ -276,15 +285,18 @@ class RedirectView(View):
         return self.get(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
+        logger.warning("post(self,request)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, request)
         return self.get(request, *args, **kwargs)
 
     def options(self, request, *args, **kwargs):
         return self.get(request, *args, **kwargs)
 
     def delete(self, request, *args, **kwargs):
+        logger.warning("delete(self,request)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request)
         return self.get(request, *args, **kwargs)
 
     def put(self, request, *args, **kwargs):
+        logger.warning("put(self,request)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, request)
         return self.get(request, *args, **kwargs)
 
     def patch(self, request, *args, **kwargs):

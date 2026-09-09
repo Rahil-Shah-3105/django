@@ -14,6 +14,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.utils.functional import cached_property
 from django.utils.text import capfirst
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class NotRunningInTTYException(Exception):
@@ -84,6 +86,7 @@ class Command(BaseCommand):
                     "--%s" % field_name,
                     help="Specifies the %s for the superuser." % field_name,
                 )
+                logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def execute(self, *args, **options):
         self.stdin = options.get("stdin", sys.stdin)  # Used for testing
@@ -252,6 +255,7 @@ class Command(BaseCommand):
                 "You can run `manage.py createsuperuser` in your project "
                 "to create one manually."
             )
+            logger.info("handle(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def get_input_data(self, field, message, default=None):
         """
@@ -267,6 +271,7 @@ class Command(BaseCommand):
             self.stderr.write("Error: %s" % "; ".join(e.messages))
             val = None
 
+        logger.warning("get_input_data(self,field,message,default)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, field, message, default)
         return val
 
     def _get_input_message(self, field, default=None):

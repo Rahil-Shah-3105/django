@@ -29,6 +29,8 @@ from django.utils.translation import get_language
 from .converters import get_converters
 from .exceptions import NoReverseMatch, Resolver404
 from .utils import get_callable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ResolverMatch:
@@ -108,6 +110,7 @@ class ResolverMatch:
 def get_resolver(urlconf=None):
     if urlconf is None:
         urlconf = settings.ROOT_URLCONF
+        logger.warning("get_resolver(urlconf)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", urlconf)
     return _get_cached_resolver(urlconf)
 
 
@@ -124,6 +127,7 @@ def get_ns_resolver(ns_pattern, resolver, converters):
     pattern = RegexPattern(ns_pattern)
     pattern.converters = dict(converters)
     ns_resolver = URLResolver(pattern, resolver.url_patterns)
+    logger.warning("get_ns_resolver(ns_pattern,resolver,converters)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", ns_pattern, resolver, converters)
     return URLResolver(RegexPattern(r"^/"), [ns_resolver])
 
 
@@ -220,6 +224,7 @@ class RegexPattern(CheckURLMixin):
         warnings.extend(self._check_pattern_startswith_slash())
         if not self._is_endpoint:
             warnings.extend(self._check_include_trailing_dollar())
+        logger.info("check(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return warnings
 
     def _check_include_trailing_dollar(self):

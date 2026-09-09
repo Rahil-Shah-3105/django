@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.models.constants import LOOKUP_SEP
 from django.db.models.deletion import DatabaseOnDelete
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -42,6 +44,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Also output models for database views.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         if connections[options["database"]].features.supports_inspectdb:
@@ -276,6 +279,7 @@ class Command(BaseCommand):
                     is_partition,
                     comment,
                 )
+                logger.warning("handle_inspection(self,options)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, options)
 
     def normalize_col_name(self, col_name, used_column_names, is_relation):
         """
@@ -375,6 +379,7 @@ class Command(BaseCommand):
             field_params["max_digits"] = row.precision
             field_params["decimal_places"] = row.scale
 
+        logger.warning("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, connection, table_name, row)
         return field_type, field_params, field_notes
 
     def get_meta(

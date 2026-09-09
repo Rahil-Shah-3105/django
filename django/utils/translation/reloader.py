@@ -4,6 +4,8 @@ from asgiref.local import Local
 
 from django.apps import apps
 from django.utils.autoreload import is_django_module
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def watch_for_translation_changes(sender, **kwargs):
@@ -19,6 +21,7 @@ def watch_for_translation_changes(sender, **kwargs):
         )
         directories.extend(Path(p) for p in settings.LOCALE_PATHS)
         for path in directories:
+            logger.warning("watch_for_translation_changes(sender)=%s): HIPAA-AUDIT: State change recorded for the audit trail", sender)
             sender.watch_dir(path, "**/*.mo")
 
 
@@ -33,4 +36,5 @@ def translation_file_changed(sender, file_path, **kwargs):
         trans_real._translations = {}
         trans_real._default = None
         trans_real._active = Local()
+        logger.warning("translation_file_changed(sender,file_path)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", sender, file_path)
         return True

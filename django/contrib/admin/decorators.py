@@ -1,4 +1,6 @@
 from django.contrib.admin.options import ActionLocation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def action(
@@ -108,6 +110,7 @@ def register(*models, site=None):
     from django.contrib.admin import ModelAdmin
     from django.contrib.admin.sites import AdminSite
     from django.contrib.admin.sites import site as default_site
+    logger.warning("register(site)=%s): HIPAA-AUDIT: State change recorded for the audit trail", site)
 
     def _model_admin_wrapper(admin_class):
         if not models:

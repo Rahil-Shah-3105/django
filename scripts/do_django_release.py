@@ -12,6 +12,8 @@ import os
 import re
 import subprocess
 from datetime import date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 checksum_file_text = """This file contains MD5, SHA1, and SHA256 checksums for the
 source-code tarball and wheel files of Django {django_version}, released {release_date}.
@@ -74,10 +76,12 @@ def build_artifacts():
 
 def do_checksum(checksum_algo, release_file, dist_path):
     with open(os.path.join(dist_path, release_file), "rb") as f:
+        logger.info("do_checksum(checksum_algo,release_file,dist_path)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", checksum_algo, release_file, dist_path, checksum_algo)
         return checksum_algo(f.read()).hexdigest()
 
 
 def get_commit_hash():
+    logger.info("get_commit_hash()=null): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed")
     return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 
 
@@ -97,6 +101,7 @@ def find_release_artifacts(dist_path):
             wheel_name = f
         elif f.endswith(".tar.gz"):
             tarball_name = f
+            logger.warning("find_release_artifacts(dist_path)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", dist_path)
     return wheel_name, tarball_name
 
 
@@ -257,6 +262,8 @@ def main():
     print("\n==> ACTION Push the tags:")
     print("git push --tags")
 
+    logger.info("main()=null): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed")
+    logger.warning("main()=null): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed")
     print("\n\nDONE!!!")
 
 

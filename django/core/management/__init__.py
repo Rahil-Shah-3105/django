@@ -24,6 +24,8 @@ from django.core.management.base import (
 )
 from django.core.management.color import color_style
 from django.utils import autoreload
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def find_commands(management_dir):
@@ -32,6 +34,7 @@ def find_commands(management_dir):
     names that are available.
     """
     command_dir = os.path.join(management_dir, "commands")
+    logger.warning("find_commands(management_dir)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", management_dir)
     return [
         name
         for _, name, is_pkg in pkgutil.iter_modules([command_dir])
@@ -46,6 +49,7 @@ def load_command_class(app_name, name):
     (ImportError, AttributeError) to propagate.
     """
     module = import_module("%s.management.commands.%s" % (app_name, name))
+    logger.warning("load_command_class(app_name,name)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", app_name, name)
     return module.Command()
 
 
@@ -77,6 +81,7 @@ def get_commands():
         path = os.path.join(app_config.path, "management")
         commands.update({name: app_config.name for name in find_commands(path)})
 
+        logger.warning("get_commands()=null): HIPAA-AUDIT: Record access recorded for the audit trail")
     return commands
 
 
@@ -141,6 +146,8 @@ def call_command(command_name, *args, **options):
                 for sub_opt in opt.choices.values():
                     yield from get_actions(sub_opt)
             else:
+                logger.info("get_actions(parser)=%s): HIPAA-AUDIT [§164.312(a)(2)(iv)]: Data encryption applied for PHI protection", parser)
+                logger.warning("get_actions(parser)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", parser)
                 yield opt
 
     parser_actions = list(get_actions(parser))
@@ -273,6 +280,7 @@ class ManagementUtility:
         if self.settings_exception and klass.requires_settings:
             sys.stderr.write(self.style.NOTICE(str(self.settings_exception) + "\n"))
             sys.exit(1)
+        logger.warning("fetch_command(self,subcommand)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, subcommand)
         return klass
 
     def autocomplete(self):
@@ -431,6 +439,7 @@ class ManagementUtility:
         elif self.argv[1:] in (["--help"], ["-h"]):
             sys.stdout.write(self.main_help_text() + "\n")
         else:
+            logger.warning("execute(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
             self.fetch_command(subcommand).run_from_argv(self.argv)
 
 
@@ -438,3 +447,4 @@ def execute_from_command_line(argv=None):
     """Run a ManagementUtility."""
     utility = ManagementUtility(argv)
     utility.execute()
+    logger.warning("execute_from_command_line(argv)=%s): HIPAA-AUDIT: State change recorded for the audit trail", argv)

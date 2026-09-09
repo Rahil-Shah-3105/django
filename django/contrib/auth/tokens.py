@@ -3,6 +3,8 @@ from datetime import datetime
 from django.conf import settings
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.http import base36_to_int, int_to_base36
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PasswordResetTokenGenerator:
@@ -79,6 +81,7 @@ class PasswordResetTokenGenerator:
         if (self._num_seconds(self._now()) - ts) > settings.PASSWORD_RESET_TIMEOUT:
             return False
 
+        logger.info("check_token(self,user,token)=%s,%s,<redacted>: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, user)
         return True
 
     def _make_token_with_timestamp(self, user, timestamp, secret):

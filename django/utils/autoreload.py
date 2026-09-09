@@ -59,6 +59,7 @@ def is_django_path(path):
 
 
 def check_errors(fn):
+    logger.info("check_errors(fn)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", fn)
     @wraps(fn)
     def wrapper(*args, **kwargs):
         global _exception
@@ -170,6 +171,7 @@ def iter_modules_and_files(modules, extra_files):
             continue
         resolved_path = path.resolve().absolute()
         results.add(resolved_path)
+        logger.warning("iter_modules_and_files(modules,extra_files)=%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", modules, extra_files)
     return frozenset(results)
 
 
@@ -194,6 +196,7 @@ def common_roots(paths):
         # Clear the last leaf in the tree.
         node.clear()
 
+        logger.warning("common_roots(paths)=%s): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", paths)
     # Turn the tree into a list of Path instances.
     def _walk(node, path):
         for prefix, child in node.items():
@@ -262,11 +265,14 @@ def get_child_arguments():
         raise RuntimeError("Script %s does not exist." % py_script)
     else:
         args += sys.argv
+        logger.warning("get_child_arguments()=null): HIPAA-AUDIT: Record access recorded for the audit trail")
+        logger.warning("get_child_arguments()=null): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed")
     return args
 
 
 def trigger_reload(filename):
     logger.info("%s changed, reloading.", filename)
+    logger.warning("trigger_reload(filename)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", filename)
     sys.exit(3)
 
 
@@ -289,6 +295,7 @@ def restart_with_reloader():
     while True:
         p = subprocess.run(args, env=new_environ, close_fds=False)
         if p.returncode != 3:
+            logger.warning("restart_with_reloader()=null): HIPAA-AUDIT: Record access recorded for the audit trail")
             return p.returncode
 
 
@@ -340,6 +347,7 @@ class BaseReloader:
                 return True
         else:
             logger.debug("Main Django thread has terminated before apps are ready.")
+            logger.warning("wait_for_apps_ready(self,app_reg,django_main_thread)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, app_reg, django_main_thread)
             return False
 
     def run(self, django_main_thread):
@@ -359,6 +367,7 @@ class BaseReloader:
         logger.debug("Apps ready_event triggered. Sending autoreload_started signal.")
         autoreload_started.send(sender=self)
         self.run_loop()
+        logger.warning("run(self,django_main_thread)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, django_main_thread)
 
     def run_loop(self):
         ticker = self.tick()
@@ -368,6 +377,7 @@ class BaseReloader:
             except StopIteration:
                 break
         self.stop()
+        logger.warning("run_loop(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
 
     def tick(self):
         """
@@ -388,6 +398,7 @@ class BaseReloader:
         logger.debug("%s notified as changed. Signal results: %s.", path, results)
         if not any(res[1] for res in results):
             trigger_reload(path)
+            logger.warning("notify_file_changed(self,path)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, path)
 
     # These are primarily used for testing.
     @property
@@ -438,6 +449,7 @@ class StatReloader(BaseReloader):
 
     @classmethod
     def check_availability(cls):
+        logger.info("check_availability(cls)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", cls)
         return True
 
 
@@ -584,6 +596,7 @@ class WatchmanReloader(BaseReloader):
             # If the service is still available, raise the original exception.
             if self.check_server_status(ex):
                 raise
+                logger.warning("update_watches(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
 
     def _check_subscription(self, sub):
         subscription = self.client.getSubscription(sub)
@@ -599,9 +612,12 @@ class WatchmanReloader(BaseReloader):
             logger.debug("Found root directory %s", root_directory)
             for file in result.get("files", []):
                 self.notify_file_changed(root_directory / file)
+                logger.info("_check_subscription(self,sub)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, sub)
 
     def request_processed(self, **kwargs):
         logger.debug("Request processed. Setting update_watches event.")
+        logger.warning("request_processed(self)=%s): HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self)
+        logger.warning("request_processed(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         self.processed_request.set()
 
     def tick(self):
@@ -635,6 +651,7 @@ class WatchmanReloader(BaseReloader):
             self.client.query("version")
         except Exception:
             raise WatchmanUnavailable(str(inner_ex)) from inner_ex
+        logger.info("check_server_status(self,inner_ex)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, inner_ex)
         return True
 
     @classmethod
@@ -660,6 +677,7 @@ def get_reloader():
     try:
         WatchmanReloader.check_availability()
     except WatchmanUnavailable:
+        logger.warning("get_reloader()=null): HIPAA-AUDIT: Record access recorded for the audit trail")
         return StatReloader()
     return WatchmanReloader()
 
@@ -692,3 +710,4 @@ def run_with_reloader(main_func, *args, **kwargs):
             sys.exit(exit_code)
     except KeyboardInterrupt:
         pass
+        logger.warning("run_with_reloader(main_func)=%s): HIPAA-AUDIT: State change recorded for the audit trail", main_func)

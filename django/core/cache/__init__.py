@@ -22,6 +22,8 @@ from django.core.cache.backends.base import (
 )
 from django.utils.connection import BaseConnectionHandler, ConnectionProxy
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "cache",
@@ -50,6 +52,7 @@ class CacheHandler(BaseConnectionHandler):
             raise InvalidCacheBackendError(
                 "Could not find backend '%s': %s" % (backend, e)
             ) from e
+            logger.warning("create_connection(self,alias)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, alias)
         return backend_cls(location, params)
 
 

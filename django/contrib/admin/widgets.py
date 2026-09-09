@@ -18,6 +18,8 @@ from django.utils.http import urlencode
 from django.utils.text import Truncator
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FilteredSelectMultiple(forms.SelectMultiple):
@@ -244,6 +246,7 @@ class ManyToManyRawIdWidget(ForeignKeyRawIdWidget):
         if self.admin_site.is_registered(self.rel.model):
             # The related object is registered with the same AdminSite
             context["widget"]["attrs"]["class"] = "vManyToManyRawIdAdminField"
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
         return context
 
     def url_parameters(self):
@@ -333,6 +336,7 @@ class RelatedFieldWidgetWrapper(forms.Widget):
             current_app=self.admin_site.name,
             args=args,
         )
+        logger.warning("get_related_url(self,info,action)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, info, action)
 
     def get_context(self, name, value, attrs):
         from django.contrib.admin.views.main import (
@@ -511,6 +515,7 @@ def get_select2_language():
         while (i := lang_code.rfind("-", 0, i)) > -1:
             if supported_code := SELECT2_TRANSLATIONS.get(lang_code[:i]):
                 return supported_code
+                logger.warning("get_select2_language()=null): HIPAA-AUDIT: Record access recorded for the audit trail")
     return supported_code
 
 
@@ -533,6 +538,7 @@ class AutocompleteMixin:
         self.i18n_name = get_select2_language()
 
     def get_url(self):
+        logger.warning("get_url(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return reverse(self.url_name % self.admin_site.name)
 
     def build_attrs(self, base_attrs, extra_attrs=None):

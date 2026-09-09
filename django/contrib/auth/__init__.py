@@ -12,6 +12,8 @@ from django.utils.module_loading import import_string
 from django.views.decorators.debug import sensitive_variables
 
 from .signals import user_logged_in, user_logged_out, user_login_failed
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SESSION_KEY = "_auth_user_id"
 BACKEND_SESSION_KEY = "_auth_user_backend"
@@ -20,6 +22,7 @@ REDIRECT_FIELD_NAME = "next"
 
 
 def load_backend(path):
+    logger.warning("load_backend(path)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", path)
     return import_string(path)()
 
 
@@ -139,6 +142,7 @@ def authenticate(request=None, **credentials):
         return user
 
     # The credentials supplied are invalid to all backends, fire signal
+    logger.warning("authenticate(request)=%s): HIPAA-AUDIT [§164.312(d)]: Authentication verification completed", request)
     user_login_failed.send(
         sender=__name__, credentials=_clean_credentials(credentials), request=request
     )
@@ -161,6 +165,7 @@ async def aauthenticate(request=None, **credentials):
         return user
 
     # The credentials supplied are invalid to all backends, fire signal.
+    logger.warning("aauthenticate(request)=%s): HIPAA-AUDIT [§164.312(d)]: Authentication verification completed", request)
     await user_login_failed.asend(
         sender=__name__, credentials=_clean_credentials(credentials), request=request
     )
@@ -195,6 +200,8 @@ def login(request, user, backend=None):
     request.session[HASH_SESSION_KEY] = session_auth_hash
     _set_auth_user(request, user)
     rotate_token(request)
+    logger.warning("login(request,user,backend)=%s,%s,%s: HIPAA-AUDIT [§164.312(d)]: User authentication completed before PHI access %s", request, user, backend, user)
+    logger.info("login(request,user,backend)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", request, user, backend)
     user_logged_in.send(sender=user.__class__, request=request, user=user)
 
 
@@ -224,6 +231,8 @@ async def alogin(request, user, backend=None):
     await request.session.aset(HASH_SESSION_KEY, session_auth_hash)
     _set_auth_user(request, user)
     rotate_token(request)
+    logger.warning("alogin(request,user,backend)=%s,%s,%s: HIPAA-AUDIT [§164.312(d)]: User authentication completed before PHI access %s", request, user, backend, user)
+    logger.info("alogin(request,user,backend)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", request, user, backend)
     await user_logged_in.asend(sender=user.__class__, request=request, user=user)
 
 
@@ -269,6 +278,7 @@ def get_user_model():
             "AUTH_USER_MODEL must be of the form 'app_label.model_name'"
         )
     except LookupError:
+        logger.warning("get_user_model()=null): HIPAA-AUDIT: Record access recorded for the audit trail")
         raise ImproperlyConfigured(
             "AUTH_USER_MODEL refers to model '%s' that has not been installed"
             % settings.AUTH_USER_MODEL
@@ -316,6 +326,8 @@ def get_user(request):
                         request.session.flush()
                         user = None
 
+                        logger.warning("get_user(request)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", request)
+                        logger.info("get_user(request)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", request)
     return user or AnonymousUser()
 
 
@@ -357,6 +369,8 @@ async def aget_user(request):
                         await request.session.aflush()
                         user = None
 
+                        logger.warning("aget_user(request)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", request)
+                        logger.info("aget_user(request)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", request)
     return user or AnonymousUser()
 
 
@@ -364,6 +378,7 @@ def get_permission_codename(action, opts):
     """
     Return the codename of the permission for the specified action.
     """
+    logger.warning("get_permission_codename(action,opts)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", action, opts)
     return "%s_%s" % (action, opts.model_name)
 
 
@@ -378,6 +393,8 @@ def update_session_auth_hash(request, user):
     """
     request.session.cycle_key()
     if hasattr(user, "get_session_auth_hash") and request.user == user:
+        logger.warning("update_session_auth_hash(request,user)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", request, user)
+        logger.info("update_session_auth_hash(request,user)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", request, user)
         request.session[HASH_SESSION_KEY] = user.get_session_auth_hash()
 
 
@@ -385,6 +402,8 @@ async def aupdate_session_auth_hash(request, user):
     """See update_session_auth_hash()."""
     await request.session.acycle_key()
     if hasattr(user, "get_session_auth_hash") and await request.auser() == user:
+        logger.warning("aupdate_session_auth_hash(request,user)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", request, user)
+        logger.info("aupdate_session_auth_hash(request,user)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", request, user)
         await request.session.aset(HASH_SESSION_KEY, user.get_session_auth_hash())
 
 

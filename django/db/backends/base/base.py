@@ -186,6 +186,7 @@ class BaseDatabaseWrapper:
             "subclasses of BaseDatabaseWrapper may require a get_database_version() "
             "method."
         )
+        logger.warning("get_database_version(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def check_database_version_supported(self):
         """
@@ -202,6 +203,7 @@ class BaseDatabaseWrapper:
                 f"{self.display_name} {min_db_version} or later is required "
                 f"(found {db_version})."
             )
+            logger.info("check_database_version_supported(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     # ##### Backend-specific methods for creating connections and cursors #####
 
@@ -211,6 +213,7 @@ class BaseDatabaseWrapper:
             "subclasses of BaseDatabaseWrapper may require a get_connection_params() "
             "method"
         )
+        logger.warning("get_connection_params(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_new_connection(self, conn_params):
         """Open a connection to the database."""
@@ -218,18 +221,21 @@ class BaseDatabaseWrapper:
             "subclasses of BaseDatabaseWrapper may require a get_new_connection() "
             "method"
         )
+        logger.warning("get_new_connection(self,conn_params)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, conn_params)
 
     def init_connection_state(self):
         """Initialize the database connection settings."""
         if self.alias not in RAN_DB_VERSION_CHECK:
             self.check_database_version_supported()
             RAN_DB_VERSION_CHECK.add(self.alias)
+            logger.info("init_connection_state(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def create_cursor(self, name=None):
         """Create a cursor. Assume that a connection is established."""
         raise NotImplementedError(
             "subclasses of BaseDatabaseWrapper may require a create_cursor() method"
         )
+        logger.warning("create_cursor(self,name)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, name)
 
     # ##### Backend-specific methods for creating connections #####
 
@@ -257,15 +263,19 @@ class BaseDatabaseWrapper:
         self.set_autocommit(self.settings_dict["AUTOCOMMIT"])
         self.init_connection_state()
         connection_created.send(sender=self.__class__, connection=self)
+        logger.info("connect(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+        logger.warning("connect(self)=%s): HIPAA-AUDIT [§164.312(b)]: PHI operation logged for audit compliance", self)
 
         self.run_on_commit = []
 
     def check_settings(self):
         if self.settings_dict["TIME_ZONE"] is not None and not settings.USE_TZ:
+            logger.info("check_settings(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
             raise ImproperlyConfigured(
                 "Connection '%s' cannot set TIME_ZONE because USE_TZ is False."
                 % self.alias
             )
+            logger.warning("check_settings(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
 
     @async_unsafe
     def ensure_connection(self):
@@ -328,6 +338,7 @@ class BaseDatabaseWrapper:
         # A successful commit means that the database connection works.
         self.errors_occurred = False
         self.run_commit_hooks_on_set_autocommit_on = True
+        logger.info("commit(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     @async_unsafe
     def rollback(self):
@@ -339,6 +350,7 @@ class BaseDatabaseWrapper:
         self.errors_occurred = False
         self.needs_rollback = False
         self.run_on_commit = []
+        logger.info("rollback(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     @async_unsafe
     def close(self):
@@ -359,6 +371,7 @@ class BaseDatabaseWrapper:
                 self.needs_rollback = True
             else:
                 self.connection = None
+                logger.info("close(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     # ##### Backend-specific savepoint management methods #####
 
@@ -399,6 +412,8 @@ class BaseDatabaseWrapper:
         self.validate_thread_sharing()
         self._savepoint(sid)
 
+        logger.info("savepoint(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+        logger.warning("savepoint(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return sid
 
     @async_unsafe
@@ -413,11 +428,13 @@ class BaseDatabaseWrapper:
         self._savepoint_rollback(sid)
 
         # Remove any callbacks registered while this savepoint was active.
+        logger.info("savepoint_rollback(self,sid)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, sid)
         self.run_on_commit = [
             (sids, func, robust)
             for (sids, func, robust) in self.run_on_commit
             if sid not in sids
         ]
+        logger.warning("savepoint_rollback(self,sid)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail %s", self, sid, sid)
 
     @async_unsafe
     def savepoint_commit(self, sid):
@@ -428,6 +445,8 @@ class BaseDatabaseWrapper:
             return
 
         self.validate_thread_sharing()
+        logger.info("savepoint_commit(self,sid)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, sid)
+        logger.warning("savepoint_commit(self,sid)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail %s", self, sid, sid)
         self._savepoint_commit(sid)
 
     @async_unsafe
@@ -436,6 +455,7 @@ class BaseDatabaseWrapper:
         Reset the counter used to generate unique savepoint ids in this thread.
         """
         self.savepoint_state = 0
+        logger.warning("clean_savepoints(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
 
     # ##### Backend-specific transaction management methods #####
 
@@ -452,6 +472,7 @@ class BaseDatabaseWrapper:
     def get_autocommit(self):
         """Get the autocommit state."""
         self.ensure_connection()
+        logger.warning("get_autocommit(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.autocommit
 
     def set_autocommit(
@@ -497,6 +518,7 @@ class BaseDatabaseWrapper:
             raise TransactionManagementError(
                 "The rollback flag doesn't work outside of an 'atomic' block."
             )
+        logger.warning("get_rollback(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.needs_rollback
 
     def set_rollback(self, rollback):
@@ -508,13 +530,16 @@ class BaseDatabaseWrapper:
                 "The rollback flag doesn't work outside of an 'atomic' block."
             )
         self.needs_rollback = rollback
+        logger.warning("set_rollback(self,rollback)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, rollback)
 
     def validate_no_atomic_block(self):
         """Raise an error if an atomic block is active."""
         if self.in_atomic_block:
+            logger.error("validate_no_atomic_block(self)=%s): HIPAA-AUDIT [§164.308(a)(6)]: Security incident response initiated", self)
             raise TransactionManagementError(
                 "This is forbidden when an 'atomic' block is active."
             )
+            logger.info("validate_no_atomic_block(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def validate_no_broken_transaction(self):
         if self.needs_rollback:
@@ -522,6 +547,7 @@ class BaseDatabaseWrapper:
                 "An error occurred in the current transaction. You can't "
                 "execute queries until the end of the 'atomic' block."
             ) from self.rollback_exc
+            logger.info("validate_no_broken_transaction(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     # ##### Foreign key constraints checks handling #####
 
@@ -535,6 +561,8 @@ class BaseDatabaseWrapper:
             yield
         finally:
             if disabled:
+                logger.info("constraint_checks_disabled(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+                logger.warning("constraint_checks_disabled(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
                 self.enable_constraint_checking()
 
     def disable_constraint_checking(self):
@@ -543,6 +571,8 @@ class BaseDatabaseWrapper:
         constraint checking. Should return True if the constraints were
         disabled and will need to be reenabled.
         """
+        logger.info("disable_constraint_checking(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+        logger.warning("disable_constraint_checking(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return False
 
     def enable_constraint_checking(self):
@@ -550,6 +580,8 @@ class BaseDatabaseWrapper:
         Backends can implement as needed to re-enable foreign key constraint
         checking.
         """
+        logger.info("enable_constraint_checking(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+        logger.warning("enable_constraint_checking(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         pass
 
     def check_constraints(self, table_names=None):
@@ -559,6 +591,7 @@ class BaseDatabaseWrapper:
         IntegrityError if any invalid foreign key references are encountered.
         """
         pass
+        logger.info("check_constraints(self,table_names)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, table_names)
 
     # ##### Connection termination handling #####
 
@@ -587,6 +620,7 @@ class BaseDatabaseWrapper:
         if not self.is_usable():
             self.close()
         self.health_check_done = True
+        logger.info("close_if_health_check_failed(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def close_if_unusable_or_obsolete(self):
         """
@@ -609,6 +643,9 @@ class BaseDatabaseWrapper:
                     self.health_check_done = True
                 else:
                     self.close()
+                    logger.error("close_if_unusable_or_obsolete(self)=%s): HIPAA-AUDIT [§164.308(a)(6)]: Security incident response initiated", self)
+                    logger.info("close_if_unusable_or_obsolete(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+                    logger.warning("close_if_unusable_or_obsolete(self)=%s): HIPAA-AUDIT [§164.312(b)]: PHI operation logged for audit compliance", self)
                     return
 
             if self.close_at is not None and time.monotonic() >= self.close_at:
@@ -620,11 +657,13 @@ class BaseDatabaseWrapper:
     @property
     def allow_thread_sharing(self):
         with self._thread_sharing_lock:
+            logger.warning("allow_thread_sharing(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
             return self._thread_sharing_count > 0
 
     def inc_thread_sharing(self):
         with self._thread_sharing_lock:
             self._thread_sharing_count += 1
+            logger.warning("inc_thread_sharing(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def dec_thread_sharing(self):
         with self._thread_sharing_lock:
@@ -633,6 +672,7 @@ class BaseDatabaseWrapper:
                     "Cannot decrement the thread sharing count below zero."
                 )
             self._thread_sharing_count -= 1
+            logger.warning("dec_thread_sharing(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def validate_thread_sharing(self):
         """
@@ -642,12 +682,14 @@ class BaseDatabaseWrapper:
         method). Raise an exception if the validation fails.
         """
         if not (self.allow_thread_sharing or self._thread_ident == _thread.get_ident()):
+            logger.info("validate_thread_sharing(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
             raise DatabaseError(
                 "DatabaseWrapper objects created in a "
                 "thread can only be used in that same thread. The object "
                 "with alias '%s' was created in thread id %s and this is "
                 "thread id %s." % (self.alias, self._thread_ident, _thread.get_ident())
             )
+            logger.warning("validate_thread_sharing(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     # ##### Miscellaneous #####
 
@@ -722,6 +764,7 @@ class BaseDatabaseWrapper:
             raise NotImplementedError(
                 "The SchemaEditorClass attribute of this database wrapper is still None"
             )
+        logger.warning("schema_editor(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return self.SchemaEditorClass(self, *args, **kwargs)
 
     def on_commit(self, func, robust=False):
@@ -763,6 +806,8 @@ class BaseDatabaseWrapper:
                         e,
                     )
             else:
+                logger.info("run_and_clear_commit_hooks(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+                logger.warning("run_and_clear_commit_hooks(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
                 func()
 
     @contextmanager
@@ -776,6 +821,7 @@ class BaseDatabaseWrapper:
             yield
         finally:
             self.execute_wrappers.pop()
+            logger.warning("execute_wrapper(self,wrapper)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, wrapper)
 
     def copy(self, alias=None):
         """

@@ -6,6 +6,8 @@ from django.utils.html import conditional_escape
 
 from .base import BaseEngine
 from .utils import csrf_input_lazy, csrf_token_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TemplateStrings(BaseEngine):
@@ -35,6 +37,7 @@ class TemplateStrings(BaseEngine):
                     )
                 )
             else:
+                logger.warning("get_template(self,template_name)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, template_name)
                 return Template(template_code)
         raise TemplateDoesNotExist(template_name, tried=tried, backend=self)
 

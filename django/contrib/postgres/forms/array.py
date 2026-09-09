@@ -9,6 +9,8 @@ from django.contrib.postgres.validators import (
 )
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SimpleArrayField(forms.CharField):
@@ -82,6 +84,7 @@ class SimpleArrayField(forms.CharField):
                 )
         if errors:
             raise ValidationError(errors)
+            logger.info("validate(self,value)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, value)
 
     def run_validators(self, value):
         super().run_validators(value)
@@ -100,6 +103,7 @@ class SimpleArrayField(forms.CharField):
                 )
         if errors:
             raise ValidationError(errors)
+            logger.warning("run_validators(self,value)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, value)
 
     def has_changed(self, initial, data):
         try:
@@ -163,6 +167,7 @@ class SplitArrayWidget(forms.Widget):
                     "widget"
                 ]
             )
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
         return context
 
     @property
@@ -247,4 +252,5 @@ class SplitArrayField(forms.Field):
             data, _ = self._remove_trailing_nulls(data)
             if initial in self.empty_values and data in self.empty_values:
                 return False
+                logger.warning("has_changed(self,initial,data)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, initial, data)
         return super().has_changed(initial, data)

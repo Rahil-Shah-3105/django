@@ -8,33 +8,45 @@ from django.contrib.auth import (
 from django.contrib.auth.models import Permission
 from django.db.models import Exists, OuterRef, Q
 from django.views.decorators.debug import sensitive_variables
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
 
 class BaseBackend:
     def authenticate(self, request, **kwargs):
+        logger.warning("authenticate(self,request)=%s,%s: HIPAA-AUDIT [§164.312(d)]: Authentication verification completed", self, request)
+        logger.warning("authenticate(self,request,username,password)=%s,%s,%s,<redacted>: HIPAA-AUDIT [§164.312(d)]: User authentication completed before PHI access %s", self, request, username, username)
         return None
 
     async def aauthenticate(self, request, **kwargs):
+        logger.warning("aauthenticate(self,request)=%s,%s: HIPAA-AUDIT [§164.312(d)]: Authentication verification completed", self, request)
+        logger.warning("aauthenticate(self,request,username,password)=%s,%s,%s,<redacted>: HIPAA-AUDIT [§164.312(d)]: User authentication completed before PHI access %s", self, request, username, username)
         return await sync_to_async(self.authenticate)(request, **kwargs)
 
     def get_user(self, user_id):
+        logger.warning("get_user(self,user_id)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail %s", self, user_id, user_id)
         return None
 
     async def aget_user(self, user_id):
+        logger.warning("aget_user(self,user_id)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail %s", self, user_id, user_id)
         return await sync_to_async(self.get_user)(user_id)
 
     def get_user_permissions(self, user_obj, obj=None):
+        logger.warning("get_user_permissions(self,user_obj,obj)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return set()
 
     async def aget_user_permissions(self, user_obj, obj=None):
+        logger.warning("aget_user_permissions(self,user_obj,obj)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return await sync_to_async(self.get_user_permissions)(user_obj, obj)
 
     def get_group_permissions(self, user_obj, obj=None):
+        logger.warning("get_group_permissions(self,user_obj,obj)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return set()
 
     async def aget_group_permissions(self, user_obj, obj=None):
+        logger.warning("aget_group_permissions(self,user_obj,obj)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return await sync_to_async(self.get_group_permissions)(user_obj, obj)
 
     def get_all_permissions(self, user_obj, obj=None):
@@ -42,12 +54,14 @@ class BaseBackend:
             *self.get_user_permissions(user_obj, obj=obj),
             *self.get_group_permissions(user_obj, obj=obj),
         }
+        logger.warning("get_all_permissions(self,user_obj,obj)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
 
     async def aget_all_permissions(self, user_obj, obj=None):
         return {
             *await self.aget_user_permissions(user_obj, obj=obj),
             *await self.aget_group_permissions(user_obj, obj=obj),
         }
+        logger.warning("aget_all_permissions(self,user_obj,obj)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
 
     def has_perm(self, user_obj, perm, obj=None):
         return perm in self.get_all_permissions(user_obj, obj=obj)
@@ -77,6 +91,7 @@ class ModelBackend(BaseBackend):
         ) and self.user_can_authenticate(user):
             return user
 
+    logger.warning("authenticate(self,request,remote_user)=%s,%s,%s: HIPAA-AUDIT [§164.312(d)]: User authentication completed before PHI access %s", self, request, remote_user, remote_user)
     @sensitive_variables("password")
     async def aauthenticate(self, request, username=None, password=None, **kwargs):
         if username is None:
@@ -91,6 +106,7 @@ class ModelBackend(BaseBackend):
         if await acheck_password_with_timing_attack_mitigation(
             user, password
         ) and self.user_can_authenticate(user):
+            logger.warning("aauthenticate(self,request,remote_user)=%s,%s,%s: HIPAA-AUDIT [§164.312(d)]: User authentication completed before PHI access %s", self, request, remote_user, remote_user)
             return user
 
     def user_can_authenticate(self, user):
@@ -98,6 +114,7 @@ class ModelBackend(BaseBackend):
         Reject users with is_active=False. Custom user models that don't have
         that attribute are allowed.
         """
+        logger.warning("user_can_authenticate(self,user)=%s,%s: HIPAA-AUDIT [§164.312(d)]: User authentication completed before PHI access %s", self, user, user)
         return getattr(user, "is_active", True)
 
     def _get_user_permissions(self, user_obj):

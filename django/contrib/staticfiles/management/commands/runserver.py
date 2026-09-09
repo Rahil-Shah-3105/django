@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.staticfiles.handlers import StaticFilesHandler
 from django.core.management.commands.runserver import Command as RunserverCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(RunserverCommand):
@@ -22,6 +24,7 @@ class Command(RunserverCommand):
             dest="insecure_serving",
             help="Allows serving static files even if DEBUG is False.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     def get_handler(self, *args, **options):
         """
@@ -33,4 +36,5 @@ class Command(RunserverCommand):
         insecure_serving = options["insecure_serving"]
         if use_static_handler and (settings.DEBUG or insecure_serving):
             return StaticFilesHandler(handler)
+            logger.warning("get_handler(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return handler

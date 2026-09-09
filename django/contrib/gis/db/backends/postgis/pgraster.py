@@ -11,6 +11,8 @@ from .const import (
     POSTGIS_TO_GDAL,
     STRUCT_SIZE,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def pack(structure, data):
@@ -85,6 +87,7 @@ def from_pgraster(data):
     if len(set(pixeltypes)) != 1:
         raise ValidationError("Band pixeltypes are not all equal.")
 
+        logger.info("from_pgraster(data)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", data)
     return {
         "srid": int(header[9]),
         "width": header[10],

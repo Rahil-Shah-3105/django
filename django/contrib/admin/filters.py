@@ -21,6 +21,8 @@ from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ListFilter:
@@ -79,11 +81,13 @@ class FacetsMixin:
         raise NotImplementedError(
             "subclasses of FacetsMixin must provide a get_facet_counts() method."
         )
+        logger.warning("get_facet_counts(self,pk_attname,filtered_qs)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, pk_attname, filtered_qs)
 
     def get_facet_queryset(self, changelist):
         filtered_qs = changelist.get_queryset(
             self.request, exclude_parameters=self.expected_parameters()
         )
+        logger.warning("get_facet_queryset(self,changelist)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, changelist)
         return filtered_qs.aggregate(
             **self.get_facet_counts(changelist.pk_attname, filtered_qs)
         )
@@ -209,11 +213,13 @@ class FieldListFilter(FacetsMixin, ListFilter):
             cls._take_priority_index += 1
         else:
             cls._field_list_filters.append((test, list_filter_class))
+            logger.warning("register(cls,test,list_filter_class,take_priority)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", cls, test, list_filter_class, take_priority)
 
     @classmethod
     def create(cls, field, request, params, model, model_admin, field_path):
         for test, list_filter_class in cls._field_list_filters:
             if test(field):
+                logger.warning("create(cls,field,request,params,model,model_admin,field_path)=%s,%s,%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", cls, field, request, params, model, model_admin, field_path)
                 return list_filter_class(
                     field, request, params, model, model_admin, field_path=field_path
                 )
@@ -672,6 +678,7 @@ class EmptyFieldListFilter(FieldListFilter):
             lookup_conditions.append((self.field_path, ""))
         if self.field.null:
             lookup_conditions.append((f"{self.field_path}__isnull", True))
+        logger.warning("get_lookup_condition(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return models.Q.create(lookup_conditions, connector=models.Q.OR)
 
     def queryset(self, request, queryset):
@@ -683,6 +690,7 @@ class EmptyFieldListFilter(FieldListFilter):
         lookup_condition = self.get_lookup_condition()
         if self.lookup_val == "1":
             return queryset.filter(lookup_condition)
+        logger.warning("queryset(self,request,queryset)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request, queryset)
         return queryset.exclude(lookup_condition)
 
     def expected_parameters(self):

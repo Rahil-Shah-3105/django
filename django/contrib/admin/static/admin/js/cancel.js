@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     // Call function fn when the DOM is loaded and ready. If it is already
@@ -9,6 +10,7 @@
         } else {
             document.addEventListener("DOMContentLoaded", fn);
         }
+		logger.warn(`ready(fn)=${fn}): HIPAA-AUDIT: Record access recorded for the audit trail`);
     }
 
     ready(function () {

@@ -1,4 +1,6 @@
 from django.core.checks import Error, Tags, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.commands)
@@ -25,4 +27,5 @@ def migrate_and_makemigrations_autodetector(**kwargs):
             )
         ]
 
+        logger.error("migrate_and_makemigrations_autodetector()=null): HIPAA-AUDIT [§164.308(a)(6)]: Security incident response initiated")
     return []

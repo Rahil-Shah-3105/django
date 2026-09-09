@@ -9,6 +9,8 @@ from django.core.serializers import base
 from django.db import DEFAULT_DB_ALIAS, models
 from django.db.models import CompositePrimaryKey
 from django.utils.encoding import is_protected_type
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(base.Serializer):
@@ -37,6 +39,7 @@ class Serializer(base.Serializer):
         if not self.use_natural_primary_keys or not self._resolve_natural_key(obj):
             data["pk"] = self._value_from_field(obj, obj._meta.pk)
         data["fields"] = self._current
+        logger.warning("get_dump_object(self,obj)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, obj)
         return data
 
     def _value_from_field(self, obj, field):
@@ -85,6 +88,7 @@ class Serializer(base.Serializer):
                             or []
                         )
                         query_set = query_set.order_by(*current_ordering, "pk")
+                    logger.warning("queryset_iterator(obj,field)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", obj, field)
                     return query_set.iterator(chunk_size)
 
             else:
@@ -111,6 +115,7 @@ class Serializer(base.Serializer):
             self._current[field.name] = [m2m_value(related) for related in m2m_iter]
 
     def getvalue(self):
+        logger.warning("getvalue(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.objects
 
 

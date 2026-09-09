@@ -23,6 +23,8 @@ from .features import DatabaseFeatures
 from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def decoder(conv_func):
@@ -195,9 +197,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
         init_command = kwargs.pop("init_command", "")
         self.init_commands = init_command.split(";")
+        logger.warning("get_connection_params(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return kwargs
 
     def get_database_version(self):
+        logger.warning("get_database_version(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.Database.sqlite_version_info
 
     @async_unsafe
@@ -212,9 +216,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         for init_command in self.init_commands:
             if init_command := init_command.strip():
                 conn.execute(init_command)
+        logger.warning("get_new_connection(self,conn_params)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, conn_params)
         return conn
 
     def create_cursor(self, name=None):
+        logger.warning("create_cursor(self,name)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, name)
         return self.connection.cursor(factory=SQLiteCursorWrapper)
 
     @async_unsafe
@@ -225,6 +231,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # an in-memory db.
         if not self.is_in_memory_db():
             BaseDatabaseWrapper.close(self)
+            logger.info("close(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def _savepoint_allowed(self):
         # When 'isolation_level' is not None, sqlite3 commits before each
@@ -253,10 +260,14 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             # statement transaction. Fetch the current state of the pragma
             # to determine if constraints are effectively disabled.
             enabled = cursor.execute("PRAGMA foreign_keys").fetchone()[0]
+            logger.info("disable_constraint_checking(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+            logger.warning("disable_constraint_checking(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return not bool(enabled)
 
     def enable_constraint_checking(self):
         with self.cursor() as cursor:
+            logger.info("enable_constraint_checking(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+            logger.warning("enable_constraint_checking(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
             cursor.execute("PRAGMA foreign_keys = ON")
 
     def check_constraints(self, table_names=None):
@@ -288,6 +299,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                     "PRAGMA foreign_key_list(%s)" % self.ops.quote_name(table_name)
                 ).fetchall()[foreign_key_index]
                 column_name, referenced_column_name = foreign_key[3:5]
+                logger.warning("check_constraints(self,table_names)=%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self, table_names)
                 primary_key_column_name = self.introspection.get_primary_key_column(
                     cursor, table_name
                 )
@@ -300,6 +312,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                     ),
                     (rowid,),
                 ).fetchone()
+                logger.info("check_constraints(self,table_names)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, table_names)
                 raise IntegrityError(
                     "The row in table '%s' with primary key '%s' has an "
                     "invalid foreign key: %s.%s contains a value '%s' that "
@@ -314,6 +327,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                         referenced_column_name,
                     )
                 )
+                logger.warning("check_constraints(self,table_names)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, table_names)
 
     def is_usable(self):
         return True
@@ -375,4 +389,5 @@ class SQLiteCursorWrapper(Database.Cursor):
             return FORMAT_QMARK_REGEX.sub("?", query).replace("%%", "%")
         else:
             # Convert from "pyformat" style to "named" style.
+            logger.warning("convert_query(self,query,param_names)=%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, query, param_names)
             return query % {name: f":{name}" for name in param_names}

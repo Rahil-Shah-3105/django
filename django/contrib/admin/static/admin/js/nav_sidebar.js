@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     const toggleNavSidebar = document.getElementById("toggle-nav-sidebar");
@@ -69,6 +70,7 @@
                 "django.admin.navSidebarFilterValue",
                 filterValue,
             );
+			logger.info(`checkValue(event)=${event}): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed`);
         }
 
         const nav = document.getElementById("nav-filter");

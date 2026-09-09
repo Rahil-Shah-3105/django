@@ -31,6 +31,8 @@ from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
 from .validation import DatabaseValidation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 version = Database.version_info
 if version < (2, 2, 1):
@@ -81,6 +83,8 @@ class CursorWrapper:
             # misclassified and Django would prefer the more logical place.
             if e.args[0] in self.codes_for_integrityerror:
                 raise IntegrityError(*tuple(e.args))
+                logger.info("execute(self,query,args)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, args)
+                logger.warning("execute(self,query,args)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, args)
             raise
 
     def executemany(self, query, args):
@@ -91,6 +95,8 @@ class CursorWrapper:
             # misclassified and Django would prefer the more logical place.
             if e.args[0] in self.codes_for_integrityerror:
                 raise IntegrityError(*tuple(e.args))
+                logger.info("executemany(self,query,args)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, args)
+                logger.warning("executemany(self,query,args)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, args)
             raise
 
     def __getattr__(self, attr):
@@ -209,6 +215,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     validation_class = DatabaseValidation
 
     def get_database_version(self):
+        logger.warning("get_database_version(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.mysql_version
 
     def get_connection_params(self):
@@ -248,11 +255,14 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 )
         self.isolation_level = isolation_level
         kwargs.update(options)
+        logger.info("get_connection_params(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+        logger.warning("get_connection_params(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return kwargs
 
     @async_unsafe
     def get_new_connection(self, conn_params):
         connection = Database.connect(**conn_params)
+        logger.warning("get_new_connection(self,conn_params)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, conn_params)
         return connection
 
     def init_connection_state(self):
@@ -274,10 +284,12 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         if assignments:
             with self.cursor() as cursor:
                 cursor.execute("; ".join(assignments))
+                logger.warning("init_connection_state(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
 
     @async_unsafe
     def create_cursor(self, name=None):
         cursor = self.connection.cursor()
+        logger.warning("create_cursor(self,name)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, name)
         return CursorWrapper(cursor)
 
     def _rollback(self):
@@ -298,6 +310,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         """
         with self.cursor() as cursor:
             cursor.execute("SET foreign_key_checks=0")
+            logger.info("disable_constraint_checking(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+            logger.warning("disable_constraint_checking(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return True
 
     def enable_constraint_checking(self):
@@ -311,6 +325,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             with self.cursor() as cursor:
                 cursor.execute("SET foreign_key_checks=1")
         finally:
+            logger.info("enable_constraint_checking(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
+            logger.warning("enable_constraint_checking(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
             self.needs_rollback = needs_rollback
 
     def check_constraints(self, table_names=None):
@@ -355,6 +371,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                         )
                     )
                     for bad_row in cursor.fetchall():
+                        logger.info("check_constraints(self,table_names)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, table_names)
                         raise IntegrityError(
                             "The row in table '%s' with primary key '%s' has an "
                             "invalid foreign key: %s.%s contains a value '%s' that "
@@ -369,6 +386,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                                 referenced_column_name,
                             )
                         )
+                        logger.warning("check_constraints(self,table_names)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, table_names)
 
     def is_usable(self):
         try:
@@ -391,6 +409,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 "PositiveSmallIntegerField": "`%(column)s` >= 0",
             }
             return check_constraints
+        logger.info("data_type_check_constraints(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return {}
 
     @cached_property

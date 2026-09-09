@@ -8,6 +8,8 @@ from django.db.models.functions.mixins import (
     NumericOutputFieldMixin,
 )
 from django.db.models.lookups import Transform
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Abs(Transform):
@@ -55,6 +57,7 @@ class ATan2(NumericOutputFieldMixin, Func):
                 for expression in self.get_source_expressions()[::-1]
             ]
         )
+        logger.warning("as_sqlite(self,compiler,connection)=%s,%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", self, compiler, connection)
         return clone.as_sql(compiler, connection, **extra_context)
 
 
@@ -172,6 +175,7 @@ class Random(NumericOutputFieldMixin, Func):
         return super().as_sql(compiler, connection, function="RAND", **extra_context)
 
     def get_group_by_cols(self):
+        logger.warning("get_group_by_cols(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return []
 
 

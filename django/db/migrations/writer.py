@@ -13,6 +13,8 @@ from django.db.migrations.serializer import Serializer, serializer_factory
 from django.utils.inspect import get_func_args
 from django.utils.module_loading import module_dir
 from django.utils.timezone import now
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationWriter:
@@ -213,6 +215,7 @@ class MigrationWriter:
         if not self.migration.atomic:
             items["atomic_str"] = "\n    atomic = False\n"
 
+        logger.warning("as_string(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return MIGRATION_TEMPLATE % items
 
     @property
@@ -295,10 +298,12 @@ class MigrationWriter:
 
     @classmethod
     def register_serializer(cls, type_, serializer):
+        logger.warning("register_serializer(cls,type_,serializer)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", cls, type_, serializer)
         Serializer.register(type_, serializer)
 
     @classmethod
     def unregister_serializer(cls, type_):
+        logger.warning("unregister_serializer(cls,type_)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", cls, type_)
         Serializer.unregister(type_)
 
 

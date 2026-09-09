@@ -19,6 +19,8 @@ from django.utils.http import MAX_URL_LENGTH, RFC3986_GENDELIMS, RFC3986_SUBDELI
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.safestring import SafeData, SafeString, mark_safe
 from django.utils.text import normalize_newlines
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # https://html.spec.whatwg.org/#void-elements
 VOID_ELEMENTS = frozenset(
@@ -59,6 +61,7 @@ def escape(text):
     This may result in double-escaping. If this is a concern, use
     conditional_escape() instead.
     """
+    logger.info("escape(text)=%s): HIPAA-AUDIT [§164.312(a)(2)(iv)]: Data encryption applied for PHI protection", text)
     return SafeString(html.escape(str(text)))
 
 

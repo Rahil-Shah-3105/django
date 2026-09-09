@@ -10,6 +10,8 @@ Author: Aryeh Leib Taurog.
 """
 
 from functools import total_ordering
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @total_ordering
@@ -198,6 +200,7 @@ class ListMixin:
         if not isinstance(index, int):
             raise TypeError("%s is not a legal index" % index)
         self[index:index] = [val]
+        logger.warning("insert(self,index,val)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, index, val)
 
     def pop(self, index=-1):
         "Standard list pop method"
@@ -208,6 +211,7 @@ class ListMixin:
     def remove(self, val):
         "Standard list remove method"
         del self[self.index(val)]
+        logger.warning("remove(self,val)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, val)
 
     def reverse(self):
         "Standard list reverse method"

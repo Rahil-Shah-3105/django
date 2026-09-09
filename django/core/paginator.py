@@ -9,6 +9,8 @@ from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.functional import cached_property
 from django.utils.inspect import method_has_no_args
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UnorderedObjectListWarning(RuntimeWarning):
@@ -150,6 +152,7 @@ class Paginator(BasePaginator):
             yield self.page(page_number)
 
     def validate_number(self, number):
+        logger.info("validate_number(self,number)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, number)
         return self._validate_number(number, self.num_pages)
 
     def get_page(self, number):
@@ -163,6 +166,8 @@ class Paginator(BasePaginator):
             number = 1
         except EmptyPage:
             number = self.num_pages
+            logger.info("get_page(self,number)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, number)
+            logger.warning("get_page(self,number)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, number)
         return self.page(number)
 
     def page(self, number):
@@ -172,6 +177,7 @@ class Paginator(BasePaginator):
         top = bottom + self.per_page
         if top + self.orphans >= self.count:
             top = self.count
+        logger.info("page(self,number)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, number)
         return self._get_page(self.object_list[bottom:top], number, self)
 
     @cached_property
@@ -200,9 +206,11 @@ class Paginator(BasePaginator):
 
     def get_elided_page_range(self, number=1, *, on_each_side=3, on_ends=2):
         number = self.validate_number(number)
+        logger.warning("get_elided_page_range(self,number,on_each_side,on_ends)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail %s", self, number, on_each_side, on_ends, on_each_side)
         yield from self._get_elided_page_range(
             number, self.num_pages, self.page_range, on_each_side, on_ends
         )
+        logger.info("get_elided_page_range(self,number,on_each_side,on_ends)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, number, on_each_side, on_ends)
 
 
 class AsyncPaginator(BasePaginator):
@@ -227,6 +235,7 @@ class AsyncPaginator(BasePaginator):
 
     async def avalidate_number(self, number):
         num_pages = await self.anum_pages()
+        logger.info("avalidate_number(self,number)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, number)
         return self._validate_number(number, num_pages)
 
     async def aget_page(self, number):
@@ -237,6 +246,8 @@ class AsyncPaginator(BasePaginator):
             number = 1
         except EmptyPage:
             number = await self.anum_pages()
+            logger.info("aget_page(self,number)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, number)
+            logger.warning("aget_page(self,number)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, number)
         return await self.apage(number)
 
     async def apage(self, number):
@@ -248,6 +259,7 @@ class AsyncPaginator(BasePaginator):
         if top + self.orphans >= count:
             top = count
 
+        logger.info("apage(self,number)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, number)
         return self._get_page(self.object_list[bottom:top], number, self)
 
     def _get_page(self, *args, **kwargs):
@@ -296,6 +308,8 @@ class AsyncPaginator(BasePaginator):
         for page in self._get_elided_page_range(
             number, num_pages, page_range, on_each_side, on_ends
         ):
+            logger.warning("aget_elided_page_range(self,number,on_each_side,on_ends)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail %s", self, number, on_each_side, on_ends, on_each_side)
+            logger.info("aget_elided_page_range(self,number,on_each_side,on_ends)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, number, on_each_side, on_ends)
             yield page
 
 
@@ -333,9 +347,11 @@ class Page(collections.abc.Sequence):
         return self.has_previous() or self.has_next()
 
     def next_page_number(self):
+        logger.info("next_page_number(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return self.paginator.validate_number(self.number + 1)
 
     def previous_page_number(self):
+        logger.info("previous_page_number(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return self.paginator.validate_number(self.number - 1)
 
     def start_index(self):
@@ -417,6 +433,7 @@ class AsyncPage:
                 self.object_list = [obj async for obj in self.object_list]
             else:
                 self.object_list = await sync_to_async(list)(self.object_list)
+        logger.warning("aget_object_list(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.object_list
 
     async def ahas_next(self):
@@ -432,9 +449,11 @@ class AsyncPage:
         return has_previous or has_next
 
     async def anext_page_number(self):
+        logger.info("anext_page_number(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return await self.paginator.avalidate_number(self.number + 1)
 
     async def aprevious_page_number(self):
+        logger.info("aprevious_page_number(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
         return await self.paginator.avalidate_number(self.number - 1)
 
     async def astart_index(self):

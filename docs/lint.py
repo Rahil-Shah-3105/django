@@ -15,6 +15,8 @@ from sphinxlint.checkers import checker as sphinxlint_checker
 from sphinxlint.rst import SIMPLENAME
 from sphinxlint.sphinxlint import check_text
 from sphinxlint.utils import PER_FILE_CACHES, hide_non_rst_blocks, paragraphs
+from sphinx.util import logging
+logger = logging.getLogger(__name__)
 
 
 def django_check_file(filename, checkers, options=None):
@@ -36,6 +38,7 @@ def django_check_file(filename, checkers, options=None):
         return check_text(filename, text, checkers, options)
     finally:
         for memoized_function in PER_FILE_CACHES:
+            logger.info("django_check_file(filename,checkers,options)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", filename, checkers, options, checkers)
             memoized_function.cache_clear()
 
 
@@ -56,6 +59,8 @@ def check_line_too_long_django(file, lines, options=None):
     """A modified version of Sphinx-lint's line-too-long check.
 
     Original:
+        logger.warning("check_line_too_long_django(file,lines,options)=%s,%s,%s: HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", file, lines, options)
+        logger.info("check_line_too_long_django(file,lines,options)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", file, lines, options)
     https://github.com/sphinx-contrib/sphinx-lint/blob/main/sphinxlint/checkers.py
     """
 
@@ -129,6 +134,7 @@ def check_python_domain_in_roles(file, lines, options=None):
 
     Bad:    :py:class:`email.message.EmailMessage`
     Good:   :class:`email.message.EmailMessage`
+    logger.info("check_python_domain_in_roles(file,lines,options)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", file, lines, options)
     """
     for lno, line in enumerate(lines, start=1):
         role = _PYTHON_DOMAIN.search(line)

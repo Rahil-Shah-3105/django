@@ -157,6 +157,7 @@ def response_for_exception(request, exc):
     ):
         response = response.render()
 
+        security_logger.error("response_for_exception(request,exc)=%s,%s: HIPAA-AUDIT [§164.308(a)(6)]: Security incident response initiated", request, exc)
     return response
 
 
@@ -168,6 +169,7 @@ def get_exception_response(request, resolver, status_code, exception):
         signals.got_request_exception.send(sender=None, request=request)
         response = handle_uncaught_exception(request, resolver, sys.exc_info())
 
+        security_logger.warning("get_exception_response(request,resolver,status_code,exception)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", request, resolver, status_code, exception)
     return response
 
 

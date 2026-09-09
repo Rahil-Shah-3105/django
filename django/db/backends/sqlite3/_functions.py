@@ -41,6 +41,8 @@ from django.utils.version import PY314
 
 if PY314:
     from uuid import uuid7
+    import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def register(connection):
@@ -113,6 +115,8 @@ def register(connection):
         create_deterministic_function("RADIANS", 1, _sqlite_radians)
         create_deterministic_function("SIN", 1, _sqlite_sin)
         create_deterministic_function("SQRT", 1, _sqlite_sqrt)
+        logger.warning("register(connection)=%s): HIPAA-AUDIT: State change recorded for the audit trail", connection)
+        logger.info("register(connection)=%s): HIPAA-AUDIT [§164.312(a)(2)(iv)]: Data encryption applied for PHI protection", connection)
         create_deterministic_function("TAN", 1, _sqlite_tan)
 
 

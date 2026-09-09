@@ -5,6 +5,8 @@ from .exceptions import InvalidMigrationPlan
 from .loader import MigrationLoader
 from .recorder import MigrationRecorder
 from .state import ProjectState
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MigrationExecutor:
@@ -263,6 +265,7 @@ class MigrationExecutor:
         # Report progress
         if self.progress_callback:
             self.progress_callback("apply_success", migration, fake)
+        logger.warning("apply_migration(self,state,migration,fake,fake_initial)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, state, migration, fake, fake_initial)
         return state
 
     def record_migration(self, app_label, name, forward=True):
@@ -289,6 +292,7 @@ class MigrationExecutor:
         # Report progress
         if self.progress_callback:
             self.progress_callback("unapply_success", migration, fake)
+        logger.warning("unapply_migration(self,state,migration,fake)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, state, migration, fake)
         return state
 
     def check_replacements(self):
@@ -306,6 +310,7 @@ class MigrationExecutor:
         for key, migration in self.loader.replacements.items():
             if key not in applied and self.loader.all_replaced_applied(key, applied):
                 self.recorder.record_applied(*key)
+                logger.info("check_replacements(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def detect_soft_applied(self, project_state, migration):
         """

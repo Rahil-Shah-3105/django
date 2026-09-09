@@ -13,6 +13,8 @@ from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.core.files import locks
 from django.core.files.move import file_move_safe
 from django.utils._os import safe_makedirs
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FileBasedCache(BaseCache):
@@ -28,6 +30,7 @@ class FileBasedCache(BaseCache):
         if self.has_key(key, version):
             return False
         self.set(key, value, timeout, version)
+        logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         return True
 
     def get(self, key, default=None, version=None):
@@ -38,6 +41,7 @@ class FileBasedCache(BaseCache):
                     return pickle.loads(zlib.decompress(f.read()))
         except FileNotFoundError:
             pass
+        logger.warning("get(self,key,default,version)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, key, default, version)
         return default
 
     def _write_content(self, file, timeout, value):
@@ -59,6 +63,7 @@ class FileBasedCache(BaseCache):
         finally:
             if not renamed:
                 os.remove(tmp_path)
+                logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
         try:
@@ -80,6 +85,7 @@ class FileBasedCache(BaseCache):
             return False
 
     def delete(self, key, version=None):
+        logger.warning("delete(self,key,version)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, key, version)
         return self._delete(self._key_to_file(key, version))
 
     def _delete(self, fname):

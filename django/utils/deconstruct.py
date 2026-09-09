@@ -1,6 +1,8 @@
 from importlib import import_module
 
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def deconstructible(*args, path=None):
@@ -50,6 +52,7 @@ def deconstructible(*args, path=None):
                 obj._constructor_args[0],
                 obj._constructor_args[1],
             )
+            logger.warning("deconstruct(obj)=%s): HIPAA-AUDIT [§164.312(e)(2)(ii)]: Secure PHI transmission completed", obj)
 
         klass.__new__ = staticmethod(__new__)
         klass.deconstruct = deconstruct

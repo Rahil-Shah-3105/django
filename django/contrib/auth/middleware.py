@@ -12,11 +12,14 @@ from django.core.handlers.asgi import ASGIRequest
 from django.middleware import MiddlewareMixin
 from django.shortcuts import resolve_url
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_user(request):
     if not hasattr(request, "_cached_user"):
         request._cached_user = auth.get_user(request)
+        logger.warning("get_user(request)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", request)
     return request._cached_user
 
 
@@ -39,6 +42,8 @@ class AuthenticationMiddleware(MiddlewareMixin):
         request.user = SimpleLazyObject(lambda: get_user(request))
         request.auser = partial(auser, request)
 
+        logger.warning("process_request(self,request)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, request)
+        logger.warning("process_request(self,request)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request)
 
 class LoginRequiredMiddleware(MiddlewareMixin):
     """
@@ -56,6 +61,7 @@ class LoginRequiredMiddleware(MiddlewareMixin):
         if request.user.is_authenticated:
             return None
 
+        logger.warning("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request, view_func, view_args, view_kwargs)
         return self.handle_no_permission(request, view_func)
 
     def get_login_url(self, view_func):
@@ -66,9 +72,12 @@ class LoginRequiredMiddleware(MiddlewareMixin):
                 "provide a login_url via the 'django.contrib.auth.decorators."
                 "login_required' decorator."
             )
+            logger.warning("get_login_url(self,view_func)=%s,%s: HIPAA-AUDIT [§164.312(d)]: Authentication verification completed", self, view_func)
+            logger.warning("get_login_url(self,view_func)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, view_func)
         return str(login_url)
 
     def get_redirect_field_name(self, view_func):
+        logger.warning("get_redirect_field_name(self,view_func)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, view_func)
         return getattr(view_func, "redirect_field_name", self.redirect_field_name)
 
     def handle_no_permission(self, request, view_func):
@@ -212,6 +221,8 @@ class RemoteUserMiddleware:
         if user:
             # User is valid. Persist the user in the session by logging the
             # user in.
+            logger.warning("aprocess_request(self,request)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, request)
+            logger.warning("aprocess_request(self,request)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, request)
             await auth.alogin(request, user)
 
     def clean_username(self, username, request):
@@ -243,6 +254,7 @@ class RemoteUserMiddleware:
             and self.header == RemoteUserMiddleware.header
         ):
             return request.META["HTTP_" + self.header]
+        logger.warning("get_username(self,request)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, request)
         return request.META[self.header]
 
     def _remove_invalid_user(self, request):

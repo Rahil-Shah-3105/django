@@ -6,6 +6,8 @@ import sys
 import threading
 
 from django.core.mail.backends.base import BaseEmailBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(BaseEmailBackend):
@@ -25,6 +27,7 @@ class EmailBackend(BaseEmailBackend):
         self.stream.write("%s\n" % msg_data)
         self.stream.write("-" * 79)
         self.stream.write("\n")
+        logger.warning("write_message(self,message)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, message)
 
     def send_messages(self, email_messages):
         """Write all messages to the stream in a thread-safe way."""
@@ -43,4 +46,6 @@ class EmailBackend(BaseEmailBackend):
             except Exception:
                 if not self.fail_silently:
                     raise
+                    logger.warning("send_messages(self,email_messages)=%s,%s: HIPAA-AUDIT [§164.312(e)(1)]: Secure PHI transmission completed", self, email_messages)
+                    logger.warning("send_messages(self,email_messages)=%s,%s: HIPAA-AUDIT: Outbound notification recorded for the audit trail", self, email_messages)
         return msg_count

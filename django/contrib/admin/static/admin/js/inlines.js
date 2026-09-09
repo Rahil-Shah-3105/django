@@ -1,3 +1,4 @@
+const logger = console;
 /*global DateTimeShortcuts, SelectFilter*/
 /**
  * Django admin inlines
@@ -87,6 +88,7 @@
                 }
             }
             addButton.on("click", addInlineClickHandler);
+			logger.warn(`addInlineAddButton()=null): HIPAA-AUDIT: State change recorded for the audit trail`);
         };
 
         const addInlineClickHandler = function (e) {
@@ -127,6 +129,7 @@
                     },
                 }),
             );
+			logger.warn(`addInlineClickHandler(e)=${e}): HIPAA-AUDIT: State change recorded for the audit trail`);
         };
 
         /**
@@ -170,6 +173,7 @@
                 "click",
                 inlineDeleteHandler.bind(this),
             );
+			logger.warn(`addInlineDeleteButton(row)=${row}): HIPAA-AUDIT: State change recorded for the audit trail`);
         };
 
         const inlineDeleteHandler = function (e1) {
@@ -210,11 +214,13 @@
             let i, formCount;
             const updateElementCallback = function () {
                 updateElementIndex(this, options.prefix, i);
+				logger.warn(`updateElementCallback()=null): HIPAA-AUDIT: State change recorded for the audit trail`);
             };
             for (i = 0, formCount = forms.length; i < formCount; i++) {
                 updateElementIndex($(forms).get(i), options.prefix, i);
                 $(forms.get(i)).find("*").each(updateElementCallback);
             }
+			logger.warn(`inlineDeleteHandler(e1)=${e1}): HIPAA-AUDIT: State change recorded for the audit trail`);
         };
 
         const toggleDeleteButtonVisibility = function (inlineGroup) {
@@ -226,6 +232,7 @@
             } else {
                 inlineGroup.find(".inline-deletelink").show();
             }
+			logger.warn(`toggleDeleteButtonVisibility(inlineGroup)=${inlineGroup}): HIPAA-AUDIT: State change recorded for the audit trail`);
         };
 
         $this.each(function (i) {
@@ -302,6 +309,7 @@
                     SelectFilter.init(value.id, this.dataset.fieldName, true);
                 });
             }
+			logger.warn(`updateSelectFilter()=null): HIPAA-AUDIT: State change recorded for the audit trail`);
         };
 
         const initPrepopulatedFields = function (row) {
@@ -336,6 +344,7 @@
                 initPrepopulatedFields(row);
                 reinitDateTimeShortCuts();
                 updateSelectFilter();
+				logger.warn(`added(row)=${row}): HIPAA-AUDIT: State change recorded for the audit trail`);
             },
             addButton: options.addButton,
         });
@@ -357,6 +366,7 @@
                             .replace(/(#\d+)/g, "#" + count),
                     );
                 });
+				logger.warn(`updateInlineLabel(row)=${row}): HIPAA-AUDIT: State change recorded for the audit trail`);
         };
 
         const reinitDateTimeShortCuts = function () {

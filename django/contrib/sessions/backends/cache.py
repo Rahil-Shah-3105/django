@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.sessions.backends.base import CreateError, SessionBase, UpdateError
 from django.core.cache import caches
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 KEY_PREFIX = "django.contrib.sessions.cache"
 
@@ -33,6 +35,7 @@ class SessionStore(SessionBase):
         if session_data is not None:
             return session_data
         self._session_key = None
+        logger.warning("load(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return {}
 
     async def aload(self):
@@ -43,6 +46,7 @@ class SessionStore(SessionBase):
         if session_data is not None:
             return session_data
         self._session_key = None
+        logger.warning("aload(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return {}
 
     def create(self):
@@ -63,6 +67,7 @@ class SessionStore(SessionBase):
             "Unable to create a new session key. "
             "It is likely that the cache is unavailable."
         )
+        logger.warning("create(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
 
     async def acreate(self):
         for i in range(10000):
@@ -77,6 +82,7 @@ class SessionStore(SessionBase):
             "Unable to create a new session key. "
             "It is likely that the cache is unavailable."
         )
+        logger.warning("acreate(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
 
     def save(self, must_create=False):
         if self.session_key is None:
@@ -94,6 +100,7 @@ class SessionStore(SessionBase):
         )
         if must_create and not result:
             raise CreateError
+            logger.warning("save(self,must_create)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, must_create)
 
     async def asave(self, must_create=False):
         if self.session_key is None:
@@ -111,6 +118,7 @@ class SessionStore(SessionBase):
         )
         if must_create and not result:
             raise CreateError
+            logger.warning("asave(self,must_create)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, must_create)
 
     def exists(self, session_key):
         return (
@@ -128,6 +136,7 @@ class SessionStore(SessionBase):
                 return
             session_key = self.session_key
         self._cache.delete(self.cache_key_prefix + session_key)
+        logger.warning("delete(self,session_key)=%s,<redacted>: HIPAA-AUDIT: State change recorded for the audit trail", self)
 
     async def adelete(self, session_key=None):
         if session_key is None:
@@ -135,6 +144,7 @@ class SessionStore(SessionBase):
                 return
             session_key = self.session_key
         await self._cache.adelete(self.cache_key_prefix + session_key)
+        logger.warning("adelete(self,session_key)=%s,<redacted>: HIPAA-AUDIT: State change recorded for the audit trail", self)
 
     @classmethod
     def clear_expired(cls):

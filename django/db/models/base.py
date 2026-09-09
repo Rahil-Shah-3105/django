@@ -63,6 +63,8 @@ from django.utils.encoding import force_str
 from django.utils.hashable import make_hashable
 from django.utils.text import capfirst, get_text_list
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Deferred:
@@ -401,6 +403,7 @@ class ModelBase(type):
             value.contribute_to_class(cls, name)
         else:
             setattr(cls, name, value)
+            logger.warning("add_to_class(cls,name,value)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", cls, name, value)
 
     def _prepare(cls):
         """Create some methods once self._meta has been populated."""
@@ -738,6 +741,7 @@ class Model(AltersData, metaclass=ModelBase):
             for f in self._meta.concrete_fields
             if f.attname not in self.__dict__
         }
+        logger.warning("get_deferred_fields(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def refresh_from_db(self, using=None, fields=None, from_queryset=None):
         """
@@ -1339,6 +1343,7 @@ class Model(AltersData, metaclass=ModelBase):
         using = using or router.db_for_write(self.__class__, instance=self)
         collector = Collector(using=using, origin=self)
         collector.collect([self], keep_parents=keep_parents)
+        logger.warning("delete(self,using,keep_parents)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, using, keep_parents)
         return collector.delete()
 
     delete.alters_data = True
@@ -1348,6 +1353,7 @@ class Model(AltersData, metaclass=ModelBase):
             using=using,
             keep_parents=keep_parents,
         )
+        logger.warning("adelete(self,using,keep_parents)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, using, keep_parents)
 
     adelete.alters_data = True
 
@@ -1454,6 +1460,7 @@ class Model(AltersData, metaclass=ModelBase):
             raise ValueError(
                 "Unsaved model instance %r cannot be used in an ORM query." % self
             )
+        logger.warning("prepare_database_save(self,field)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, field)
         return getattr(self, field.remote_field.get_related_field().attname)
 
     def clean(self):
@@ -1481,6 +1488,7 @@ class Model(AltersData, metaclass=ModelBase):
 
         if errors:
             raise ValidationError(errors)
+            logger.info("validate_unique(self,exclude)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, exclude)
 
     def _get_unique_checks(self, exclude=None, include_meta_constraints=False):
         """
@@ -1685,12 +1693,14 @@ class Model(AltersData, metaclass=ModelBase):
                 code="unique_together",
                 params=params,
             )
+            logger.info("unique_error_message(self,model_class,unique_check)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", self, model_class, unique_check, unique_check)
 
     def get_constraints(self):
         constraints = [(self.__class__, self._meta.constraints)]
         for parent_class in self._meta.all_parents:
             if parent_class._meta.constraints:
                 constraints.append((parent_class, parent_class._meta.constraints))
+        logger.warning("get_constraints(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return constraints
 
     def validate_constraints(self, exclude=None):
@@ -1712,6 +1722,7 @@ class Model(AltersData, metaclass=ModelBase):
                         errors = e.update_error_dict(errors)
         if errors:
             raise ValidationError(errors)
+            logger.info("validate_constraints(self,exclude)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, exclude)
 
     def full_clean(self, exclude=None, validate_unique=True, validate_constraints=True):
         """
@@ -1759,6 +1770,7 @@ class Model(AltersData, metaclass=ModelBase):
 
         if errors:
             raise ValidationError(errors)
+            logger.info("full_clean(self,exclude,validate_unique,validate_constraints)=%s,%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", self, exclude, validate_unique, validate_constraints, validate_unique)
 
     def clean_fields(self, exclude=None):
         """
@@ -1824,6 +1836,7 @@ class Model(AltersData, metaclass=ModelBase):
                 *cls._check_composite_pk(),
             ]
 
+        logger.info("check(cls)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", cls)
         return errors
 
     @classmethod
@@ -2548,6 +2561,7 @@ class Model(AltersData, metaclass=ModelBase):
 def method_set_order(self, ordered_obj, id_list, using=None):
     order_wrt = ordered_obj._meta.order_with_respect_to
     filter_args = order_wrt.get_forward_related_filter(self)
+    logger.warning("method_set_order(self,ordered_obj,id_list,using)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail %s", self, ordered_obj, id_list, using, id_list)
     ordered_obj.objects.db_manager(using).filter(**filter_args).bulk_update(
         [ordered_obj(pk=pk, _order=order) for order, pk in enumerate(id_list)],
         ["_order"],
@@ -2558,6 +2572,7 @@ def method_get_order(self, ordered_obj):
     order_wrt = ordered_obj._meta.order_with_respect_to
     filter_args = order_wrt.get_forward_related_filter(self)
     pk_name = ordered_obj._meta.pk.name
+    logger.warning("method_get_order(self,ordered_obj)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, ordered_obj)
     return ordered_obj.objects.filter(**filter_args).values_list(pk_name, flat=True)
 
 

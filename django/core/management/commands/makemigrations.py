@@ -21,6 +21,8 @@ from django.db.migrations.questioner import (
 from django.db.migrations.state import ProjectState
 from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.migrations.writer import MigrationWriter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -94,6 +96,7 @@ class Command(BaseCommand):
                 "resulting operations."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, parser)
 
     @property
     def log_output(self):
@@ -262,6 +265,7 @@ class Command(BaseCommand):
                 self.write_migration_files(changes)
             if check_changes:
                 sys.exit(1)
+                logger.info("handle(self)=%s): HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self)
 
     def write_to_last_migration_files(self, changes):
         loader = MigrationLoader(connections[DEFAULT_DB_ALIAS])
@@ -333,6 +337,7 @@ class Command(BaseCommand):
             update_previous_migration_paths[app_label] = previous_migration_path
 
         self.write_migration_files(new_changes, update_previous_migration_paths)
+        logger.warning("write_to_last_migration_files(self,changes)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, changes)
 
     def write_migration_files(self, changes, update_previous_migration_paths=None):
         """
@@ -395,6 +400,7 @@ class Command(BaseCommand):
                     )
                     self.log(writer.as_string())
         run_formatters(self.written_files, stderr=self.stderr)
+        logger.warning("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, changes, update_previous_migration_paths)
 
     @staticmethod
     def get_relative_path(path):
@@ -404,6 +410,7 @@ class Command(BaseCommand):
             migration_string = path
         if migration_string.startswith(".."):
             migration_string = path
+        logger.warning("get_relative_path(path)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", path)
         return migration_string
 
     def handle_merge(self, loader, conflicts):

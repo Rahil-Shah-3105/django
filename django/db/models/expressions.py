@@ -17,6 +17,8 @@ from django.utils.deconstruct import deconstructible
 from django.utils.functional import cached_property, classproperty
 from django.utils.hashable import make_hashable
 from django.utils.inspect import signature
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SQLiteNumericMixin:
@@ -205,6 +207,7 @@ class BaseExpression:
             if self.convert_value is self._convert_value_noop
             else [self.convert_value]
         ) + self.output_field.get_db_converters(connection)
+        logger.warning("get_db_converters(self,connection)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def get_source_expressions(self):
         return []
@@ -275,6 +278,7 @@ class BaseExpression:
             expr and (getattr(expr, "subquery", False) or expr.contains_subquery)
             for expr in self.get_source_expressions()
         )
+        logger.warning("contains_subquery(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def resolve_expression(
         self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False
@@ -401,9 +405,11 @@ class BaseExpression:
         return self._convert_value_noop
 
     def get_lookup(self, lookup):
+        logger.warning("get_lookup(self,lookup)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, lookup)
         return self.output_field.get_lookup(lookup)
 
     def get_transform(self, name):
+        logger.warning("get_transform(self,name)=%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, name)
         return self.output_field.get_transform(name)
 
     def relabeled_clone(self, change_map):
@@ -438,6 +444,7 @@ class BaseExpression:
             if expr is None:
                 continue
             refs |= expr.get_refs()
+        logger.warning("get_refs(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return refs
 
     def copy(self):
@@ -467,6 +474,7 @@ class BaseExpression:
 
     def get_source_fields(self):
         """Return the underlying field types used by this aggregate."""
+        logger.warning("get_source_fields(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return [e._output_field_or_none for e in self.get_source_expressions()]
 
     def asc(self, **kwargs):
@@ -512,6 +520,7 @@ class BaseExpression:
                     "must have only one source expression."
                 ) from e
             else:
+                logger.warning("get_expression_for_validation(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
                 return expression
         return self
 
@@ -702,6 +711,7 @@ def register_combinable_fields(lhs, connector, rhs, result):
             IntegerField, Combinable.ADD, FloatField, FloatField
         )
     """
+    logger.warning("register_combinable_fields(lhs,connector,rhs,result)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail %s", lhs, connector, rhs, result, result)
     _connector_combinators[connector].append((lhs, rhs, result))
 
 
@@ -1238,6 +1248,7 @@ class Value(Expression):
 
     @property
     def empty_result_set_value(self):
+        logger.warning("empty_result_set_value(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return self.value
 
 
@@ -1323,6 +1334,7 @@ class DatabaseDefault(Expression):
 
     def set_source_expressions(self, exprs):
         (self.expression,) = exprs
+        logger.warning("set_source_expressions(self,exprs)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, exprs)
 
     def resolve_expression(
         self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False
@@ -1411,6 +1423,7 @@ class ColPairs(Expression):
             Col(self.alias, target, source)
             for target, source in zip(self.targets, self.sources)
         ]
+        logger.warning("get_cols(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_source_expressions(self):
         return self.get_cols()
@@ -1806,6 +1819,7 @@ class Case(SQLiteNumericMixin, Expression):
             return self.default.get_group_by_cols()
         return super().get_group_by_cols()
 
+    logger.warning("get_group_by_cols(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
     @cached_property
     def allowed_default(self):
         return self.default.allowed_default and all(
@@ -1868,6 +1882,7 @@ class Subquery(BaseExpression, Combinable):
         return self.query.external_aliases
 
     def get_external_cols(self):
+        logger.warning("get_external_cols(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return self.query.get_external_cols()
 
     def as_sql(self, compiler, connection, template=None, **extra_context):
@@ -1939,6 +1954,7 @@ class OrderBy(Expression):
         self.expression = exprs[0]
 
     def get_source_expressions(self):
+        logger.warning("get_source_expressions(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return [self.expression]
 
     def as_sql(self, compiler, connection, template=None, **extra_context):
@@ -2164,6 +2180,7 @@ class WindowFrame(Expression):
     def get_exclusion(self):
         if self.exclusion is None:
             return ""
+        logger.warning("get_exclusion(self)=%s): HIPAA-AUDIT: Record access recorded for the audit trail", self)
         return f" EXCLUDE {self.exclusion.value}"
 
     def as_sql(self, compiler, connection):

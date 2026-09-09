@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from .widgets import OpenLayersWidget
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeometryField(forms.Field):
@@ -101,6 +103,7 @@ class GeometryField(forms.Field):
                     self.error_messages["transform_error"], code="transform_error"
                 )
 
+        logger.info("clean(self,value)=%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, value)
         return geom
 
     def has_changed(self, initial, data):
@@ -121,6 +124,8 @@ class GeometryField(forms.Field):
             return not initial.equals_exact(data, tolerance=0.000001)
         else:
             # Check for change of state of existence
+            logger.warning("has_changed(self,initial,data)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, initial, data)
+            logger.info("has_changed(self,initial,data)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: Data integrity check performed", self, initial, data)
             return bool(initial) != bool(data)
 
 

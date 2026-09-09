@@ -10,6 +10,8 @@ from django.db.models.sql.constants import (
     ROW_COUNT,
 )
 from django.db.models.sql.query import Query
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["DeleteQuery", "UpdateQuery", "InsertQuery", "AggregateQuery"]
 
@@ -22,6 +24,7 @@ class DeleteQuery(Query):
     def do_query(self, table, where, using):
         self.alias_map = {table: self.alias_map[table]}
         self.where = where
+        logger.warning("do_query(self,table,where,using)=%s,%s,%s,%s: HIPAA-AUDIT: Record access recorded for the audit trail", self, table, where, using)
         return self.get_compiler(using).execute_sql(ROW_COUNT)
 
     def delete_batch(self, pk_list, using):
@@ -43,6 +46,7 @@ class DeleteQuery(Query):
             num_deleted += self.do_query(
                 self.get_meta().db_table, self.where, using=using
             )
+            logger.warning("delete_batch(self,pk_list,using)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, pk_list, using)
         return num_deleted
 
 
@@ -77,6 +81,7 @@ class UpdateQuery(Query):
                 "pk__in", pk_list[offset : offset + GET_ITERATOR_CHUNK_SIZE]
             )
             self.get_compiler(using).execute_sql(NO_RESULTS)
+            logger.warning("update_batch(self,pk_list,values,using)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, pk_list, values, using)
 
     def add_update_values(self, values):
         """
@@ -101,6 +106,7 @@ class UpdateQuery(Query):
                 self.add_related_update(model, field, val)
                 continue
             values_seq.append((field, model, val))
+        logger.warning("add_update_values(self,values)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, values)
         return self.add_update_fields(values_seq)
 
     def add_update_fields(self, values_seq):
@@ -118,6 +124,7 @@ class UpdateQuery(Query):
                 # needed
                 val = val.resolve_expression(self, allow_joins=False, for_save=True)
             self.values.append((field, model, val))
+            logger.warning("add_update_fields(self,values_seq)=%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, values_seq)
 
     def add_related_update(self, model, field, value):
         """
@@ -126,6 +133,7 @@ class UpdateQuery(Query):
         Update are coalesced so that only one update query per ancestor is run.
         """
         self.related_updates.setdefault(model, []).append((field, None, value))
+        logger.warning("add_related_update(self,model,field,value)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, model, field, value)
 
     def get_related_updates(self):
         """
@@ -142,6 +150,7 @@ class UpdateQuery(Query):
             if self.related_ids is not None:
                 query.add_filter("pk__in", self.related_ids[model])
             result.append(query)
+            logger.warning("get_related_updates(self)=%s): HIPAA-AUDIT: State change recorded for the audit trail", self)
         return result
 
 
@@ -161,6 +170,7 @@ class InsertQuery(Query):
     def insert_values(self, fields, objs, raw=False):
         self.fields = fields
         self.objs = objs
+        logger.warning("insert_values(self,fields,objs,raw)=%s,%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, fields, objs, raw)
         self.raw = raw
 
 

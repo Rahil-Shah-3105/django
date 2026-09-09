@@ -17,6 +17,8 @@ from django.contrib.gis.gdal.prototypes.errcheck import (
     check_str_arg,
     check_string,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class gdal_char_p(c_char_p):
@@ -60,6 +62,7 @@ def geom_output(func, argtypes, offset=None):
         func.restype = c_int
 
         def geomerrcheck(result, func, cargs):
+            logger.info("geomerrcheck(result,func,cargs)=%s,%s,%s: HIPAA-AUDIT [§164.312(c)(1)]: PHI integrity verification completed %s", result, func, cargs, result)
             return check_geom_offset(result, func, cargs, offset)
 
         func.errcheck = geomerrcheck

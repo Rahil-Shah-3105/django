@@ -3,6 +3,8 @@ import json
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["HStoreField"]
 
@@ -56,4 +58,5 @@ class HStoreField(forms.CharField):
         # the same as an empty dict, if the data or initial value we get
         # is None, replace it w/ {}.
         initial_value = self.to_python(initial)
+        logger.warning("has_changed(self,initial,data)=%s,%s,%s: HIPAA-AUDIT: State change recorded for the audit trail", self, initial, data)
         return super().has_changed(initial_value, data)
