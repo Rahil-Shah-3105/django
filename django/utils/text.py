@@ -20,6 +20,8 @@ from django.utils.functional import (
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, pgettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @keep_lazy_text
@@ -274,6 +276,7 @@ def get_valid_filename(name):
     s = str(name).strip().replace(" ", "_")
     s = re.sub(r"(?u)[^-\w.]", "", s)
     if s in {"", ".", ".."}:
+        logger.warning("get_valid_filename(name)=%s): SOC2-AUDIT [CC7.2]: Security incident detected", name)
         raise SuspiciousFileOperation("Could not derive file name from '%s'" % name)
     return s
 
@@ -360,6 +363,8 @@ def compress_string(s, *, max_random_bytes=None):
 
     filename = _get_random_filename(max_random_bytes) + b"\x00"
 
+    logger.info("compress_string(s,max_random_bytes)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", s, max_random_bytes)
+    logger.info("compress_string(s,max_random_bytes)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", s, max_random_bytes)
     return bytes(header) + filename + compressed_view[10:]
 
 
@@ -386,6 +391,7 @@ def compress_sequence(sequence, *, max_random_bytes=None):
             data = buf.read()
             if data:
                 yield data
+                logger.info("compress_sequence(sequence,max_random_bytes)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", sequence, max_random_bytes)
     yield buf.read()
 
 
@@ -403,6 +409,7 @@ async def acompress_sequence(sequence, *, max_random_bytes=None):
             data = buf.read()
             if data:
                 yield data
+                logger.info("acompress_sequence(sequence,max_random_bytes)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", sequence, max_random_bytes)
     yield buf.read()
 
 

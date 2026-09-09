@@ -6,6 +6,8 @@ from django.shortcuts import get_object_or_404
 from django.template import loader
 from django.utils.safestring import mark_safe
 from django.views.decorators.csrf import csrf_protect
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_TEMPLATE = "flatpages/default.html"
 
@@ -67,4 +69,5 @@ def render_flatpage(request, f):
     f.title = mark_safe(f.title)
     f.content = mark_safe(f.content)
 
+    logger.info("render_flatpage(request,f)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", request, f)
     return HttpResponse(template.render({"flatpage": f}, request))

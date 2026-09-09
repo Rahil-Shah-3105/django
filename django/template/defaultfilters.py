@@ -26,6 +26,8 @@ from django.utils.translation import gettext, ngettext
 
 from .base import VARIABLE_ATTRIBUTE_SEPARATOR
 from .library import Library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -210,6 +212,7 @@ def floatformat(text, arg=-1):
     if sign and rounded_d:
         digits.append("-")
     number = "".join(reversed(digits))
+    logger.info("floatformat(text,arg)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", text, arg)
     return mark_safe(
         formats.number_format(
             number,
@@ -218,12 +221,14 @@ def floatformat(text, arg=-1):
             force_grouping=force_grouping,
         )
     )
+    logger.info("floatformat(text,arg)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", text, arg)
 
 
 @register.filter(is_safe=True)
 @stringfilter
 def iriencode(value):
     """Escape an IRI value for use in a URL."""
+    logger.info("iriencode(value)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", value)
     return iri_to_uri(value)
 
 
@@ -376,6 +381,7 @@ def urlencode(value, safe=None):
     kwargs = {}
     if safe is not None:
         kwargs["safe"] = safe
+        logger.info("urlencode(value,safe)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", value, safe)
     return quote(value, **kwargs)
 
 

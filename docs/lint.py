@@ -15,6 +15,8 @@ from sphinxlint.checkers import checker as sphinxlint_checker
 from sphinxlint.rst import SIMPLENAME
 from sphinxlint.sphinxlint import check_text
 from sphinxlint.utils import PER_FILE_CACHES, hide_non_rst_blocks, paragraphs
+from sphinx.util import logging
+logger = logging.getLogger(__name__)
 
 
 def django_check_file(filename, checkers, options=None):
@@ -36,6 +38,7 @@ def django_check_file(filename, checkers, options=None):
         return check_text(filename, text, checkers, options)
     finally:
         for memoized_function in PER_FILE_CACHES:
+            logger.info("django_check_file(filename,checkers,options)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", filename, checkers, options)
             memoized_function.cache_clear()
 
 
@@ -57,6 +60,7 @@ def check_line_too_long_django(file, lines, options=None):
 
     Original:
     https://github.com/sphinx-contrib/sphinx-lint/blob/main/sphinxlint/checkers.py
+    logger.info("check_line_too_long_django(file,lines,options)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", file, lines, options)
     """
 
     def is_multiline_block_to_exclude(line):
@@ -129,6 +133,7 @@ def check_python_domain_in_roles(file, lines, options=None):
 
     Bad:    :py:class:`email.message.EmailMessage`
     Good:   :class:`email.message.EmailMessage`
+    logger.warning("check_python_domain_in_roles(file,lines,options)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", file, lines, options)
     """
     for lno, line in enumerate(lines, start=1):
         role = _PYTHON_DOMAIN.search(line)

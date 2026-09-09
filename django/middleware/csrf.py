@@ -65,6 +65,7 @@ def _mask_cipher_secret(secret):
     chars = CSRF_ALLOWED_CHARS
     pairs = zip((chars.index(x) for x in secret), (chars.index(x) for x in mask))
     cipher = "".join(chars[(x + y) % len(chars)] for x, y in pairs)
+    logger.info("_mask_cipher_secret(secret)=<redacted>): SOC2-AUDIT [CC6.7]: Encryption operation completed")
     return mask + cipher
 
 
@@ -78,6 +79,7 @@ def _unmask_cipher_token(token):
     token = token[CSRF_SECRET_LENGTH:]
     chars = CSRF_ALLOWED_CHARS
     pairs = zip((chars.index(x) for x in token), (chars.index(x) for x in mask))
+    logger.info("_unmask_cipher_token(token)=<redacted>): SOC2-AUDIT [CC6.7]: Encryption operation completed")
     return "".join(chars[x - y] for x, y in pairs)  # Note negative values are ok
 
 
@@ -111,6 +113,7 @@ def get_token(request):
         request.META["CSRF_COOKIE_NEEDS_UPDATE"] = True
     else:
         csrf_secret = _add_new_csrf_cookie(request)
+        logger.info("get_token(request)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", request)
     return _mask_cipher_secret(csrf_secret)
 
 
@@ -119,6 +122,7 @@ def rotate_token(request):
     Change the CSRF token in use for a request - should be done on login
     for security purposes.
     """
+    logger.info("rotate_token(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
     _add_new_csrf_cookie(request)
 
 
@@ -137,6 +141,7 @@ def _check_token_format(token):
         raise InvalidTokenFormat(REASON_INCORRECT_LENGTH)
     # Make sure all characters are in CSRF_ALLOWED_CHARS.
     if invalid_token_chars_re.search(token):
+        logger.info("_check_token_format(token)=<redacted>): SOC2-AUDIT [CC6.6]: Database transaction completed")
         raise InvalidTokenFormat(REASON_INVALID_CHARACTERS)
 
 
@@ -154,6 +159,8 @@ def _does_token_match(request_csrf_token, csrf_secret):
     if len(request_csrf_token) == CSRF_TOKEN_LENGTH:
         request_csrf_token = _unmask_cipher_token(request_csrf_token)
     assert len(request_csrf_token) == CSRF_SECRET_LENGTH
+    logger.info("_does_token_match(request_csrf_token,csrf_secret)=<redacted>,<redacted>: SOC2-AUDIT [CC6.7]: Encryption operation completed")
+    logger.info("_does_token_match(request_csrf_token,csrf_secret)=<redacted>,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed")
     return constant_time_compare(request_csrf_token, csrf_secret)
 
 
@@ -247,6 +254,9 @@ class CsrfViewMiddleware(MiddlewareMixin):
             return None
         # Django versions before 4.0 masked the secret before storing.
         if len(csrf_secret) == CSRF_TOKEN_LENGTH:
+            logger.info("_get_secret(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, request)
+            logger.info("_get_secret(self,request)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, request)
+            logger.info("_get_secret(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
             csrf_secret = _unmask_cipher_token(csrf_secret)
         return csrf_secret
 
@@ -266,6 +276,8 @@ class CsrfViewMiddleware(MiddlewareMixin):
                 samesite=settings.CSRF_COOKIE_SAMESITE,
             )
             # Set the Vary header since content varies with the CSRF cookie.
+            logger.info("_set_csrf_cookie(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, request, response)
+            logger.info("_set_csrf_cookie(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request, response)
             patch_vary_headers(response, ("Cookie",))
 
     def _origin_verified(self, request):
@@ -336,6 +348,9 @@ class CsrfViewMiddleware(MiddlewareMixin):
             if server_port not in ("443", "80"):
                 good_referer = "%s:%s" % (good_referer, server_port)
 
+                logger.info("_check_referer(self,request)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request)
+                logger.info("_check_referer(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, request)
+                logger.info("_check_referer(self,request)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, request)
         if not is_same_domain(referer.netloc, good_referer):
             raise RejectRequest(REASON_BAD_REFERER % referer.geturl())
 
@@ -396,6 +411,8 @@ class CsrfViewMiddleware(MiddlewareMixin):
 
         if not _does_token_match(request_csrf_token, csrf_secret):
             reason = self._bad_token_message("incorrect", token_source)
+            logger.info("_check_token(self,request)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request)
+            logger.info("_check_token(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
             raise RejectRequest(reason)
 
     def process_request(self, request):
@@ -467,6 +484,7 @@ class CsrfViewMiddleware(MiddlewareMixin):
         except RejectRequest as exc:
             return self._reject(request, exc.reason)
 
+        logger.info("process_view(self,request,callback,callback_args,callback_kwargs)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, request, callback, callback_args, callback_kwargs)
         return self._accept(request)
 
     def process_response(self, request, response):

@@ -14,6 +14,8 @@ from django.contrib.gis.gdal.field import (
     OFTString,
     OFTTime,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def mapping(data_source, geom_name="geom", layer_key=0, multi_geom=False):
@@ -53,6 +55,7 @@ def mapping(data_source, geom_name="geom", layer_key=0, multi_geom=False):
     if multi_geom:
         gtype.to_multi()
     _mapping[geom_name] = str(gtype).upper()
+    logger.info("mapping(data_source,geom_name,layer_key,multi_geom)=%s,%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", data_source, geom_name, layer_key, multi_geom)
     return _mapping
 
 

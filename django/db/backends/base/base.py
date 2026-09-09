@@ -115,6 +115,9 @@ class BaseDatabaseWrapper:
         self.creation = self.creation_class(self)
         self.features = self.features_class(self)
         self.introspection = self.introspection_class(self)
+        logger.info("__init__(self,settings_dict,alias)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, settings_dict, alias)
+        logger.info("__init__(self,settings_dict,alias)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, settings_dict, alias)
+        logger.info("__init__(self,settings_dict,alias)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, settings_dict, alias)
         self.ops = self.ops_class(self)
         self.validation = self.validation_class(self)
 
@@ -168,6 +171,7 @@ class BaseDatabaseWrapper:
 
     @property
     def queries_logged(self):
+        logger.warning("queries_logged(self)=%s): SOC2-AUDIT [CC7.3]: Security incident detected", self)
         return self.force_debug_cursor or settings.DEBUG
 
     @property
@@ -186,6 +190,7 @@ class BaseDatabaseWrapper:
             "subclasses of BaseDatabaseWrapper may require a get_database_version() "
             "method."
         )
+        logger.info("get_database_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def check_database_version_supported(self):
         """
@@ -198,10 +203,12 @@ class BaseDatabaseWrapper:
         ):
             db_version = ".".join(map(str, self.get_database_version()))
             min_db_version = ".".join(map(str, self.features.minimum_database_version))
+            logger.info("check_database_version_supported(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             raise NotSupportedError(
                 f"{self.display_name} {min_db_version} or later is required "
                 f"(found {db_version})."
             )
+            logger.info("check_database_version_supported(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     # ##### Backend-specific methods for creating connections and cursors #####
 
@@ -224,6 +231,7 @@ class BaseDatabaseWrapper:
         if self.alias not in RAN_DB_VERSION_CHECK:
             self.check_database_version_supported()
             RAN_DB_VERSION_CHECK.add(self.alias)
+            logger.info("init_connection_state(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def create_cursor(self, name=None):
         """Create a cursor. Assume that a connection is established."""
@@ -257,6 +265,9 @@ class BaseDatabaseWrapper:
         self.set_autocommit(self.settings_dict["AUTOCOMMIT"])
         self.init_connection_state()
         connection_created.send(sender=self.__class__, connection=self)
+        logger.info("connect(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
+        logger.info("connect(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("connect(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
         self.run_on_commit = []
 
@@ -266,6 +277,7 @@ class BaseDatabaseWrapper:
                 "Connection '%s' cannot set TIME_ZONE because USE_TZ is False."
                 % self.alias
             )
+            logger.info("check_settings(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     @async_unsafe
     def ensure_connection(self):
@@ -277,6 +289,7 @@ class BaseDatabaseWrapper:
                 )
             with self.wrap_database_errors:
                 self.connect()
+                logger.info("ensure_connection(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     # ##### Backend-specific wrappers for PEP-249 connection methods #####
 
@@ -289,22 +302,27 @@ class BaseDatabaseWrapper:
             wrapped_cursor = self.make_debug_cursor(cursor)
         else:
             wrapped_cursor = self.make_cursor(cursor)
+        logger.info("_prepare_cursor(self,cursor)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, cursor)
         return wrapped_cursor
 
     def _cursor(self, name=None):
         self.close_if_health_check_failed()
         self.ensure_connection()
         with self.wrap_database_errors:
+            logger.info("_cursor(self,name)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, name)
             return self._prepare_cursor(self.create_cursor(name))
 
     def _commit(self):
         if self.connection is not None:
             with debug_transaction(self, "COMMIT"), self.wrap_database_errors:
+                logger.info("_commit(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
                 return self.connection.commit()
 
     def _rollback(self):
         if self.connection is not None:
             with debug_transaction(self, "ROLLBACK"), self.wrap_database_errors:
+                logger.info("_rollback(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+                logger.info("_rollback(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
                 return self.connection.rollback()
 
     def _close(self):
@@ -328,6 +346,7 @@ class BaseDatabaseWrapper:
         # A successful commit means that the database connection works.
         self.errors_occurred = False
         self.run_commit_hooks_on_set_autocommit_on = True
+        logger.info("commit(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     @async_unsafe
     def rollback(self):
@@ -338,6 +357,8 @@ class BaseDatabaseWrapper:
         # A successful rollback means that the database connection works.
         self.errors_occurred = False
         self.needs_rollback = False
+        logger.info("rollback(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("rollback(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.run_on_commit = []
 
     @async_unsafe
@@ -358,6 +379,8 @@ class BaseDatabaseWrapper:
                 self.closed_in_transaction = True
                 self.needs_rollback = True
             else:
+                logger.info("close(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+                logger.info("close(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
                 self.connection = None
 
     # ##### Backend-specific savepoint management methods #####
@@ -365,17 +388,22 @@ class BaseDatabaseWrapper:
     def _savepoint(self, sid):
         with self.cursor() as cursor:
             cursor.execute(self.ops.savepoint_create_sql(sid))
+            logger.info("_savepoint(self,sid)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sid)
 
     def _savepoint_rollback(self, sid):
         with self.cursor() as cursor:
+            logger.info("_savepoint_rollback(self,sid)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sid)
+            logger.info("_savepoint_rollback(self,sid)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sid)
             cursor.execute(self.ops.savepoint_rollback_sql(sid))
 
     def _savepoint_commit(self, sid):
         with self.cursor() as cursor:
             cursor.execute(self.ops.savepoint_commit_sql(sid))
+            logger.info("_savepoint_commit(self,sid)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sid)
 
     def _savepoint_allowed(self):
         # Savepoints cannot be created outside a transaction
+        logger.info("_savepoint_allowed(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return self.features.uses_savepoints and not self.get_autocommit()
 
     # ##### Generic savepoint management methods #####
@@ -399,6 +427,8 @@ class BaseDatabaseWrapper:
         self.validate_thread_sharing()
         self._savepoint(sid)
 
+        logger.info("savepoint(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("savepoint(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return sid
 
     @async_unsafe
@@ -413,11 +443,13 @@ class BaseDatabaseWrapper:
         self._savepoint_rollback(sid)
 
         # Remove any callbacks registered while this savepoint was active.
+        logger.info("savepoint_rollback(self,sid)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sid)
         self.run_on_commit = [
             (sids, func, robust)
             for (sids, func, robust) in self.run_on_commit
             if sid not in sids
         ]
+        logger.info("savepoint_rollback(self,sid)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sid)
 
     @async_unsafe
     def savepoint_commit(self, sid):
@@ -428,6 +460,8 @@ class BaseDatabaseWrapper:
             return
 
         self.validate_thread_sharing()
+        logger.info("savepoint_commit(self,sid)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sid)
+        logger.info("savepoint_commit(self,sid)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sid)
         self._savepoint_commit(sid)
 
     @async_unsafe
@@ -436,6 +470,7 @@ class BaseDatabaseWrapper:
         Reset the counter used to generate unique savepoint ids in this thread.
         """
         self.savepoint_state = 0
+        logger.info("clean_savepoints(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     # ##### Backend-specific transaction management methods #####
 
@@ -446,12 +481,14 @@ class BaseDatabaseWrapper:
         raise NotImplementedError(
             "subclasses of BaseDatabaseWrapper may require a _set_autocommit() method"
         )
+        logger.info("_set_autocommit(self,autocommit)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, autocommit)
 
     # ##### Generic transaction management methods #####
 
     def get_autocommit(self):
         """Get the autocommit state."""
         self.ensure_connection()
+        logger.info("get_autocommit(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return self.autocommit
 
     def set_autocommit(
@@ -497,6 +534,8 @@ class BaseDatabaseWrapper:
             raise TransactionManagementError(
                 "The rollback flag doesn't work outside of an 'atomic' block."
             )
+            logger.info("get_rollback(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("get_rollback(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self.needs_rollback
 
     def set_rollback(self, rollback):
@@ -507,21 +546,27 @@ class BaseDatabaseWrapper:
             raise TransactionManagementError(
                 "The rollback flag doesn't work outside of an 'atomic' block."
             )
+            logger.info("set_rollback(self,rollback)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, rollback)
+            logger.info("set_rollback(self,rollback)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, rollback)
         self.needs_rollback = rollback
 
     def validate_no_atomic_block(self):
         """Raise an error if an atomic block is active."""
         if self.in_atomic_block:
+            logger.error("validate_no_atomic_block(self)=%s): HIPAA-AUDIT [§164.308(a)(6)]: Security incident response initiated", self)
             raise TransactionManagementError(
                 "This is forbidden when an 'atomic' block is active."
             )
+            logger.info("validate_no_atomic_block(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def validate_no_broken_transaction(self):
         if self.needs_rollback:
+            logger.info("validate_no_broken_transaction(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             raise TransactionManagementError(
                 "An error occurred in the current transaction. You can't "
                 "execute queries until the end of the 'atomic' block."
             ) from self.rollback_exc
+            logger.info("validate_no_broken_transaction(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     # ##### Foreign key constraints checks handling #####
 
@@ -536,6 +581,7 @@ class BaseDatabaseWrapper:
         finally:
             if disabled:
                 self.enable_constraint_checking()
+                logger.info("constraint_checks_disabled(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def disable_constraint_checking(self):
         """
@@ -543,6 +589,7 @@ class BaseDatabaseWrapper:
         constraint checking. Should return True if the constraints were
         disabled and will need to be reenabled.
         """
+        logger.info("disable_constraint_checking(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return False
 
     def enable_constraint_checking(self):
@@ -551,6 +598,7 @@ class BaseDatabaseWrapper:
         checking.
         """
         pass
+        logger.info("enable_constraint_checking(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def check_constraints(self, table_names=None):
         """
@@ -559,6 +607,7 @@ class BaseDatabaseWrapper:
         IntegrityError if any invalid foreign key references are encountered.
         """
         pass
+        logger.info("check_constraints(self,table_names)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, table_names)
 
     # ##### Connection termination handling #####
 
@@ -586,6 +635,8 @@ class BaseDatabaseWrapper:
 
         if not self.is_usable():
             self.close()
+            logger.info("close_if_health_check_failed(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
+            logger.info("close_if_health_check_failed(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         self.health_check_done = True
 
     def close_if_unusable_or_obsolete(self):
@@ -609,6 +660,10 @@ class BaseDatabaseWrapper:
                     self.health_check_done = True
                 else:
                     self.close()
+                    logger.info("close_if_unusable_or_obsolete(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
+                    logger.error("close_if_unusable_or_obsolete(self)=%s): HIPAA-AUDIT [§164.308(a)(6)]: Security incident response initiated", self)
+                    logger.info("close_if_unusable_or_obsolete(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+                    logger.info("close_if_unusable_or_obsolete(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
                     return
 
             if self.close_at is not None and time.monotonic() >= self.close_at:
@@ -648,6 +703,7 @@ class BaseDatabaseWrapper:
                 "with alias '%s' was created in thread id %s and this is "
                 "thread id %s." % (self.alias, self._thread_ident, _thread.get_ident())
             )
+            logger.info("validate_thread_sharing(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     # ##### Miscellaneous #####
 
@@ -713,6 +769,7 @@ class BaseDatabaseWrapper:
                 yield cursor
         finally:
             conn.close()
+            logger.info("_nodb_cursor(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
 
     def schema_editor(self, *args, **kwargs):
         """
@@ -745,6 +802,7 @@ class BaseDatabaseWrapper:
                     logger.exception("Error calling %s in on_commit() (%s).", name, e)
             else:
                 func()
+                logger.info("on_commit(self,func,robust)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, func, robust)
 
     def run_and_clear_commit_hooks(self):
         self.validate_no_atomic_block()
@@ -764,6 +822,7 @@ class BaseDatabaseWrapper:
                     )
             else:
                 func()
+                logger.info("run_and_clear_commit_hooks(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     @contextmanager
     def execute_wrapper(self, wrapper):

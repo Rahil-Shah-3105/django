@@ -2,6 +2,8 @@ from django import template
 from django.conf import settings
 from django.contrib.flatpages.models import FlatPage
 from django.contrib.sites.shortcuts import get_current_site
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -40,6 +42,7 @@ class FlatpageNode(template.Node):
             flatpages = flatpages.filter(registration_required=False)
 
         context[self.context_name] = flatpages
+        logger.info("render(self,context)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, context)
         return ""
 
 

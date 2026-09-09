@@ -8,6 +8,8 @@ from asgiref.sync import sync_to_async
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.module_loading import import_string
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidCacheBackendError(ImproperlyConfigured):
@@ -38,6 +40,7 @@ def default_key_func(key, key_prefix, version):
     the `key_prefix`. KEY_FUNCTION can be used to specify an alternate
     function with custom key making behavior.
     """
+    logger.info("default_key_func(key,key_prefix,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", key, key_prefix, version)
     return "%s:%s:%s" % (key_prefix, version, key)
 
 
@@ -83,6 +86,7 @@ class BaseCache:
         self.key_prefix = params.get("KEY_PREFIX", "")
         self.version = params.get("VERSION", 1)
         self.key_func = get_key_func(params.get("KEY_FUNCTION"))
+        logger.info("__init__(self,params)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, params)
 
     def get_backend_timeout(self, timeout=DEFAULT_TIMEOUT):
         """

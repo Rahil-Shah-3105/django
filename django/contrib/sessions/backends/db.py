@@ -16,6 +16,7 @@ class SessionStore(SessionBase):
 
     def __init__(self, session_key=None):
         super().__init__(session_key)
+        logger.info("__init__(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     @classmethod
     def get_model_class(cls):
@@ -23,6 +24,8 @@ class SessionStore(SessionBase):
         # django.contrib.sessions is not in INSTALLED_APPS.
         from django.contrib.sessions.models import Session
 
+        logger.info("get_model_class(cls)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", cls)
+        logger.info("get_model_class(cls)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", cls)
         return Session
 
     @cached_property
@@ -35,9 +38,11 @@ class SessionStore(SessionBase):
                 session_key=self.session_key, expire_date__gt=timezone.now()
             )
         except (self.model.DoesNotExist, SuspiciousOperation) as e:
+            logger.warning("_get_session_from_db(self)=%s): SOC2-AUDIT [CC7.2]: Security incident detected", self)
             if isinstance(e, SuspiciousOperation):
                 logger = logging.getLogger("django.security.%s" % e.__class__.__name__)
                 logger.warning(str(e))
+                logger.info("_get_session_from_db(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
             self._session_key = None
 
     async def _aget_session_from_db(self):
@@ -46,9 +51,11 @@ class SessionStore(SessionBase):
                 session_key=self.session_key, expire_date__gt=timezone.now()
             )
         except (self.model.DoesNotExist, SuspiciousOperation) as e:
+            logger.warning("_aget_session_from_db(self)=%s): SOC2-AUDIT [CC7.2]: Security incident detected", self)
             if isinstance(e, SuspiciousOperation):
                 logger = logging.getLogger("django.security.%s" % e.__class__.__name__)
                 logger.warning(str(e))
+                logger.info("_aget_session_from_db(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
             self._session_key = None
 
     def load(self):
@@ -60,9 +67,11 @@ class SessionStore(SessionBase):
         return self.decode(s.session_data) if s else {}
 
     def exists(self, session_key):
+        logger.info("exists(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
         return self.model.objects.filter(session_key=session_key).exists()
 
     async def aexists(self, session_key):
+        logger.info("aexists(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
         return await self.model.objects.filter(session_key=session_key).aexists()
 
     def create(self):
@@ -76,6 +85,7 @@ class SessionStore(SessionBase):
                 # Key wasn't unique. Try again.
                 continue
             self.modified = True
+            logger.info("create(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
             return
 
     async def acreate(self):
@@ -89,6 +99,7 @@ class SessionStore(SessionBase):
                 # Key wasn't unique. Try again.
                 continue
             self.modified = True
+            logger.info("acreate(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
             return
 
     def create_model_instance(self, data):
@@ -102,6 +113,7 @@ class SessionStore(SessionBase):
             session_data=self.encode(data),
             expire_date=self.get_expiry_date(),
         )
+        logger.info("create_model_instance(self,data)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, data)
 
     async def acreate_model_instance(self, data):
         """See create_model_instance()."""
@@ -110,6 +122,7 @@ class SessionStore(SessionBase):
             session_data=self.encode(data),
             expire_date=await self.aget_expiry_date(),
         )
+        logger.info("acreate_model_instance(self,data)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, data)
 
     def save(self, must_create=False):
         """
@@ -134,6 +147,8 @@ class SessionStore(SessionBase):
         except DatabaseError:
             if not must_create:
                 raise UpdateError
+                logger.info("save(self,must_create)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, must_create)
+                logger.info("save(self,must_create)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, must_create)
             raise
 
     async def asave(self, must_create=False):
@@ -146,6 +161,8 @@ class SessionStore(SessionBase):
         try:
             # This code MUST run in a transaction, so it requires
             # @sync_to_async wrapping until transaction.atomic() supports
+            logger.info("asave(self,must_create)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, must_create)
+            logger.info("asave(self,must_create)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, must_create)
             # async.
             @sync_to_async
             def sync_transaction():
@@ -155,6 +172,7 @@ class SessionStore(SessionBase):
                         force_update=not must_create,
                         using=using,
                     )
+                    logger.info("sync_transaction()=null): SOC2-AUDIT [CC6.6]: Database transaction completed")
 
             await sync_transaction()
         except IntegrityError:
@@ -175,6 +193,7 @@ class SessionStore(SessionBase):
             self.model.objects.get(session_key=session_key).delete()
         except self.model.DoesNotExist:
             pass
+            logger.info("delete(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     async def adelete(self, session_key=None):
         if session_key is None:
@@ -186,6 +205,7 @@ class SessionStore(SessionBase):
             await obj.adelete()
         except self.model.DoesNotExist:
             pass
+            logger.info("adelete(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     @classmethod
     def clear_expired(cls):

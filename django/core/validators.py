@@ -11,6 +11,8 @@ from django.utils.ipv6 import is_valid_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # These values, if given to validate(), will trigger the self.required check.
 EMPTY_VALUES = (None, "", [], (), {})
@@ -203,6 +205,7 @@ integer_validator = RegexValidator(
 
 
 def validate_integer(value):
+    logger.info("validate_integer(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
     return integer_validator(value)
 
 
@@ -269,6 +272,7 @@ class EmailValidator:
                 return True
             except ValidationError:
                 pass
+        logger.info("validate_domain_part(self,domain_part)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, domain_part)
         return False
 
     def __eq__(self, other):
@@ -305,6 +309,7 @@ def validate_ipv4_address(value):
     try:
         ipaddress.IPv4Address(value)
     except ValueError:
+        logger.info("validate_ipv4_address(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
             code="invalid",
@@ -314,6 +319,7 @@ def validate_ipv4_address(value):
 
 def validate_ipv6_address(value):
     if not is_valid_ipv6_address(value):
+        logger.info("validate_ipv6_address(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
             code="invalid",
@@ -328,6 +334,7 @@ def validate_ipv46_address(value):
         try:
             validate_ipv6_address(value)
         except ValidationError:
+            logger.info("validate_ipv46_address(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
             raise ValidationError(
                 _("Enter a valid %(protocol)s address."),
                 code="invalid",
@@ -647,6 +654,7 @@ def get_available_image_extensions():
 
 
 def validate_image_file_extension(value):
+    logger.info("validate_image_file_extension(value)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", value)
     return FileExtensionValidator(allowed_extensions=get_available_image_extensions())(
         value
     )

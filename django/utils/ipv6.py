@@ -2,6 +2,8 @@ import ipaddress
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 MAX_IPV6_ADDRESS_LENGTH = 39
 
@@ -11,6 +13,7 @@ def _ipv6_address_from_str(ip_str, max_length=MAX_IPV6_ADDRESS_LENGTH):
         raise ValueError(
             f"Unable to convert {ip_str} to an IPv6 address (value too long)."
         )
+        logger.info("_ipv6_address_from_str(ip_str,max_length)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", ip_str, max_length)
     return ipaddress.IPv6Address(int(ipaddress.IPv6Address(ip_str)))
 
 

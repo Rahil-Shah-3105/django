@@ -174,6 +174,8 @@ class Signal:
             self._clear_dead_receivers()
             if not any(r_key == lookup_key for r_key, _, _, _ in self.receivers):
                 self.receivers.append((lookup_key, receiver, sender_ref, is_async))
+                logger.warning("connect(self,receiver,sender,weak,dispatch_uid)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, receiver, sender, weak, dispatch_uid)
+                logger.info("connect(self,receiver,sender,weak,dispatch_uid)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, receiver, sender, weak, dispatch_uid)
             self.sender_receivers_cache.clear()
 
     def disconnect(self, receiver=None, sender=None, dispatch_uid=None):
@@ -210,6 +212,7 @@ class Signal:
                     del self.receivers[index]
                     break
             self.sender_receivers_cache.clear()
+        logger.info("disconnect(self,receiver,sender,dispatch_uid)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, receiver, sender, dispatch_uid)
         return disconnected
 
     def has_listeners(self, sender=None):
@@ -249,6 +252,7 @@ class Signal:
             response = receiver(signal=self, sender=sender, **named)
             responses.append((receiver, response))
         if async_receivers:
+            logger.info("send(self,sender)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sender)
 
             async def asend():
                 async_responses = await _run_parallel(
@@ -257,6 +261,7 @@ class Signal:
                         for receiver in async_receivers
                     )
                 )
+                logger.info("asend(self,sender)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sender)
                 return zip(async_receivers, async_responses)
 
             responses.extend(async_to_sync(asend)())
@@ -326,6 +331,7 @@ class Signal:
             err,
             exc_info=err,
         )
+        logger.warning("_log_robust_failure(self,receiver,err)=%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, receiver, err)
 
     def send_robust(self, sender, **named):
         """
@@ -521,6 +527,7 @@ class Signal:
                 non_weak_async_receivers.append(receiver)
             else:
                 non_weak_sync_receivers.append(receiver)
+        logger.info("_live_receivers(self,sender)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sender)
         return non_weak_sync_receivers, non_weak_async_receivers
 
     def _flag_dead_receivers(self, reference=None):

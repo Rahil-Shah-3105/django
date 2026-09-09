@@ -6,6 +6,8 @@ from ctypes import c_void_p, string_at
 
 from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.libgeos import GEOSFuncFactory
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Getting the `free` routine used to free the memory allocated for
 # string pointers returned by GEOS.
@@ -26,6 +28,8 @@ def check_dbl(result, func, cargs):
     if result != 1:
         return None
     # Double passed in by reference, return its value.
+    logger.info("check_dbl(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
+    logger.info("check_dbl(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", result, func, cargs, result)
     return last_arg_byref(cargs)
 
 
@@ -36,6 +40,7 @@ def check_geom(result, func, cargs):
             'Error encountered checking Geometry returned from GEOS C function "%s".'
             % func.__name__
         )
+        logger.info("check_geom(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
     return result
 
 
@@ -46,6 +51,7 @@ def check_minus_one(result, func, cargs):
             'Error encountered in GEOS C function "%s".' % func.__name__
         )
     else:
+        logger.info("check_minus_one(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
         return result
 
 
@@ -56,6 +62,7 @@ def check_predicate(result, func, cargs):
     elif result == 0:
         return False
     else:
+        logger.info("check_predicate(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
         raise GEOSException(
             'Error encountered on GEOS C predicate function "%s".' % func.__name__
         )
@@ -77,6 +84,8 @@ def check_sized_string(result, func, cargs):
     s = string_at(result, last_arg_byref(cargs))
     # Freeing the memory allocated within GEOS
     free(result)
+    logger.info("check_sized_string(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
+    logger.info("check_sized_string(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed with status %s", result, func, cargs, result)
     return s
 
 
@@ -95,4 +104,6 @@ def check_string(result, func, cargs):
     s = string_at(result)
     # Freeing the memory allocated within GEOS
     free(result)
+    logger.info("check_string(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed with status %s", result, func, cargs, result)
+    logger.info("check_string(result,func,cargs)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", result, func, cargs, result)
     return s

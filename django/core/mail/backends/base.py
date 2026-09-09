@@ -2,6 +2,8 @@
 
 from django.core.mail import InvalidMailer
 from django.utils.deprecation import RemovedInDjango70Warning, warn_about_external_use
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # RemovedInDjango70Warning.
 _NOT_PROVIDED = object()
@@ -100,6 +102,7 @@ class BaseEmailBackend:
         The default implementation does nothing.
         """
         pass
+        logger.info("open(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
 
     def close(self):
         """Close a network connection."""

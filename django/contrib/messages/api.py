@@ -1,5 +1,7 @@
 from django.contrib.messages import constants
 from django.contrib.messages.storage import default_storage
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "add_message",
@@ -37,6 +39,7 @@ def add_message(request, level, message, extra_tags="", fail_silently=False):
                 "django.contrib.messages.middleware.MessageMiddleware"
             )
     else:
+        logger.info("add_message(request,level,message,extra_tags,fail_silently)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", request, level, message, extra_tags, fail_silently)
         return messages.add(level, message, extra_tags)
 
 

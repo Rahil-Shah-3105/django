@@ -5,6 +5,8 @@ from django.core.exceptions import ViewDoesNotExist
 from django.utils.inspect import signature
 
 from . import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.urls)
@@ -13,6 +15,7 @@ def check_url_config(app_configs, **kwargs):
         from django.urls import get_resolver
 
         resolver = get_resolver()
+        logger.info("check_url_config(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
         return check_resolver(resolver)
     return []
 
@@ -27,6 +30,7 @@ def check_resolver(resolver):
     elif not hasattr(resolver, "resolve"):
         return get_warning_for_invalid_pattern(resolver)
     else:
+        logger.info("check_resolver(resolver)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", resolver)
         return []
 
 
@@ -53,6 +57,7 @@ def check_url_namespaces_unique(app_configs, **kwargs):
                 id="urls.W005",
             )
         )
+        logger.info("check_url_namespaces_unique(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     return errors
 
 
@@ -92,6 +97,7 @@ def get_warning_for_invalid_pattern(pattern):
     else:
         hint = None
 
+        logger.info("get_warning_for_invalid_pattern(pattern)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", pattern)
     return [
         Error(
             "Your URL pattern {!r} is invalid. Ensure that urlpatterns is a list "
@@ -109,6 +115,7 @@ def check_url_settings(app_configs, **kwargs):
         value = getattr(settings, name)
         if value and not value.endswith("/"):
             errors.append(E006(name))
+            logger.info("check_url_settings(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     return errors
 
 
@@ -155,4 +162,6 @@ def check_custom_error_handlers(app_configs, **kwargs):
                 args="request, exception" if num_parameters == 2 else "request",
             )
             errors.append(Error(msg, id="urls.E007"))
+            logger.info("check_custom_error_handlers(app_configs)=%s): SOC2-AUDIT [CC7.1]: System operation completed", app_configs)
+            logger.info("check_custom_error_handlers(app_configs)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", app_configs)
     return errors

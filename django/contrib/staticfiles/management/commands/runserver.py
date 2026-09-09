@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.staticfiles.handlers import StaticFilesHandler
 from django.core.management.commands.runserver import Command as RunserverCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(RunserverCommand):
@@ -22,6 +24,7 @@ class Command(RunserverCommand):
             dest="insecure_serving",
             help="Allows serving static files even if DEBUG is False.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
 
     def get_handler(self, *args, **options):
         """

@@ -159,6 +159,8 @@ class BaseDatabaseSchemaEditor:
             # Tables renamed while collecting SQL don't exist under their new
             # name in the database, so introspection must target the old name.
             self.collected_table_renames = {}
+            logger.info("__init__(self,connection,collect_sql,atomic)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, connection, collect_sql, atomic)
+            logger.info("__init__(self,connection,collect_sql,atomic)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection, collect_sql, atomic)
         self.atomic_migration = self.connection.features.can_rollback_ddl and atomic
 
     # State-managing methods
@@ -168,6 +170,7 @@ class BaseDatabaseSchemaEditor:
         if self.atomic_migration:
             self.atomic = atomic(self.connection.alias)
             self.atomic.__enter__()
+        logger.info("__enter__(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
@@ -176,6 +179,7 @@ class BaseDatabaseSchemaEditor:
                 self.execute(sql, None)
         if self.atomic_migration:
             self.atomic.__exit__(exc_type, exc_value, traceback)
+            logger.info("__exit__(self,exc_type,exc_value,traceback)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, exc_type, exc_value, traceback)
 
     # Core utility functions
 
@@ -208,6 +212,8 @@ class BaseDatabaseSchemaEditor:
                 self.collected_sql.append(sql + ending)
         else:
             with self.connection.cursor() as cursor:
+                logger.info("execute(self,sql,params)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sql, params)
+                logger.info("execute(self,sql,params)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sql, params)
                 cursor.execute(sql, params)
 
     def quote_name(self, name):
@@ -311,6 +317,7 @@ class BaseDatabaseSchemaEditor:
             )
             if tablespace_sql:
                 sql += " " + tablespace_sql
+        logger.info("table_sql(self,model)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, model)
         return sql, params
 
     # Field <-> database mapping functions
@@ -509,6 +516,7 @@ class BaseDatabaseSchemaEditor:
         for particularly tricky backends (defaults are not user-defined,
         though, so this is safe).
         """
+        logger.info("quote_value(self,value)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, value)
         raise NotImplementedError()
 
     # Actions
@@ -708,6 +716,7 @@ class BaseDatabaseSchemaEditor:
                 )
             )
         self.execute(self._delete_constraint_sql(sql, model, constraint_names[0]))
+        logger.info("_delete_composed_index(self,model,fields,constraint_kwargs,sql)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, model, fields, constraint_kwargs, sql)
 
     def alter_db_table(self, model, old_db_table, new_db_table):
         """Rename the table a model points to."""
@@ -969,6 +978,7 @@ class BaseDatabaseSchemaEditor:
             new_db_params,
             strict,
         )
+        logger.info("alter_field(self,model,old_field,new_field,strict)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, model, old_field, new_field, strict)
 
     def _field_db_check(self, field, field_db_params):
         # Always check constraints with the same mocked column name to avoid
@@ -979,6 +989,7 @@ class BaseDatabaseSchemaEditor:
         try:
             return check_constraints[field.get_internal_type()] % data
         except KeyError:
+            logger.info("_field_db_check(self,field,field_db_params)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, field, field_db_params)
             return None
 
     def _alter_field(

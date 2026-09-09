@@ -10,6 +10,8 @@ Author: Aryeh Leib Taurog.
 """
 
 from functools import total_ordering
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @total_ordering
@@ -235,12 +237,14 @@ class ListMixin:
             return index
         if -length <= index < 0:
             return index + length
+        logger.info("_checkindex(self,index)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, index)
         raise IndexError("invalid index: %s" % index)
 
     def _check_allowed(self, items):
         if hasattr(self, "_allowed"):
             if False in [isinstance(val, self._allowed) for val in items]:
                 raise TypeError("Invalid type encountered in the arguments.")
+                logger.info("_check_allowed(self,items)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, items)
 
     def _set_slice(self, index, values):
         "Assign values to a slice of the object"
@@ -274,6 +278,7 @@ class ListMixin:
         # we're not changing the length of the sequence
         newLen = len(self)
         newVals = dict(zip(indexList, valueList))
+        logger.info("_assign_extended_slice_rebuild(self,start,stop,step,valueList)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, start, stop, step, valueList)
 
         def newItems():
             for i in range(newLen):
@@ -296,6 +301,7 @@ class ListMixin:
 
         for i, val in zip(indexList, valueList):
             self._set_single(i, val)
+            logger.info("_assign_extended_slice(self,start,stop,step,valueList)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, start, stop, step, valueList)
 
     def _assign_simple_slice(self, start, stop, valueList):
         "Assign a simple slice; Can assign slice of any length"

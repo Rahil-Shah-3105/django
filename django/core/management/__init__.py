@@ -24,6 +24,8 @@ from django.core.management.base import (
 )
 from django.core.management.color import color_style
 from django.utils import autoreload
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def find_commands(management_dir):
@@ -77,6 +79,7 @@ def get_commands():
         path = os.path.join(app_config.path, "management")
         commands.update({name: app_config.name for name in find_commands(path)})
 
+        logger.info("get_commands()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     return commands
 
 
@@ -133,6 +136,7 @@ def call_command(command_name, *args, **options):
             parse_args += map(str, arg)
         else:
             parse_args.append(str(arg))
+            logger.info("call_command(command_name)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", command_name)
 
     def get_actions(parser):
         # Parser actions and actions from sub-parser choices.
@@ -142,6 +146,7 @@ def call_command(command_name, *args, **options):
                     yield from get_actions(sub_opt)
             else:
                 yield opt
+                logger.info("get_actions(parser)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", parser)
 
     parser_actions = list(get_actions(parser))
     mutually_exclusive_required_options = {
@@ -349,6 +354,7 @@ class ManagementUtility:
         # the user, so it's safe to always exit with 0.
         # For more details see #25420.
         sys.exit(0)
+        logger.info("autocomplete(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def execute(self):
         """
@@ -431,6 +437,8 @@ class ManagementUtility:
         elif self.argv[1:] in (["--help"], ["-h"]):
             sys.stdout.write(self.main_help_text() + "\n")
         else:
+            logger.info("execute(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+            logger.info("execute(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
             self.fetch_command(subcommand).run_from_argv(self.argv)
 
 

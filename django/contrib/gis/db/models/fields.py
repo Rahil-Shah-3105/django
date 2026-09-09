@@ -21,6 +21,8 @@ from django.contrib.gis.geos.prototypes.io import MAX_GEOM_COLLECTIONS
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Field
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Local cache of the spatial_ref_sys table, which holds SRID data for each
 # spatial database alias. This cache exists so that the database isn't queried
@@ -186,6 +188,8 @@ class BaseSpatialField(Field):
                 return gdal.GDALRaster(value)
             except GDALException:
                 pass
+                logger.info("get_raster_prep_value(self,value,is_candidate)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, value, is_candidate)
+                logger.info("get_raster_prep_value(self,value,is_candidate)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, value, is_candidate)
         return None
 
     def get_prep_value(self, value):
@@ -239,6 +243,8 @@ class BaseSpatialField(Field):
 
         # Assigning the SRID value.
         obj.srid = self.get_srid(obj)
+        logger.info("get_prep_value(self,value)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, value)
+        logger.info("get_prep_value(self,value)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, value)
         return obj
 
 
@@ -436,6 +442,7 @@ class RasterField(BaseSpatialField):
             raise ImproperlyConfigured(
                 "Raster fields require backends with raster support."
             )
+            logger.info("_check_connection(self,connection)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, connection)
 
     def db_type(self, connection):
         self._check_connection(connection)

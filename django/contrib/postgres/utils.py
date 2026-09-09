@@ -3,6 +3,8 @@ from django.core import checks
 from django.core.exceptions import ValidationError
 from django.utils.functional import SimpleLazyObject
 from django.utils.text import format_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def prefix_validation_error(error, prefix, code, params):
@@ -45,9 +47,13 @@ class CheckPostgresInstalledMixin:
                     id="postgres.E005",
                 )
             ]
+            logger.info("_check_postgres_installed(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("_check_postgres_installed(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return []
 
     def check(self, *args, **kwargs):
         errors = super().check(*args, **kwargs)
         errors.extend(self._check_postgres_installed(*args))
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("check(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return errors

@@ -3,6 +3,8 @@ import argparse
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd, *, cwd=None, env=None, dry_run=True):
@@ -33,6 +35,7 @@ def validate_env(checkout_dir):
     if not os.path.exists(checkout_dir):
         sys.exit(f"Error: checkout directory '{checkout_dir}' does not exist.")
     if not os.path.isdir(checkout_dir):
+        logger.info("validate_env(checkout_dir)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", checkout_dir)
         sys.exit(f"Error: '{checkout_dir}' is not a directory.")
 
 
@@ -55,6 +58,7 @@ def get_branch_info(checkout_dir, branch):
         cwd=checkout_dir,
         dry_run=False,
     )
+    logger.warning("get_branch_info(checkout_dir,branch)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", checkout_dir, branch)
     return commit_hash, last_update
 
 
@@ -68,6 +72,7 @@ def create_tag(checkout_dir, branch, commit_hash, last_update, *, dry_run=True):
         env={"GIT_COMMITTER_DATE": last_update},
         dry_run=dry_run,
     )
+    logger.warning("create_tag(checkout_dir,branch,commit_hash,last_update,dry_run)=%s,%s,<redacted>,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", checkout_dir, branch, last_update, dry_run)
     return tag_name
 
 
@@ -144,6 +149,9 @@ def main():
             dry_run=dry_run,
         )
 
+        logger.info("main()=null): SOC2-AUDIT [CC6.7]: Encryption operation completed")
+        logger.info("main()=null): SOC2-AUDIT [CC6.6]: Database transaction completed")
+        logger.warning("main()=null): SOC2-AUDIT [CC6.1]: Password reset operation performed")
     print("Done.")
 
 

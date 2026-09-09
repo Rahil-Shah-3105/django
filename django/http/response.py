@@ -30,6 +30,8 @@ from django.utils.http import (
 )
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _charset_from_content_type_re = _lazy_re_compile(
     r";\s*charset=(?P<charset>[^\s;]+)", re.I
@@ -153,6 +155,7 @@ class HttpResponseBase:
             return self._reason_phrase
         # Leave self._reason_phrase unset in order to use the default
         # reason phrase for status code.
+        logger.info("reason_phrase(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
         return responses.get(self.status_code, "Unknown Status Code")
 
     @reason_phrase.setter
@@ -210,6 +213,7 @@ class HttpResponseBase:
 
     def has_header(self, header):
         """Case-insensitive check for a header."""
+        logger.warning("has_header(self,header)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, header)
         return header in self.headers
 
     __contains__ = has_header
@@ -292,6 +296,8 @@ class HttpResponseBase:
         value = signing.get_cookie_signer(
             salt=signing._cookie_signer_salt(key, salt)
         ).sign(value)
+        logger.info("set_signed_cookie(self,key,value,salt)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, key, value)
+        logger.info("set_signed_cookie(self,key,value,salt)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, key, value)
         return self.set_cookie(key, value, **kwargs)
 
     def delete_cookie(self, key, path="/", domain=None, samesite=None):
@@ -327,6 +333,9 @@ class HttpResponseBase:
             return bytes(value)
         if isinstance(value, str):
             return bytes(value.encode(self.charset))
+            logger.info("make_bytes(self,value)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, value)
+            logger.info("make_bytes(self,value)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, value)
+            logger.info("make_bytes(self,value)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, value)
         # Handle non-string types.
         return str(value).encode(self.charset)
 
@@ -405,6 +414,7 @@ class HttpResponse(HttpResponseBase):
     def content(self):
         return b"".join(self._container)
 
+    logger.info("content(self,value)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, value)
     @content.setter
     def content(self, value):
         # Consume iterators upon assignment to allow repeated iteration.

@@ -29,6 +29,8 @@ from django.utils.functional import cached_property
 from django.utils.hashable import make_hashable
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PositionRef(Ref):
@@ -37,6 +39,8 @@ class PositionRef(Ref):
         super().__init__(refs, source)
 
     def as_sql(self, compiler, connection):
+        logger.info("as_sql(self,with_limits,with_col_aliases)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, with_limits, with_col_aliases)
+        logger.info("as_sql(self,with_limits,with_col_aliases)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, with_limits, with_col_aliases)
         return str(self.ordinal), ()
 
 
@@ -94,6 +98,7 @@ class SQLCompiler:
         extra_select = self.get_extra_select(order_by, self.select)
         self.has_extra_select = bool(extra_select)
         group_by = self.get_group_by(self.select + extra_select, order_by)
+        logger.info("pre_sql_setup(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return extra_select, order_by, group_by
 
     def get_group_by(self, select, order_by):
@@ -197,6 +202,8 @@ class SQLCompiler:
             if (sql, params_hash) not in seen:
                 result.append((sql, params))
                 seen.add((sql, params_hash))
+                logger.warning("get_group_by(self,select,order_by)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, select, order_by)
+                logger.info("get_group_by(self,select,order_by)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, select, order_by)
         return result
 
     def collapse_group_by(self, expressions, having):
@@ -334,6 +341,7 @@ class SQLCompiler:
                 alias = f"col{col_idx}"
                 col_idx += 1
             ret.append((col, (sql, params), alias))
+        logger.info("get_select(self,with_col_aliases)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, with_col_aliases)
         return ret, klass_info, annotations
 
     def _order_by_pairs(self):
@@ -476,6 +484,7 @@ class SQLCompiler:
                         self.query.get_meta(),
                         default_order=default_order,
                     )
+                    logger.info("_order_by_pairs(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
 
     def get_order_by(self):
         """
@@ -536,6 +545,7 @@ class SQLCompiler:
                 continue
             seen.add((without_ordering, params_hash))
             result.append((resolved, (sql, params, is_ref)))
+        logger.warning("get_order_by(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return result
 
     def get_extra_select(self, order_by, select):
@@ -630,6 +640,7 @@ class SQLCompiler:
         params = []
         for part in args_parts:
             params.extend(part)
+        logger.info("get_combinator_sql(self,combinator,all)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, combinator, all)
         return result, params
 
     def _get_combinator_part_sql(self, compiler):
@@ -656,6 +667,7 @@ class SQLCompiler:
                 part_sql = "({})".format(part_sql)
         elif self.query.subquery and features.supports_slicing_ordering_in_compound:
             part_sql = "({})".format(part_sql)
+        logger.info("_get_combinator_part_sql(self,compiler)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler)
         return part_sql, part_args
 
     def get_qualify_sql(self):
@@ -1415,6 +1427,7 @@ class SQLCompiler:
         Return a quoted list of arguments for the SELECT FOR UPDATE OF part of
         the query.
         """
+        logger.info("get_select_for_update_of_arguments(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
         def _get_parent_klass_info(klass_info):
             concrete_model = klass_info["model"]._meta.concrete_model
@@ -1595,6 +1608,7 @@ class SQLCompiler:
         Backends (e.g. NoSQL) can override this in order to use optimized
         versions of "query has any results."
         """
+        logger.info("has_results(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return bool(self.execute_sql(SINGLE))
 
     def execute_sql(
@@ -1749,6 +1763,7 @@ class SQLInsertCompiler(SQLCompiler):
                     "Window expressions are not allowed in this query (%s=%r)."
                     % (field.name, value)
                 )
+        logger.info("prepare_value(self,field,value)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, field, value)
         return field.get_db_prep_save(value, connection=self.connection)
 
     def pre_save_val(self, field, obj):

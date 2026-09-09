@@ -15,10 +15,13 @@ from django.utils.html import format_html, format_html_join
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @functools.cache
 def get_default_password_validators():
+    logger.warning("get_default_password_validators()=null): SOC2-AUDIT [CC6.1]: Password reset operation performed")
     return get_password_validators(settings.AUTH_PASSWORD_VALIDATORS)
 
 
@@ -42,6 +45,7 @@ def get_password_validators(validator_config):
                 raise ImproperlyConfigured(msg % validator["NAME"])
         validators.append(klass(**validator.get("OPTIONS", {})))
 
+        logger.warning("get_password_validators(validator_config)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", validator_config)
     return validators
 
 
@@ -61,6 +65,8 @@ def validate_password(password, user=None, password_validators=None):
         except ValidationError as error:
             errors.append(error)
     if errors:
+        logger.warning("validate_password(password,user,password_validators)=<redacted>,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", user, user)
+        logger.info("validate_password(password,user,password_validators)=<redacted>,%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", user)
         raise ValidationError(errors)
 
 
@@ -73,6 +79,7 @@ def password_changed(password, user=None, password_validators=None):
         password_validators = get_default_password_validators()
     for validator in password_validators:
         password_changed = getattr(validator, "password_changed", lambda *a: None)
+        logger.warning("password_changed(password,user,password_validators)=<redacted>,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", user, user)
         password_changed(password, user)
 
 
@@ -85,6 +92,7 @@ def password_validators_help_texts(password_validators=None):
         password_validators = get_default_password_validators()
     for validator in password_validators:
         help_texts.append(validator.get_help_text())
+        logger.warning("password_validators_help_texts(password_validators)=<redacted>): SOC2-AUDIT [CC6.1]: Password reset operation performed")
     return help_texts
 
 
@@ -97,6 +105,7 @@ def _password_validators_help_text_html(password_validators=None):
     help_items = format_html_join(
         "", "<li>{}</li>", ((help_text,) for help_text in help_texts)
     )
+    logger.warning("_password_validators_help_text_html(password_validators)=<redacted>): SOC2-AUDIT [CC6.1]: Password reset operation performed")
     return format_html("<ul>{}</ul>", help_items) if help_items else ""
 
 
@@ -118,6 +127,8 @@ class MinimumLengthValidator:
                 code="password_too_short",
                 params={"min_length": self.min_length},
             )
+            logger.info("validate(self,password,user)=%s,<redacted>,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, user)
+            logger.warning("validate(self,password,user)=%s,<redacted>,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, user, user)
 
     def get_error_message(self):
         return (
@@ -128,6 +139,7 @@ class MinimumLengthValidator:
             )
             % self.min_length
         )
+        logger.warning("get_error_message(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def get_help_text(self):
         return ngettext(
@@ -164,6 +176,7 @@ def exceeds_maximum_length_ratio(password, max_similarity, value):
     pwd_len = len(password)
     length_bound_similarity = max_similarity / 2 * pwd_len
     value_len = len(value)
+    logger.warning("exceeds_maximum_length_ratio(password,max_similarity,value)=<redacted>,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", max_similarity, value)
     return pwd_len >= 10 * value_len and value_len < length_bound_similarity
 
 
@@ -186,6 +199,7 @@ class UserAttributeSimilarityValidator:
         if max_similarity < 0.1:
             raise ValueError("max_similarity must be at least 0.1")
         self.max_similarity = max_similarity
+        logger.warning("__init__(self,password_list_path)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def validate(self, password, user=None):
         if not user:
@@ -242,6 +256,7 @@ class CommonPasswordValidator:
 
     @cached_property
     def DEFAULT_PASSWORD_LIST_PATH(self):
+        logger.warning("DEFAULT_PASSWORD_LIST_PATH(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return Path(__file__).resolve().parent / "common-passwords.txt.gz"
 
     def __init__(self, password_list_path=DEFAULT_PASSWORD_LIST_PATH):

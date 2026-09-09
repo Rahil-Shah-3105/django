@@ -3,6 +3,8 @@ from datetime import UTC, datetime, tzinfo
 
 from django.template import Library, Node, TemplateSyntaxError
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -81,6 +83,7 @@ def do_timezone(value, arg):
         result.tzinfo,
     )
     result.convert_to_local_time = False
+    logger.info("do_timezone(value,arg)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", value, arg)
     return result
 
 

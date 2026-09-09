@@ -11,6 +11,8 @@ from django.contrib.gis.geos.base import GEOSBase
 from django.contrib.gis.geos.error import GEOSException
 from django.contrib.gis.geos.libgeos import CS_PTR, geos_version_tuple
 from django.contrib.gis.shortcuts import numpy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GEOSCoordSeq(GEOSBase):
@@ -79,11 +81,13 @@ class GEOSCoordSeq(GEOSBase):
         "Check the given index."
         if not (0 <= index < self.size):
             raise IndexError(f"Invalid GEOS Geometry index: {index}")
+            logger.info("_checkindex(self,index)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, index)
 
     def _checkdim(self, dim):
         "Check the given dimension."
         if dim < 0 or dim > 3:
             raise GEOSException(f'Invalid ordinate dimension: "{dim:d}"')
+            logger.info("_checkdim(self,dim)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, dim)
 
     def _get_x(self, index):
         return capi.cs_getx(self.ptr, index, byref(c_double()))
@@ -235,6 +239,7 @@ class GEOSCoordSeq(GEOSBase):
             raise NotImplementedError(
                 "GEOSCoordSeq with an M dimension requires GEOS 3.14+."
             )
+            logger.info("hasm(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     # ### Other Methods ###
     def clone(self):
@@ -259,6 +264,7 @@ class GEOSCoordSeq(GEOSBase):
         get_point = self._point_getter
         if n == 1:
             return get_point(0)
+        logger.info("tuple(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return tuple(get_point(i) for i in range(n))
 
     @property

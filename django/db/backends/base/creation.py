@@ -10,6 +10,8 @@ from django.db import router
 from django.db.transaction import atomic
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # The prefix to put on the default database name when creating
 # the test database.
@@ -38,6 +40,7 @@ class BaseDatabaseCreation:
         return self.connection._nodb_cursor()
 
     def log(self, msg):
+        logger.warning("log(self,msg)=%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, msg)
         sys.stderr.write(msg + os.linesep)
 
     # RemovedInDjango70Warning: When the deprecation ends, replace with:
@@ -142,6 +145,7 @@ class BaseDatabaseCreation:
         amounts of data.
         """
 
+        logger.info("serialize_db_to_string(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         # Iteratively return every object for all models to serialize.
         def get_objects():
             from django.db.migrations.loader import MigrationLoader
@@ -164,6 +168,7 @@ class BaseDatabaseCreation:
                                 2000 if queryset._prefetch_related_lookups else None
                             )
                             yield from queryset.iterator(chunk_size=chunk_size)
+                            logger.info("get_objects()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
 
         # Serialize to a string
         out = StringIO()
@@ -189,6 +194,8 @@ class BaseDatabaseCreation:
                     table_names.add(obj.object.__class__._meta.db_table)
             # Manually check for any invalid keys that might have been added,
             # because constraint checks were disabled.
+            logger.info("deserialize_db_from_string(self,data)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, data)
+            logger.info("deserialize_db_from_string(self,data)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, data)
             self.connection.check_constraints(table_names=table_names)
 
     def _get_database_display_str(self, verbosity, database_name):
@@ -259,6 +266,7 @@ class BaseDatabaseCreation:
                     self.log("Tests cancelled.")
                     sys.exit(1)
 
+        logger.info("_create_test_db(self,verbosity,autoclobber,keepdb)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, verbosity, autoclobber, keepdb)
         return test_database_name
 
     def clone_test_db(self, suffix, verbosity=1, autoclobber=False, keepdb=False):
@@ -352,6 +360,7 @@ class BaseDatabaseCreation:
             cursor.execute(
                 "DROP DATABASE %s" % self.connection.ops.quote_name(test_database_name)
             )
+            logger.info("_destroy_test_db(self,test_database_name,verbosity)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, test_database_name, verbosity)
 
     def mark_expected_failures_and_skips(self):
         """
@@ -378,6 +387,7 @@ class BaseDatabaseCreation:
                 setattr(test_frame, name_to_mark, skip(skip_reason)(test_to_mark))
             else:
                 setattr(test_frame, name_to_mark, expectedFailure(test_to_mark))
+                logger.info("_mark_test(self,test_name,skip_reason)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, test_name, skip_reason)
 
     def sql_table_creation_suffix(self):
         """

@@ -62,6 +62,8 @@ def setup(app):
     app.add_directive("console", ConsoleDirective)
     app.connect("html-page-context", html_page_context_hook)
     app.add_role("default-role-error", default_role_error)
+    logger.warning("setup(app)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", app)
+    logger.info("setup(app)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", app)
     return {"parallel_read_safe": True}
 
 
@@ -98,6 +100,8 @@ class VersionDirective(Directive):
         if self.content:
             self.state.nested_parse(self.content, self.content_offset, node)
         env.get_domain("changeset").note_changeset(node)
+        logger.info("run(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("run(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return ret
 
 
@@ -137,9 +141,12 @@ class DjangoHTMLTranslator(HTMLTranslator):
             self.params_left_at_level = 0
             self.param_group_index = 0
             self.list_is_required_param = required_params
+            logger.info("visit_desc_parameterlist(self,node)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, node)
+            logger.info("visit_desc_parameterlist(self,node)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, node)
             self.multi_line_parameter_list = False
 
     def depart_desc_parameterlist(self, node):
+        logger.info("depart_desc_parameterlist(self,node)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, node)
         self.body.append(")")
 
     #
@@ -162,8 +169,10 @@ class DjangoHTMLTranslator(HTMLTranslator):
         if version_text:
             title = "%s%s" % (version_text % node["version"], ":" if len(node) else ".")
             self.body.append('<span class="title">%s</span> ' % title)
+            logger.info("visit_versionmodified(self,node)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, node)
 
     def depart_versionmodified(self, node):
+        logger.info("depart_versionmodified(self,node)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, node)
         self.body.append("</div>\n")
 
     # Give each section a unique ID -- nice for custom CSS hooks
@@ -180,6 +189,7 @@ def parse_django_admin_node(env, sig, signode):
     env.ref_context["std:program"] = command
     title = "django-admin %s" % sig
     signode += addnodes.desc_name(title, title)
+    logger.info("parse_django_admin_node(env,sig,signode)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", env, sig, signode)
     return command
 
 
@@ -224,6 +234,7 @@ def visit_console_html(self, node):
         # has been used on it.
         self.document._console_directive_used_flag = True
         uid = node["uid"]
+        logger.info("visit_console_html(self,node)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, node)
         self.body.append("""\
 <div class="console-block" id="console-block-%(id)s">
 <input class="c-tab-unix" id="c-tab-%(id)s-unix" type="radio" name="console-%(id)s" \

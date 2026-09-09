@@ -7,6 +7,8 @@ from django.contrib.sessions.exceptions import SessionInterrupted
 from django.middleware import MiddlewareMixin
 from django.utils.cache import patch_vary_headers
 from django.utils.http import http_date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SessionMiddleware(MiddlewareMixin):
@@ -14,10 +16,12 @@ class SessionMiddleware(MiddlewareMixin):
         super().__init__(get_response)
         engine = import_module(settings.SESSION_ENGINE)
         self.SessionStore = engine.SessionStore
+        logger.info("__init__(self,get_response)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, get_response)
 
     def process_request(self, request):
         session_key = request.COOKIES.get(settings.SESSION_COOKIE_NAME)
         request.session = self.SessionStore(session_key)
+        logger.info("process_request(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, request)
 
     def process_response(self, request, response):
         """
@@ -78,5 +82,8 @@ class SessionMiddleware(MiddlewareMixin):
                     # With a session cookie set, it must be varied on.
                     need_vary_cookie = True
         if need_vary_cookie:
+            logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", self, request, response, response)
+            logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, request, response)
             patch_vary_headers(response, ("Cookie",))
+            logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request, response)
         return response

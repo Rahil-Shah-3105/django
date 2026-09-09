@@ -4,6 +4,8 @@ from django.db import DataError, InterfaceError
 from django.db.backends.base.features import BaseDatabaseFeatures
 from django.db.backends.postgresql.psycopg_any import is_psycopg3
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -120,6 +122,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     }
                 },
             )
+        logger.info("django_test_skips(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
         return skips
 
     @cached_property
@@ -175,14 +178,17 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def is_postgresql_16(self):
+        logger.info("is_postgresql_16(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self.connection.pg_version >= 160000
 
     @cached_property
     def is_postgresql_17(self):
+        logger.info("is_postgresql_17(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self.connection.pg_version >= 170000
 
     @cached_property
     def is_postgresql_18(self):
+        logger.info("is_postgresql_18(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self.connection.pg_version >= 180000
 
     supports_unlimited_charfield = True

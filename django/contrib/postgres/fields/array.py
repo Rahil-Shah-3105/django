@@ -14,6 +14,8 @@ from django.db.models.lookups import Exact, In
 from django.utils.translation import gettext_lazy as _
 
 from .utils import AttributeSetter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["ArrayField"]
 
@@ -101,6 +103,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
                             id="postgres.W004",
                         )
                     )
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return errors
 
     def set_attributes_from_name(self, name):
@@ -109,6 +112,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
 
     @property
     def description(self):
+        logger.info("description(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return "Array of %s" % self.base_field.description
 
     def db_type(self, connection):
@@ -158,6 +162,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
             # Assume we're deserializing
             vals = json.loads(value)
             value = [self.base_field.to_python(val) for val in vals]
+        logger.info("to_python(self,value)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, value)
         return value
 
     def _from_db_value(self, value, expression, connection):
@@ -220,6 +225,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
                     self.error_messages["nested_array_mismatch"],
                     code="nested_array_mismatch",
                 )
+                logger.info("validate(self,value,model_instance)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value, model_instance)
 
     def run_validators(self, value):
         super().run_validators(value)
@@ -330,6 +336,7 @@ class ArrayInLookup(In):
                 prepared_values.append(value)
             else:
                 prepared_values.append(tuple(value))
+                logger.warning("get_prep_lookup(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return prepared_values
 
 

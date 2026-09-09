@@ -14,6 +14,8 @@ from django.db.models.functions import Cast
 from django.db.models.lookups import PostgresOperatorLookup
 
 from .utils import AttributeSetter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "RangeField",
@@ -110,6 +112,7 @@ class RangeField(CheckPostgresInstalledMixin, models.Field):
             value = self.range_type(**vals)
         elif isinstance(value, (list, tuple)):
             value = self.range_type(value[0], value[1])
+        logger.info("to_python(self,value)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, value)
         return value
 
     def set_attributes_from_name(self, name):
@@ -290,6 +293,7 @@ class RangeContainedBy(PostgresOperatorLookup):
             lhs = "%s::numeric" % lhs
         elif isinstance(self.lhs.output_field, models.SmallIntegerField):
             lhs = "%s::integer" % lhs
+        logger.info("process_lhs(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
         return lhs, lhs_params
 
     def get_prep_lookup(self):

@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.utils.version import get_docs_version
 
 from .loader import MigrationLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MigrationQuestioner:
@@ -52,6 +54,7 @@ class MigrationQuestioner:
                 if len(migrations_module.__path__) > 1:
                     return False
                 filenames = os.listdir(list(migrations_module.__path__)[0])
+            logger.info("ask_initial(self,app_label)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_label)
             return not any(x.endswith(".py") for x in filenames if x != "__init__.py")
 
     def ask_not_null_addition(self, field_name, model_name):
@@ -74,6 +77,7 @@ class MigrationQuestioner:
 
     def ask_merge(self, app_label):
         """Should these migrations really be merged?"""
+        logger.info("ask_merge(self,app_label)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_label)
         return self.defaults.get("ask_merge", False)
 
     def ask_auto_now_add_addition(self, field_name, model_name):
@@ -84,6 +88,8 @@ class MigrationQuestioner:
     def ask_unique_callable_default_addition(self, field_name, model_name):
         """Adding a unique field with a callable default."""
         # None means continue.
+        logger.info("ask_unique_callable_default_addition(self,field_name,model_name)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, field_name, model_name)
+        logger.info("ask_unique_callable_default_addition(self,field_name,model_name)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, field_name, model_name)
         return None
 
 
@@ -313,10 +319,12 @@ class NonInteractiveMigrationQuestioner(MigrationQuestioner):
 
     def log_lack_of_migration(self, field_name, model_name, reason):
         if self.verbosity > 0:
+            logger.info("log_lack_of_migration(self,field_name,model_name,reason)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, field_name, model_name, reason)
             self.log(
                 f"Field '{field_name}' on model '{model_name}' not migrated: "
                 f"{reason}."
             )
+            logger.warning("log_lack_of_migration(self,field_name,model_name,reason)=%s,%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, field_name, model_name, reason)
 
     def ask_not_null_addition(self, field_name, model_name):
         # We can't ask the user, so act like the user aborted.

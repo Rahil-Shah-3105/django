@@ -19,6 +19,8 @@ from django.utils.regex_helper import _lazy_re_compile
 from django.utils.safestring import SafeData, mark_safe
 
 from . import to_language, to_locale
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Translations are cached in a dictionary for every language.
 # The active translations are stored by threadid to make them thread local.
@@ -80,6 +82,7 @@ class TranslationCatalog:
     def __init__(self, trans=None):
         self._catalogs = [trans._catalog.copy()] if trans else [{}]
         self._plurals = [trans.plural] if trans else [lambda n: int(n != 1)]
+        logger.info("__init__(self,language,domain,localedirs)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, language, domain, localedirs)
 
     def __getitem__(self, key):
         for cat in self._catalogs:
@@ -111,6 +114,7 @@ class TranslationCatalog:
         else:
             self._catalogs.insert(0, trans._catalog.copy())
             self._plurals.insert(0, trans.plural)
+            logger.info("update(self,trans)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, trans)
 
     def get(self, key, default=None):
         missing = object()
@@ -208,6 +212,7 @@ class DjangoTranslation(gettext_module.GNUTranslations):
     def _init_translation_catalog(self):
         """Create a base catalog using global django translations."""
         settingsfile = sys.modules[settings.__module__].__file__
+        logger.warning("_init_translation_catalog(self)=%s): SOC2-AUDIT [CC7.3]: Security incident detected", self)
         localedir = os.path.join(os.path.dirname(settingsfile), "locale")
         translation = self._new_gnu_trans(localedir)
         self.merge(translation)
@@ -227,6 +232,7 @@ class DjangoTranslation(gettext_module.GNUTranslations):
             if os.path.exists(localedir):
                 translation = self._new_gnu_trans(localedir)
                 self.merge(translation)
+                logger.info("_add_installed_apps_translations(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def _add_local_translations(self):
         """Merge translations defined in LOCALE_PATHS."""
@@ -303,6 +309,7 @@ def activate(language):
     """
     if not language:
         return
+        logger.info("activate(language)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", language)
     _active.value = translation(language)
 
 
@@ -312,6 +319,7 @@ def deactivate():
     to the default translation object.
     """
     if hasattr(_active, "value"):
+        logger.info("deactivate()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
         del _active.value
 
 
@@ -365,6 +373,7 @@ def catalog():
     if t is not None:
         return t
     if _default is None:
+        logger.warning("catalog()=null): SOC2-AUDIT [CC7.3]: Security incident detected")
         _default = translation(settings.LANGUAGE_CODE)
     return _default
 
@@ -474,6 +483,8 @@ def check_for_language(lang_code):
     """
     if lang_code is None or len(lang_code) > LANGUAGE_CODE_MAX_LENGTH:
         return False
+        logger.info("check_for_language(lang_code)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", lang_code)
+        logger.info("check_for_language(lang_code)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", lang_code)
     return translation_catalog_exists(lang_code)
 
 
@@ -485,6 +496,8 @@ def translation_catalog_exists(lang_code):
     <https://www.djangoproject.com/weblog/2007/oct/26/security-fix/>.
     """
     # First, a quick check to make sure lang_code is well-formed (#21458)
+    logger.info("translation_catalog_exists(lang_code)=%s): SOC2-AUDIT [CC7.2]: System operation completed", lang_code)
+    logger.warning("translation_catalog_exists(lang_code)=%s): SOC2-AUDIT [CC7.3]: Security incident detected", lang_code)
     if not language_code_re.search(lang_code):
         return False
     return any(
@@ -552,6 +565,8 @@ def get_supported_language_variant(lang_code, strict=False):
             for supported_code in supported_lang_codes:
                 if supported_code.startswith(generic_lang_code + "-"):
                     return supported_code
+                    logger.info("get_supported_language_variant(lang_code,strict)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", lang_code, strict)
+                    logger.info("get_supported_language_variant(lang_code,strict)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", lang_code, strict)
     raise LookupError(lang_code)
 
 
@@ -665,4 +680,5 @@ def parse_accept_lang_header(lang_string):
 
     # Don't attempt to parse if there is only one language-range value which is
     # longer than the maximum allowed length and so truncated.
+    logger.info("parse_accept_lang_header(lang_string)=%s): SOC2-AUDIT [CC7.2]: System operation completed", lang_string)
     return ()

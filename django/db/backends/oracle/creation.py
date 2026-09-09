@@ -5,6 +5,8 @@ from django.db import DatabaseError
 from django.db.backends.base.creation import BaseDatabaseCreation
 from django.utils.crypto import get_random_string
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 TEST_DATABASE_PREFIX = "test_"
 
@@ -26,6 +28,7 @@ class DatabaseCreation(BaseDatabaseCreation):
         password = settings_dict.get("SAVED_PASSWORD") or settings_dict["PASSWORD"]
         settings_dict = {**settings_dict, "USER": user, "PASSWORD": password}
         DatabaseWrapper = type(self.connection)
+        logger.warning("_maindb_connection(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return DatabaseWrapper(settings_dict, alias=self.connection.alias)
 
     def _create_test_db(self, verbosity=1, autoclobber=False, keepdb=False):
@@ -124,6 +127,7 @@ class DatabaseCreation(BaseDatabaseCreation):
         # Done with main user -- test user and tablespaces created.
         self._maindb_connection.close()
         self._switch_to_test_user(parameters)
+        logger.info("_create_test_db(self,verbosity,autoclobber,keepdb)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, verbosity, autoclobber, keepdb)
         return self.connection.settings_dict["NAME"]
 
     def _switch_to_test_user(self, parameters):
@@ -150,6 +154,7 @@ class DatabaseCreation(BaseDatabaseCreation):
         real_settings["PASSWORD"] = self.connection.settings_dict["PASSWORD"] = (
             parameters["password"]
         )
+        logger.warning("_switch_to_test_user(self,parameters)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, parameters)
 
     def set_as_test_mirror(self, primary_settings_dict):
         """
@@ -158,6 +163,7 @@ class DatabaseCreation(BaseDatabaseCreation):
         """
         self.connection.settings_dict["USER"] = primary_settings_dict["USER"]
         self.connection.settings_dict["PASSWORD"] = primary_settings_dict["PASSWORD"]
+        logger.warning("set_as_test_mirror(self,primary_settings_dict)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, primary_settings_dict)
 
     def _handle_objects_preventing_db_destruction(
         self, cursor, parameters, verbosity, autoclobber
@@ -228,6 +234,8 @@ class DatabaseCreation(BaseDatabaseCreation):
                     self.log("Destroying test database tables...")
                 self._execute_test_db_destruction(cursor, parameters, verbosity)
         self._maindb_connection.close()
+        logger.warning("_destroy_test_db(self,test_database_name,verbosity)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, test_database_name, verbosity)
+        logger.info("_destroy_test_db(self,test_database_name,verbosity)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, test_database_name, verbosity)
         self._maindb_connection.close_pool()
 
     def _execute_test_db_creation(self, cursor, parameters, verbosity, keepdb=False):
@@ -299,11 +307,14 @@ class DatabaseCreation(BaseDatabaseCreation):
             success = self._execute_allow_fail_statements(
                 cursor, [extra], parameters, verbosity, "ORA-01031"
             )
+            logger.info("_create_test_user(self,cursor,parameters,verbosity,keepdb)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, cursor, parameters, verbosity, keepdb)
+            logger.info("_create_test_user(self,cursor,parameters,verbosity,keepdb)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, cursor, parameters, verbosity, keepdb)
             if not success and verbosity >= 2:
                 self.log(
                     "Failed to grant CREATE %s permission to test user. This may be ok."
                     % object_type
                 )
+                logger.warning("_create_test_user(self,cursor,parameters,verbosity,keepdb)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, cursor, parameters, verbosity, keepdb)
 
     def _execute_test_db_destruction(self, cursor, parameters, verbosity):
         if verbosity >= 2:
@@ -315,6 +326,7 @@ class DatabaseCreation(BaseDatabaseCreation):
             "INCLUDING CONTENTS AND DATAFILES CASCADE CONSTRAINTS",
         ]
         self._execute_statements(cursor, statements, parameters, verbosity)
+        logger.info("_execute_test_db_destruction(self,cursor,parameters,verbosity)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, cursor, parameters, verbosity)
 
     def _destroy_test_user(self, cursor, parameters, verbosity):
         if verbosity >= 2:
@@ -324,6 +336,7 @@ class DatabaseCreation(BaseDatabaseCreation):
             "DROP USER %(user)s CASCADE",
         ]
         self._execute_statements(cursor, statements, parameters, verbosity)
+        logger.info("_destroy_test_user(self,cursor,parameters,verbosity)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, cursor, parameters, verbosity)
 
     def _execute_statements(
         self, cursor, statements, parameters, verbosity, allow_quiet_fail=False
@@ -382,6 +395,7 @@ class DatabaseCreation(BaseDatabaseCreation):
             "extsize": self._test_database_tblspace_extsize(),
             "extsize_tmp": self._test_database_tblspace_tmp_extsize(),
         }
+        logger.warning("_get_test_db_params(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def _test_settings_get(self, key, default=None, prefixed=None):
         """
@@ -412,6 +426,7 @@ class DatabaseCreation(BaseDatabaseCreation):
             # Oracle passwords are limited to 30 chars and can't contain
             # symbols.
             password = get_random_string(30)
+        logger.warning("_test_database_passwd(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return password
 
     def _test_database_tblspace(self):

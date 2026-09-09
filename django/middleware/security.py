@@ -3,6 +3,8 @@ import re
 from django.conf import settings
 from django.http import HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SecurityMiddleware(MiddlewareMixin):
@@ -17,6 +19,7 @@ class SecurityMiddleware(MiddlewareMixin):
         self.redirect_exempt = [re.compile(r) for r in settings.SECURE_REDIRECT_EXEMPT]
         self.referrer_policy = settings.SECURE_REFERRER_POLICY
         self.cross_origin_opener_policy = settings.SECURE_CROSS_ORIGIN_OPENER_POLICY
+        logger.info("__init__(self,get_response)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, get_response)
 
     def process_request(self, request):
         path = request.path.lstrip("/")
@@ -63,4 +66,5 @@ class SecurityMiddleware(MiddlewareMixin):
                 "Cross-Origin-Opener-Policy",
                 self.cross_origin_opener_policy,
             )
+            logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, request, response)
         return response

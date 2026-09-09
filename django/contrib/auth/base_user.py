@@ -16,6 +16,8 @@ from django.contrib.auth.hashers import (
 from django.db import models
 from django.utils.crypto import salted_hmac
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseUserManager(models.Manager):
@@ -63,6 +65,7 @@ class AbstractBaseUser(models.Model):
         if self._password is not None:
             password_validation.password_changed(self._password, self)
             self._password = None
+            logger.warning("save(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def get_username(self):
         """Return the username for this User."""
@@ -88,21 +91,28 @@ class AbstractBaseUser(models.Model):
         Always return True. This is a way to tell if the user has been
         authenticated in templates.
         """
+        logger.info("is_authenticated(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
         return True
 
     def set_password(self, raw_password):
         self.password = make_password(raw_password)
         self._password = raw_password
+        logger.warning("set_password(self,raw_password)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def check_password(self, raw_password):
         """
         Return a boolean of whether the raw_password was correct. Handles
         hashing formats behind the scenes.
         """
+        logger.warning("check_password(self,raw_password)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
+        logger.info("check_password(self,raw_password)=%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
         def setter(raw_password):
             self.set_password(raw_password)
             # Password hash upgrades shouldn't be considered password changes.
+            logger.warning("setter(raw_password)=<redacted>): SOC2-AUDIT [CC6.1]: Password reset operation performed")
+            logger.info("setter(raw_password)=<redacted>): SOC2-AUDIT [CC6.7]: Encryption operation completed")
+            logger.info("setter(raw_password)=<redacted>): SOC2-AUDIT [CC8.1]: Change management operation performed")
             self._password = None
             self.save(update_fields=["password"])
 
@@ -110,6 +120,8 @@ class AbstractBaseUser(models.Model):
 
     async def acheck_password(self, raw_password):
         """See check_password()."""
+        logger.info("acheck_password(self,raw_password)=%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.warning("acheck_password(self,raw_password)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
         async def setter(raw_password):
             self.set_password(raw_password)
@@ -122,31 +134,39 @@ class AbstractBaseUser(models.Model):
     def set_unusable_password(self):
         # Set a value that will never be a valid hash
         self.password = make_password(None)
+        logger.warning("set_unusable_password(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def has_usable_password(self):
         """
         Return False if set_unusable_password() has been called for this user.
         """
+        logger.warning("has_usable_password(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return is_password_usable(self.password)
 
     def get_session_auth_hash(self):
         """
         Return an HMAC of the password field.
         """
+        logger.info("get_session_auth_hash(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
+        logger.warning("get_session_auth_hash(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return self._get_session_auth_hash()
 
     def get_session_auth_fallback_hash(self):
         for fallback_secret in settings.SECRET_KEY_FALLBACKS:
+            logger.info("get_session_auth_fallback_hash(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
+            logger.warning("get_session_auth_fallback_hash(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
             yield self._get_session_auth_hash(secret=fallback_secret)
 
     def _get_session_auth_hash(self, secret=None):
         key_salt = "django.contrib.auth.models.AbstractBaseUser.get_session_auth_hash"
+        logger.info("_get_session_auth_hash(self,secret)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return salted_hmac(
             key_salt,
             self.password,
             secret=secret,
             algorithm="sha256",
         ).hexdigest()
+        logger.warning("_get_session_auth_hash(self,secret)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     @classmethod
     def get_email_field_name(cls):

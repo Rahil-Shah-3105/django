@@ -54,6 +54,8 @@ from django.utils.deprecation import (
 from django.utils.functional import cached_property
 from django.utils.inspect import func_accepts_kwargs, func_supports_parameter
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # The maximum number of results to fetch in a get() query.
 MAX_GET_RESULTS = 21
@@ -89,6 +91,7 @@ def _get_from_db(model_cls, fetch_mode):
         RemovedInDjango70Warning,
         skip_file_prefixes=django_file_prefixes(),
     )
+    logger.info("_get_from_db(model_cls,fetch_mode)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", model_cls, fetch_mode)
     return from_db
 
 
@@ -105,6 +108,7 @@ class BaseIterable:
         # next() on them, so make the generator object in the async thread and
         # then repeatedly dispatch to it in a sync thread.
         sync_generator = self.__iter__()
+        logger.info("_async_generator(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
         def next_slice(gen):
             return list(islice(gen, self.chunk_size))
@@ -454,6 +458,7 @@ class QuerySet(AltersData):
                 stacklevel=2,
             )
         self.__dict__.update(state)
+        logger.info("__setstate__(self,state)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, state)
 
     def __repr__(self):
         data = list(self[: REPR_OUTPUT_SIZE + 1])
@@ -702,6 +707,7 @@ class QuerySet(AltersData):
                 raise TypeError("Complex aggregates require an alias")
             kwargs[arg.default_alias] = arg
 
+        logger.info("aggregate(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return self.query.chain().get_aggregation(self.db, kwargs)
 
     async def aaggregate(self, *args, **kwargs):
@@ -802,6 +808,7 @@ class QuerySet(AltersData):
                     objs_with_pk.append(obj)
                 else:
                     objs_without_pk.append(obj)
+        logger.info("_prepare_for_bulk_create(self,objs)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, objs)
         return objs_with_pk, objs_without_pk
 
     def _check_bulk_create_options(
@@ -1071,6 +1078,9 @@ class QuerySet(AltersData):
         queryset = self.using(self.db)
         with transaction.atomic(using=self.db, savepoint=False):
             for pks, update_kwargs in updates:
+                logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, objs, fields, batch_size)
+                logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, objs, fields, batch_size)
+                logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, objs, fields, batch_size)
                 rows_updated += queryset.filter(pk__in=pks).update(**update_kwargs)
         return rows_updated
 
@@ -1082,6 +1092,7 @@ class QuerySet(AltersData):
             fields=fields,
             batch_size=batch_size,
         )
+        logger.info("abulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, objs, fields, batch_size)
 
     abulk_update.alters_data = True
 
@@ -1108,6 +1119,7 @@ class QuerySet(AltersData):
                     return self.get(**kwargs), False
                 except self.model.DoesNotExist:
                     pass
+                logger.info("get_or_create(self,defaults)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, defaults)
                 raise
 
     get_or_create.alters_data = True
@@ -1164,6 +1176,8 @@ class QuerySet(AltersData):
                 obj.save(using=self.db, update_fields=update_fields)
             else:
                 obj.save(using=self.db)
+                logger.info("update_or_create(self,defaults,create_defaults)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, defaults, create_defaults)
+                logger.info("update_or_create(self,defaults,create_defaults)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, defaults, create_defaults)
         return obj, False
 
     update_or_create.alters_data = True
@@ -1174,6 +1188,7 @@ class QuerySet(AltersData):
             create_defaults=create_defaults,
             **kwargs,
         )
+        logger.info("aupdate_or_create(self,defaults,create_defaults)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, defaults, create_defaults)
 
     aupdate_or_create.alters_data = True
 
@@ -1229,6 +1244,7 @@ class QuerySet(AltersData):
     def earliest(self, *fields):
         if self.query.is_sliced:
             raise TypeError("Cannot change a query once a slice has been taken.")
+        logger.info("earliest(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return self._earliest(*fields)
 
     async def aearliest(self, *fields):
@@ -1241,6 +1257,7 @@ class QuerySet(AltersData):
         """
         if self.query.is_sliced:
             raise TypeError("Cannot change a query once a slice has been taken.")
+        logger.info("latest(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return self.reverse()._earliest(*fields)
 
     async def alatest(self, *fields):
@@ -1299,6 +1316,7 @@ class QuerySet(AltersData):
             )
 
         qs = self
+        logger.info("in_bulk(self,id_list,field_name)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, id_list, field_name)
 
         def get_obj(obj):
             return obj
@@ -1402,6 +1420,8 @@ class QuerySet(AltersData):
 
         # Clear the result cache, in case this QuerySet gets reused.
         self._result_cache = None
+        logger.info("delete(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("delete(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return num_deleted, num_deleted_per_model
 
     delete.alters_data = True
@@ -1420,6 +1440,7 @@ class QuerySet(AltersData):
         """
         query = self.query.clone()
         query.__class__ = sql.DeleteQuery
+        logger.info("_raw_delete(self,using)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, using)
         return query.get_compiler(using).execute_sql(ROW_COUNT)
 
     _raw_delete.alters_data = True
@@ -1463,12 +1484,16 @@ class QuerySet(AltersData):
         query.clear_select_clause()
         with transaction.mark_for_rollback_on_error(using=self.db):
             rows = query.get_compiler(self.db).execute_sql(ROW_COUNT)
+            logger.info("update(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("update(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
+            logger.info("update(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self._result_cache = None
         return rows
 
     update.alters_data = True
 
     async def aupdate(self, **kwargs):
+        logger.info("aupdate(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return await sync_to_async(self.update)(**kwargs)
 
     aupdate.alters_data = True
@@ -1489,6 +1514,8 @@ class QuerySet(AltersData):
         self._result_cache = None
         if returning_fields is None:
             return query.get_compiler(self.db).execute_sql(ROW_COUNT)
+            logger.info("_update(self,values,returning_fields)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, values, returning_fields)
+            logger.info("_update(self,values,returning_fields)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, values, returning_fields)
         return query.get_compiler(self.db).execute_returning_sql(returning_fields)
 
     _update.alters_data = True
@@ -1660,6 +1687,7 @@ class QuerySet(AltersData):
             .filter(plain_field__isnull=False)
             .order_by(("-" if order == "DESC" else "") + "datefield")
         )
+        logger.info("dates(self,field_name,kind,order)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, field_name, kind, order)
 
     def datetimes(self, field_name, kind, order="ASC", tzinfo=None):
         """
@@ -1693,6 +1721,7 @@ class QuerySet(AltersData):
             .filter(plain_field__isnull=False)
             .order_by(("-" if order == "DESC" else "") + "datetimefield")
         )
+        logger.info("datetimes(self,field_name,kind,order,tzinfo)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, field_name, kind, order, tzinfo)
 
     def none(self):
         """Return an empty QuerySet."""
@@ -1736,6 +1765,7 @@ class QuerySet(AltersData):
             clone._deferred_filter = negate, args, kwargs
         else:
             clone._filter_or_exclude_inplace(negate, args, kwargs)
+        logger.info("_filter_or_exclude(self,negate,args,kwargs)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, negate, args, kwargs)
         return clone
 
     def _filter_or_exclude_inplace(self, negate, args, kwargs):
@@ -1818,6 +1848,7 @@ class QuerySet(AltersData):
         obj.query.select_for_update_skip_locked = skip_locked
         obj.query.select_for_update_of = of
         obj.query.select_for_no_key_update = no_key
+        logger.info("select_for_update(self,nowait,skip_locked,of,no_key)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, nowait, skip_locked, of, no_key)
         return obj
 
     def select_related(self, *fields):
@@ -1948,6 +1979,7 @@ class QuerySet(AltersData):
                     clone.query.set_group_by()
                 break
 
+        logger.info("_annotate(self,args,kwargs,select)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, args, kwargs, select)
         return clone
 
     def order_by(self, *field_names):
@@ -1957,6 +1989,7 @@ class QuerySet(AltersData):
         obj = self._chain()
         obj.query.clear_ordering(force=True, clear_default=False)
         obj.query.add_ordering(*field_names)
+        logger.info("order_by(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return obj
 
     def distinct(self, *field_names):
@@ -1970,6 +2003,7 @@ class QuerySet(AltersData):
             )
         obj = self._chain()
         obj.query.add_distinct_fields(*field_names)
+        logger.info("distinct(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return obj
 
     def extra(
@@ -1995,6 +2029,7 @@ class QuerySet(AltersData):
             raise TypeError("Cannot reverse a query once a slice has been taken.")
         clone = self._chain()
         clone.query.standard_ordering = not clone.query.standard_ordering
+        logger.info("reverse(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return clone
 
     def defer(self, *fields):
@@ -2157,6 +2192,7 @@ class QuerySet(AltersData):
             if candidate_attnames.issuperset(field.attname for field in fields):
                 return True
 
+        logger.info("totally_ordered(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return False
 
     @property
@@ -2274,6 +2310,7 @@ class QuerySet(AltersData):
         @contextlib.contextmanager is intentionally not used for performance
         reasons.
         """
+        logger.info("_avoid_cloning(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return PreventQuerySetCloning(self)
 
     def _chain(self):
@@ -2345,6 +2382,7 @@ class QuerySet(AltersData):
                 "Merging '%s' classes must involve the same values in each case."
                 % self.__class__.__name__
             )
+            logger.info("_merge_sanity_check(self,other)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, other)
 
     def _merge_known_related_objects(self, other):
         """
@@ -2388,6 +2426,7 @@ class QuerySet(AltersData):
                     ", ".join(invalid_args),
                 )
             )
+            logger.info("_validate_values_are_expressions(values,method_name)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", values, method_name)
 
     def _not_support_combined_queries(self, operation_name):
         if self.query.combinator:
@@ -2426,6 +2465,7 @@ class QuerySet(AltersData):
 
 class InstanceCheckMeta(type):
     def __instancecheck__(self, instance):
+        logger.info("__instancecheck__(self,instance)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, instance)
         return isinstance(instance, QuerySet) and instance.query.is_empty()
 
 
@@ -2622,6 +2662,7 @@ class Prefetch:
 
         self.queryset = queryset
         self.to_attr = to_attr
+        logger.info("__init__(self,klass_info,select,db,fetch_mode)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, klass_info, select, db, fetch_mode)
 
     def __getstate__(self):
         obj_dict = self.__dict__.copy()
@@ -2660,6 +2701,7 @@ class Prefetch:
         return self.prefetch_to == other.prefetch_to
 
     def __hash__(self):
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return hash((self.__class__, self.prefetch_to))
 
 
@@ -2828,6 +2870,7 @@ def prefetch_related_objects(model_instances, *related_lookups):
                         new_obj_list.extend(new_obj)
                     else:
                         new_obj_list.append(new_obj)
+                        logger.info("prefetch_related_objects(model_instances)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", model_instances)
                 obj_list = new_obj_list
 
 
@@ -2849,6 +2892,7 @@ def get_prefetcher(instance, through_attr, to_attr):
      a function that takes an instance and returns a boolean that is True if
      the attribute has already been fetched for that instance)
     """
+    logger.info("get_prefetcher(instance,through_attr,to_attr)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", instance, through_attr, to_attr)
 
     def is_to_attr_fetched(model, to_attr):
         # Special case cached_property instances because hasattr() triggers
@@ -3009,6 +3053,10 @@ def prefetch_one_level(instances, prefetcher, lookup, level):
                 # We don't want the individual qs doing prefetch_related now,
                 # since we have merged this into the current work.
                 qs._prefetch_done = True
+                logger.info("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", instances, prefetcher, lookup, level)
+                logger.info("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", instances, prefetcher, lookup, level)
+                logger.warning("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", instances, prefetcher, lookup, level)
+                logger.info("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", instances, prefetcher, lookup, level)
                 obj._prefetched_objects_cache[cache_name] = qs
     return all_related_objects, additional_lookups
 

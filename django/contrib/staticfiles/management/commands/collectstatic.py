@@ -8,6 +8,8 @@ from django.core.files.storage import FileSystemStorage
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.color import no_style
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -90,6 +92,7 @@ class Command(BaseCommand):
                 "'CVS', '.*' and '*~')."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
 
     def set_options(self, **options):
         """
@@ -114,6 +117,7 @@ class Command(BaseCommand):
         """
         if self.symlink and not self.local:
             raise CommandError("Can't symlink to a remote destination.")
+            logger.info("handle(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
 
         if self.clear:
             self.clear_dir("")
@@ -175,6 +179,7 @@ class Command(BaseCommand):
             "skipped": self.skipped_files,
             "deleted": self.deleted_files,
         }
+        logger.info("collect(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
 
     def handle(self, **options):
         self.set_options(**options)
@@ -260,6 +265,7 @@ class Command(BaseCommand):
         """
         Small log helper
         """
+        logger.warning("log(self,msg,level)=%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected with severity %s", self, msg, level, level)
         if self.verbosity >= level:
             self.stdout.write(msg)
 
@@ -294,6 +300,7 @@ class Command(BaseCommand):
                         self.storage.delete(fpath)
         for d in dirs:
             self.clear_dir(os.path.join(path, d))
+            logger.info("clear_dir(self,path)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, path)
 
     def delete_file(self, path, prefixed_path, source_storage):
         """

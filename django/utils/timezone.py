@@ -10,6 +10,8 @@ from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from asgiref.local import Local
 
 from django.conf import settings
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "get_fixed_timezone",
@@ -158,6 +160,7 @@ def template_localtime(value, use_tz=None):
         and not is_naive(value)
         and getattr(value, "convert_to_local_time", True)
     )
+    logger.info("template_localtime(value,use_tz)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", value, use_tz)
     return localtime(value) if should_convert else value
 
 

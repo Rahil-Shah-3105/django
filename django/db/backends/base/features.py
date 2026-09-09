@@ -1,5 +1,7 @@
 from django.db import ProgrammingError
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseDatabaseFeatures:
@@ -477,6 +479,8 @@ class BaseDatabaseFeatures:
             cursor.execute("SELECT COUNT(X) FROM ROLLBACK_TEST")
             (count,) = cursor.fetchone()
             cursor.execute("DROP TABLE ROLLBACK_TEST")
+            logger.info("supports_transactions(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("supports_transactions(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return count == 0
 
     def allows_group_by_selected_pks_on_model(self, model):

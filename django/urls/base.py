@@ -9,6 +9,8 @@ from django.utils.translation import override
 from .exceptions import NoReverseMatch, Resolver404
 from .resolvers import _get_cached_resolver, get_ns_resolver, get_resolver
 from .utils import get_callable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # SCRIPT_NAME prefixes for each thread are stored here. If there's no entry for
 # the current thread (which is the only one we ever access), it is assumed to
@@ -205,4 +207,5 @@ def translate_url(url, lang_code):
                 url = urlunsplit(
                     (parsed.scheme, parsed.netloc, url, parsed.query, parsed.fragment)
                 )
+                logger.info("translate_url(url,lang_code)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", url, lang_code)
     return url

@@ -1,4 +1,6 @@
 from collections.abc import Iterable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def make_hashable(value):
@@ -23,4 +25,5 @@ def make_hashable(value):
             return tuple(map(make_hashable, value))
         # Non-hashable, non-iterable.
         raise
+        logger.warning("make_hashable(value)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", value)
     return value

@@ -3,6 +3,8 @@ import argparse
 from django.contrib.gis import gdal
 from django.core.management.base import BaseCommand, CommandError
 from django.utils.inspect import get_func_args
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LayerOptionAction(argparse.Action):
@@ -17,6 +19,7 @@ class LayerOptionAction(argparse.Action):
         except ValueError:
             setattr(namespace, self.dest, value)
 
+            logger.info("__call__(self,parser,namespace,value,option_string)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser, namespace, value, option_string)
 
 class ListOptionAction(argparse.Action):
     """
@@ -107,6 +110,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Generate mapping dictionary for use with `LayerMapping`.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
 
     def handle(self, *args, **options):
         data_source, model_name = options.pop("data_source"), options.pop("model_name")

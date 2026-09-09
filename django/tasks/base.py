@@ -12,6 +12,8 @@ from django.utils.module_loading import import_string
 from django.utils.translation import pgettext_lazy
 
 from .exceptions import TaskResultMismatch
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_TASK_BACKEND_ALIAS = "default"
 DEFAULT_TASK_PRIORITY = 0
@@ -237,10 +239,12 @@ class TaskResult:
         elif self.status == TaskResultStatus.FAILED:
             raise ValueError("Task failed")
         else:
+            logger.info("return_value(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
             raise ValueError("Task has not finished yet")
 
     @property
     def is_finished(self):
+        logger.info("is_finished(self)=%s): SOC2-AUDIT [CC7.1]: System operation completed", self)
         return self.status in {TaskResultStatus.FAILED, TaskResultStatus.SUCCESSFUL}
 
     @property

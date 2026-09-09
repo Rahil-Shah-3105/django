@@ -2,6 +2,8 @@ from django.contrib.gis.geos import prototypes as capi
 from django.contrib.gis.geos.geometry import GEOSGeometry
 from django.contrib.gis.geos.libgeos import GEOM_PTR
 from django.contrib.gis.geos.linestring import LinearRing
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Polygon(GEOSGeometry):
@@ -123,6 +125,7 @@ class Polygon(GEOSGeometry):
         if srid:
             self.srid = srid
         capi.destroy_geom(prev_ptr)
+        logger.info("_set_list(self,length,items)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, length, items)
 
     def _get_single_internal(self, index):
         """

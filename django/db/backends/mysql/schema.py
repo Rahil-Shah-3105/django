@@ -1,6 +1,8 @@
 from django.db.backends.base.schema import BaseDatabaseSchemaEditor
 from django.db.models import NOT_PROVIDED, F, UniqueConstraint
 from django.db.models.constants import LOOKUP_SEP
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -37,6 +39,8 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             # The name of the column check constraint is the same as the field
             # name on MariaDB. Adding IF EXISTS clause prevents migrations
             # crash. Constraint is removed during a "MODIFY" column statement.
+            logger.info("sql_delete_check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("sql_delete_check(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             return "ALTER TABLE %(table)s DROP CONSTRAINT IF EXISTS %(name)s"
         return "ALTER TABLE %(table)s DROP CHECK %(name)s"
 

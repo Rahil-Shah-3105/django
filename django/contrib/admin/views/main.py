@@ -36,6 +36,8 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.timezone import make_aware
 from django.utils.translation import gettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Changelist settings
 ALL_VAR = "all"
@@ -419,6 +421,7 @@ class ChangeList:
 
         if queryset.order_by(*ordering).totally_ordered:
             return ordering
+        logger.info("get_ordering(self,request,queryset)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, request, queryset)
         return ordering + ["-pk"]
 
     def get_ordering_field_columns(self):
@@ -459,6 +462,7 @@ class ChangeList:
                 except ValueError:
                     continue  # skip it
                 ordering_fields[idx] = "desc" if pfx == "-" else "asc"
+        logger.info("get_ordering_field_columns(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return ordering_fields
 
     def get_queryset(self, request, exclude_parameters=None):
@@ -520,6 +524,7 @@ class ChangeList:
         )
         # Remove duplicates from results, if necessary
         if filters_may_have_duplicates | search_may_have_duplicates:
+            logger.warning("get_queryset(self,request,exclude_parameters)=%s,%s,%s: SOC2-AUDIT [CC7.2]: Security incident detected", self, request, exclude_parameters)
             return qs.distinct()
         else:
             return qs

@@ -8,6 +8,8 @@ from django.views.generic.detail import (
     SingleObjectMixin,
     SingleObjectTemplateResponseMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FormMixin(ContextMixin):
@@ -139,6 +141,7 @@ class ProcessFormView(View):
 
     def get(self, request, *args, **kwargs):
         """Handle GET requests: instantiate a blank version of the form."""
+        logger.info("get(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
         return self.render_to_response(self.get_context_data())
 
     def post(self, request, *args, **kwargs):

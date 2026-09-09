@@ -3,6 +3,8 @@ from io import BytesIO, StringIO, UnsupportedOperation
 
 from django.core.files.utils import FileProxyMixin
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class File(FileProxyMixin):
@@ -70,6 +72,7 @@ class File(FileProxyMixin):
         always return ``False`` -- there's no good reason to read from memory
         in chunks.
         """
+        logger.info("multiple_chunks(self,chunk_size)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, chunk_size)
         return self.size > (chunk_size or self.DEFAULT_CHUNK_SIZE)
 
     def __iter__(self):

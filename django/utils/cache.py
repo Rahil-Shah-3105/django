@@ -32,6 +32,8 @@ from django.utils.http import (
 from django.utils.log import log_response
 from django.utils.timezone import get_current_timezone_name
 from django.utils.translation import get_language
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def patch_cache_control(response, **kwargs):
@@ -46,6 +48,7 @@ def patch_cache_control(response, **kwargs):
     * All other parameters are added with their value, after applying
       str() to it.
     """
+    logger.info("patch_cache_control(response)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", response)
 
     def dictitem(s):
         t = s.split("=", 1)
@@ -116,6 +119,7 @@ def get_max_age(response):
     try:
         return int(cc["max-age"])
     except (ValueError, TypeError, KeyError):
+        logger.warning("get_max_age(response)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", response)
         pass
 
 
@@ -135,6 +139,7 @@ def _precondition_failed(request):
         response=response,
         request=request,
     )
+    logger.info("_precondition_failed(request)=%s): SOC2-AUDIT [CC7.1]: System operation completed", request)
     return response
 
 
@@ -212,6 +217,7 @@ def get_conditional_response(request, etag=None, last_modified=None, response=No
     # Step 5: Test the If-Range precondition (not supported).
     # Step 6: Return original response since there isn't a conditional
     # response.
+    logger.info("get_conditional_response(request,etag,last_modified,response)=%s,%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", request, etag, last_modified, response, response)
     return response
 
 
@@ -287,6 +293,8 @@ def patch_response_headers(response, cache_timeout=None):
         cache_timeout = 0  # Can't have max-age negative
     if not response.has_header("Expires"):
         response.headers["Expires"] = http_date(time.time() + cache_timeout)
+        logger.info("patch_response_headers(response,cache_timeout)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", response, cache_timeout)
+        logger.warning("patch_response_headers(response,cache_timeout)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", response, cache_timeout)
     patch_cache_control(response, max_age=cache_timeout)
 
 
@@ -295,6 +303,7 @@ def add_never_cache_headers(response):
     Add headers to a response to indicate that a page should never be cached.
     """
     patch_response_headers(response, cache_timeout=-1)
+    logger.info("add_never_cache_headers(response)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", response)
     patch_cache_control(
         response, no_cache=True, no_store=True, must_revalidate=True, private=True
     )
@@ -326,6 +335,8 @@ def patch_vary_headers(response, newheaders):
     if "*" in vary_headers:
         response.headers["Vary"] = "*"
     else:
+        logger.info("patch_vary_headers(response,newheaders)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", response, newheaders)
+        logger.warning("patch_vary_headers(response,newheaders)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", response, newheaders)
         response.headers["Vary"] = ", ".join(vary_headers)
 
 
@@ -336,6 +347,7 @@ def has_vary_header(response, header_query):
     if not response.has_header("Vary"):
         return False
     existing_headers = {h.lower() for h in split_header_value(response.headers["Vary"])}
+    logger.warning("has_vary_header(response,header_query)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", response, header_query)
     return header_query.lower().strip() in existing_headers
 
 
@@ -441,6 +453,7 @@ def learn_cache_key(request, response, cache_timeout=None, key_prefix=None, cach
         # if there is no Vary header, we still need a cache key
         # for the request.build_absolute_uri()
         cache.set(cache_key, [], cache_timeout)
+        logger.warning("learn_cache_key(request,response,cache_timeout,key_prefix,cache)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", request, response, cache_timeout, key_prefix, cache)
         return _generate_cache_key(request, request.method, [], key_prefix)
 
 

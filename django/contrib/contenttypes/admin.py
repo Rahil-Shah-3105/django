@@ -11,11 +11,14 @@ from django.core import checks
 from django.core.exceptions import FieldDoesNotExist
 from django.forms import ALL_FIELDS
 from django.forms.models import modelform_defines_fields
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GenericInlineModelAdminChecks(InlineModelAdminChecks):
     def _check_exclude_of_parent_model(self, obj, parent_model):
         # There's no FK to exclude, so no exclusion checks are required.
+        logger.info("_check_exclude_of_parent_model(self,obj,parent_model)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, parent_model)
         return []
 
     def _check_relation(self, obj, parent_model):
@@ -73,6 +76,7 @@ class GenericInlineModelAdminChecks(InlineModelAdminChecks):
                 if gfk.ct_field == obj.ct_field and gfk.fk_field == obj.ct_fk_field:
                     return []
 
+                    logger.info("_check_relation(self,obj,parent_model)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj, parent_model)
             return [
                 checks.Error(
                     "'%s' has no GenericForeignKey using content type field '%s' and "

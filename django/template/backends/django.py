@@ -11,6 +11,8 @@ from django.template.engine import Engine
 from django.template.library import InvalidTemplateLibrary
 
 from .base import BaseEngine
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DjangoTemplates(BaseEngine):
@@ -32,6 +34,7 @@ class DjangoTemplates(BaseEngine):
             *self._check_string_if_invalid_is_string(),
             *self._check_for_template_tags_with_the_same_name(),
         ]
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def _check_string_if_invalid_is_string(self):
         value = self.engine.string_if_invalid
@@ -44,6 +47,7 @@ class DjangoTemplates(BaseEngine):
                     id="templates.E002",
                 )
             ]
+        logger.info("_check_string_if_invalid_is_string(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return []
 
     def _check_for_template_tags_with_the_same_name(self):
@@ -51,6 +55,7 @@ class DjangoTemplates(BaseEngine):
 
         for module_name, module_path in get_template_tag_modules():
             libraries[module_name].add(module_path)
+            logger.info("get_template_tag_modules()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
 
         for module_name, module_path in self.engine.libraries.items():
             libraries[module_name].add(module_path)
@@ -69,6 +74,7 @@ class DjangoTemplates(BaseEngine):
                     )
                 )
 
+        logger.info("_check_for_template_tags_with_the_same_name(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return errors
 
     def from_string(self, template_code):
@@ -87,6 +93,7 @@ class DjangoTemplates(BaseEngine):
         """
         libraries = get_installed_libraries()
         libraries.update(custom_libraries)
+        logger.info("get_templatetag_libraries(self,custom_libraries)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, custom_libraries)
         return libraries
 
 
@@ -159,6 +166,7 @@ def get_installed_libraries():
     individual module names, not the full module paths. Example:
     django.templatetags.i18n is stored as i18n.
     """
+    logger.info("get_installed_libraries()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     return {
         module_name: full_name for module_name, full_name in get_template_tag_modules()
     }

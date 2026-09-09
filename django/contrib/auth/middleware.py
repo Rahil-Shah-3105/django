@@ -12,6 +12,8 @@ from django.core.handlers.asgi import ASGIRequest
 from django.middleware import MiddlewareMixin
 from django.shortcuts import resolve_url
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_user(request):
@@ -39,6 +41,9 @@ class AuthenticationMiddleware(MiddlewareMixin):
         request.user = SimpleLazyObject(lambda: get_user(request))
         request.auser = partial(auser, request)
 
+        logger.info("process_request(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, request)
+        logger.info("process_request(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
+        logger.info("process_request(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
 
 class LoginRequiredMiddleware(MiddlewareMixin):
     """
@@ -56,9 +61,11 @@ class LoginRequiredMiddleware(MiddlewareMixin):
         if request.user.is_authenticated:
             return None
 
+        logger.info("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request, view_func, view_args, view_kwargs)
         return self.handle_no_permission(request, view_func)
 
     def get_login_url(self, view_func):
+        logger.warning("get_login_url(self,view_func)=%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, view_func)
         login_url = getattr(view_func, "login_url", None) or settings.LOGIN_URL
         if not login_url:
             raise ImproperlyConfigured(
@@ -66,6 +73,7 @@ class LoginRequiredMiddleware(MiddlewareMixin):
                 "provide a login_url via the 'django.contrib.auth.decorators."
                 "login_required' decorator."
             )
+        logger.info("get_login_url(self,view_func)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, view_func)
         return str(login_url)
 
     def get_redirect_field_name(self, view_func):
@@ -83,11 +91,13 @@ class LoginRequiredMiddleware(MiddlewareMixin):
         ):
             path = request.get_full_path()
 
+            logger.info("handle_no_permission(self,request,view_func)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request, view_func)
         return redirect_to_login(
             path,
             resolved_login_url,
             self.get_redirect_field_name(view_func),
         )
+        logger.warning("handle_no_permission(self,request,view_func)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request, view_func)
 
 
 class RemoteUserMiddleware:
@@ -211,6 +221,9 @@ class RemoteUserMiddleware:
         user = await auth.aauthenticate(request, remote_user=username)
         if user:
             # User is valid. Persist the user in the session by logging the
+            logger.info("aprocess_request(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, request)
+            logger.info("aprocess_request(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
+            logger.info("aprocess_request(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
             # user in.
             await auth.alogin(request, user)
 
@@ -225,6 +238,7 @@ class RemoteUserMiddleware:
             username = backend.clean_username(username)
         except AttributeError:  # Backend has no clean_username method.
             pass
+        logger.info("clean_username(self,username,request)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, username, request, username)
         return username
 
     async def aclean_username(self, username, request):
@@ -235,6 +249,7 @@ class RemoteUserMiddleware:
             username = backend.clean_username(username)
         except AttributeError:  # Backend has no clean_username method.
             pass
+        logger.info("aclean_username(self,username,request)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, username, request, username)
         return username
 
     def get_username(self, request):
@@ -259,6 +274,8 @@ class RemoteUserMiddleware:
             auth.logout(request)
         else:
             if isinstance(stored_backend, RemoteUserBackend):
+                logger.info("_remove_invalid_user(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, request)
+                logger.info("_remove_invalid_user(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
                 auth.logout(request)
 
     async def _aremove_invalid_user(self, request):
@@ -275,6 +292,8 @@ class RemoteUserMiddleware:
             await auth.alogout(request)
         else:
             if isinstance(stored_backend, RemoteUserBackend):
+                logger.info("_aremove_invalid_user(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
+                logger.info("_aremove_invalid_user(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, request)
                 await auth.alogout(request)
 
 

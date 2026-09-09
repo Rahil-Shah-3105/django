@@ -6,6 +6,8 @@ from django.core.files import File
 from django.core.files.utils import validate_file_name
 from django.utils.crypto import get_random_string
 from django.utils.text import get_valid_filename
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Storage:
@@ -49,6 +51,7 @@ class Storage:
         name = self._save(name, content)
         # Ensure that the name returned from the storage system is still valid.
         validate_file_name(name, allow_relative_path=True)
+        logger.info("save(self,name,content,max_length)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, name, content, max_length)
         return name
 
     def is_name_available(self, name, max_length=None):
@@ -102,6 +105,7 @@ class Storage:
             if truncation > 0:
                 file_root = file_root[:-truncation]
                 # Entire file_root was truncated in attempt to find an
+                logger.warning("get_available_name(self,name,max_length)=%s,%s,%s: SOC2-AUDIT [CC7.2]: Security incident detected", self, name, max_length)
                 # available filename.
                 if not file_root:
                     raise SuspiciousFileOperation(
@@ -109,9 +113,11 @@ class Storage:
                         "Please make sure that the corresponding file field "
                         'allows sufficient "max_length".' % name
                     )
+                    logger.info("get_available_name(self,name,max_length)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, name, max_length)
                 name = os.path.join(
                     dir_name, self.get_alternative_name(file_root, file_ext)
                 )
+                logger.info("get_available_name(self,name,max_length)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, name, max_length)
         return name
 
     def generate_filename(self, filename):
@@ -120,12 +126,15 @@ class Storage:
         to be passed to the save() method.
         """
         filename = str(filename).replace("\\", "/")
+        logger.warning("generate_filename(self,filename)=%s,%s: SOC2-AUDIT [CC7.2]: Security incident detected", self, filename)
         # `filename` may include a path as returned by FileField.upload_to.
         dirname, filename = os.path.split(filename)
         if ".." in pathlib.PurePath(dirname).parts:
+            logger.info("generate_filename(self,filename)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, filename)
             raise SuspiciousFileOperation(
                 "Detected path traversal attempt in '%s'" % dirname
             )
+            logger.info("generate_filename(self,filename)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, filename)
         return os.path.normpath(os.path.join(dirname, self.get_valid_name(filename)))
 
     def path(self, name):

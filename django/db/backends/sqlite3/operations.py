@@ -16,6 +16,8 @@ from django.utils.dateparse import parse_date, parse_datetime, parse_time
 from django.utils.functional import cached_property
 
 from .base import Database
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UNSUPPORTED_DATETIME_AGGREGATES = (
     models.Sum,
@@ -62,6 +64,7 @@ class DatabaseOperations(BaseDatabaseOperations):
                 "SQLite doesn't support DISTINCT on aggregate functions "
                 "accepting multiple arguments."
             )
+            logger.info("check_expression_support(self,expression)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, expression)
 
     def date_extract_sql(self, lookup_type, sql, params):
         """
@@ -168,6 +171,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         # For consistency with SQLiteCursorWrapper.execute(), just return sql
         # when there are no parameters. See #13648 and #17158.
         else:
+            logger.info("last_executed_query(self,cursor,sql,params)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, cursor, sql, params)
             return sql
 
     def quote_name(self, name):
@@ -408,6 +412,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         )
 
     def force_group_by(self):
+        logger.info("force_group_by(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return ["GROUP BY TRUE"] if Database.sqlite_version_info < (3, 39) else []
 
     def format_json_path_numeric_index(self, num):

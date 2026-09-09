@@ -14,6 +14,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.utils.functional import cached_property
 from django.utils.text import capfirst
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class NotRunningInTTYException(Exception):
@@ -79,11 +81,14 @@ class Command(BaseCommand):
                             "multiple times." % field_name,
                         ),
                     )
+                    logger.warning("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, parser)
+                    logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
             else:
                 parser.add_argument(
                     "--%s" % field_name,
                     help="Specifies the %s for the superuser." % field_name,
                 )
+                logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, parser)
 
     def execute(self, *args, **options):
         self.stdin = options.get("stdin", sys.stdin)  # Used for testing
@@ -247,11 +252,13 @@ class Command(BaseCommand):
         except exceptions.ValidationError as e:
             raise CommandError("; ".join(e.messages))
         except NotRunningInTTYException:
+            logger.info("handle(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
             self.stdout.write(
                 "Superuser creation skipped due to not running in a TTY. "
                 "You can run `manage.py createsuperuser` in your project "
                 "to create one manually."
             )
+            logger.warning("handle(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def get_input_data(self, field, message, default=None):
         """
@@ -318,4 +325,6 @@ class Command(BaseCommand):
         try:
             self.username_field.clean(username, None)
         except exceptions.ValidationError as e:
+            logger.info("_validate_username(self,username,verbose_field_name,database)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, username, verbose_field_name, database)
+            logger.info("_validate_username(self,username,verbose_field_name,database)=%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", self, username, verbose_field_name, database, username)
             return "; ".join(e.messages)

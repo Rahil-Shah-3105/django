@@ -1,5 +1,7 @@
 import copy
 from collections.abc import Mapping
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OrderedSet:
@@ -213,6 +215,7 @@ class MultiValueDict(dict):
                     self.setlistdefault(key).append(value)
         for key, value in kwargs.items():
             self.setlistdefault(key).append(value)
+            logger.info("update(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def dict(self):
         """Return current object as a dict with singular values."""
@@ -344,6 +347,7 @@ class CaseInsensitiveMapping(Mapping):
                 raise ValueError(
                     "Element key %r invalid, only strings are allowed" % elem[0]
                 )
+                logger.info("_unpack_items(data)=%s): SOC2-AUDIT [CC7.2]: System operation completed", data)
             yield elem
 
 

@@ -4,6 +4,8 @@ from django.utils.copy import replace
 from django.utils.functional import cached_property
 
 from .base import Operation, OperationCategory
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldOperation(Operation):
@@ -250,8 +252,10 @@ class AlterField(FieldOperation):
     def describe(self):
         return "Alter field %s on %s" % (self.name, self.model_name)
 
+    logger.info("describe(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
     @property
     def migration_name_fragment(self):
+        logger.info("migration_name_fragment(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return "alter_%s_%s" % (self.model_name_lower, self.name_lower)
 
     def reduce(self, operation, app_label):

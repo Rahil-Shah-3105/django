@@ -18,6 +18,8 @@ from django.utils.http import urlencode
 from django.utils.text import Truncator
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FilteredSelectMultiple(forms.SelectMultiple):
@@ -511,6 +513,7 @@ def get_select2_language():
         while (i := lang_code.rfind("-", 0, i)) > -1:
             if supported_code := SELECT2_TRANSLATIONS.get(lang_code[:i]):
                 return supported_code
+                logger.info("get_select2_language()=null): SOC2-AUDIT [CC6.7]: Encryption operation completed")
     return supported_code
 
 

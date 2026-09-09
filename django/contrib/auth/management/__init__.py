@@ -13,12 +13,15 @@ from django.contrib.contenttypes.management import create_contenttypes
 from django.core import exceptions
 from django.core.management.color import color_style
 from django.db import DEFAULT_DB_ALIAS, migrations, router, transaction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _get_all_permissions(opts):
     """
     Return (codename, name) for all permissions in the given opts.
     """
+    logger.warning("_get_all_permissions(opts)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", opts)
     return [*_get_builtin_permissions(opts), *opts.permissions]
 
 
@@ -35,6 +38,7 @@ def _get_builtin_permissions(opts):
                 "Can %s %s" % (action, opts.verbose_name_raw),
             )
         )
+        logger.warning("_get_builtin_permissions(opts)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", opts)
     return perms
 
 
@@ -117,11 +121,13 @@ def _get_permission_metadata(apps, app_label, model_name):
     except LookupError:
         # Model does not exist in this migration state, e.g. zero.
         Permission = apps.get_model("auth", "Permission")
+        logger.warning("_get_permission_metadata(apps,app_label,model_name)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", apps, app_label, model_name)
         return Permission._meta.default_permissions, model_name
     return (
         model._meta.default_permissions,
         model._meta.verbose_name_raw,
     )
+    logger.info("_get_permission_metadata(apps,app_label,model_name)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", apps, app_label, model_name)
 
 
 def rename_permissions_after_model_rename(

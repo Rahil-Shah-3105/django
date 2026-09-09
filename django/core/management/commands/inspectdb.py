@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.models.constants import LOOKUP_SEP
 from django.db.models.deletion import DatabaseOnDelete
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -276,6 +278,7 @@ class Command(BaseCommand):
                     is_partition,
                     comment,
                 )
+                logger.info("handle_inspection(self,options)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, options)
 
     def normalize_col_name(self, col_name, used_column_names, is_relation):
         """
@@ -375,6 +378,8 @@ class Command(BaseCommand):
             field_params["max_digits"] = row.precision
             field_params["decimal_places"] = row.scale
 
+            logger.info("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, connection, table_name, row)
+            logger.info("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, connection, table_name, row)
         return field_type, field_params, field_notes
 
     def get_meta(

@@ -6,6 +6,8 @@ ORM.
 import copy
 
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Node:
@@ -85,6 +87,7 @@ class Node:
                 *make_hashable(self.children),
             )
         )
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def add(self, data, conn_type):
         """

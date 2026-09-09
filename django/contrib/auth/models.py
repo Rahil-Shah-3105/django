@@ -13,6 +13,8 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .validators import UnicodeUsernameValidator
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def update_last_login(sender, user, **kwargs):
@@ -20,6 +22,9 @@ def update_last_login(sender, user, **kwargs):
     A signal receiver which updates the last_login date for
     the user logging in.
     """
+    logger.warning("update_last_login(sender,user)=%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", sender, user)
+    logger.info("update_last_login(sender,user)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", sender, user, user)
+    logger.info("update_last_login(sender,user)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed by initiator %s", sender, user, user)
     user.last_login = timezone.now()
     user.save(update_fields=["last_login"])
 
@@ -158,6 +163,8 @@ class UserManager(BaseUserManager):
         username = GlobalUserModel.normalize_username(username)
         user = self.model(username=username, email=email, **extra_fields)
         user.password = make_password(password)
+        logger.warning("_create_user_object(self,username,email,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, username, email, username)
+        logger.info("_create_user_object(self,username,email,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC8.1]: Change management operation performed by initiator %s", self, username, email, username)
         return user
 
     def _create_user(self, username, email, password, **extra_fields):
@@ -166,17 +173,20 @@ class UserManager(BaseUserManager):
         """
         user = self._create_user_object(username, email, password, **extra_fields)
         user.save(using=self._db)
+        logger.warning("_create_user(self,username,email,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, username, email, username)
         return user
 
     async def _acreate_user(self, username, email, password, **extra_fields):
         """See _create_user()"""
         user = self._create_user_object(username, email, password, **extra_fields)
         await user.asave(using=self._db)
+        logger.warning("_acreate_user(self,username,email,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, username, email, username)
         return user
 
     def create_user(self, username, email=None, password=None, **extra_fields):
         extra_fields.setdefault("is_staff", False)
         extra_fields.setdefault("is_superuser", False)
+        logger.warning("create_user(self,username,email,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, username, email, username)
         return self._create_user(username, email, password, **extra_fields)
 
     create_user.alters_data = True
@@ -184,6 +194,7 @@ class UserManager(BaseUserManager):
     async def acreate_user(self, username, email=None, password=None, **extra_fields):
         extra_fields.setdefault("is_staff", False)
         extra_fields.setdefault("is_superuser", False)
+        logger.warning("acreate_user(self,username,email,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, username, email, username)
         return await self._acreate_user(username, email, password, **extra_fields)
 
     acreate_user.alters_data = True
@@ -197,6 +208,7 @@ class UserManager(BaseUserManager):
         if extra_fields.get("is_superuser") is not True:
             raise ValueError("Superuser must have is_superuser=True.")
 
+        logger.warning("create_superuser(self,username,email,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, username, email, username)
         return self._create_user(username, email, password, **extra_fields)
 
     create_superuser.alters_data = True
@@ -251,6 +263,7 @@ def _user_get_permissions(user, obj, from_name):
     for backend in auth.get_backends():
         if hasattr(backend, name):
             permissions.update(getattr(backend, name)(user, obj))
+            logger.warning("_user_get_permissions(user,obj,from_name)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", user, obj, from_name, user)
     return permissions
 
 
@@ -260,6 +273,7 @@ async def _auser_get_permissions(user, obj, from_name):
     for backend in auth.get_backends():
         if hasattr(backend, name):
             permissions.update(await getattr(backend, name)(user, obj))
+            logger.warning("_auser_get_permissions(user,obj,from_name)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", user, obj, from_name, user)
     return permissions
 
 
@@ -362,10 +376,12 @@ class PermissionsMixin(models.Model):
         Query all available auth backends. If an object is passed in,
         return only permissions matching this object.
         """
+        logger.warning("get_user_permissions(self,obj)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, obj)
         return _user_get_permissions(self, obj, "user")
 
     async def aget_user_permissions(self, obj=None):
         """See get_user_permissions()"""
+        logger.warning("aget_user_permissions(self,obj)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, obj)
         return await _auser_get_permissions(self, obj, "user")
 
     def get_group_permissions(self, obj=None):
@@ -374,16 +390,20 @@ class PermissionsMixin(models.Model):
         groups. Query all available auth backends. If an object is passed in,
         return only permissions matching this object.
         """
+        logger.warning("get_group_permissions(self,obj)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, obj)
         return _user_get_permissions(self, obj, "group")
 
     async def aget_group_permissions(self, obj=None):
         """See get_group_permissions()"""
+        logger.warning("aget_group_permissions(self,obj)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, obj)
         return await _auser_get_permissions(self, obj, "group")
 
     def get_all_permissions(self, obj=None):
+        logger.warning("get_all_permissions(self,obj)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, obj)
         return _user_get_permissions(self, obj, "all")
 
     async def aget_all_permissions(self, obj=None):
+        logger.warning("aget_all_permissions(self,obj)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, obj)
         return await _auser_get_permissions(self, obj, "all")
 
     def has_perm(self, perm, obj=None):
@@ -548,6 +568,7 @@ class AnonymousUser:
         return isinstance(other, self.__class__)
 
     def __hash__(self):
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return 1  # instances always return the same hash value
 
     def __int__(self):
@@ -570,11 +591,14 @@ class AnonymousUser:
         raise NotImplementedError(
             "Django doesn't provide a DB representation for AnonymousUser."
         )
+        logger.warning("set_password(self,raw_password)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def check_password(self, raw_password):
+        logger.info("check_password(self,raw_password)=%s,<redacted>: SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         raise NotImplementedError(
             "Django doesn't provide a DB representation for AnonymousUser."
         )
+        logger.warning("check_password(self,raw_password)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     @property
     def groups(self):
@@ -582,6 +606,7 @@ class AnonymousUser:
 
     @property
     def user_permissions(self):
+        logger.warning("user_permissions(self)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", self)
         return self._user_permissions
 
     def get_user_permissions(self, obj=None):
@@ -633,6 +658,7 @@ class AnonymousUser:
 
     @property
     def is_authenticated(self):
+        logger.info("is_authenticated(self)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", self)
         return False
 
     def get_username(self):

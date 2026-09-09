@@ -7,6 +7,8 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.utils import find_command, is_ignored_path, popen_wrapper
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def has_bom(fn):
@@ -67,6 +69,7 @@ class Command(BaseCommand):
             help="Ignore directories matching this glob-style pattern. "
             "Use multiple times to ignore more.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
 
     def handle(self, **options):
         locale = options["locale"]
@@ -138,6 +141,7 @@ class Command(BaseCommand):
 
         if self.has_errors:
             raise CommandError("compilemessages generated one or more errors.")
+            logger.info("handle(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def compile_messages(self, locations):
         """
@@ -193,3 +197,4 @@ class Command(BaseCommand):
                         else:
                             self.stderr.write("Execution of %s failed" % self.program)
                     self.has_errors = True
+                    logger.info("compile_messages(self,locations)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, locations)

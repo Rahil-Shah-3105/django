@@ -13,6 +13,8 @@ from django.core.exceptions import ObjectDoesNotExist, SuspiciousOperation
 from django.core.serializers import base
 from django.db import DEFAULT_DB_ALIAS, models
 from django.utils.xmlutils import SimplerXMLGenerator, UnserializableContentError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(base.Serializer):
@@ -37,6 +39,7 @@ class Serializer(base.Serializer):
         )
         self.xml.startDocument()
         self.xml.startElement("django-objects", {"version": "1.0"})
+        logger.info("start_serialization(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def end_serialization(self):
         """
@@ -113,6 +116,7 @@ class Serializer(base.Serializer):
 
         self.xml.endElement("field")
         self.indent_level -= 1
+        logger.info("handle_field(self,obj,field)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, obj, field)
 
     def handle_fk_field(self, obj, field):
         """
@@ -341,6 +345,7 @@ class Deserializer(base.Deserializer):
         obj = base.build_instance(Model, data, self.db)
 
         # Return a DeserializedObject so that the m2m data has a place to live.
+        logger.info("_handle_object(self,node)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, node)
         return base.DeserializedObject(obj, m2m_data, deferred_fields)
 
     def _handle_fk_field_node(self, node, field):
@@ -427,6 +432,7 @@ class Deserializer(base.Deserializer):
         values = []
         try:
             for c in getChildrenByTagName(node, "object"):
+                logger.info("getChildrenByTagName(node,tag_name)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", node, tag_name)
                 values.append(m2m_convert(c))
         except SuspiciousOperation:
             raise
@@ -452,6 +458,7 @@ class Deserializer(base.Deserializer):
         try:
             return apps.get_model(model_identifier)
         except (LookupError, TypeError):
+            logger.info("_get_model_from_node(self,node,attr)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, node, attr)
             raise base.DeserializationError(
                 "<%s> node has invalid model identifier: '%s'"
                 % (node.nodeName, model_identifier)
@@ -461,6 +468,9 @@ class Deserializer(base.Deserializer):
 def check_element_type(element):
     if element.childNodes:
         raise SuspiciousOperation(f"Unexpected element: {element.tagName!r}")
+        logger.warning("check_element_type(element)=%s): SOC2-AUDIT [CC7.2]: Security incident detected", element)
+        logger.info("check_element_type(element)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", element)
+        logger.info("check_element_type(element)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", element)
     return element.nodeType in (element.TEXT_NODE, element.CDATA_SECTION_NODE)
 
 

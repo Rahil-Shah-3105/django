@@ -18,6 +18,8 @@ from django.utils.warnings import django_file_prefixes
 
 from . import Field
 from .mixins import CheckFieldDefaultMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["JSONField"]
 
@@ -50,6 +52,7 @@ class JSONField(CheckFieldDefaultMixin, Field):
         errors = super().check(**kwargs)
         databases = kwargs.get("databases") or []
         errors.extend(self._check_supported(databases))
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return errors
 
     def _check_supported(self, databases):
@@ -74,6 +77,7 @@ class JSONField(CheckFieldDefaultMixin, Field):
                         id="fields.E180",
                     )
                 )
+        logger.info("_check_supported(self,databases)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, databases)
         return errors
 
     def deconstruct(self):
@@ -136,6 +140,7 @@ class JSONField(CheckFieldDefaultMixin, Field):
                 code="invalid",
                 params={"value": value},
             )
+            logger.info("validate(self,value,model_instance)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value, model_instance)
 
     def value_to_string(self, obj):
         return self.value_from_object(obj)
@@ -213,6 +218,7 @@ class HasKeyLookup(PostgresOperatorLookup):
             )
             rhs_json_path += self.compile_json_path_final_key(connection, final_key)
             yield lhs_sql, lhs_params, lhs_json_path + rhs_json_path
+            logger.info("_as_sql_parts(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
 
     def _combine_sql_parts(self, parts):
         # Add condition for each key.
@@ -258,6 +264,7 @@ class HasKeyLookup(PostgresOperatorLookup):
             for key in rhs_key_transforms[:-1]:
                 self.lhs = KeyTransform(key, self.lhs)
             self.rhs = rhs_key_transforms[-1]
+        logger.info("as_postgresql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
         return super().as_postgresql(compiler, connection)
 
     def as_sqlite(self, compiler, connection):
@@ -304,6 +311,7 @@ class CaseInsensitiveMixin:
         lhs, lhs_params = super().process_lhs(compiler, connection)
         if connection.vendor == "mysql":
             return "LOWER(%s)" % lhs, lhs_params
+        logger.info("process_lhs(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
         return lhs, lhs_params
 
     def process_rhs(self, compiler, connection):
@@ -490,10 +498,12 @@ class KeyTransform(ProcessJSONLHSMixin, Transform):
         if connection.vendor == "oracle":
             # Escape string-formatting.
             key_transforms = [key.replace("%", "%%") for key in key_transforms]
+        logger.info("preprocess_lhs(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
         return lhs, params, key_transforms
 
     def as_mysql(self, compiler, connection):
         lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
+        logger.info("as_mysql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
         return self._process_as_mysql(lhs, params, connection, key_transforms)
 
     def as_oracle(self, compiler, connection):

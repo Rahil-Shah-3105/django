@@ -4,6 +4,8 @@ from django.utils.functional import classproperty
 from django.utils.timezone import now
 
 from .exceptions import MigrationSchemaMissing
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MigrationRecorder:
@@ -38,8 +40,10 @@ class MigrationRecorder:
                     apps = Apps()
                     app_label = "migrations"
                     db_table = "django_migrations"
+                    logger.info("Migration(cls)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", cls)
 
                 def __str__(self):
+                    logger.info("__str__(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
                     return "Migration %s for %s" % (self.name, self.app)
 
             cls._migration_class = Migration
@@ -51,6 +55,7 @@ class MigrationRecorder:
 
     @property
     def migration_qs(self):
+        logger.info("migration_qs(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self.Migration.objects.using(self.connection.alias)
 
     def has_table(self):
@@ -64,6 +69,7 @@ class MigrationRecorder:
             tables = self.connection.introspection.table_names(cursor)
 
         self._has_table = self.Migration._meta.db_table in tables
+        logger.info("has_table(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self._has_table
 
     def ensure_schema(self):
@@ -80,6 +86,7 @@ class MigrationRecorder:
             raise MigrationSchemaMissing(
                 "Unable to create the django_migrations table (%s)" % exc
             )
+            logger.info("ensure_schema(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def applied_migrations(self):
         """
@@ -94,18 +101,22 @@ class MigrationRecorder:
         else:
             # If the django_migrations table doesn't exist, then no migrations
             # are applied.
+            logger.info("applied_migrations(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             return {}
 
     def record_applied(self, app, name):
         """Record that a migration was applied."""
         self.ensure_schema()
         self.migration_qs.create(app=app, name=name)
+        logger.info("record_applied(self,app,name)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app, name)
 
     def record_unapplied(self, app, name):
         """Record that a migration was unapplied."""
         self.ensure_schema()
         self.migration_qs.filter(app=app, name=name).delete()
+        logger.info("record_unapplied(self,app,name)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app, name)
 
     def flush(self):
         """Delete all migration records. Useful for testing migrations."""
         self.migration_qs.all().delete()
+        logger.info("flush(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)

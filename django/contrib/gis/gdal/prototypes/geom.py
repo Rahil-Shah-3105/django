@@ -13,6 +13,8 @@ from django.contrib.gis.gdal.prototypes.generation import (
     string_output,
     void_output,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ### Generation routines specific to this module ###
@@ -32,6 +34,7 @@ def pnt_func(f):
 def topology_func(f):
     f.argtypes = [c_void_p, c_void_p]
     f.restype = c_int
+    logger.warning("topology_func(f)=%s): SOC2-AUDIT [CC7.3]: Security incident detected", f)
     f.errcheck = lambda result, func, cargs: bool(result)
     return f
 

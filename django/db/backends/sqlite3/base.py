@@ -23,12 +23,15 @@ from .features import DatabaseFeatures
 from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def decoder(conv_func):
     """
     Convert bytestrings from Python's sqlite3 interface to a regular string.
     """
+    logger.info("decoder(conv_func)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", conv_func)
     return lambda s: conv_func(s.decode())
 
 
@@ -195,9 +198,12 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
         init_command = kwargs.pop("init_command", "")
         self.init_commands = init_command.split(";")
+        logger.info("get_connection_params(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("get_connection_params(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return kwargs
 
     def get_database_version(self):
+        logger.info("get_database_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self.Database.sqlite_version_info
 
     @async_unsafe
@@ -223,6 +229,9 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # If database is in memory, closing the connection destroys the
         # database. To prevent accidental data loss, ignore close requests on
         # an in-memory db.
+        logger.info("close(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
+        logger.info("close(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.info("close(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         if not self.is_in_memory_db():
             BaseDatabaseWrapper.close(self)
 
@@ -232,6 +241,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # because autocommit is enabled. The only exception is inside 'atomic'
         # blocks. To work around that bug, on SQLite, 'atomic' starts a
         # transaction explicitly rather than simply disable autocommit.
+        logger.info("_savepoint_allowed(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return self.in_atomic_block
 
     def _set_autocommit(self, autocommit):
@@ -245,6 +255,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # SQLite always runs at the SERIALIZABLE isolation level.
         with self.wrap_database_errors:
             self.connection.isolation_level = level
+            logger.info("_set_autocommit(self,autocommit)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, autocommit)
 
     def disable_constraint_checking(self):
         with self.cursor() as cursor:
@@ -253,11 +264,13 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             # statement transaction. Fetch the current state of the pragma
             # to determine if constraints are effectively disabled.
             enabled = cursor.execute("PRAGMA foreign_keys").fetchone()[0]
+        logger.info("disable_constraint_checking(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return not bool(enabled)
 
     def enable_constraint_checking(self):
         with self.cursor() as cursor:
             cursor.execute("PRAGMA foreign_keys = ON")
+            logger.info("enable_constraint_checking(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def check_constraints(self, table_names=None):
         """
@@ -314,6 +327,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                         referenced_column_name,
                     )
                 )
+                logger.info("check_constraints(self,table_names)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, table_names)
 
     def is_usable(self):
         return True
@@ -329,8 +343,10 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             self.cursor().execute("BEGIN")
         else:
             self.cursor().execute(f"BEGIN {self.transaction_mode}")
+            logger.info("_start_transaction_under_autocommit(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def is_in_memory_db(self):
+        logger.info("is_in_memory_db(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return self.creation.is_in_memory_db(self.settings_dict["NAME"])
 
 

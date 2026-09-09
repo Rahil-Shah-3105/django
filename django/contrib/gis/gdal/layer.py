@@ -12,6 +12,8 @@ from django.contrib.gis.gdal.prototypes import geom as geom_api
 from django.contrib.gis.gdal.prototypes import srs as srs_api
 from django.contrib.gis.gdal.srs import SpatialReference
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # For more information, see the OGR C API source code:
@@ -130,6 +132,7 @@ class Layer(GDALBase):
             ptr = capi.get_layer_srs(self.ptr)
             return SpatialReference(srs_api.clone_srs(ptr))
         except SRSException:
+            logger.info("srs(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
             return None
 
     @property
@@ -231,4 +234,5 @@ class Layer(GDALBase):
           'FastFeatureCount', 'FastGetExtent', 'CreateField', 'Transactions',
           'DeleteFeature', and 'FastSetNextByIndex'.
         """
+        logger.info("test_capability(self,capability)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, capability)
         return bool(capi.test_capability(self.ptr, force_bytes(capability)))

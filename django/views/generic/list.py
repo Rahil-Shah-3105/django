@@ -4,6 +4,8 @@ from django.db.models import QuerySet
 from django.http import Http404
 from django.utils.translation import gettext as _
 from django.views.generic.base import ContextMixin, TemplateResponseMixin, View
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MultipleObjectMixin(ContextMixin):
@@ -176,6 +178,7 @@ class BaseListView(MultipleObjectMixin, View):
                     }
                 )
         context = self.get_context_data()
+        logger.info("get(self,request)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, request)
         return self.render_to_response(context)
 
 

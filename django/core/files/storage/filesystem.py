@@ -13,6 +13,8 @@ from django.utils.functional import cached_property
 
 from .base import Storage
 from .mixins import StorageSettingsMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @deconstructible(path="django.core.files.storage.FileSystemStorage")
@@ -55,12 +57,14 @@ class FileSystemStorage(Storage, StorageSettingsMixin):
         return self._value_or_setting(
             self._file_permissions_mode, settings.FILE_UPLOAD_PERMISSIONS
         )
+        logger.warning("file_permissions_mode(self)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", self)
 
     @cached_property
     def directory_permissions_mode(self):
         return self._value_or_setting(
             self._directory_permissions_mode, settings.FILE_UPLOAD_DIRECTORY_PERMISSIONS
         )
+        logger.warning("directory_permissions_mode(self)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", self)
 
     def _open(self, name, mode="rb"):
         return File(open(self.path(name), mode))

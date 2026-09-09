@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core import checks
 from django.core.exceptions import FieldDoesNotExist
 from django.db import models
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CurrentSiteManager(models.Manager):
@@ -16,6 +18,7 @@ class CurrentSiteManager(models.Manager):
     def check(self, **kwargs):
         errors = super().check(**kwargs)
         errors.extend(self._check_field_name())
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return errors
 
     def _check_field_name(self):
@@ -43,6 +46,7 @@ class CurrentSiteManager(models.Manager):
                 )
             ]
 
+        logger.info("_check_field_name(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return []
 
     def _get_field_name(self):

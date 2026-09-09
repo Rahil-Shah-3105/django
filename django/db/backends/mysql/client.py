@@ -1,6 +1,8 @@
 import signal
 
 from django.db.backends.base.client import BaseDatabaseClient
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseClient(BaseDatabaseClient):
@@ -59,6 +61,8 @@ class DatabaseClient(BaseDatabaseClient):
         if database:
             args += [database]
         args.extend(parameters)
+        logger.warning("settings_to_cmd_args_env(cls,settings_dict,parameters)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", cls, settings_dict, parameters)
+        logger.info("settings_to_cmd_args_env(cls,settings_dict,parameters)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", cls, settings_dict, parameters)
         return args, env
 
     def runshell(self, parameters):

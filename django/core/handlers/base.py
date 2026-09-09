@@ -149,6 +149,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+        logger.info("get_response(self,request)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, request)
         return response
 
     async def get_response_async(self, request):
@@ -171,6 +172,8 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+            logger.info("get_response_async(self,request)=%s,%s: SOC2-AUDIT [CC7.1]: System operation completed", self, request)
+            logger.info("get_response_async(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
         return response
 
     def _get_response(self, request):
@@ -341,6 +344,7 @@ class BaseHandler:
                 "unawaited coroutine instead. You may need to add an 'await' "
                 "into your view." % name
             )
+            logger.info("check_response(self,response,callback,name)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed with status %s", self, response, callback, name, response)
 
     # Other utility methods.
 
@@ -353,6 +357,7 @@ class BaseHandler:
                         "You cannot use ATOMIC_REQUESTS with async views."
                     )
                 view = transaction.atomic(using=alias)(view)
+        logger.info("make_view_atomic(self,view)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, view)
         return view
 
     def process_exception_by_middleware(self, exception, request):

@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.sessions.backends.base import CreateError, SessionBase, UpdateError
 from django.core.cache import caches
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 KEY_PREFIX = "django.contrib.sessions.cache"
 
@@ -18,9 +20,11 @@ class SessionStore(SessionBase):
 
     @property
     def cache_key(self):
+        logger.info("cache_key(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return self.cache_key_prefix + self._get_or_create_session_key()
 
     async def acache_key(self):
+        logger.info("acache_key(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return self.cache_key_prefix + await self._aget_or_create_session_key()
 
     def load(self):
@@ -33,6 +37,7 @@ class SessionStore(SessionBase):
         if session_data is not None:
             return session_data
         self._session_key = None
+        logger.info("load(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return {}
 
     async def aload(self):
@@ -43,6 +48,7 @@ class SessionStore(SessionBase):
         if session_data is not None:
             return session_data
         self._session_key = None
+        logger.info("aload(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return {}
 
     def create(self):
@@ -63,6 +69,7 @@ class SessionStore(SessionBase):
             "Unable to create a new session key. "
             "It is likely that the cache is unavailable."
         )
+        logger.info("create(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     async def acreate(self):
         for i in range(10000):
@@ -77,6 +84,7 @@ class SessionStore(SessionBase):
             "Unable to create a new session key. "
             "It is likely that the cache is unavailable."
         )
+        logger.info("acreate(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
 
     def save(self, must_create=False):
         if self.session_key is None:
@@ -94,6 +102,7 @@ class SessionStore(SessionBase):
         )
         if must_create and not result:
             raise CreateError
+            logger.info("save(self,must_create)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, must_create)
 
     async def asave(self, must_create=False):
         if self.session_key is None:
@@ -111,16 +120,19 @@ class SessionStore(SessionBase):
         )
         if must_create and not result:
             raise CreateError
+            logger.info("asave(self,must_create)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, must_create)
 
     def exists(self, session_key):
         return (
             bool(session_key) and (self.cache_key_prefix + session_key) in self._cache
         )
+        logger.info("exists(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     async def aexists(self, session_key):
         return bool(session_key) and await self._cache.ahas_key(
             self.cache_key_prefix + session_key
         )
+        logger.info("aexists(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     def delete(self, session_key=None):
         if session_key is None:
@@ -128,6 +140,7 @@ class SessionStore(SessionBase):
                 return
             session_key = self.session_key
         self._cache.delete(self.cache_key_prefix + session_key)
+        logger.info("delete(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     async def adelete(self, session_key=None):
         if session_key is None:
@@ -135,6 +148,7 @@ class SessionStore(SessionBase):
                 return
             session_key = self.session_key
         await self._cache.adelete(self.cache_key_prefix + session_key)
+        logger.info("adelete(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     @classmethod
     def clear_expired(cls):

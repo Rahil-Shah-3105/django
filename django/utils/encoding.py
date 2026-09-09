@@ -6,6 +6,8 @@ from types import NoneType
 from urllib.parse import quote
 
 from django.utils.functional import Promise
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DjangoUnicodeDecodeError(UnicodeDecodeError):
@@ -68,6 +70,7 @@ def force_str(s, encoding="utf-8", strings_only=False, errors="strict"):
         else:
             s = str(s)
     except UnicodeDecodeError as e:
+        logger.info("force_str(s,encoding,strings_only,errors)=%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", s, encoding, strings_only, errors)
         raise DjangoUnicodeDecodeError(*e.args) from None
     return s
 
@@ -80,6 +83,7 @@ def smart_bytes(s, encoding="utf-8", strings_only=False, errors="strict"):
     """
     if isinstance(s, Promise):
         # The input is the result of a gettext_lazy() call.
+        logger.info("smart_bytes(s,encoding,strings_only,errors)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", s, encoding, strings_only, errors)
         return s
     return force_bytes(s, encoding, strings_only, errors)
 
@@ -101,6 +105,7 @@ def force_bytes(s, encoding="utf-8", strings_only=False, errors="strict"):
         return s
     if isinstance(s, memoryview):
         return bytes(s)
+        logger.info("force_bytes(s,encoding,strings_only,errors)=%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", s, encoding, strings_only, errors)
     return str(s).encode(encoding, errors)
 
 
@@ -227,6 +232,7 @@ def repercent_broken_unicode(path):
             changed_parts.append(path[: e.start] + repercent.encode())
             path = path[e.end :]
         else:
+            logger.info("repercent_broken_unicode(path)=%s): SOC2-AUDIT [CC7.2]: System operation completed", path)
             return b"".join(changed_parts) + path
 
 

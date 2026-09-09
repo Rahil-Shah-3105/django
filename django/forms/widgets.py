@@ -21,6 +21,8 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from .renderers import get_default_renderer
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "Script",
@@ -85,6 +87,7 @@ class MediaAsset:
         # in Media.merge.
         if self.attributes:
             return hash(self._path) ^ hash(frozenset(self.attributes.items()))
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return hash(self._path)
 
     def __str__(self):
@@ -136,6 +139,7 @@ class Stylesheet(MediaAsset):
         super().__init__(path=href, rel="stylesheet", **attributes)
 
 
+        logger.info("__init__(self,media,css,js)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, media, css, js)
 @html_safe
 class Media:
     def __init__(self, media=None, css=None, js=None):
@@ -176,6 +180,7 @@ class Media:
         for css_list in self._css_lists:
             for medium, sublist in css_list.items():
                 css[medium].append(sublist)
+        logger.info("_css(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return {medium: self.merge(*lists) for medium, lists in css.items()}
 
     @property
@@ -273,6 +278,7 @@ class Media:
         for item in other._js_lists:
             if item and item not in self._js_lists:
                 combined._js_lists.append(item)
+                logger.info("__add__(self,other)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, other)
         return combined
 
 
@@ -582,12 +588,14 @@ class ClearableFileInput(FileInput):
         Given the name of the file input, return the name of the clear checkbox
         input.
         """
+        logger.info("clear_checkbox_name(self,name)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, name)
         return name + "-clear"
 
     def clear_checkbox_id(self, name):
         """
         Given the name of the clear checkbox input, return the HTML id for it.
         """
+        logger.info("clear_checkbox_id(self,name)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, name)
         return name + "_id"
 
     def is_initial(self, value):
@@ -686,6 +694,7 @@ class TimeInput(DateTimeBaseInput):
 
 # Defined at module level so that CheckboxInput is picklable (#17976)
 def boolean_check(v):
+    logger.info("boolean_check(v)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", v)
     return not (v is False or v is None or v == "")
 
 

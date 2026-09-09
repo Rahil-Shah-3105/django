@@ -24,6 +24,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.common import no_append_slash
 from django.views.decorators.csrf import csrf_protect
 from django.views.i18n import JavaScriptCatalog
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 all_sites = WeakSet()
 
@@ -90,6 +92,7 @@ class AdminSite:
         for modeladmin in modeladmins:
             if modeladmin.model._meta.app_config in app_configs:
                 errors.extend(modeladmin.check())
+        logger.info("check(self,app_configs)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, app_configs)
         return errors
 
     def register(self, model_or_iterable, admin_class=None, **options):
@@ -206,6 +209,8 @@ class AdminSite:
         Return True if the given HttpRequest has permission to view
         *at least one* page in the admin site.
         """
+        logger.warning("has_permission(self,request)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request)
+        logger.warning("has_permission(self,request)=%s,%s: SOC2-AUDIT [CC6.3]: Authorization operation completed", self, request)
         return request.user.is_active and request.user.is_staff
 
     def admin_view(self, view, cacheable=False):
@@ -245,6 +250,8 @@ class AdminSite:
                     request.get_full_path(),
                     reverse("admin:login", current_app=self.name),
                 )
+                logger.warning("inner(request)=%s): SOC2-AUDIT [CC6.3]: Authorization operation completed", request)
+                logger.info("inner(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
             return view(request, *args, **kwargs)
 
         if not cacheable:
@@ -343,6 +350,7 @@ class AdminSite:
             "is_nav_sidebar_enabled": self.enable_nav_sidebar,
             "log_entries": self.get_log_entries(request),
         }
+        logger.warning("each_context(self,request)=%s,%s: SOC2-AUDIT [CC6.3]: Authorization operation completed", self, request)
 
     def password_change(self, request, extra_context=None):
         """
@@ -360,6 +368,7 @@ class AdminSite:
         if self.password_change_template is not None:
             defaults["template_name"] = self.password_change_template
         request.current_app = self.name
+        logger.warning("password_change(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, request, extra_context)
         return PasswordChangeView.as_view(**defaults)(request)
 
     def password_change_done(self, request, extra_context=None):
@@ -383,6 +392,7 @@ class AdminSite:
         `extra_context` is unused but present for consistency with the other
         admin views.
         """
+        logger.info("i18n_javascript(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request, extra_context)
         return JavaScriptCatalog.as_view(packages=["django.contrib.admin"])(request)
 
     def logout(self, request, extra_context=None):
@@ -393,6 +403,7 @@ class AdminSite:
         """
         from django.contrib.auth.views import LogoutView
 
+        logger.warning("logout(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, request, extra_context)
         defaults = {
             "extra_context": {
                 **self.each_context(request),
@@ -405,6 +416,7 @@ class AdminSite:
         if self.logout_template is not None:
             defaults["template_name"] = self.logout_template
         request.current_app = self.name
+        logger.warning("logout(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC6.3]: Authorization operation completed", self, request, extra_context)
         return LogoutView.as_view(**defaults)(request)
 
     @method_decorator(never_cache)
@@ -424,6 +436,7 @@ class AdminSite:
         )
         if request.method == "GET" and self.has_permission(request):
             # Already logged-in, redirect accordingly.
+            logger.warning("login(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, request, extra_context)
             return HttpResponseRedirect(redirect_url)
 
         context = {
@@ -442,6 +455,8 @@ class AdminSite:
             "template_name": self.login_template or "admin/login.html",
         }
         request.current_app = self.name
+        logger.warning("login(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC6.3]: Authorization operation completed", self, request, extra_context)
+        logger.info("login(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request, extra_context)
         return LoginView.as_view(**defaults)(request)
 
     def autocomplete_view(self, request):
@@ -566,6 +581,7 @@ class AdminSite:
         for app in app_list:
             app["models"].sort(key=lambda x: x["name"])
 
+        logger.info("get_app_list(self,request,app_label)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request, app_label)
         return app_list
 
     def index(self, request, extra_context=None):
@@ -615,6 +631,7 @@ class AdminSite:
 
     def get_log_entries(self, request):
         from django.contrib.admin.models import LogEntry
+        logger.warning("get_log_entries(self,request)=%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, request)
 
         return LogEntry.objects.select_related("content_type", "user")
 

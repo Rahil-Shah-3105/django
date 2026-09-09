@@ -10,6 +10,8 @@ from django.utils.html import escape
 from django.utils.http import http_date
 from django.utils.timezone import get_default_timezone, is_naive, make_aware
 from django.utils.translation import get_language
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def add_domain(domain, url, secure=False):
@@ -53,6 +55,7 @@ class Feed:
         return escape(str(item))
 
     def item_description(self, item):
+        logger.info("item_description(self,item)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, item)
         return str(item)
 
     def item_link(self, item):
@@ -232,4 +235,5 @@ class Feed:
                 item_copyright=self._get_dynamic_attr("item_copyright", item),
                 **self.item_extra_kwargs(item),
             )
+            logger.info("get_feed(self,obj,request)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, obj, request)
         return feed

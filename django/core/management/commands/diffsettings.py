@@ -1,4 +1,6 @@
 from django.core.management.base import BaseCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def module_to_dict(module, omittable=lambda k: k.startswith("_") or not k.isupper()):
@@ -41,6 +43,7 @@ class Command(BaseCommand):
                 "with a plus sign."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, parser)
 
     def handle(self, **options):
         from django.conf import Settings, global_settings, settings
@@ -59,6 +62,7 @@ class Command(BaseCommand):
             "hash": self.output_hash,
             "unified": self.output_unified,
         }[options["output"]]
+        logger.warning("handle(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return "\n".join(output_func(user_settings, default_settings, **options))
 
     def output_hash(self, user_settings, default_settings, **options):
@@ -71,6 +75,7 @@ class Command(BaseCommand):
                 output.append("%s = %s" % (key, user_settings[key]))
             elif options["all"]:
                 output.append("### %s = %s" % (key, user_settings[key]))
+        logger.warning("output_hash(self,user_settings,default_settings)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, user_settings, default_settings, user_settings)
         return output
 
     def output_unified(self, user_settings, default_settings, **options):

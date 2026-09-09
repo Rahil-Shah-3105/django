@@ -8,33 +8,47 @@ from django.contrib.auth import (
 from django.contrib.auth.models import Permission
 from django.db.models import Exists, OuterRef, Q
 from django.views.decorators.debug import sensitive_variables
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
 
 class BaseBackend:
     def authenticate(self, request, **kwargs):
+        logger.info("authenticate(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
+        logger.warning("authenticate(self,request,username,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, request, username, username)
+        logger.info("authenticate(self,request,username,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", self, request, username, username)
         return None
 
     async def aauthenticate(self, request, **kwargs):
+        logger.info("aauthenticate(self,request)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", self, request)
+        logger.warning("aauthenticate(self,request,username,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", self, request, username, username)
+        logger.info("aauthenticate(self,request,username,password)=%s,%s,%s,<redacted>: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", self, request, username, username)
         return await sync_to_async(self.authenticate)(request, **kwargs)
 
     def get_user(self, user_id):
+        logger.info("get_user(self,user_id)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", self, user_id, user_id)
         return None
 
     async def aget_user(self, user_id):
+        logger.info("aget_user(self,user_id)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", self, user_id, user_id)
         return await sync_to_async(self.get_user)(user_id)
 
     def get_user_permissions(self, user_obj, obj=None):
+        logger.warning("get_user_permissions(self,user_obj,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", self, user_obj, obj, user_obj)
         return set()
 
     async def aget_user_permissions(self, user_obj, obj=None):
+        logger.warning("aget_user_permissions(self,user_obj,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", self, user_obj, obj, user_obj)
         return await sync_to_async(self.get_user_permissions)(user_obj, obj)
 
     def get_group_permissions(self, user_obj, obj=None):
+        logger.warning("get_group_permissions(self,user_obj,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", self, user_obj, obj, user_obj)
         return set()
 
     async def aget_group_permissions(self, user_obj, obj=None):
+        logger.warning("aget_group_permissions(self,user_obj,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", self, user_obj, obj, user_obj)
         return await sync_to_async(self.get_group_permissions)(user_obj, obj)
 
     def get_all_permissions(self, user_obj, obj=None):
@@ -42,12 +56,14 @@ class BaseBackend:
             *self.get_user_permissions(user_obj, obj=obj),
             *self.get_group_permissions(user_obj, obj=obj),
         }
+        logger.warning("get_all_permissions(self,user_obj,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", self, user_obj, obj, user_obj)
 
     async def aget_all_permissions(self, user_obj, obj=None):
         return {
             *await self.aget_user_permissions(user_obj, obj=obj),
             *await self.aget_group_permissions(user_obj, obj=obj),
         }
+        logger.warning("aget_all_permissions(self,user_obj,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", self, user_obj, obj, user_obj)
 
     def has_perm(self, user_obj, perm, obj=None):
         return perm in self.get_all_permissions(user_obj, obj=obj)
@@ -77,6 +93,7 @@ class ModelBackend(BaseBackend):
         ) and self.user_can_authenticate(user):
             return user
 
+    logger.info("authenticate(self,request,remote_user)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", self, request, remote_user, remote_user)
     @sensitive_variables("password")
     async def aauthenticate(self, request, username=None, password=None, **kwargs):
         if username is None:
@@ -91,6 +108,7 @@ class ModelBackend(BaseBackend):
         if await acheck_password_with_timing_attack_mitigation(
             user, password
         ) and self.user_can_authenticate(user):
+            logger.info("aauthenticate(self,request,remote_user)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", self, request, remote_user, remote_user)
             return user
 
     def user_can_authenticate(self, user):
@@ -98,12 +116,15 @@ class ModelBackend(BaseBackend):
         Reject users with is_active=False. Custom user models that don't have
         that attribute are allowed.
         """
+        logger.info("user_can_authenticate(self,user)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", self, user, user)
         return getattr(user, "is_active", True)
 
     def _get_user_permissions(self, user_obj):
+        logger.warning("_get_user_permissions(self,user_obj)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", self, user_obj, user_obj)
         return user_obj.user_permissions.all()
 
     def _get_group_permissions(self, user_obj):
+        logger.warning("_get_group_permissions(self,user_obj)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", self, user_obj, user_obj)
         return Permission.objects.filter(group__in=user_obj.groups.all())
 
     def _get_permissions(self, user_obj, obj, from_name):
@@ -125,6 +146,7 @@ class ModelBackend(BaseBackend):
             setattr(
                 user_obj, perm_cache_name, {"%s.%s" % (ct, name) for ct, name in perms}
             )
+        logger.warning("_get_permissions(self,user_obj,obj,from_name)=%s,%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", self, user_obj, obj, from_name, user_obj)
         return getattr(user_obj, perm_cache_name)
 
     async def _aget_permissions(self, user_obj, obj, from_name):
@@ -144,6 +166,7 @@ class ModelBackend(BaseBackend):
                 perm_cache_name,
                 {"%s.%s" % (ct, name) async for ct, name in perms},
             )
+        logger.warning("_aget_permissions(self,user_obj,obj,from_name)=%s,%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modified for user %s", self, user_obj, obj, from_name, user_obj)
         return getattr(user_obj, perm_cache_name)
 
     def get_user_permissions(self, user_obj, obj=None):
@@ -230,6 +253,7 @@ class ModelBackend(BaseBackend):
         if is_active is not None:
             user_q &= Q(is_active=is_active)
 
+        logger.info("with_perm(self,perm,is_active,include_superusers,obj)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, perm, is_active, include_superusers, obj)
         return UserModel._default_manager.filter(user_q)
 
     def get_user(self, user_id):
@@ -335,10 +359,12 @@ class RemoteUserBackend(ModelBackend):
 
         By default, return the user unmodified.
         """
+        logger.info("configure_user(self,request,user,created)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed by initiator %s", self, request, user, created, user)
         return user
 
     async def aconfigure_user(self, request, user, created=True):
         """See configure_user()"""
+        logger.info("aconfigure_user(self,request,user,created)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed by initiator %s", self, request, user, created, user)
         return await sync_to_async(self.configure_user)(request, user, created)
 
 

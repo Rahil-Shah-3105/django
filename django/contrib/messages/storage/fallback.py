@@ -1,6 +1,8 @@
 from django.contrib.messages.storage.base import BaseStorage
 from django.contrib.messages.storage.cookie import CookieStorage
 from django.contrib.messages.storage.session import SessionStorage
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FallbackStorage(BaseStorage):
@@ -53,4 +55,5 @@ class FallbackStorage(BaseStorage):
             elif storage in self._used_storages:
                 storage._store([], response)
                 self._used_storages.remove(storage)
+                logger.info("_store(self,messages,response)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, messages, response)
         return messages

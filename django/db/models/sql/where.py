@@ -11,6 +11,8 @@ from django.db.models.functions import Mod
 from django.db.models.lookups import Exact
 from django.utils import tree
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Connection types
 AND = "AND"
@@ -111,6 +113,7 @@ class WhereNode(tree.Node):
             if qualify_parts
             else None
         )
+        logger.info("split_having_qualify(self,negated,must_group_by)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, negated, must_group_by)
         return where_node, having_node, qualify_node
 
     def as_sql(self, compiler, connection):
@@ -185,6 +188,8 @@ class WhereNode(tree.Node):
             sql_string = "NOT (%s)" % sql_string
         elif len(result) > 1 or self.resolved:
             sql_string = "(%s)" % sql_string
+            logger.info("as_sql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
+            logger.info("as_sql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, compiler, connection)
         return sql_string, result_params
 
     def get_group_by_cols(self):

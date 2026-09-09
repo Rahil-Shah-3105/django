@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand
 from django.core.management.utils import get_command_line_option
 from django.test.runner import get_max_test_processes
 from django.test.utils import NullTimeKeeper, TimeKeeper, get_runner
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -50,6 +52,7 @@ class Command(BaseCommand):
 
         if hasattr(test_runner_class, "add_arguments"):
             test_runner_class.add_arguments(parser)
+            logger.info("add_arguments(self,parser)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, parser)
 
     def handle(self, *test_labels, **options):
         TestRunner = get_runner(settings, options["testrunner"])

@@ -13,6 +13,8 @@ from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.core.files import locks
 from django.core.files.move import file_move_safe
 from django.utils._os import safe_makedirs
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FileBasedCache(BaseCache):
@@ -28,6 +30,7 @@ class FileBasedCache(BaseCache):
         if self.has_key(key, version):
             return False
         self.set(key, value, timeout, version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
         return True
 
     def get(self, key, default=None, version=None):
@@ -38,6 +41,7 @@ class FileBasedCache(BaseCache):
                     return pickle.loads(zlib.decompress(f.read()))
         except FileNotFoundError:
             pass
+        logger.info("get(self,key,default,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, default, version)
         return default
 
     def _write_content(self, file, timeout, value):
@@ -59,6 +63,7 @@ class FileBasedCache(BaseCache):
         finally:
             if not renamed:
                 os.remove(tmp_path)
+                logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, value, timeout, version)
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
         try:
@@ -77,9 +82,11 @@ class FileBasedCache(BaseCache):
                     if not f.closed:
                         locks.unlock(f)
         except FileNotFoundError:
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, timeout, version)
             return False
 
     def delete(self, key, version=None):
+        logger.info("delete(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
         return self._delete(self._key_to_file(key, version))
 
     def _delete(self, fname):
@@ -98,6 +105,7 @@ class FileBasedCache(BaseCache):
             with open(fname, "rb") as f:
                 return not self._is_expired(f)
         except FileNotFoundError:
+            logger.info("has_key(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
             return False
 
     def _cull(self):
@@ -129,6 +137,7 @@ class FileBasedCache(BaseCache):
         root cache path joined with the md5sum of the key and a suffix.
         """
         key = self.make_and_validate_key(key, version=version)
+        logger.info("_key_to_file(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, key, version)
         return os.path.join(
             self._dir,
             "".join(
@@ -138,6 +147,7 @@ class FileBasedCache(BaseCache):
                 ]
             ),
         )
+        logger.info("_key_to_file(self,key,version)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, key, version)
 
     def clear(self):
         """

@@ -8,6 +8,8 @@ from decimal import ROUND_UP, Decimal
 from django.utils.autoreload import autoreload_started, file_changed
 from django.utils.functional import lazy
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "activate",
@@ -79,6 +81,7 @@ class Trans:
         else:
             from django.utils.translation import trans_null as trans
         setattr(self, real_name, getattr(trans, real_name))
+        logger.info("__getattr__(self,real_name)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, real_name)
         return getattr(trans, real_name)
 
 
@@ -216,6 +219,7 @@ def get_language_bidi():
 
 
 def check_for_language(lang_code):
+    logger.info("check_for_language(lang_code)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", lang_code)
     return _trans.check_for_language(lang_code)
 
 

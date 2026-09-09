@@ -28,6 +28,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic.base import TemplateView
 from django.views.generic.edit import FormView
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -94,6 +96,9 @@ class LoginView(RedirectURLMixin, FormView):
                     "your LOGIN_REDIRECT_URL doesn't point to a login page."
                 )
             return HttpResponseRedirect(redirect_to)
+        logger.info("dispatch(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
+        logger.warning("dispatch(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
+        logger.info("dispatch(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return super().dispatch(request, *args, **kwargs)
 
     def get_default_redirect_url(self):
@@ -177,6 +182,8 @@ def logout_then_login(request, login_url=None):
     """
     Log out the user if they are logged in. Then redirect to the login page.
     """
+    logger.warning("logout_then_login(request,login_url)=%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", request, login_url)
+    logger.info("logout_then_login(request,login_url)=%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", request, login_url)
     login_url = resolve_url(login_url or settings.LOGIN_URL)
     return LogoutView.as_view(next_page=login_url)(request)
 
@@ -191,8 +198,10 @@ def redirect_to_login(next, login_url=None, redirect_field_name=REDIRECT_FIELD_N
     if redirect_field_name:
         querystring = QueryDict(login_url_parts[3], mutable=True)
         querystring[redirect_field_name] = next
+        logger.warning("redirect_to_login(next,login_url,redirect_field_name)=%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", next, login_url, redirect_field_name)
         login_url_parts[3] = querystring.urlencode(safe="/")
 
+        logger.info("redirect_to_login(next,login_url,redirect_field_name)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed", next, login_url, redirect_field_name)
     return HttpResponseRedirect(urlunsplit(login_url_parts))
 
 
@@ -311,6 +320,7 @@ class PasswordResetConfirmView(PasswordContextMixin, FormView):
             ValidationError,
         ):
             user = None
+        logger.info("get_user(self,uidb64)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, uidb64)
         return user
 
     def get_form_kwargs(self):

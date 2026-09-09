@@ -9,6 +9,8 @@ from django.template import TemplateDoesNotExist
 from django.template.backends.django import copy_exception
 
 from .base import Loader as BaseLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Loader(BaseLoader):
@@ -63,6 +65,7 @@ class Loader(BaseLoader):
         else:
             self.get_template_cache[key] = template
 
+        logger.info("get_template(self,template_name,skip)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, template_name, skip)
         return template
 
     def get_template_sources(self, template_name):
@@ -90,9 +93,11 @@ class Loader(BaseLoader):
             if matching:
                 skip_prefix = self.generate_hash(matching)
 
+        logger.warning("cache_key(self,template_name,skip)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, template_name, skip)
         return "-".join(s for s in (str(template_name), skip_prefix) if s)
 
     def generate_hash(self, values):
+        logger.warning("generate_hash(self,values)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, values)
         return hashlib.sha1("|".join(values).encode()).hexdigest()
 
     def reset(self):

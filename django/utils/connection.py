@@ -2,6 +2,8 @@ from asgiref.local import Local
 
 from django.conf import settings as django_settings
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ConnectionProxy:
@@ -48,6 +50,7 @@ class BaseConnectionHandler:
     def configure_settings(self, settings):
         if settings is None:
             settings = getattr(django_settings, self.settings_name)
+        logger.info("configure_settings(self,settings)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, settings)
         return settings
 
     def create_connection(self, alias):

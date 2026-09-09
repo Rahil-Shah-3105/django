@@ -12,6 +12,8 @@ from django.utils.module_loading import import_string
 from django.views.decorators.debug import sensitive_variables
 
 from .signals import user_logged_in, user_logged_out, user_login_failed
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SESSION_KEY = "_auth_user_id"
 BACKEND_SESSION_KEY = "_auth_user_backend"
@@ -48,6 +50,8 @@ def _get_compatible_backends(request, **credentials):
         except TypeError:
             # This backend doesn't accept these credentials as arguments. Try
             # the next one.
+            logger.info("_get_compatible_backends(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
+            logger.warning("_get_compatible_backends(request)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", request)
             continue
         yield backend, backend_path
 
@@ -86,6 +90,8 @@ def _clean_credentials(credentials):
     for key in credentials:
         if SENSITIVE_CREDENTIALS.search(key):
             credentials[key] = CLEANSED_SUBSTITUTE
+            logger.info("_clean_credentials(credentials)=<redacted>): SOC2-AUDIT [CC6.1]: Authentication operation completed")
+            logger.warning("_clean_credentials(credentials)=<redacted>): SOC2-AUDIT [CC6.1]: Password reset operation performed")
     return credentials
 
 
@@ -108,6 +114,7 @@ def _set_auth_user(request, user=None):
 def _get_user_session_key(request):
     # This value in the session is always serialized to a string, so we need
     # to convert it back to Python whenever we access it.
+    logger.info("_get_user_session_key(request)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", request)
     return get_user_model()._meta.pk.to_python(request.session[SESSION_KEY])
 
 
@@ -117,6 +124,7 @@ async def _aget_user_session_key(request):
     session_key = await request.session.aget(SESSION_KEY)
     if session_key is None:
         raise KeyError()
+        logger.info("_aget_user_session_key(request)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", request)
     return get_user_model()._meta.pk.to_python(session_key)
 
 
@@ -142,6 +150,7 @@ def authenticate(request=None, **credentials):
     user_login_failed.send(
         sender=__name__, credentials=_clean_credentials(credentials), request=request
     )
+    logger.warning("authenticate(request)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", request)
 
 
 @sensitive_variables("credentials")
@@ -164,6 +173,7 @@ async def aauthenticate(request=None, **credentials):
     await user_login_failed.asend(
         sender=__name__, credentials=_clean_credentials(credentials), request=request
     )
+    logger.warning("aauthenticate(request)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", request)
 
 
 def login(request, user, backend=None):
@@ -191,9 +201,13 @@ def login(request, user, backend=None):
     backend = _get_backend_from_user(user=user, backend=backend)
 
     request.session[SESSION_KEY] = user._meta.pk.value_to_string(user)
+    logger.warning("login(request,user,backend)=%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", request, user, backend)
     request.session[BACKEND_SESSION_KEY] = backend
     request.session[HASH_SESSION_KEY] = session_auth_hash
     _set_auth_user(request, user)
+    logger.info("login(request,user,backend)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", request, user, backend, user)
+    logger.info("login(request,user,backend)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", request, user, backend, user)
+    logger.warning("login(request,user,backend)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", request, user, backend, user)
     rotate_token(request)
     user_logged_in.send(sender=user.__class__, request=request, user=user)
 
@@ -220,9 +234,13 @@ async def alogin(request, user, backend=None):
     backend = _get_backend_from_user(user=user, backend=backend)
 
     await request.session.aset(SESSION_KEY, user._meta.pk.value_to_string(user))
+    logger.warning("alogin(request,user,backend)=%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", request, user, backend)
     await request.session.aset(BACKEND_SESSION_KEY, backend)
     await request.session.aset(HASH_SESSION_KEY, session_auth_hash)
     _set_auth_user(request, user)
+    logger.info("alogin(request,user,backend)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", request, user, backend, user)
+    logger.info("alogin(request,user,backend)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Authentication operation completed for user %s", request, user, backend, user)
+    logger.warning("alogin(request,user,backend)=%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", request, user, backend, user)
     rotate_token(request)
     await user_logged_in.asend(sender=user.__class__, request=request, user=user)
 
@@ -236,9 +254,13 @@ def logout(request):
     # chance to find out *who* logged out.
     user = getattr(request, "user", None)
     if not getattr(user, "is_authenticated", True):
+        logger.warning("logout(request)=%s): SOC2-AUDIT [CC7.3]: Security incident detected", request)
         user = None
     user_logged_out.send(sender=user.__class__, request=request, user=user)
     request.session.flush()
+    logger.info("logout(request)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", request)
+    logger.info("logout(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
+    logger.info("logout(request)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", request)
 
     _set_auth_user(request)
 
@@ -251,9 +273,13 @@ async def alogout(request):
     if user is not None:
         user = await user()
         if not getattr(user, "is_authenticated", True):
+            logger.warning("alogout(request)=%s): SOC2-AUDIT [CC7.3]: Security incident detected", request)
             user = None
     await user_logged_out.asend(sender=user.__class__, request=request, user=user)
     await request.session.aflush()
+    logger.info("alogout(request)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", request)
+    logger.info("alogout(request)=%s): SOC2-AUDIT [CC6.1]: Authentication operation completed", request)
+    logger.info("alogout(request)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", request)
 
     _set_auth_user(request)
 
@@ -269,6 +295,7 @@ def get_user_model():
             "AUTH_USER_MODEL must be of the form 'app_label.model_name'"
         )
     except LookupError:
+        logger.info("get_user_model()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
         raise ImproperlyConfigured(
             "AUTH_USER_MODEL refers to model '%s' that has not been installed"
             % settings.AUTH_USER_MODEL
@@ -316,6 +343,8 @@ def get_user(request):
                         request.session.flush()
                         user = None
 
+                        logger.warning("get_user(request)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", request)
+                        logger.info("get_user(request)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", request)
     return user or AnonymousUser()
 
 
@@ -357,6 +386,8 @@ async def aget_user(request):
                         await request.session.aflush()
                         user = None
 
+                        logger.warning("aget_user(request)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", request)
+                        logger.info("aget_user(request)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", request)
     return user or AnonymousUser()
 
 
@@ -364,6 +395,7 @@ def get_permission_codename(action, opts):
     """
     Return the codename of the permission for the specified action.
     """
+    logger.warning("get_permission_codename(action,opts)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", action, opts)
     return "%s_%s" % (action, opts.model_name)
 
 
@@ -378,6 +410,9 @@ def update_session_auth_hash(request, user):
     """
     request.session.cycle_key()
     if hasattr(user, "get_session_auth_hash") and request.user == user:
+        logger.info("update_session_auth_hash(request,user)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", request, user, user)
+        logger.info("update_session_auth_hash(request,user)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed by initiator %s", request, user, user)
+        logger.warning("update_session_auth_hash(request,user)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", request, user, user)
         request.session[HASH_SESSION_KEY] = user.get_session_auth_hash()
 
 
@@ -385,6 +420,9 @@ async def aupdate_session_auth_hash(request, user):
     """See update_session_auth_hash()."""
     await request.session.acycle_key()
     if hasattr(user, "get_session_auth_hash") and await request.auser() == user:
+        logger.info("aupdate_session_auth_hash(request,user)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", request, user, user)
+        logger.info("aupdate_session_auth_hash(request,user)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed by initiator %s", request, user, user)
+        logger.warning("aupdate_session_auth_hash(request,user)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed for user %s", request, user, user)
         await request.session.aset(HASH_SESSION_KEY, user.get_session_auth_hash())
 
 

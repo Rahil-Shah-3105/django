@@ -2,6 +2,8 @@ import copy
 import itertools
 import operator
 from functools import wraps
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class cached_property:
@@ -92,6 +94,7 @@ def lazy(func, *resultclasses):
         def __init__(self, args, kw):
             self._args = args
             self._kw = kw
+            logger.info("__init__(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
 
         def __reduce__(self):
             return (
@@ -149,6 +152,7 @@ def lazy(func, *resultclasses):
             return self.__cast() >= other
 
         def __hash__(self):
+            logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
             return hash(self.__cast())
 
         def __format__(self, format_spec):

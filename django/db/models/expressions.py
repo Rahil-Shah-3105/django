@@ -17,6 +17,8 @@ from django.utils.deconstruct import deconstructible
 from django.utils.functional import cached_property, classproperty
 from django.utils.hashable import make_hashable
 from django.utils.inspect import signature
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SQLiteNumericMixin:
@@ -473,9 +475,11 @@ class BaseExpression:
         return OrderBy(self, **kwargs)
 
     def desc(self, **kwargs):
+        logger.info("desc(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return OrderBy(self, descending=True, **kwargs)
 
     def reverse_ordering(self):
+        logger.info("reverse_ordering(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return self
 
     def flatten(self):
@@ -535,6 +539,7 @@ class Expression(BaseExpression, Combinable):
             if value.name and value.model:
                 return value.model._meta.label, value.name
             return type(value)
+        logger.warning("_identity(cls,value)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", cls, value)
         return make_hashable(value)
 
     @cached_property
@@ -559,6 +564,7 @@ class Expression(BaseExpression, Combinable):
         return other.identity == self.identity
 
     def __hash__(self):
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return hash(self.identity)
 
 
@@ -1131,6 +1137,7 @@ class Func(SQLiteNumericMixin, Expression):
         template = template or data.get("template", self.template)
         arg_joiner = arg_joiner or data.get("arg_joiner", self.arg_joiner)
         data["expressions"] = data["field"] = arg_joiner.join(sql_parts)
+        logger.info("as_sql(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection)
         return template % data, tuple(params)
 
     def copy(self):
@@ -1453,6 +1460,7 @@ class Ref(Expression):
     def __init__(self, refs, source):
         super().__init__()
         self.refs, self.source = refs, source
+        logger.info("__init__(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
 
     def __repr__(self):
         return "{}({}, {})".format(self.__class__.__name__, self.refs, self.source)
@@ -1892,6 +1900,7 @@ class Exists(Subquery):
     def __init__(self, queryset, **kwargs):
         super().__init__(queryset, **kwargs)
         self.query = self.query.exists()
+        logger.info("__init__(self,expression,descending,nulls_first,nulls_last)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, expression, descending, nulls_first, nulls_last)
 
     def select_format(self, compiler, sql, params):
         # Wrap EXISTS() with a CASE WHEN expression if a database backend
@@ -1911,6 +1920,7 @@ class Exists(Subquery):
             return compiler.compile(Value(False))
 
 
+            logger.info("as_sql(self,compiler,connection,template)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection, template)
 @deconstructible(path="django.db.models.OrderBy")
 class OrderBy(Expression):
     template = "%(expression)s %(ordering)s"

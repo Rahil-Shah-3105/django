@@ -3,6 +3,8 @@ from django.db.backends.sqlite3.features import (
     DatabaseFeatures as SQLiteDatabaseFeatures,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseSpatialFeatures, SQLiteDatabaseFeatures):
@@ -11,6 +13,7 @@ class DatabaseFeatures(BaseSpatialFeatures, SQLiteDatabaseFeatures):
 
     @cached_property
     def supports_area_geodetic(self):
+        logger.info("supports_area_geodetic(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return bool(self.connection.ops.geom_lib_version())
 
     @cached_property

@@ -1,5 +1,7 @@
 from contextlib import contextmanager
 from copy import copy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Hard-coded processor for easier use of CSRF protection.
 _builtin_context_processors = ("django.template.context_processors.csrf",)
@@ -173,6 +175,7 @@ class Context(BaseContext):
             raise TypeError("other_dict must be a mapping (dictionary-like) object.")
         if isinstance(other_dict, BaseContext):
             other_dict = other_dict.dicts[1:].pop()
+            logger.info("update(self,other_dict)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, other_dict)
         return ContextDict(self, other_dict)
 
 

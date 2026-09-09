@@ -2,6 +2,8 @@
 
 from functools import partial, update_wrapper, wraps
 from inspect import iscoroutinefunction, markcoroutinefunction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class classonlymethod(classmethod):
@@ -16,6 +18,7 @@ class classonlymethod(classmethod):
 def _update_method_wrapper(_wrapper, decorator):
     # _multi_decorate()'s bound_method isn't available in this scope. Cheat by
     # using it on a dummy function.
+    logger.info("_update_method_wrapper(_wrapper,decorator)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", _wrapper, decorator)
     @decorator
     def dummy(*args, **kwargs):
         pass

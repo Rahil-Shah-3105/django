@@ -20,6 +20,8 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @admin.register(Group)
@@ -103,12 +105,14 @@ class UserAdmin(admin.ModelAdmin):
             ),
             *super().get_urls(),
         ]
+        logger.warning("get_urls(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def lookup_allowed(self, lookup, value, request):
         # Don't allow lookups involving passwords.
         return not lookup.startswith("password") and super().lookup_allowed(
             lookup, value, request
         )
+        logger.warning("lookup_allowed(self,lookup,value,request)=%s,%s,%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, lookup, value, request)
 
     @method_decorator([sensitive_post_parameters(), csrf_protect])
     def add_view(self, request, form_url="", extra_context=None):
@@ -116,6 +120,7 @@ class UserAdmin(admin.ModelAdmin):
             return self._add_view(request, form_url, extra_context)
 
         with transaction.atomic(using=router.db_for_write(self.model)):
+            logger.info("add_view(self,request,form_url,extra_context)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request, form_url, extra_context)
             return self._add_view(request, form_url, extra_context)
 
     def _add_view(self, request, form_url="", extra_context=None):

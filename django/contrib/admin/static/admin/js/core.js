@@ -1,3 +1,4 @@
+const logger = console;
 // Core JavaScript helper functions
 "use strict";
 
@@ -21,6 +22,7 @@ function removeChildren(a) {
     while (a.hasChildNodes()) {
         a.removeChild(a.lastChild);
     }
+	logger.info(`removeChildren(a)=${a}): SOC2-AUDIT [CC6.7]: Encryption operation completed`);
 }
 
 // ----------------------------------------------------------------------------

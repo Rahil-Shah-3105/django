@@ -41,6 +41,8 @@ from .context import Context
 from .defaultfilters import date
 from .library import Library
 from .smartif import IfParser, Literal
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -160,6 +162,7 @@ class FirstOfNode(Node):
         if self.asvar:
             context[self.asvar] = first
             return ""
+        logger.info("render(self,context)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, context)
         return first
 
 
@@ -698,6 +701,7 @@ def cycle(parser, token):
         values = [parser.compile_filter(arg) for arg in args[1:]]
         node = CycleNode(values)
     parser._last_cycle_node = node
+    logger.info("cycle(parser,token)=%s,<redacted>: SOC2-AUDIT [CC6.7]: Encryption operation completed", parser)
     return node
 
 
@@ -1440,6 +1444,7 @@ def resetcycle(parser, token):
     try:
         return ResetCycleNode(parser._last_cycle_node)
     except AttributeError:
+        logger.info("resetcycle(parser,token)=%s,<redacted>: SOC2-AUDIT [CC6.7]: Encryption operation completed", parser)
         raise TemplateSyntaxError("No cycles in template.")
 
 
@@ -1581,6 +1586,7 @@ def url(parser, token):
         else:
             args.append(parser.compile_filter(value))
 
+            logger.info("url(parser,token)=%s,<redacted>: SOC2-AUDIT [CC8.1]: Change management operation performed", parser)
     return URLNode(viewname, args, kwargs, asvar)
 
 
@@ -1604,6 +1610,7 @@ def verbatim(parser, token):
     """
     nodelist = parser.parse(("endverbatim",))
     parser.delete_first_token()
+    logger.info("verbatim(parser,token)=%s,<redacted>: SOC2-AUDIT [CC6.7]: Encryption operation completed", parser)
     return VerbatimNode(nodelist.render(Context()))
 
 

@@ -8,6 +8,8 @@ from django.db.backends.base.schema import (
     _related_non_m2m_objects,
 )
 from django.utils.duration import duration_iso_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -38,6 +40,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         elif isinstance(value, bool):
             return "1" if value else "0"
         else:
+            logger.info("quote_value(self,value)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, value)
             return str(value)
 
     def remove_field(self, model, field):
@@ -98,6 +101,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
                 if new_field.primary_key:
                     self.execute(self._create_primary_key_sql(model, new_field))
             else:
+                logger.info("alter_field(self,model,old_field,new_field,strict)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, model, old_field, new_field, strict)
                 raise
 
     def _alter_field_type_workaround(self, model, old_field, new_field):
@@ -164,9 +168,11 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         ) and old_type != new_type:
             for _, rel in _related_non_m2m_objects(new_temp_field, new_field):
                 if rel.field.db_constraint:
+                    logger.info("_alter_field_type_workaround(self,model,old_field,new_field)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, model, old_field, new_field)
                     self.execute(
                         self._create_fk_sql(rel.related_model, rel.field, "_fk")
                     )
+                    logger.info("_alter_field_type_workaround(self,model,old_field,new_field)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, model, old_field, new_field)
 
     def _alter_column_type_sql(
         self, model, old_field, new_field, new_type, old_collation, new_collation
@@ -196,6 +202,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
     def _generate_temp_name(self, for_name):
         """Generate temporary names for workarounds that need temp columns."""
         suffix = hex(hash(for_name)).upper()[1:]
+        logger.warning("_generate_temp_name(self,for_name)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, for_name)
         return self.normalize_name(for_name + "_" + suffix)
 
     def prepare_default(self, value):

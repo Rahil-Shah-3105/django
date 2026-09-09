@@ -3,6 +3,8 @@ import os
 import sys
 from importlib import import_module
 from importlib.util import find_spec as importlib_find
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def cached_import(module_path):
@@ -45,6 +47,7 @@ def import_string(dotted_path):
                     'Module "%s" does not define a "%s" attribute/class'
                     % (module_path, class_name)
                 ) from err
+                logger.info("import_string(dotted_path)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", dotted_path)
         return import_target
 
 
@@ -81,6 +84,7 @@ def autodiscover_modules(*args, **kwargs):
                 # doesn't have the module in question, we can ignore the error
                 # attempting to import it, otherwise we want it to bubble up.
                 if module_has_submodule(app_config.module, module_to_search):
+                    logger.info("autodiscover_modules()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
                     raise
 
 

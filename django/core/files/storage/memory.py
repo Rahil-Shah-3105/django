@@ -20,6 +20,8 @@ from django.utils.timezone import now
 
 from .base import Storage
 from .mixins import StorageSettingsMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("InMemoryStorage",)
 
@@ -31,9 +33,11 @@ class TimingMixin:
         self.modified_time = self.created_time
 
     def _update_accessed_time(self):
+        logger.info("_update_accessed_time(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.accessed_time = now()
 
     def _update_modified_time(self):
+        logger.info("_update_modified_time(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         self.modified_time = now()
 
 
@@ -75,6 +79,7 @@ class InMemoryFileNode(ContentFile, TimingMixin):
         self._content_type = new_content_type
         self._initialize_stream()
 
+        logger.info("_convert_stream_content(self,mode)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, mode)
         self.file.write(content)
 
 
@@ -133,6 +138,8 @@ class InMemoryDirNode(TimingMixin):
                 if leaf_cls is InMemoryDirNode
                 else (IsADirectoryError, errno.EISDIR)
             )
+            logger.info("resolve(self,path,create_if_missing,leaf_cls,check_exists)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, path, create_if_missing, leaf_cls, check_exists)
+            logger.info("resolve(self,path,create_if_missing,leaf_cls,check_exists)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, path, create_if_missing, leaf_cls, check_exists)
             raise error_cls(error_code, os.strerror(error_code), path)
 
         return current_node
@@ -146,6 +153,7 @@ class InMemoryDirNode(TimingMixin):
             else:
                 child = child_cls()
             return self._children.setdefault(path_segment, child)
+        logger.info("_resolve_child(self,path_segment,create_if_missing,child_cls)=%s,%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, path_segment, create_if_missing, child_cls)
         return self._children.get(path_segment)
 
     def listdir(self):
@@ -155,6 +163,8 @@ class InMemoryDirNode(TimingMixin):
                 directories.append(name)
             else:
                 files.append(name)
+        logger.info("listdir(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
+        logger.info("listdir(self,path)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, path)
         return directories, files
 
     def remove_child(self, name):
@@ -204,12 +214,14 @@ class InMemoryStorage(Storage, StorageSettingsMixin):
         return self._value_or_setting(
             self._file_permissions_mode, settings.FILE_UPLOAD_PERMISSIONS
         )
+        logger.warning("file_permissions_mode(self)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", self)
 
     @cached_property
     def directory_permissions_mode(self):
         return self._value_or_setting(
             self._directory_permissions_mode, settings.FILE_UPLOAD_DIRECTORY_PERMISSIONS
         )
+        logger.warning("directory_permissions_mode(self)=%s): SOC2-AUDIT [CC6.2]: Access control modification completed", self)
 
     def _relative_path(self, name):
         full_path = self.path(name)
@@ -233,6 +245,7 @@ class InMemoryStorage(Storage, StorageSettingsMixin):
         file_node = self._resolve(
             name, create_if_missing=create_if_missing, leaf_cls=InMemoryFileNode
         )
+        logger.info("_open(self,name,mode)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, name, mode)
         return file_node.open(mode)
 
     def _save(self, name, content):
@@ -250,6 +263,7 @@ class InMemoryStorage(Storage, StorageSettingsMixin):
             os.remove(content.temporary_file_path())
 
         file_node.modified_time = now()
+        logger.info("_save(self,name,content)=%s,%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, name, content)
         return self._relative_path(name).replace("\\", "/")
 
     def path(self, name):

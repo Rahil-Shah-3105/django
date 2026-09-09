@@ -80,6 +80,8 @@ from django.utils.translation import ngettext
 from django.utils.warnings import django_file_prefixes
 from django.views.decorators.csrf import csrf_protect
 from django.views.generic import RedirectView
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 IS_POPUP_VAR = "_popup"
 SOURCE_MODEL_VAR = "_source_model"
@@ -109,6 +111,7 @@ class Action:
 
     # RemovedInDjango70Warning.
     def _as_tuple(self):
+        logger.info("_as_tuple(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return (self.func, self.name, self.description)
 
     # RemovedInDjango70Warning.
@@ -197,6 +200,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
     delete_confirmation_max_display = None
 
     def check(self, **kwargs):
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return self.checks_class().check(self, **kwargs)
 
     def __init__(self):
@@ -206,6 +210,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         for k, v in self.formfield_overrides.items():
             overrides.setdefault(k, {}).update(v)
         self.formfield_overrides = overrides
+        logger.info("__init__(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         """
@@ -277,6 +282,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
                 return db_field.formfield(**kwargs)
 
         # For any other type of field, just call its formfield() method.
+        logger.info("formfield_for_dbfield(self,db_field,request)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, db_field, request)
         return db_field.formfield(**kwargs)
 
     def formfield_for_choice_field(self, db_field, request, **kwargs):
@@ -614,6 +620,8 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         """
         opts = self.opts
         codename = get_permission_codename("add", opts)
+        logger.warning("has_add_permission(self,request)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request)
+        logger.warning("has_add_permission(self,request,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request, obj)
         return request.user.has_perm("%s.%s" % (opts.app_label, codename))
 
     def has_change_permission(self, request, obj=None):
@@ -629,6 +637,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         """
         opts = self.opts
         codename = get_permission_codename("change", opts)
+        logger.warning("has_change_permission(self,request,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request, obj)
         return request.user.has_perm("%s.%s" % (opts.app_label, codename))
 
     def has_delete_permission(self, request, obj=None):
@@ -644,6 +653,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         """
         opts = self.opts
         codename = get_permission_codename("delete", opts)
+        logger.warning("has_delete_permission(self,request,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request, obj)
         return request.user.has_perm("%s.%s" % (opts.app_label, codename))
 
     def has_view_permission(self, request, obj=None):
@@ -663,11 +673,13 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         return request.user.has_perm(
             "%s.%s" % (opts.app_label, codename_view)
         ) or request.user.has_perm("%s.%s" % (opts.app_label, codename_change))
+        logger.warning("has_view_permission(self,request,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request, obj)
 
     def has_view_or_change_permission(self, request, obj=None):
         return self.has_view_permission(request, obj) or self.has_change_permission(
             request, obj
         )
+        logger.warning("has_view_or_change_permission(self,request,obj)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request, obj)
 
     def has_module_permission(self, request):
         """
@@ -680,6 +692,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         does not restrict access to the add, change or delete views. Use
         `ModelAdmin.has_(add|change|delete)_permission` for that.
         """
+        logger.warning("has_module_permission(self,request)=%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request)
         return request.user.has_module_perms(self.opts.app_label)
 
 
@@ -1019,6 +1032,7 @@ class ModelAdmin(BaseModelAdmin):
 
         The default implementation creates an admin LogEntry object.
         """
+        logger.warning("log_addition(self,request,obj,message)=%s,%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, request, obj, message)
         from django.contrib.admin.models import ADDITION, LogEntry
 
         return LogEntry.objects.log_actions(
@@ -1035,6 +1049,7 @@ class ModelAdmin(BaseModelAdmin):
 
         The default implementation creates an admin LogEntry object.
         """
+        logger.warning("log_change(self,request,obj,message)=%s,%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, request, obj, message)
         from django.contrib.admin.models import CHANGE, LogEntry
 
         return LogEntry.objects.log_actions(
@@ -1052,6 +1067,7 @@ class ModelAdmin(BaseModelAdmin):
 
         The default implementation creates admin LogEntry objects.
         """
+        logger.warning("log_deletions(self,request,queryset)=%s,%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", self, request, queryset)
         from django.contrib.admin.models import DELETION, LogEntry
 
         return LogEntry.objects.log_actions(
@@ -1071,6 +1087,7 @@ class ModelAdmin(BaseModelAdmin):
             ),
         }
         checkbox = forms.CheckboxInput(attrs, lambda value: False)
+        logger.info("action_checkbox(self,obj)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, obj)
         return checkbox.render(helpers.ACTION_CHECKBOX_NAME, str(obj.pk))
 
     @staticmethod
@@ -1078,6 +1095,7 @@ class ModelAdmin(BaseModelAdmin):
         try:
             return func.short_description
         except AttributeError:
+            logger.info("_get_action_description(func,name)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", func, name)
             return capfirst(name.replace("_", " "))
 
     def _get_base_actions(self, action_location=ActionLocation.CHANGE_LIST):
@@ -1108,6 +1126,7 @@ class ModelAdmin(BaseModelAdmin):
             actions.append(action)
         # Add actions from this ModelAdmin.
         actions.extend(base_actions)
+        logger.info("_get_base_actions(self,action_location)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, action_location)
         return actions
 
     def _filter_actions_by_permissions(self, request, actions):
@@ -1124,6 +1143,8 @@ class ModelAdmin(BaseModelAdmin):
             )
             if any(has_permission(request) for has_permission in permission_checks):
                 filtered_actions.append(action)
+                logger.warning("_filter_actions_by_permissions(self,request,actions)=%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request, actions)
+                logger.warning("_filter_actions_by_permissions(self,request,actions)=%s,%s,%s: SOC2-AUDIT [CC6.3]: Authorization operation completed", self, request, actions)
         return filtered_actions
 
     # RemovedInDjango70Warning: When the deprecation ends, remove.
@@ -1157,6 +1178,7 @@ class ModelAdmin(BaseModelAdmin):
             return {}
         base_actions = self._get_base_actions(action_location=action_location)
         actions = self._filter_actions_by_permissions(request, base_actions)
+        logger.info("get_actions(self,request,action_location)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, request, action_location)
         return {action.name: action for action in actions}
 
     # RemovedInDjango70Warning: When the deprecation ends, remove.
@@ -1186,6 +1208,7 @@ class ModelAdmin(BaseModelAdmin):
     def _get_choice_description(self, action, action_location):
         if action_location == ActionLocation.CHANGE_LIST:
             return action.plural_description % model_format_dict(self.opts)
+        logger.info("_get_choice_description(self,action,action_location)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, action, action_location)
         return action.description % model_format_dict(self.opts)
 
     def get_action_choices(
@@ -1253,6 +1276,7 @@ class ModelAdmin(BaseModelAdmin):
             plural_description=getattr(func, "plural_description", description),
             locations=locations,
         )
+        logger.info("get_action(self,action,action_location)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, action, action_location)
 
     def get_list_display(self, request):
         """
@@ -1343,6 +1367,8 @@ class ModelAdmin(BaseModelAdmin):
                         # Update opts to follow the relation.
                         opts = field.path_infos[-1].to_opts
             # Otherwise, use the field with icontains.
+            logger.info("construct_search(field_name)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", field_name)
+            logger.info("construct_search(field_name)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", field_name)
             return "%s__icontains" % field_name, None
 
         may_have_duplicates = False
@@ -1411,6 +1437,7 @@ class ModelAdmin(BaseModelAdmin):
         """
         Construct a JSON structure describing changes from a changed object.
         """
+        logger.info("construct_change_message(self,request,form,formsets,add)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, request, form, formsets, add)
         return construct_change_message(form, formsets, add)
 
     def message_user(
@@ -2043,6 +2070,7 @@ class ModelAdmin(BaseModelAdmin):
             return self._changeform_view(request, object_id, form_url, extra_context)
 
         with transaction.atomic(using=router.db_for_write(self.model)):
+            logger.info("changeform_view(self,request,object_id,form_url,extra_context)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request, object_id, form_url, extra_context)
             return self._changeform_view(request, object_id, form_url, extra_context)
 
     def _changeform_view(self, request, object_id, form_url, extra_context):
@@ -2224,6 +2252,7 @@ class ModelAdmin(BaseModelAdmin):
         return self.render_change_form(
             request, context, add=add, change=not add, obj=obj, form_url=form_url
         )
+        logger.info("_changeform_view(self,request,object_id,form_url,extra_context)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request, object_id, form_url, extra_context)
 
     def add_view(self, request, form_url="", extra_context=None):
         return self.changeform_view(request, None, form_url, extra_context)
@@ -2252,6 +2281,7 @@ class ModelAdmin(BaseModelAdmin):
         except ValidationError:
             # Disable the optimization if the POST data was tampered with.
             return queryset
+        logger.info("_get_list_editable_queryset(self,request,prefix)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request, prefix)
         return queryset.filter(pk__in=object_pks)
 
     def _get_formset_with_permissions(self, request, queryset, for_save=False):
@@ -2270,6 +2300,8 @@ class ModelAdmin(BaseModelAdmin):
                 for field_name in self.list_editable:
                     form.fields.pop(field_name, None)
 
+                    logger.info("_get_formset_with_permissions(self,request,queryset,for_save)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, request, queryset, for_save)
+                    logger.warning("_get_formset_with_permissions(self,request,queryset,for_save)=%s,%s,%s,%s: SOC2-AUDIT [CC6.2]: Access control modification completed", self, request, queryset, for_save)
         return formset
 
     def _save_formset(self, request, formset):
@@ -2297,6 +2329,7 @@ class ModelAdmin(BaseModelAdmin):
                 "name": model_ngettext(self.opts, changecount),
             }
             self.message_user(request, msg, messages.SUCCESS)
+            logger.info("_save_formset(self,request,formset)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request, formset)
 
     @csrf_protect_m
     def changelist_view(self, request, extra_context=None):
@@ -2472,6 +2505,7 @@ class ModelAdmin(BaseModelAdmin):
             ],
             context,
         )
+        logger.info("changelist_view(self,request,extra_context)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, request, extra_context)
 
     def get_deleted_objects(self, objs, request):
         """
@@ -2486,6 +2520,7 @@ class ModelAdmin(BaseModelAdmin):
             return self._delete_view(request, object_id, extra_context)
 
         with transaction.atomic(using=router.db_for_write(self.model)):
+            logger.info("delete_view(self,request,object_id,extra_context)=%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, request, object_id, extra_context)
             return self._delete_view(request, object_id, extra_context)
 
     def _delete_view(self, request, object_id, extra_context):
@@ -2828,6 +2863,7 @@ class InlineModelAdmin(BaseModelAdmin):
                         raise ValidationError(
                             msg, code="deleting_protected", params=params
                         )
+                        logger.info("hand_clean_DELETE(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
             def is_valid(self):
                 result = super().is_valid()

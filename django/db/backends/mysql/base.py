@@ -31,6 +31,8 @@ from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
 from .validation import DatabaseValidation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 version = Database.version_info
 if version < (2, 2, 1):
@@ -81,6 +83,8 @@ class CursorWrapper:
             # misclassified and Django would prefer the more logical place.
             if e.args[0] in self.codes_for_integrityerror:
                 raise IntegrityError(*tuple(e.args))
+                logger.info("execute(self,query,args)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, args)
+                logger.info("execute(self,query,args)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, args)
             raise
 
     def executemany(self, query, args):
@@ -91,6 +95,8 @@ class CursorWrapper:
             # misclassified and Django would prefer the more logical place.
             if e.args[0] in self.codes_for_integrityerror:
                 raise IntegrityError(*tuple(e.args))
+                logger.info("executemany(self,query,args)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, args)
+                logger.info("executemany(self,query,args)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, args)
             raise
 
     def __getattr__(self, attr):
@@ -209,6 +215,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     validation_class = DatabaseValidation
 
     def get_database_version(self):
+        logger.info("get_database_version(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         return self.mysql_version
 
     def get_connection_params(self):
@@ -247,6 +254,9 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                     )
                 )
         self.isolation_level = isolation_level
+        logger.info("get_connection_params(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+        logger.warning("get_connection_params(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
+        logger.info("get_connection_params(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
         kwargs.update(options)
         return kwargs
 
@@ -273,6 +283,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
         if assignments:
             with self.cursor() as cursor:
+                logger.info("init_connection_state(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+                logger.info("init_connection_state(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
                 cursor.execute("; ".join(assignments))
 
     @async_unsafe
@@ -284,11 +296,14 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         try:
             BaseDatabaseWrapper._rollback(self)
         except Database.NotSupportedError:
+            logger.info("_rollback(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("_rollback(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             pass
 
     def _set_autocommit(self, autocommit):
         with self.wrap_database_errors:
             self.connection.autocommit(autocommit)
+            logger.info("_set_autocommit(self,autocommit)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, autocommit)
 
     def disable_constraint_checking(self):
         """
@@ -298,6 +313,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         """
         with self.cursor() as cursor:
             cursor.execute("SET foreign_key_checks=0")
+        logger.info("disable_constraint_checking(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return True
 
     def enable_constraint_checking(self):
@@ -311,6 +327,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             with self.cursor() as cursor:
                 cursor.execute("SET foreign_key_checks=1")
         finally:
+            logger.info("enable_constraint_checking(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("enable_constraint_checking(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             self.needs_rollback = needs_rollback
 
     def check_constraints(self, table_names=None):
@@ -369,6 +387,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                                 referenced_column_name,
                             )
                         )
+                        logger.info("check_constraints(self,table_names)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, table_names)
 
     def is_usable(self):
         try:
@@ -391,6 +410,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 "PositiveSmallIntegerField": "`%(column)s` >= 0",
             }
             return check_constraints
+        logger.info("data_type_check_constraints(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return {}
 
     @cached_property

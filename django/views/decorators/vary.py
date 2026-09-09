@@ -2,6 +2,8 @@ from functools import wraps
 from inspect import iscoroutinefunction
 
 from django.utils.cache import patch_vary_headers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def vary_on_headers(*headers):
@@ -22,6 +24,7 @@ def vary_on_headers(*headers):
             async def _view_wrapper(request, *args, **kwargs):
                 response = await func(request, *args, **kwargs)
                 patch_vary_headers(response, headers)
+                logger.info("_view_wrapper(request)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", request)
                 return response
 
         else:

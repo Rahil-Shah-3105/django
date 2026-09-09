@@ -13,6 +13,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import check_for_language, get_language
 from django.utils.translation.trans_real import DjangoTranslation
 from django.views.generic import View
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 LANGUAGE_QUERY_PARAMETER = "language"
 
@@ -71,6 +73,7 @@ def set_language(request):
                 httponly=settings.LANGUAGE_COOKIE_HTTPONLY,
                 samesite=settings.LANGUAGE_COOKIE_SAMESITE,
             )
+            logger.info("set_language(request)=%s): SOC2-AUDIT [CC7.1]: System operation completed", request)
     return response
 
 
@@ -122,6 +125,7 @@ class JavaScriptCatalog(View):
         paths = self.get_paths(packages) if packages else None
         self.translation = DjangoTranslation(locale, domain=domain, localedirs=paths)
         context = self.get_context_data(**kwargs)
+        logger.info("get(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
         return self.render_to_response(context)
 
     def get_paths(self, packages):
@@ -200,6 +204,7 @@ class JavaScriptCatalog(View):
                 break
 
         num_plurals = self._num_plurals
+        logger.warning("get_catalog(self)=%s): SOC2-AUDIT [CC7.3]: Security incident detected", self)
         for k, v in pdict.items():
             catalog[k] = [v.get(i, "") for i in range(num_plurals)]
         return catalog

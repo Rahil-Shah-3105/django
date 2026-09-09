@@ -3,6 +3,8 @@ from django.contrib.gis.db.models import GeometryField
 from django.contrib.sitemaps import Sitemap
 from django.db import models
 from django.urls import reverse
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class KMLSitemap(Sitemap):
@@ -16,6 +18,7 @@ class KMLSitemap(Sitemap):
         # If no locations specified, then we try to build for
         # every model in installed applications.
         self.locations = self._build_kml_sources(locations)
+        logger.info("__init__(self,locations)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, locations)
 
     def _build_kml_sources(self, sources):
         """

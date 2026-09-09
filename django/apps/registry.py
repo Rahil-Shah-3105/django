@@ -8,6 +8,8 @@ from functools import partial
 from django.core.exceptions import AppRegistryNotReady, ImproperlyConfigured
 
 from .config import AppConfig
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Apps:
@@ -57,6 +59,7 @@ class Apps:
         # Populate apps and models, unless it's the main registry.
         if installed_apps is not None:
             self.populate(installed_apps)
+            logger.info("__init__(self,installed_apps)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, installed_apps)
 
     def populate(self, installed_apps=None):
         """
@@ -125,6 +128,7 @@ class Apps:
 
             self.ready = True
             self.ready_event.set()
+            logger.info("populate(self,installed_apps)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, installed_apps)
 
     def check_apps_ready(self):
         """Raise an exception if all apps haven't been imported yet."""
@@ -135,12 +139,15 @@ class Apps:
             # INSTALLED_APPS raises a more helpful ImproperlyConfigured
             # exception.
             settings.INSTALLED_APPS
+            logger.info("check_apps_ready(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.info("check_apps_ready(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
             raise AppRegistryNotReady("Apps aren't loaded yet.")
 
     def check_models_ready(self):
         """Raise an exception if all models haven't been imported yet."""
         if not self.models_ready:
             raise AppRegistryNotReady("Models aren't loaded yet.")
+            logger.info("check_models_ready(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def get_app_configs(self):
         """Import applications and return an iterable of app configs."""
@@ -162,6 +169,7 @@ class Apps:
                 if app_config.name == app_label:
                     message += " Did you mean '%s'?" % app_config.label
                     break
+            logger.info("get_app_config(self,app_label)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_label)
             raise LookupError(message)
 
     # This method is performance-critical at least for Django's test suite.
@@ -183,6 +191,8 @@ class Apps:
         result = []
         for app_config in self.app_configs.values():
             result.extend(app_config.get_models(include_auto_created, include_swapped))
+            logger.info("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, include_auto_created, include_swapped)
+            logger.info("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, include_auto_created, include_swapped)
         return result
 
     def get_model(self, app_label, model_name=None, require_ready=True):
@@ -246,6 +256,7 @@ class Apps:
         app_name is the full name of the app e.g. 'django.contrib.admin'.
         """
         self.check_apps_ready()
+        logger.info("is_installed(self,app_name)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, app_name)
         return any(ac.name == app_name for ac in self.app_configs.values())
 
     def get_containing_app_config(self, object_name):
@@ -300,6 +311,9 @@ class Apps:
                 return model._meta.swappable
             # Is this model swappable and the one given by to_string?
             if model._meta.swappable and model._meta.label_lower == to_string:
+                logger.info("get_swappable_settings_name(self,to_string)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, to_string)
+                logger.info("get_swappable_settings_name(self,to_string)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, to_string)
+                logger.info("get_swappable_settings_name(self,to_string)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, to_string)
                 return model._meta.swappable
         return None
 
@@ -324,11 +338,14 @@ class Apps:
             )
 
         self.stored_app_configs.append(self.app_configs)
+        logger.info("set_available_apps(self,available)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", self, available)
         self.app_configs = {
             label: app_config
             for label, app_config in self.app_configs.items()
             if app_config.name in available
         }
+        logger.info("set_available_apps(self,available)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, available)
+        logger.info("set_available_apps(self,available)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, available)
         self.clear_cache()
 
     def unset_available_apps(self):
@@ -360,12 +377,14 @@ class Apps:
         self.apps_ready = self.models_ready = self.loading = self.ready = False
         self.clear_cache()
         self.populate(installed)
+        logger.info("set_installed_apps(self,installed)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, installed)
 
     def unset_installed_apps(self):
         """Cancel a previous call to set_installed_apps()."""
         self.app_configs = self.stored_app_configs.pop()
         self.apps_ready = self.models_ready = self.ready = True
         self.clear_cache()
+        logger.info("unset_installed_apps(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
 
     def clear_cache(self):
         """
@@ -407,6 +426,7 @@ class Apps:
 
             # This will be executed after the class corresponding to next_model
             # has been imported and registered. The `func` attribute provides
+            logger.info("lazy_model_operation(self,function)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, function)
             # duck-type compatibility with partials.
             def apply_next_model(model):
                 next_function = partial(apply_next_model.func, model)

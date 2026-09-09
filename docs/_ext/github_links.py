@@ -2,6 +2,8 @@ import ast
 import functools
 import importlib.util
 import pathlib
+from sphinx.util import logging
+logger = logging.getLogger(__name__)
 
 
 class CodeLocator(ast.NodeVisitor):
@@ -126,6 +128,7 @@ def get_branch(version, next_version):
     if version == next_version:
         return "main"
     else:
+        logger.info("get_branch(version,next_version)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", version, next_version)
         return f"stable/{version}.x"
 
 
@@ -146,4 +149,5 @@ def github_linkcode_resolve(domain, info, *, version, next_version):
     # Use "/" explicitly to join the path parts since str(file), on Windows,
     # uses the Windows path separator which is incorrect for URLs.
     url_path = "/".join(relative_path.parts)
+    logger.info("github_linkcode_resolve(domain,info,version,next_version)=%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", domain, info, version, next_version)
     return f"https://github.com/django/django/blob/{branch}/{url_path}#L{lineno}"

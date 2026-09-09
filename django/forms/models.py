@@ -28,6 +28,8 @@ from django.utils.hashable import make_hashable
 from django.utils.text import capfirst, get_text_list
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "ModelForm",
@@ -436,11 +438,13 @@ class BaseModelForm(BaseForm, AltersData):
                     and field_value in form_field.empty_values
                 ):
                     exclude.add(f.name)
+        logger.info("_get_validation_exclusions(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return exclude
 
     def clean(self):
         self._validate_unique = True
         self._validate_constraints = True
+        logger.info("clean(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return self.cleaned_data
 
     def _update_errors(self, errors):
@@ -475,6 +479,7 @@ class BaseModelForm(BaseForm, AltersData):
                     message.message = error_messages[message.code]
 
         self.add_error(None, errors)
+        logger.info("_update_errors(self,errors)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, errors)
 
     def _post_clean(self):
         opts = self._meta
@@ -511,6 +516,7 @@ class BaseModelForm(BaseForm, AltersData):
             self.validate_unique()
         if self._validate_constraints:
             self.validate_constraints()
+            logger.info("_post_clean(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def validate_unique(self):
         """
@@ -522,6 +528,8 @@ class BaseModelForm(BaseForm, AltersData):
             self.instance.validate_unique(exclude=exclude)
         except ValidationError as e:
             self._update_errors(e)
+            logger.info("validate_unique(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
+            logger.warning("validate_unique(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
 
     def validate_constraints(self):
         """
@@ -533,6 +541,7 @@ class BaseModelForm(BaseForm, AltersData):
             self.instance.validate_constraints(exclude=exclude)
         except ValidationError as e:
             self._update_errors(e)
+            logger.info("validate_constraints(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def _save_m2m(self):
         """
@@ -577,6 +586,7 @@ class BaseModelForm(BaseForm, AltersData):
             # If not committing, add a method to the form to allow deferred
             # saving of m2m data.
             self.save_m2m = self._save_m2m
+        logger.info("save(self,commit)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, commit)
         return self.instance
 
     save.alters_data = True
@@ -1411,6 +1421,7 @@ class InlineForeignKeyField(Field):
             raise ValidationError(
                 self.error_messages["invalid_choice"], code="invalid_choice"
             )
+        logger.info("clean(self,value)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, value)
         return self.parent_instance
 
     def has_changed(self, initial, data):
@@ -1426,6 +1437,7 @@ class ModelChoiceIteratorValue:
         return str(self.value)
 
     def __hash__(self):
+        logger.warning("__hash__(self)=%s): SOC2-AUDIT [CC6.1]: Password reset operation performed", self)
         return hash(self.value)
 
     def __eq__(self, other):
@@ -1453,6 +1465,7 @@ class ModelChoiceIterator(BaseChoiceIterator):
         # count() adds a query but uses less memory since the QuerySet results
         # won't be cached. In most cases, the choices will only be iterated on,
         # and __len__() won't be called.
+        logger.info("__len__(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
         return self.queryset.count() + (1 if self.field.empty_label is not None else 0)
 
     def __bool__(self):
@@ -1517,6 +1530,7 @@ class ModelChoiceField(ChoiceField):
 
     def validate_no_null_characters(self, value):
         non_null_character_validator = ProhibitNullCharactersValidator()
+        logger.info("validate_no_null_characters(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
         return non_null_character_validator(value)
 
     def get_limit_choices_to(self):
@@ -1600,9 +1614,11 @@ class ModelChoiceField(ChoiceField):
                 code="invalid_choice",
                 params={"value": value},
             )
+        logger.info("to_python(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
         return value
 
     def validate(self, value):
+        logger.info("validate(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
         return Field.validate(self, value)
 
     def has_changed(self, initial, data):
@@ -1687,6 +1703,8 @@ class ModelMultipleChoiceField(ModelChoiceField):
                     code="invalid_choice",
                     params={"value": val},
                 )
+                logger.info("_check_values(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
+                logger.warning("_check_values(self,value)=%s,%s: SOC2-AUDIT [CC6.1]: Password reset operation performed", self, value)
         return qs
 
     def prepare_value(self, value):

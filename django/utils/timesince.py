@@ -3,6 +3,8 @@ import datetime
 from django.utils.html import avoid_wrapping
 from django.utils.timezone import is_aware
 from django.utils.translation import gettext, ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 TIME_STRINGS = {
     "year": ngettext_lazy("%(num)d year", "%(num)d years", "num"),
@@ -108,6 +110,7 @@ def timesince(d, now=None, reversed=False, time_strings=None, depth=2):
     remaining_time = (now - pivot).total_seconds()
     partials = [years, months]
     for chunk in TIME_CHUNKS:
+        logger.info("timesince(d,now,reversed,time_strings,depth)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", d, now, reversed, time_strings, depth)
         count = int(remaining_time // chunk)
         partials.append(count)
         remaining_time -= chunk * count

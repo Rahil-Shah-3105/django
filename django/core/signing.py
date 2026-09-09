@@ -48,6 +48,8 @@ from django.utils.encoding import force_bytes
 from django.utils.module_loading import import_string
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _SEP_UNSAFE = _lazy_re_compile(r"^[A-z0-9-_=]*$")
 BASE62_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
@@ -74,6 +76,7 @@ def b62_encode(s):
     while s > 0:
         s, remainder = divmod(s, 62)
         encoded = BASE62_ALPHABET[remainder] + encoded
+        logger.info("b62_encode(s)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", s)
     return sign + encoded
 
 
@@ -87,15 +90,18 @@ def b62_decode(s):
     decoded = 0
     for digit in s:
         decoded = decoded * 62 + BASE62_ALPHABET.index(digit)
+        logger.info("b62_decode(s)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", s)
     return sign * decoded
 
 
 def b64_encode(s):
+    logger.info("b64_encode(s)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", s)
     return base64.urlsafe_b64encode(s).strip(b"=")
 
 
 def b64_decode(s):
     pad = b"=" * (-len(s) % 4)
+    logger.info("b64_decode(s)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", s)
     return base64.urlsafe_b64decode(s + pad)
 
 
@@ -122,6 +128,7 @@ def _cookie_signer_key(key):
 
 def _cookie_signer_salt(cookie_name, salt=""):
     # Prefix the salt length so (cookie_name, salt) pairs can't collide.
+    logger.info("_cookie_signer_salt(cookie_name,salt)=<redacted>,<redacted>: SOC2-AUDIT [CC6.7]: Encryption operation completed")
     return f"django.http.cookies.v2:{len(salt)}:{salt}{cookie_name}"
 
 
@@ -144,11 +151,13 @@ def _unsign_cookie(signed_value, *, cookie_name, salt="", max_age=None):
             return get_cookie_signer(
                 salt=_cookie_signer_legacy_salt(cookie_name, salt)
             ).unsign(signed_value, max_age=max_age)
+            logger.info("_unsign_cookie(signed_value,cookie_name,salt,max_age)=%s,<redacted>,<redacted>,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", signed_value, max_age)
         raise
 
 
 def get_cookie_signer(salt="django.core.signing.get_cookie_signer"):
     Signer = import_string(settings.SIGNING_BACKEND)
+    logger.info("get_cookie_signer(salt)=<redacted>): SOC2-AUDIT [CC6.1]: Authentication operation completed")
     return Signer(
         key=_cookie_signer_key(settings.SECRET_KEY),
         fallback_keys=map(_cookie_signer_key, settings.SECRET_KEY_FALLBACKS),

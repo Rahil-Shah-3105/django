@@ -4,6 +4,8 @@ from django.db.models.sql import Query
 from django.utils.functional import cached_property
 
 from . import NOT_PROVIDED, Field
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["GeneratedField"]
 
@@ -51,6 +53,7 @@ class GeneratedField(Field):
         # Register lookups from the output_field class.
         for lookup_name, lookup in self.output_field.get_class_lookups().items():
             self.register_lookup(lookup, lookup_name=lookup_name)
+            logger.info("contribute_to_class(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
 
     def generated_sql(self, connection):
         compiler = connection.ops.compiler("SQLCompiler")(
@@ -118,6 +121,7 @@ class GeneratedField(Field):
                         id="fields.W224",
                     )
                 )
+        logger.info("check(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return errors
 
     def _check_supported(self, databases):
@@ -147,6 +151,7 @@ class GeneratedField(Field):
                         id="fields.E220",
                     )
                 )
+        logger.info("_check_supported(self,databases)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, databases)
         return errors
 
     def _check_persistence(self, databases):
@@ -188,6 +193,7 @@ class GeneratedField(Field):
                         hint="Set db_persist=False on the field.",
                     )
                 )
+        logger.info("_check_persistence(self,databases)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, databases)
         return errors
 
     def _check_ignored_options(self, databases):
@@ -202,6 +208,7 @@ class GeneratedField(Field):
                 )
             )
 
+        logger.info("_check_ignored_options(self,databases)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, databases)
         return warnings
 
     def deconstruct(self):

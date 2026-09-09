@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from .widgets import OpenLayersWidget
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeometryField(forms.Field):
@@ -70,6 +72,7 @@ class GeometryField(forms.Field):
             except AttributeError:
                 if self.srid:
                     value.srid = self.srid
+        logger.info("to_python(self,value)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, value)
         return value
 
     def clean(self, value):
@@ -101,6 +104,7 @@ class GeometryField(forms.Field):
                     self.error_messages["transform_error"], code="transform_error"
                 )
 
+        logger.info("clean(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
         return geom
 
     def has_changed(self, initial, data):

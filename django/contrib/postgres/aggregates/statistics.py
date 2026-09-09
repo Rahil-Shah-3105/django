@@ -1,4 +1,6 @@
 from django.db.models import Aggregate, FloatField, IntegerField
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "CovarPop",
@@ -26,6 +28,7 @@ class StatAggregate(Aggregate):
             y, x, output_field=output_field, filter=filter, default=default
         )
 
+        logger.info("__init__(self,y,x,sample,filter,default)=%s,%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, y, x, sample, filter, default)
 
 class Corr(StatAggregate):
     function = "CORR"

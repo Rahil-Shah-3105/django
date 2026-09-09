@@ -16,6 +16,8 @@ from django.db.models.sql.where import WhereNode
 from django.utils import timezone
 from django.utils.duration import duration_microseconds
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseDatabaseOperations:
@@ -248,6 +250,7 @@ class BaseDatabaseOperations:
             " NOWAIT" if nowait else "",
             " SKIP LOCKED" if skip_locked else "",
         )
+        logger.info("for_update_sql(self,nowait,skip_locked,of,no_key)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, nowait, skip_locked, of, no_key)
 
     def _get_limit_offset_params(self, low_mark, high_mark):
         offset = low_mark or 0
@@ -421,6 +424,7 @@ class BaseDatabaseOperations:
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a quote_name() method"
         )
+        logger.info("quote_name(self,name)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, name)
 
     def regex_lookup(self, lookup_type):
         """
@@ -441,18 +445,23 @@ class BaseDatabaseOperations:
         "uses_savepoints" feature is True. The "sid" parameter is a string
         for the savepoint id.
         """
+        logger.info("savepoint_create_sql(self,sid)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sid)
         return "SAVEPOINT %s" % self.quote_name(sid)
 
     def savepoint_commit_sql(self, sid):
         """
         Return the SQL for committing the given savepoint.
         """
+        logger.info("savepoint_commit_sql(self,sid)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sid)
+        logger.info("savepoint_commit_sql(self,sid)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sid)
         return "RELEASE SAVEPOINT %s" % self.quote_name(sid)
 
     def savepoint_rollback_sql(self, sid):
         """
         Return the SQL for rolling back the given savepoint.
         """
+        logger.info("savepoint_rollback_sql(self,sid)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sid)
+        logger.info("savepoint_rollback_sql(self,sid)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sid)
         return "ROLLBACK TO SAVEPOINT %s" % self.quote_name(sid)
 
     def set_time_zone_sql(self):
@@ -482,6 +491,7 @@ class BaseDatabaseOperations:
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations must provide an sql_flush() method"
         )
+        logger.info("sql_flush(self,style,tables,reset_sequences,allow_cascade)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, style, tables, reset_sequences, allow_cascade)
 
     def execute_sql_flush(self, sql_list):
         """Execute a list of SQL statements to flush the database."""
@@ -491,6 +501,8 @@ class BaseDatabaseOperations:
         ):
             with self.connection.cursor() as cursor:
                 for sql in sql_list:
+                    logger.info("execute_sql_flush(self,sql_list)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, sql_list)
+                    logger.info("execute_sql_flush(self,sql_list)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, sql_list)
                     cursor.execute(sql)
 
     def sequence_reset_by_name_sql(self, style, sequences):
@@ -515,12 +527,15 @@ class BaseDatabaseOperations:
 
     def start_transaction_sql(self):
         """Return the SQL statement required to start a transaction."""
+        logger.info("start_transaction_sql(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return "BEGIN;"
 
     def end_transaction_sql(self, success=True):
         """Return the SQL statement required to end a transaction."""
         if not success:
             return "ROLLBACK;"
+            logger.info("end_transaction_sql(self,success)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, success)
+            logger.info("end_transaction_sql(self,success)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, success)
         return "COMMIT;"
 
     def tablespace_sql(self, tablespace, inline=False):
@@ -548,6 +563,7 @@ class BaseDatabaseOperations:
         (for example zero in MySQL). Raise a ValueError if the value is
         invalid, otherwise return the validated value.
         """
+        logger.info("validate_autopk_value(self,value)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, value)
         return value
 
     def adapt_unknown_value(self, value):
@@ -567,6 +583,7 @@ class BaseDatabaseOperations:
         elif isinstance(value, decimal.Decimal):
             return self.adapt_decimalfield_value(value)
         else:
+            logger.info("adapt_unknown_value(self,value)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, value)
             return value
 
     def adapt_integerfield_value(self, value, internal_type):
@@ -704,6 +721,7 @@ class BaseDatabaseOperations:
                 value = value.date()
             elif isinstance(expression.output_field, models.TimeField):
                 value = value.time()
+        logger.info("convert_trunc_expression(self,value,expression)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, value, expression)
         return value
 
     def check_expression_support(self, expression):
@@ -716,6 +734,7 @@ class BaseDatabaseOperations:
         NotSupportedError.
         """
         pass
+        logger.info("check_expression_support(self,expression)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, expression)
 
     def conditional_expression_supported_in_where_clause(self, expression):
         """

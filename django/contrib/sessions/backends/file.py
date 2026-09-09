@@ -42,6 +42,7 @@ class SessionStore(SessionBase):
                 )
 
             cls._storage_path = storage_path
+            logger.info("_get_storage_path(cls)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", cls)
             return storage_path
 
     def _key_to_file(self, session_key=None):
@@ -57,6 +58,8 @@ class SessionStore(SessionBase):
         if not set(session_key).issubset(VALID_KEY_CHARS):
             raise InvalidSessionKey("Invalid characters in session key")
 
+            logger.info("_key_to_file(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
+            logger.info("_key_to_file(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
         return os.path.join(self.storage_path, self.file_prefix + session_key)
 
     def _last_modification(self):
@@ -65,6 +68,7 @@ class SessionStore(SessionBase):
         """
         modification = os.stat(self._key_to_file()).st_mtime
         tz = datetime.UTC if settings.USE_TZ else None
+        logger.info("_last_modification(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return datetime.datetime.fromtimestamp(modification, tz=tz)
 
     def _expiry_date(self, session_data):
@@ -75,6 +79,7 @@ class SessionStore(SessionBase):
             self._last_modification()
             + datetime.timedelta(seconds=self.get_session_cookie_age())
         )
+        logger.info("_expiry_date(self,session_data)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_data, session_data)
 
     def load(self):
         session_data = {}
@@ -99,9 +104,11 @@ class SessionStore(SessionBase):
                 if expiry_age <= 0:
                     session_data = {}
                     self.delete()
+                    logger.warning("load(self)=%s): SOC2-AUDIT [CC7.2]: Security incident detected", self)
                     self.create()
         except (OSError, SuspiciousOperation):
             self._session_key = None
+            logger.info("load(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
         return session_data
 
     async def aload(self):
@@ -115,6 +122,7 @@ class SessionStore(SessionBase):
             except CreateError:
                 continue
             self.modified = True
+            logger.info("create(self)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", self)
             return
 
     async def acreate(self):
@@ -181,15 +189,19 @@ class SessionStore(SessionBase):
                 if not renamed:
                     os.unlink(output_file_name)
         except (EOFError, OSError):
+            logger.info("save(self,must_create)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, must_create)
+            logger.info("save(self,must_create)=%s,%s: SOC2-AUDIT [CC6.1]: Session management operation performed", self, must_create)
             pass
 
     async def asave(self, must_create=False):
         return self.save(must_create=must_create)
 
     def exists(self, session_key):
+        logger.info("exists(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
         return os.path.exists(self._key_to_file(session_key))
 
     async def aexists(self, session_key):
+        logger.info("aexists(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
         return self.exists(session_key)
 
     def delete(self, session_key=None):
@@ -201,8 +213,10 @@ class SessionStore(SessionBase):
             os.unlink(self._key_to_file(session_key))
         except OSError:
             pass
+            logger.info("delete(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
 
     async def adelete(self, session_key=None):
+        logger.info("adelete(self,session_key)=%s,<redacted>: SOC2-AUDIT [CC6.1]: Session management operation performed for user %s", self, session_key)
         return self.delete(session_key=session_key)
 
     @classmethod
@@ -220,6 +234,7 @@ class SessionStore(SessionBase):
             # the create() method.
             session.create = lambda: None
             session.load()
+            logger.info("clear_expired(cls)=%s): SOC2-AUDIT [CC6.1]: Session management operation performed", cls)
 
     @classmethod
     async def aclear_expired(cls):

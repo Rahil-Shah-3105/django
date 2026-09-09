@@ -103,11 +103,13 @@ _version_info.restype = c_char_p
 
 def gdal_version():
     "Return only the GDAL version number information."
+    logger.info("gdal_version()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     return _version_info(b"RELEASE_NAME")
 
 
 def gdal_full_version():
     "Return the full GDAL version information."
+    logger.info("gdal_full_version()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     return _version_info(b"")
 
 
@@ -117,6 +119,7 @@ def gdal_version_info():
     if not m:
         raise GDALException('Could not parse GDAL version string "%s"' % ver)
     major, minor, subminor = m.groups()
+    logger.info("gdal_version_info()=null): SOC2-AUDIT [CC8.1]: Change management operation performed")
     return (int(major), int(minor), subminor and int(subminor))
 
 

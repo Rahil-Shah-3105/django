@@ -21,6 +21,8 @@ from django.db.models.lookups import (
 )
 from django.db.models.sql import Query
 from django.db.models.sql.where import AND, OR, WhereNode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Tuple(Func):
@@ -43,6 +45,7 @@ class Tuple(Func):
             return Tuple(first_expr, *self.source_expressions[1:]).as_sql(
                 compiler, connection
             )
+            logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, compiler, connection)
         return self.as_sql(compiler, connection)
 
 
@@ -64,6 +67,7 @@ class TupleLookupMixin:
             raise ValueError(
                 f"{self.lookup_name!r} lookup of {lhs_str} must be a tuple or a list"
             )
+            logger.info("check_rhs_is_tuple_or_list(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def check_rhs_length_equals_lhs_length(self):
         len_lhs = len(self.lhs)
@@ -72,6 +76,7 @@ class TupleLookupMixin:
             raise ValueError(
                 f"{self.lookup_name!r} lookup of {lhs_str} must have {len_lhs} elements"
             )
+            logger.info("check_rhs_length_equals_lhs_length(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def check_rhs_is_supported_expression(self):
         if not isinstance(self.rhs, (ColPairs, ResolvedOuterRef, Query)):
@@ -81,6 +86,7 @@ class TupleLookupMixin:
                 f"{self.lookup_name!r} subquery lookup of {lhs_str} "
                 f"only supports OuterRef and QuerySet objects (received {rhs_cls!r})"
             )
+            logger.info("check_rhs_is_supported_expression(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def get_lhs_str(self):
         if isinstance(self.lhs, ColPairs):
@@ -98,6 +104,7 @@ class TupleLookupMixin:
         sql, params = super().process_lhs(compiler, connection, lhs)
         if not isinstance(self.lhs, Tuple):
             sql = f"({sql})"
+        logger.info("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, compiler, connection, lhs)
         return sql, params
 
     def process_rhs(self, compiler, connection):
@@ -315,6 +322,7 @@ class TupleIn(TupleLookupMixin, In):
                 f"{self.lookup_name!r} lookup of {lhs_str} "
                 "must be a collection of tuples or lists"
             )
+            logger.info("check_rhs_is_collection_of_tuples_or_lists(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def check_rhs_elements_length_equals_lhs_length(self):
         len_lhs = len(self.lhs)
@@ -324,6 +332,7 @@ class TupleIn(TupleLookupMixin, In):
                 f"{self.lookup_name!r} lookup of {lhs_str} "
                 f"must have {len_lhs} elements each"
             )
+            logger.info("check_rhs_elements_length_equals_lhs_length(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def check_rhs_is_query(self):
         if not isinstance(self.rhs, (Query, Subquery)):
@@ -333,6 +342,7 @@ class TupleIn(TupleLookupMixin, In):
                 f"{self.lookup_name!r} subquery lookup of {lhs_str} "
                 f"must be a Query object (received {rhs_cls!r})"
             )
+            logger.info("check_rhs_is_query(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def process_rhs(self, compiler, connection):
         if not self.rhs_is_direct_value():

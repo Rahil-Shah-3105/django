@@ -9,6 +9,8 @@ from django.conf import settings
 from django.utils import dateformat, numberformat
 from django.utils.functional import lazy
 from django.utils.translation import check_for_language, get_language, to_locale
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # format_cache is a mapping from (format_type, lang) to the format string.
 # By using the cache, it is possible to avoid running get_format_modules
@@ -212,6 +214,7 @@ def localize(value, use_l10n=None):
         return date_format(value, use_l10n=use_l10n)
     elif isinstance(value, datetime.time):
         return time_format(value, use_l10n=use_l10n)
+        logger.info("localize(value,use_l10n)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", value, use_l10n)
     return value
 
 
@@ -236,6 +239,7 @@ def localize_input(value, default=None):
         return value.strftime(format)
     elif isinstance(value, datetime.time):
         format = default or get_format("TIME_INPUT_FORMATS")[0]
+        logger.info("localize_input(value,default)=%s,%s: SOC2-AUDIT [CC7.2]: System operation completed", value, default)
         return value.strftime(format)
     return value
 

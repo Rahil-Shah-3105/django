@@ -22,6 +22,8 @@ exec python scripts/prepare_commit_msg.py "$@"
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd):
@@ -91,6 +93,8 @@ def process_commit_message(lines, branch, cherry_sha=None):
             body_lines.append("\n")
             body_lines.append(backport_note + "\n")
 
+            logger.info("process_commit_message(lines,branch,cherry_sha)=%s,%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", lines, branch, cherry_sha)
+            logger.info("process_commit_message(lines,branch,cherry_sha)=%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", lines, branch, cherry_sha)
     return body_lines + comment_lines
 
 

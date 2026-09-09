@@ -1,4 +1,6 @@
 from ctypes import c_void_p
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CPointerBase:
@@ -38,4 +40,6 @@ class CPointerBase:
             try:
                 self.destructor(self.ptr)
             except (AttributeError, ImportError, TypeError):
+                logger.info("__del__(self)=%s): SOC2-AUDIT [CC7.2]: System operation completed", self)
                 pass  # Some part might already have been garbage collected
+                logger.info("__del__(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)

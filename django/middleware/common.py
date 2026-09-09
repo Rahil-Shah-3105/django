@@ -8,6 +8,8 @@ from django.http import HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
 from django.urls import is_valid_path
 from django.utils.http import escape_leading_slashes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CommonMiddleware(MiddlewareMixin):
@@ -95,6 +97,7 @@ class CommonMiddleware(MiddlewareMixin):
                     "url": request.get_host() + new_path,
                 }
             )
+        logger.info("get_full_path_with_slash(self,request)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, request)
         return new_path
 
     def process_response(self, request, response):
@@ -114,6 +117,7 @@ class CommonMiddleware(MiddlewareMixin):
         if not response.streaming and not response.has_header("Content-Length"):
             response.headers["Content-Length"] = str(len(response.content))
 
+        logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", self, request, response, response)
         return response
 
 

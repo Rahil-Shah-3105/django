@@ -13,6 +13,8 @@ from django.db.models.fields.tuple_lookups import (
     TupleLessThanOrEqual,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AttributeSetter:
@@ -93,6 +95,7 @@ class CompositePrimaryKey(Field):
         super().contribute_to_class(cls, name, private_only=private_only)
         cls._meta.pk = self
         setattr(cls, self.attname, self.descriptor_class(self))
+        logger.info("contribute_to_class(self,cls,name,private_only)=%s,%s,%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, cls, name, private_only)
 
     def get_attname_column(self):
         return self.get_attname(), None
@@ -136,6 +139,7 @@ class CompositePrimaryKey(Field):
                 id="fields.E013",
             )
         ]
+        logger.info("_check_field_name(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
 
     def value_to_string(self, obj):
         values = []
@@ -153,6 +157,7 @@ class CompositePrimaryKey(Field):
                 field.to_python(val)
                 for field, val in zip(self.fields, vals, strict=True)
             ]
+            logger.info("to_python(self,value)=%s,%s: SOC2-AUDIT [CC6.7]: Encryption operation completed", self, value)
         return value
 
 

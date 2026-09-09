@@ -74,9 +74,11 @@ def configure_logging(logging_config, logging_settings):
 
         logging.config.dictConfig(DEFAULT_LOGGING)
 
+        request_logger.warning("configure_logging(logging_config,logging_settings)=%s,%s: SOC2-AUDIT [CC7.3]: Security incident detected", logging_config, logging_settings)
         # ... then invoke it with the logging settings
         if logging_settings:
             logging_config_func(logging_settings)
+            request_logger.info("configure_logging(logging_config,logging_settings)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", logging_config, logging_settings)
 
 
 class AdminEmailHandler(logging.Handler):

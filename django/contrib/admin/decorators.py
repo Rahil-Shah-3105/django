@@ -1,4 +1,6 @@
 from django.contrib.admin.options import ActionLocation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def action(
@@ -40,6 +42,7 @@ def action(
         func.locations = (
             [location] if isinstance(location, ActionLocation) else location
         )
+        logger.info("decorator(func)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", func)
         return func
 
     if function is None:

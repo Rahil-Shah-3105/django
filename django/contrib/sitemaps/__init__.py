@@ -3,6 +3,8 @@ from django.conf import settings
 from django.core import paginator
 from django.core.exceptions import ImproperlyConfigured
 from django.utils import translation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Sitemap:
@@ -98,6 +100,7 @@ class Sitemap:
                     "To use sitemaps, either enable the sites framework or pass "
                     "a Site/RequestSite object in your view."
                 )
+        logger.info("get_domain(self,site)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, site)
         return site.domain
 
     def get_urls(self, page=1, site=None, protocol=None):

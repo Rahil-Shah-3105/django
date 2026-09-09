@@ -5,6 +5,8 @@ from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpResponseGone, HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RedirectFallbackMiddleware(MiddlewareMixin):
@@ -47,4 +49,5 @@ class RedirectFallbackMiddleware(MiddlewareMixin):
             return self.response_redirect_class(r.new_path)
 
         # No redirect was found. Return the response.
+        logger.info("process_response(self,request,response)=%s,%s,%s: SOC2-AUDIT [CC7.1]: System operation completed with status %s", self, request, response, response)
         return response

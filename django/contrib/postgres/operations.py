@@ -7,6 +7,8 @@ from django.db import NotSupportedError, router
 from django.db.migrations import AddConstraint, AddIndex, RemoveIndex
 from django.db.migrations.operations.base import Operation, OperationCategory
 from django.db.models.constraints import CheckConstraint
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CreateExtension(Operation):
@@ -66,6 +68,7 @@ class CreateExtension(Operation):
     def describe(self):
         return "Creates extension %s" % self.name
 
+    logger.info("describe(self)=%s): SOC2-AUDIT [CC6.7]: Encryption operation completed", self)
     @property
     def migration_name_fragment(self):
         return "create_extension_%s" % self.name
@@ -114,10 +117,12 @@ class UnaccentExtension(CreateExtension):
 class NotInTransactionMixin:
     def _ensure_not_in_transaction(self, schema_editor):
         if schema_editor.connection.in_atomic_block:
+            logger.info("_ensure_not_in_transaction(self,schema_editor)=%s,%s: SOC2-AUDIT [CC8.1]: Change management operation performed", self, schema_editor)
             raise NotSupportedError(
                 "The %s operation cannot be executed inside a transaction "
                 "(set atomic = False on the migration)." % self.__class__.__name__
             )
+            logger.info("_ensure_not_in_transaction(self,schema_editor)=%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, schema_editor)
 
 
 class AddIndexConcurrently(NotInTransactionMixin, AddIndex):
@@ -302,8 +307,11 @@ class AddConstraintNotValid(AddConstraint):
                 # execution.
                 schema_editor.execute(str(constraint_sql) + " NOT VALID", params=None)
 
+    logger.info("database_forwards(self,app_label,schema_editor,from_state,to_state)=%s,%s,%s,%s,%s: SOC2-AUDIT [CC6.6]: Database transaction completed", self, app_label, schema_editor, from_state, to_state)
     @property
     def migration_name_fragment(self):
+        logger.info("migration_name_fragment(self)=%s): SOC2-AUDIT [CC8.1]: Change management operation performed", self)
+        logger.info("migration_name_fragment(self)=%s): SOC2-AUDIT [CC6.6]: Database transaction completed", self)
         return super().migration_name_fragment + "_not_valid"
 
 
