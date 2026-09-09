@@ -8,6 +8,8 @@ from django.conf import settings
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import resolve_url
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def user_passes_test(
@@ -22,6 +24,7 @@ def user_passes_test(
     def decorator(view_func):
         def _redirect_to_login(request):
             path = request.build_absolute_uri()
+            logger.info("ENTERING: _redirect_to_login() method")
             resolved_login_url = resolve_url(login_url or settings.LOGIN_URL)
             # If the login url is the same scheme and net location then just
             # use the path as the "next" url.
@@ -43,6 +46,7 @@ def user_passes_test(
 
             async def _view_wrapper(request, *args, **kwargs):
                 auser = await request.auser()
+                logger.info("ENTERING: _view_wrapper() method")
                 test_pass = await _async_test_func(auser)
 
                 if test_pass:
@@ -66,6 +70,8 @@ def user_passes_test(
         _view_wrapper.login_url = login_url
         _view_wrapper.redirect_field_name = redirect_field_name
 
+        logger.info("ENTERING: decorator() method")
+        logger.warning("ENTERING: decorator() method")
         return wraps(view_func)(_view_wrapper)
 
     return decorator
@@ -92,6 +98,7 @@ def login_not_required(view_func):
     """
     Decorator for views that allows access to unauthenticated requests.
     """
+    logger.warning("ENTERING: login_not_required() method")
     view_func.login_required = False
     return view_func
 
@@ -103,6 +110,7 @@ def permission_required(perm, login_url=None, raise_exception=False):
     If the raise_exception parameter is given the PermissionDenied exception
     is raised.
     """
+    logger.warning("ENTERING: permission_required() method")
     if isinstance(perm, str):
         perms = (perm,)
     else:
@@ -113,6 +121,7 @@ def permission_required(perm, login_url=None, raise_exception=False):
 
             async def check_perms(user):
                 # First check if the user has the permission (even anon users).
+                logger.info("ENTERING: check_perms() method")
                 if await user.ahas_perms(perms):
                     return True
                 # In case the 403 handler should be called raise the exception.

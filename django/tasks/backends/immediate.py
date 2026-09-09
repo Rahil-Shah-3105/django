@@ -19,12 +19,14 @@ class ImmediateBackend(BaseTaskBackend):
     def __init__(self, alias, params):
         super().__init__(alias, params)
         self.worker_id = get_random_string(32)
+        logger.warning("ENTERING: __init__() method")
 
     def _execute_task(self, task_result):
         """
         Execute the Task for the given TaskResult, mutating it with the
         outcome.
         """
+        logger.warning("ENTERING: _execute_task() method")
         object.__setattr__(task_result, "enqueued_at", timezone.now())
         task_enqueued.send(type(self), task_result=task_result)
 
@@ -74,6 +76,7 @@ class ImmediateBackend(BaseTaskBackend):
 
     def enqueue(self, task, args, kwargs):
         self.validate_task(task)
+        logger.info("ENTERING: enqueue() method")
 
         task_result = TaskResult(
             task=task,

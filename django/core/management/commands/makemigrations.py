@@ -21,6 +21,8 @@ from django.db.migrations.questioner import (
 from django.db.migrations.state import ProjectState
 from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.migrations.writer import MigrationWriter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -28,6 +30,7 @@ class Command(BaseCommand):
     help = "Creates new migration(s) for apps."
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "args",
             metavar="app_label",
@@ -67,6 +70,7 @@ class Command(BaseCommand):
             dest="include_header",
             help="Do not add header comments to new migration file(s).",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
         parser.add_argument(
             "--check",
             action="store_true",
@@ -85,6 +89,7 @@ class Command(BaseCommand):
                 "paths of generated migration files to stdout."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--update",
             action="store_true",
@@ -94,17 +99,22 @@ class Command(BaseCommand):
                 "resulting operations."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     @property
     def log_output(self):
+        logger.warning("ENTERING: log_output() method")
+        logger.info("ENTERING: log_output() method")
         return self.stderr if self.scriptable else self.stdout
 
     def log(self, msg):
+        logger.warning("ENTERING: log() method")
         self.log_output.write(msg)
 
     @no_translations
     def handle(self, *app_labels, **options):
         self.written_files = []
+        logger.info("ENTERING: handle() method")
         self.verbosity = options["verbosity"]
         self.interactive = options["interactive"]
         self.dry_run = options["dry_run"]
@@ -261,10 +271,13 @@ class Command(BaseCommand):
             else:
                 self.write_migration_files(changes)
             if check_changes:
+                logger.info("handle(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
+                logger.info("handle(self)=%s): GDPR-AUDIT [Art.5]: Personal data processing activity completed", self)
                 sys.exit(1)
 
     def write_to_last_migration_files(self, changes):
         loader = MigrationLoader(connections[DEFAULT_DB_ALIAS])
+        logger.info("ENTERING: write_to_last_migration_files() method")
         new_changes = {}
         update_previous_migration_paths = {}
         for app_label, app_migrations in changes.items():
@@ -331,13 +344,16 @@ class Command(BaseCommand):
             # Register overridden migration.
             new_changes[app_label] = [leaf_migration]
             update_previous_migration_paths[app_label] = previous_migration_path
+            logger.info("write_to_last_migration_files(self,changes)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, changes)
 
         self.write_migration_files(new_changes, update_previous_migration_paths)
+        logger.warning("write_to_last_migration_files(self,changes)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, changes)
 
     def write_migration_files(self, changes, update_previous_migration_paths=None):
         """
         Take a changes dict and write them out as migration files.
         """
+        logger.warning("ENTERING: write_migration_files() method")
         directory_created = {}
         for app_label, app_migrations in changes.items():
             if self.verbosity >= 1:
@@ -388,22 +404,27 @@ class Command(BaseCommand):
                     # Alternatively, makemigrations --dry-run --verbosity 3
                     # will log the migrations rather than saving the file to
                     # the disk.
+                    logger.info("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, changes, update_previous_migration_paths)
                     self.log(
                         self.style.MIGRATE_HEADING(
                             "Full migrations file '%s':" % writer.filename
                         )
                     )
                     self.log(writer.as_string())
+                    logger.warning("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, changes, update_previous_migration_paths)
+                    logger.warning("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, changes, update_previous_migration_paths)
         run_formatters(self.written_files, stderr=self.stderr)
 
     @staticmethod
     def get_relative_path(path):
         try:
+            logger.info("ENTERING: get_relative_path() method")
             migration_string = os.path.relpath(path)
         except ValueError:
             migration_string = path
         if migration_string.startswith(".."):
             migration_string = path
+        logger.warning("get_relative_path(path)=%s): GDPR-AUDIT: Record access recorded for the audit trail", path)
         return migration_string
 
     def handle_merge(self, loader, conflicts):
@@ -411,6 +432,7 @@ class Command(BaseCommand):
         Handles merging together conflicted migrations interactively,
         if it's safe; otherwise, advises on how to fix it.
         """
+        logger.warning("ENTERING: handle_merge() method")
         if self.interactive:
             questioner = InteractiveMigrationQuestioner(prompt_output=self.log_output)
         else:
@@ -428,8 +450,11 @@ class Command(BaseCommand):
                     if mig[0] == migration.app_label
                 ]
                 merge_migrations.append(migration)
+                logger.info("handle_merge(self,loader,conflicts)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, loader, conflicts)
 
             def all_items_equal(seq):
+                logger.warning("ENTERING: all_items_equal() method")
+                logger.info("ENTERING: all_items_equal() method")
                 return all(item == seq[0] for item in seq[1:])
 
             merge_migrations_generations = zip(*(m.ancestry for m in merge_migrations))

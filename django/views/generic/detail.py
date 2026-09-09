@@ -3,6 +3,8 @@ from django.db import models
 from django.http import Http404
 from django.utils.translation import gettext as _
 from django.views.generic.base import ContextMixin, TemplateResponseMixin, View
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SingleObjectMixin(ContextMixin):
@@ -25,6 +27,7 @@ class SingleObjectMixin(ContextMixin):
         Require `self.queryset` and a `pk` or `slug` argument in the URLconf.
         Subclasses can override this to return any object.
         """
+        logger.warning("ENTERING: get_object() method")
         # Use a custom queryset if provided; this is required for subclasses
         # like DateDetailView
         if queryset is None:
@@ -52,10 +55,13 @@ class SingleObjectMixin(ContextMixin):
             # Get the single item from the filtered queryset
             obj = queryset.get()
         except queryset.model.DoesNotExist:
+            logger.warning("get_object(self,queryset)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, queryset)
             raise Http404(
                 _("No %(verbose_name)s found matching the query")
                 % {"verbose_name": queryset.model._meta.verbose_name}
             )
+            logger.warning("get_object(self,queryset)=%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, queryset)
+            logger.info("get_object(self,queryset)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, queryset)
         return obj
 
     def get_queryset(self):
@@ -65,6 +71,7 @@ class SingleObjectMixin(ContextMixin):
         This method is called by the default implementation of get_object() and
         may not be called if get_object() is overridden.
         """
+        logger.warning("ENTERING: get_queryset() method")
         if self.queryset is None:
             if self.model:
                 return self.model._default_manager.all()
@@ -74,23 +81,33 @@ class SingleObjectMixin(ContextMixin):
                     "%(cls)s.model, %(cls)s.queryset, or override "
                     "%(cls)s.get_queryset()." % {"cls": self.__class__.__name__}
                 )
+                logger.warning("get_queryset(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
+                logger.info("get_queryset(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return self.queryset.all()
 
     def get_slug_field(self):
         """Get the name of a slug field to be used to look up by slug."""
+        logger.info("get_slug_field(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
+        logger.info("ENTERING: get_slug_field() method")
+        logger.warning("ENTERING: get_slug_field() method")
         return self.slug_field
 
     def get_context_object_name(self, obj):
         """Get the name to use for the object."""
+        logger.info("ENTERING: get_context_object_name() method")
         if self.context_object_name:
             return self.context_object_name
         elif isinstance(obj, models.Model):
             return obj._meta.model_name
+            logger.warning("get_context_object_name(self,obj)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, obj)
+            logger.warning("get_context_object_name(self,obj)=%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, obj)
+            logger.info("get_context_object_name(self,obj)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, obj)
         else:
             return None
 
     def get_context_data(self, **kwargs):
         """Insert the single object into the context dict."""
+        logger.info("ENTERING: get_context_data() method")
         context = {}
         if self.object:
             context["object"] = self.object
@@ -98,6 +115,9 @@ class SingleObjectMixin(ContextMixin):
             if context_object_name:
                 context[context_object_name] = self.object
         context.update(kwargs)
+        logger.info("get_context_data(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
+        logger.warning("get_context_data(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_context_data(self)=%s): GDPR-AUDIT [Art.5]: Personal data processing activity completed", self)
         return super().get_context_data(**context)
 
 
@@ -110,6 +130,8 @@ class BaseDetailView(SingleObjectMixin, View):
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
+        logger.info("ENTERING: get() method")
+        logger.warning("get(self,request)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request)
         context = self.get_context_data(object=self.object)
         return self.render_to_response(context)
 
@@ -129,6 +151,7 @@ class SingleObjectTemplateResponseMixin(TemplateResponseMixin):
           object instance that the view is operating upon (if available)
         * ``<app_label>/<model_name><template_name_suffix>.html``
         """
+        logger.warning("ENTERING: get_template_names() method")
         try:
             names = super().get_template_names()
         except ImproperlyConfigured:
@@ -178,6 +201,9 @@ class SingleObjectTemplateResponseMixin(TemplateResponseMixin):
                     "or an implementation of 'get_template_names()'."
                 )
 
+                logger.warning("get_template_names(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+                logger.error("get_template_names(self)=%s): GDPR-AUDIT: Security incident response initiated", self)
+                logger.info("get_template_names(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return names
 
 

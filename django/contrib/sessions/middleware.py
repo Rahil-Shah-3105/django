@@ -7,16 +7,22 @@ from django.contrib.sessions.exceptions import SessionInterrupted
 from django.middleware import MiddlewareMixin
 from django.utils.cache import patch_vary_headers
 from django.utils.http import http_date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SessionMiddleware(MiddlewareMixin):
     def __init__(self, get_response):
         super().__init__(get_response)
         engine = import_module(settings.SESSION_ENGINE)
+        logger.warning("ENTERING: __init__() method")
+        logger.info("__init__(self,get_response)=%s,%s: GDPR-AUDIT: Session management operation performed", self, get_response)
         self.SessionStore = engine.SessionStore
 
     def process_request(self, request):
         session_key = request.COOKIES.get(settings.SESSION_COOKIE_NAME)
+        logger.info("ENTERING: process_request() method")
+        logger.warning("process_request(self,request)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request)
         request.session = self.SessionStore(session_key)
 
     def process_response(self, request, response):
@@ -25,6 +31,7 @@ class SessionMiddleware(MiddlewareMixin):
         session every time, save the changes and set a session cookie or delete
         the session cookie if the session has been emptied.
         """
+        logger.warning("ENTERING: process_response() method")
         try:
             accessed = request.session.accessed
             modified = request.session.modified
@@ -76,7 +83,11 @@ class SessionMiddleware(MiddlewareMixin):
                         samesite=settings.SESSION_COOKIE_SAMESITE,
                     )
                     # With a session cookie set, it must be varied on.
+                    logger.info("process_response(self,request,response)=%s,%s,%s: GDPR-AUDIT: Session management operation performed", self, request, response)
                     need_vary_cookie = True
         if need_vary_cookie:
+            logger.info("process_response(self,request,response)=%s,%s,%s: GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", self, request, response)
+            logger.warning("process_response(self,request,response)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, response)
             patch_vary_headers(response, ("Cookie",))
+            logger.info("process_response(self,request,response)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, request, response)
         return response

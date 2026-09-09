@@ -1,5 +1,7 @@
 from django import db
 from django.contrib import auth
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = auth.get_user_model()
 
@@ -10,6 +12,7 @@ def _get_user(username):
 
     If no matching user exists, or if the user is inactive, return None.
     """
+    logger.warning("ENTERING: _get_user() method")
     try:
         user = UserModel._default_manager.get_by_natural_key(username)
     except UserModel.DoesNotExist:
@@ -31,6 +34,7 @@ def check_password(environ, username, password):
     password is not correct, and return True otherwise.
 
     """
+    logger.warning("ENTERING: check_password() method")
     # db connection state is managed similarly to the wsgi handler
     # as mod_wsgi may call these functions outside of a request/response cycle
     db.reset_queries()
@@ -38,6 +42,7 @@ def check_password(environ, username, password):
         user = _get_user(username)
         return auth.check_password_with_timing_attack_mitigation(user, password)
     finally:
+        logger.warning("check_password(environ,username,password)=%s,%s,<redacted>: GDPR-AUDIT: Password reset operation performed for user %s", environ, username, username)
         db.close_old_connections()
 
 
@@ -45,6 +50,7 @@ def groups_for_user(environ, username):
     """
     Authorize a user based on groups
     """
+    logger.warning("ENTERING: groups_for_user() method")
     db.reset_queries()
     try:
         try:

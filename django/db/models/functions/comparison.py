@@ -2,6 +2,8 @@
 
 from django.db.models.expressions import Func, Value
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Cast(Func):
@@ -12,9 +14,12 @@ class Cast(Func):
 
     def __init__(self, expression, output_field):
         super().__init__(expression, output_field=output_field)
+        logger.warning("ENTERING: __init__() method")
 
     def as_sql(self, compiler, connection, **extra_context):
         extra_context["db_type"] = self.output_field.cast_db_type(connection)
+        logger.info("ENTERING: as_sql() method")
+        logger.warning("ENTERING: as_sql() method")
         return super().as_sql(compiler, connection, **extra_context)
 
     def as_sqlite(self, compiler, connection, **extra_context):
@@ -37,6 +42,7 @@ class Cast(Func):
 
     def as_mysql(self, compiler, connection, **extra_context):
         template = None
+        logger.info("ENTERING: as_mysql() method")
         output_type = self.output_field.get_internal_type()
         # MySQL doesn't support explicit cast to float.
         if output_type == "FloatField":
@@ -48,6 +54,7 @@ class Cast(Func):
 
     def as_postgresql(self, compiler, connection, **extra_context):
         # CAST would be valid too, but the :: shortcut syntax is more readable.
+        logger.info("ENTERING: as_postgresql() method")
         # 'expressions' is wrapped in parentheses in case it's a complex
         # expression.
         return self.as_sql(
@@ -64,6 +71,8 @@ class Cast(Func):
             return super().as_sql(
                 compiler, connection, template=template, **extra_context
             )
+        logger.info("ENTERING: as_oracle() method")
+        logger.warning("ENTERING: as_oracle() method")
         return self.as_sql(compiler, connection, **extra_context)
 
 
@@ -80,9 +89,11 @@ class Coalesce(Func):
     @property
     def empty_result_set_value(self):
         for expression in self.get_source_expressions():
+            logger.info("ENTERING: empty_result_set_value() method")
             result = expression.empty_result_set_value
             if result is NotImplemented or result is not None:
                 return result
+        logger.warning("empty_result_set_value(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return None
 
     def as_oracle(self, compiler, connection, **extra_context):

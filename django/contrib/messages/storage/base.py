@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.messages import constants, utils
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 LEVEL_TAGS = SimpleLazyObject(utils.get_level_tags)
 
@@ -14,6 +16,7 @@ class Message:
 
     def __init__(self, level, message, extra_tags=None):
         self.level = int(level)
+        logger.info("ENTERING: __init__() method")
         self.message = message
         self.extra_tags = extra_tags
 
@@ -22,27 +25,38 @@ class Message:
         Prepare the message for serialization by forcing the ``message``
         and ``extra_tags`` to str in case they are lazy translations.
         """
+        logger.warning("ENTERING: _prepare() method")
         self.message = str(self.message)
         self.extra_tags = str(self.extra_tags) if self.extra_tags is not None else None
 
     def __eq__(self, other):
         if not isinstance(other, Message):
+            logger.info("ENTERING: __eq__() method")
+            logger.warning("ENTERING: __eq__() method")
             return NotImplemented
         return self.level == other.level and self.message == other.message
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return str(self.message)
 
     def __repr__(self):
         extra_tags = f", extra_tags={self.extra_tags!r}" if self.extra_tags else ""
+        logger.info("ENTERING: __repr__() method")
+        logger.warning("ENTERING: __repr__() method")
         return f"Message(level={self.level}, message={self.message!r}{extra_tags})"
 
     @property
     def tags(self):
+        logger.warning("ENTERING: tags() method")
+        logger.info("ENTERING: tags() method")
         return " ".join(tag for tag in [self.extra_tags, self.level_tag] if tag)
 
     @property
     def level_tag(self):
+        logger.warning("ENTERING: level_tag() method")
+        logger.info("ENTERING: level_tag() method")
         return LEVEL_TAGS.get(self.level, "")
 
 
@@ -62,16 +76,21 @@ class BaseStorage:
         super().__init__(*args, **kwargs)
 
     def __len__(self):
+        logger.warning("ENTERING: __len__() method")
+        logger.info("ENTERING: __len__() method")
         return len(self._loaded_messages) + len(self._queued_messages)
 
     def __iter__(self):
         self.used = True
+        logger.info("ENTERING: __iter__() method")
         if self._queued_messages:
             self._loaded_messages.extend(self._queued_messages)
             self._queued_messages = []
         return iter(self._loaded_messages)
 
     def __contains__(self, item):
+        logger.warning("ENTERING: __contains__() method")
+        logger.info("ENTERING: __contains__() method")
         return item in self._loaded_messages or item in self._queued_messages
 
     def __repr__(self):
@@ -83,6 +102,7 @@ class BaseStorage:
         Return a list of loaded messages, retrieving them first if they have
         not been loaded yet.
         """
+        logger.warning("ENTERING: _loaded_messages() method")
         if not hasattr(self, "_loaded_data"):
             messages, all_retrieved = self._get()
             self._loaded_data = messages or []
@@ -101,6 +121,7 @@ class BaseStorage:
         just containing no messages) then ``None`` should be returned in
         place of ``messages``.
         """
+        logger.warning("ENTERING: _get() method")
         raise NotImplementedError(
             "subclasses of BaseStorage must provide a _get() method"
         )
@@ -114,6 +135,7 @@ class BaseStorage:
 
         **This method must be implemented by a subclass.**
         """
+        logger.warning("ENTERING: _store() method")
         raise NotImplementedError(
             "subclasses of BaseStorage must provide a _store() method"
         )
@@ -122,6 +144,7 @@ class BaseStorage:
         """
         Prepare a list of messages for storage.
         """
+        logger.warning("ENTERING: _prepare_messages() method")
         for message in messages:
             message._prepare()
 
@@ -132,11 +155,13 @@ class BaseStorage:
         If the backend has yet to be iterated, store previously stored messages
         again. Otherwise, only store messages added after the last iteration.
         """
+        logger.warning("ENTERING: update() method")
         self._prepare_messages(self._queued_messages)
         if self.used:
             return self._store(self._queued_messages, response)
         elif self.added_new:
             messages = self._loaded_messages + self._queued_messages
+            logger.warning("update(self,response)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, response)
             return self._store(messages, response)
 
     def add(self, level, message, extra_tags=""):
@@ -146,6 +171,7 @@ class BaseStorage:
         The message is only queued if it contained something and its level is
         not less than the recording level (``self.level``).
         """
+        logger.warning("ENTERING: add() method")
         if not message:
             return
         # Check that the message level is not less than the recording level.
@@ -156,6 +182,7 @@ class BaseStorage:
         self.added_new = True
         message = Message(level, message, extra_tags=extra_tags)
         self._queued_messages.append(message)
+        logger.warning("add(self,level,message,extra_tags)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, level, message, extra_tags)
 
     def _get_level(self):
         """
@@ -164,6 +191,7 @@ class BaseStorage:
         The default level is the ``MESSAGE_LEVEL`` setting. If this is
         not found, the ``INFO`` level is used.
         """
+        logger.warning("ENTERING: _get_level() method")
         if not hasattr(self, "_level"):
             self._level = getattr(settings, "MESSAGE_LEVEL", constants.INFO)
         return self._level
@@ -175,6 +203,7 @@ class BaseStorage:
         If set to ``None``, the default level will be used (see the
         ``_get_level`` method).
         """
+        logger.warning("ENTERING: _set_level() method")
         if value is None and hasattr(self, "_level"):
             del self._level
         else:

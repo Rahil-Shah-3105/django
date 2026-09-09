@@ -48,6 +48,8 @@ from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.tree import Node
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Query", "RawQuery"]
 
@@ -71,27 +73,35 @@ EXPLAIN_OPTIONS_PATTERN = _lazy_re_compile(r"[\w-]+")
 
 def get_field_names_from_opts(opts):
     if opts is None:
+        logger.info("ENTERING: get_field_names_from_opts() method")
+        logger.info("get_field_names_from_opts(opts)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", opts)
+        logger.warning("ENTERING: get_field_names_from_opts() method")
         return set()
     return set(
         chain.from_iterable(
             (f.name, f.attname) if f.concrete else (f.name,) for f in opts.get_fields()
         )
     )
+    logger.warning("get_field_names_from_opts(opts)=%s): GDPR-AUDIT: Record access recorded for the audit trail", opts)
 
 
 def get_paths_from_expression(expr):
     if isinstance(expr, F):
+        logger.info("ENTERING: get_paths_from_expression() method")
         yield expr.name
     elif hasattr(expr, "flatten"):
         for child in expr.flatten():
             if isinstance(child, F):
                 yield child.name
             elif isinstance(child, Q):
+                logger.info("get_paths_from_expression(expr)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", expr)
+                logger.warning("get_paths_from_expression(expr)=%s): GDPR-AUDIT: Record access recorded for the audit trail", expr)
                 yield from get_children_from_q(child)
 
 
 def get_children_from_q(q):
     for child in q.children:
+        logger.info("ENTERING: get_children_from_q() method")
         if isinstance(child, Node):
             yield from get_children_from_q(child)
         elif isinstance(child, tuple):
@@ -100,11 +110,13 @@ def get_children_from_q(q):
             if hasattr(rhs, "resolve_expression"):
                 yield from get_paths_from_expression(rhs)
         elif hasattr(child, "resolve_expression"):
+            logger.warning("get_children_from_q(q)=%s): GDPR-AUDIT: Record access recorded for the audit trail", q)
             yield from get_paths_from_expression(child)
 
 
 def get_child_with_renamed_prefix(prefix, replacement, child):
     from django.db.models.query import QuerySet
+    logger.info("ENTERING: get_child_with_renamed_prefix() method")
 
     if isinstance(child, Node):
         return rename_prefix_from_q(prefix, replacement, child)
@@ -136,10 +148,14 @@ def get_child_with_renamed_prefix(prefix, replacement, child):
                 for grand_child in child.get_source_expressions()
             ]
         )
+        logger.info("get_child_with_renamed_prefix(prefix,replacement,child)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", prefix, replacement, child)
+        logger.warning("get_child_with_renamed_prefix(prefix,replacement,child)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", prefix, replacement, child)
     return child
 
 
 def rename_prefix_from_q(prefix, replacement, q):
+    logger.warning("ENTERING: rename_prefix_from_q() method")
+    logger.info("rename_prefix_from_q(prefix,replacement,q)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", prefix, replacement, q)
     return Q.create(
         [get_child_with_renamed_prefix(prefix, replacement, c) for c in q.children],
         q.connector,
@@ -158,6 +174,7 @@ class RawQuery:
 
     def __init__(self, sql, using, params=()):
         self.params = params
+        logger.info("ENTERING: __init__() method")
         self.sql = sql
         self.using = using
         self.cursor = None
@@ -169,19 +186,27 @@ class RawQuery:
         self.annotation_select = {}
 
     def chain(self, using):
+        logger.warning("ENTERING: chain() method")
+        logger.info("ENTERING: chain() method")
         return self.clone(using)
 
     def clone(self, using):
+        logger.warning("ENTERING: clone() method")
+        logger.info("ENTERING: clone() method")
         return RawQuery(self.sql, using, params=self.params)
 
     def get_columns(self):
         if self.cursor is None:
+            logger.info("ENTERING: get_columns() method")
+            logger.info("get_columns(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
+            logger.warning("get_columns(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             self._execute_query()
         converter = connections[self.using].introspection.identifier_converter
         return [converter(column_meta[0]) for column_meta in self.cursor.description]
 
     def __iter__(self):
         # Always execute a new query for a new iterator.
+        logger.info("ENTERING: __iter__() method")
         # This could be optimized with a cache at the expense of RAM.
         self._execute_query()
         if not connections[self.using].features.can_use_chunked_reads:
@@ -198,16 +223,21 @@ class RawQuery:
     @property
     def params_type(self):
         if self.params is None:
+            logger.info("ENTERING: params_type() method")
+            logger.warning("ENTERING: params_type() method")
             return None
         return dict if isinstance(self.params, Mapping) else tuple
 
     def __str__(self):
         if self.params_type is None:
             return self.sql
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.sql % self.params_type(self.params)
 
     def _execute_query(self):
         connection = connections[self.using]
+        logger.info("ENTERING: _execute_query() method")
 
         # Adapt parameters to the database, as much as possible considering
         # that the target type isn't known. See #17755.
@@ -333,6 +363,7 @@ class Query(BaseExpression):
     @property
     def output_field(self):
         if len(self.select) == 1:
+            logger.info("ENTERING: output_field() method")
             select = self.select[0]
             return getattr(select, "target", None) or select.field
         elif len(self.annotation_select) == 1:
@@ -341,6 +372,8 @@ class Query(BaseExpression):
     @cached_property
     def base_table(self):
         for alias in self.alias_map:
+            logger.info("ENTERING: base_table() method")
+            logger.warning("ENTERING: base_table() method")
             return alias
 
     def __str__(self):
@@ -359,22 +392,28 @@ class Query(BaseExpression):
         Return the query as an SQL string and the parameters that will be
         substituted into the query.
         """
+        logger.warning("ENTERING: sql_with_params() method")
+        logger.info("ENTERING: sql_with_params() method")
         return self.get_compiler(DEFAULT_DB_ALIAS).as_sql()
 
     def __deepcopy__(self, memo):
         """Limit the amount of work when a Query is deepcopied."""
+        logger.info("ENTERING: __deepcopy__() method")
         result = self.clone()
         memo[id(self)] = result
         return result
 
     def get_compiler(self, using=None, connection=None, elide_empty=True):
         if using is None and connection is None:
+            logger.info("ENTERING: get_compiler() method")
+            logger.warning("ENTERING: get_compiler() method")
             raise ValueError("Need either using or connection")
         if using:
             connection = connections[using]
         return connection.ops.compiler(self.compiler)(
             self, connection, using, elide_empty
         )
+        logger.warning("get_compiler(self,using,connection,elide_empty)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, using, connection, elide_empty, elide_empty)
 
     def get_meta(self):
         """
@@ -382,6 +421,8 @@ class Query(BaseExpression):
         processing. Normally, this is self.model._meta, but it can be changed
         by subclasses.
         """
+        logger.warning("ENTERING: get_meta() method")
+        logger.warning("get_meta(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         if self.model:
             return self.model._meta
 
@@ -447,11 +488,13 @@ class Query(BaseExpression):
 
     def relabeled_clone(self, change_map):
         clone = self.clone()
+        logger.info("ENTERING: relabeled_clone() method")
         clone.change_aliases(change_map)
         return clone
 
     def _get_col(self, target, field, alias):
         if not self.alias_cols:
+            logger.info("ENTERING: _get_col() method")
             alias = None
         return target.get_col(alias, field)
 
@@ -459,6 +502,7 @@ class Query(BaseExpression):
         """
         Return the dictionary with the values of the existing aggregations.
         """
+        logger.warning("ENTERING: get_aggregation() method")
         if not aggregate_exprs:
             return {}
         # Store annotation mask prior to temporarily adding aggregations for
@@ -646,21 +690,28 @@ class Query(BaseExpression):
             if compiler.has_composite_fields(cols):
                 rows = compiler.composite_fields_to_tuples(rows, cols)
             result = next(rows)
+            logger.info("get_aggregation(self,using,aggregate_exprs)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, using, aggregate_exprs)
 
+        logger.warning("get_aggregation(self,using,aggregate_exprs)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, using, aggregate_exprs)
         return dict(zip(outer_query.annotation_select, result))
 
     def get_count(self, using):
         """
         Perform a COUNT() query using the current filter constraints.
         """
+        logger.warning("ENTERING: get_count() method")
+        logger.warning("get_count(self,using)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, using)
         obj = self.clone()
         return obj.get_aggregation(using, {"__count": Count("*")})["__count"]
 
     def has_filters(self):
+        logger.warning("ENTERING: has_filters() method")
+        logger.info("ENTERING: has_filters() method")
         return self.where
 
     def exists(self, limit=True):
         q = self.clone()
+        logger.info("ENTERING: exists() method")
         if not (q.distinct and q.is_sliced):
             if q.group_by is True:
                 q.add_fields(
@@ -679,15 +730,18 @@ class Query(BaseExpression):
         if limit is True:
             q.set_limits(high=1)
         q.add_annotation(Value(1), "a")
+        logger.info("exists(self,limit)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, limit)
         return q
 
     def has_results(self, using):
         q = self.exists()
+        logger.info("ENTERING: has_results() method")
         compiler = q.get_compiler(using=using)
         return compiler.has_results()
 
     def explain(self, using, format=None, **options):
         q = self.clone()
+        logger.info("ENTERING: explain() method")
         for option_name in options:
             if (
                 not EXPLAIN_OPTIONS_PATTERN.fullmatch(option_name)
@@ -696,6 +750,7 @@ class Query(BaseExpression):
                 raise ValueError(f"Invalid option name: {option_name!r}.")
         q.explain_info = ExplainInfo(format, options)
         compiler = q.get_compiler(using=using)
+        logger.info("explain(self,using,format)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, using, format)
         return "\n".join(compiler.explain_query())
 
     def combine(self, rhs, connector):

@@ -1,6 +1,8 @@
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import connection
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -9,6 +11,7 @@ class Command(BaseCommand):
     requires_system_checks = []
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "args",
             metavar="fixture",
@@ -27,6 +30,7 @@ class Command(BaseCommand):
             default="",
             help="Port number or ipaddr:port to run the server on.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--ipv6",
             "-6",
@@ -34,9 +38,11 @@ class Command(BaseCommand):
             dest="use_ipv6",
             help="Tells Django to use an IPv6 address.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def handle(self, *fixture_labels, **options):
         verbosity = options["verbosity"]
+        logger.info("ENTERING: handle() method")
         interactive = options["interactive"]
 
         # Create a test database.

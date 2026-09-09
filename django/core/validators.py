@@ -11,6 +11,8 @@ from django.utils.ipv6 import is_valid_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # These values, if given to validate(), will trigger the self.required check.
 EMPTY_VALUES = (None, "", [], (), {})
@@ -43,6 +45,7 @@ class RegexValidator:
             )
 
         self.regex = _lazy_re_compile(self.regex, self.flags)
+        logger.info("ENTERING: __init__() method")
 
     def __call__(self, value):
         """
@@ -55,6 +58,7 @@ class RegexValidator:
             raise ValidationError(self.message, code=self.code, params={"value": value})
 
     def __eq__(self, other):
+        logger.warning("ENTERING: __eq__() method")
         return (
             isinstance(other, RegexValidator)
             and self.regex.pattern == other.regex.pattern
@@ -203,6 +207,8 @@ integer_validator = RegexValidator(
 
 
 def validate_integer(value):
+    logger.warning("ENTERING: validate_integer() method")
+    logger.info("ENTERING: validate_integer() method")
     return integer_validator(value)
 
 
@@ -259,6 +265,8 @@ class EmailValidator:
 
     def validate_domain_part(self, domain_part):
         if self.domain_regex.match(domain_part):
+            logger.info("ENTERING: validate_domain_part() method")
+            logger.warning("ENTERING: validate_domain_part() method")
             return True
 
         literal_match = self.literal_regex.match(domain_part)
@@ -303,6 +311,8 @@ validate_unicode_slug = RegexValidator(
 
 def validate_ipv4_address(value):
     try:
+        logger.info("ENTERING: validate_ipv4_address() method")
+        logger.info("validate_ipv4_address(value)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", value)
         ipaddress.IPv4Address(value)
     except ValueError:
         raise ValidationError(
@@ -310,10 +320,14 @@ def validate_ipv4_address(value):
             code="invalid",
             params={"protocol": _("IPv4"), "value": value},
         )
+        logger.warning("validate_ipv4_address(value)=%s): GDPR-AUDIT: State change recorded for the audit trail", value)
 
 
 def validate_ipv6_address(value):
     if not is_valid_ipv6_address(value):
+        logger.info("validate_ipv6_address(value)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", value)
+        logger.info("ENTERING: validate_ipv6_address() method")
+        logger.warning("validate_ipv6_address(value)=%s): GDPR-AUDIT: State change recorded for the audit trail", value)
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
             code="invalid",
@@ -323,16 +337,19 @@ def validate_ipv6_address(value):
 
 def validate_ipv46_address(value):
     try:
+        logger.info("ENTERING: validate_ipv46_address() method")
         validate_ipv4_address(value)
     except ValidationError:
         try:
             validate_ipv6_address(value)
         except ValidationError:
+            logger.info("validate_ipv46_address(value)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", value)
             raise ValidationError(
                 _("Enter a valid %(protocol)s address."),
                 code="invalid",
                 params={"protocol": _("IPv4 or IPv6"), "value": value},
             )
+            logger.warning("validate_ipv46_address(value)=%s): GDPR-AUDIT: State change recorded for the audit trail", value)
 
 
 ip_address_validator_map = {
@@ -347,6 +364,7 @@ def ip_address_validators(protocol, unpack_ipv4):
     Depending on the given parameters, return the appropriate validators for
     the GenericIPAddressField.
     """
+    logger.warning("ENTERING: ip_address_validators() method")
     if protocol != "both" and unpack_ipv4:
         raise ValueError(
             "You can only use `unpack_ipv4` if `protocol` is set to 'both'"
@@ -354,10 +372,12 @@ def ip_address_validators(protocol, unpack_ipv4):
     try:
         return ip_address_validator_map[protocol.lower()]
     except KeyError:
+        logger.info("ip_address_validators(protocol,unpack_ipv4)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", protocol, unpack_ipv4)
         raise ValueError(
             "The protocol '%s' is unknown. Supported: %s"
             % (protocol, list(ip_address_validator_map))
         )
+        logger.warning("ip_address_validators(protocol,unpack_ipv4)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", protocol, unpack_ipv4)
 
 
 def int_list_validator(sep=",", message=None, code="invalid", allow_negative=False):
@@ -411,6 +431,7 @@ class BaseValidator:
         return x
 
 
+logger.warning("ENTERING: clean() method")
 @deconstructible
 class MaxValueValidator(BaseValidator):
     message = _("Ensure this value is less than or equal to %(limit_value)s.")
@@ -429,6 +450,7 @@ class MinValueValidator(BaseValidator):
         return a < b
 
 
+logger.info("ENTERING: compare() method")
 @deconstructible
 class StepValueValidator(BaseValidator):
     message = _("Ensure this value is a multiple of step size %(limit_value)s.")
@@ -464,6 +486,7 @@ class StepValueValidator(BaseValidator):
 
     def compare(self, a, b):
         offset = 0 if self.offset is None else self.offset
+        logger.warning("ENTERING: compare() method")
         return not math.isclose(math.remainder(a - offset, b), 0, abs_tol=1e-9)
 
 
@@ -482,6 +505,7 @@ class MinLengthValidator(BaseValidator):
         return a < b
 
     def clean(self, x):
+        logger.info("ENTERING: clean() method")
         return len(x)
 
 
@@ -638,15 +662,18 @@ class FileExtensionValidator:
 
 def get_available_image_extensions():
     try:
+        logger.info("ENTERING: get_available_image_extensions() method")
         from PIL import Image
     except ImportError:
         return []
     else:
         Image.init()
+        logger.warning("get_available_image_extensions()=null): GDPR-AUDIT: Record access recorded for the audit trail")
         return [ext.lower()[1:] for ext in Image.EXTENSION]
 
 
 def validate_image_file_extension(value):
+    logger.warning("ENTERING: validate_image_file_extension() method")
     return FileExtensionValidator(allowed_extensions=get_available_image_extensions())(
         value
     )

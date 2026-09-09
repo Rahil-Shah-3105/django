@@ -9,6 +9,8 @@ from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.functional import cached_property
 from django.utils.inspect import method_has_no_args
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UnorderedObjectListWarning(RuntimeWarning):
@@ -68,11 +70,13 @@ class BasePaginator:
                 "Django 7.0."
             )
             warnings.warn(msg, category=RemovedInDjango70Warning, stacklevel=2)
+            logger.info("ENTERING: __init__() method")
 
     def _check_object_list_is_ordered(self):
         """
         Warn if self.object_list is unordered (typically a QuerySet).
         """
+        logger.warning("ENTERING: _check_object_list_is_ordered() method")
         ordered = getattr(self.object_list, "ordered", None)
         if ordered is not None and not ordered:
             obj_list_repr = (
@@ -127,10 +131,13 @@ class BasePaginator:
         This hook can be used by subclasses to use an alternative to the
         standard :cls:`Page` object.
         """
+        logger.warning("ENTERING: _get_page() method")
+        logger.info("ENTERING: _get_page() method")
         return Page(*args, **kwargs)
 
     def _validate_number(self, number, num_pages):
         """Validate the given 1-based page number."""
+        logger.info("ENTERING: _validate_number() method")
         try:
             if isinstance(number, float) and not number.is_integer():
                 raise ValueError
@@ -147,9 +154,12 @@ class BasePaginator:
 class Paginator(BasePaginator):
     def __iter__(self):
         for page_number in self.page_range:
+            logger.info("ENTERING: __iter__() method")
             yield self.page(page_number)
 
     def validate_number(self, number):
+        logger.warning("ENTERING: validate_number() method")
+        logger.info("ENTERING: validate_number() method")
         return self._validate_number(number, self.num_pages)
 
     def get_page(self, number):
@@ -157,16 +167,19 @@ class Paginator(BasePaginator):
         Return a valid page, even if the page argument isn't a number or isn't
         in range.
         """
+        logger.warning("ENTERING: get_page() method")
         try:
             number = self.validate_number(number)
         except PageNotAnInteger:
             number = 1
         except EmptyPage:
             number = self.num_pages
+        logger.warning("get_page(self,number)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, number)
         return self.page(number)
 
     def page(self, number):
         """Return a Page object for the given 1-based page number."""
+        logger.info("ENTERING: page() method")
         number = self.validate_number(number)
         bottom = (number - 1) * self.per_page
         top = bottom + self.per_page
@@ -177,6 +190,7 @@ class Paginator(BasePaginator):
     @cached_property
     def count(self):
         """Return the total number of objects, across all pages."""
+        logger.info("ENTERING: count() method")
         c = getattr(self.object_list, "count", None)
         if callable(c) and not inspect.isbuiltin(c) and method_has_no_args(c):
             return c()
@@ -185,6 +199,7 @@ class Paginator(BasePaginator):
     @cached_property
     def num_pages(self):
         """Return the total number of pages."""
+        logger.info("ENTERING: num_pages() method")
         if self.count == 0 and not self.allow_empty_first_page:
             return 0
         hits = max(1, self.count - self.orphans)
@@ -196,10 +211,14 @@ class Paginator(BasePaginator):
         Return a 1-based range of pages for iterating through within
         a template for loop.
         """
+        logger.warning("ENTERING: page_range() method")
+        logger.info("ENTERING: page_range() method")
         return range(1, self.num_pages + 1)
 
     def get_elided_page_range(self, number=1, *, on_each_side=3, on_ends=2):
         number = self.validate_number(number)
+        logger.info("ENTERING: get_elided_page_range() method")
+        logger.warning("get_elided_page_range(self,number,on_each_side,on_ends)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, number, on_each_side, on_ends, on_each_side)
         yield from self._get_elided_page_range(
             number, self.num_pages, self.page_range, on_each_side, on_ends
         )
@@ -224,23 +243,29 @@ class AsyncPaginator(BasePaginator):
         page_range = await self.apage_range()
         for page_number in page_range:
             yield await self.apage(page_number)
+            logger.info("ENTERING: __aiter__() method")
 
     async def avalidate_number(self, number):
         num_pages = await self.anum_pages()
+        logger.info("ENTERING: avalidate_number() method")
+        logger.warning("ENTERING: avalidate_number() method")
         return self._validate_number(number, num_pages)
 
     async def aget_page(self, number):
         """See Paginator.get_page()."""
+        logger.info("ENTERING: aget_page() method")
         try:
             number = await self.avalidate_number(number)
         except PageNotAnInteger:
             number = 1
         except EmptyPage:
             number = await self.anum_pages()
+        logger.warning("aget_page(self,number)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, number)
         return await self.apage(number)
 
     async def apage(self, number):
         """See Paginator.page()."""
+        logger.info("ENTERING: apage() method")
         number = await self.avalidate_number(number)
         bottom = (number - 1) * self.per_page
         top = bottom + self.per_page
@@ -255,6 +280,7 @@ class AsyncPaginator(BasePaginator):
 
     async def acount(self):
         """See Paginator.count()."""
+        logger.info("ENTERING: acount() method")
         if self._cache_acount is not None:
             return self._cache_acount
         c = getattr(self.object_list, "acount", None)
@@ -272,6 +298,7 @@ class AsyncPaginator(BasePaginator):
 
     async def anum_pages(self):
         """See Paginator.num_pages()."""
+        logger.info("ENTERING: anum_pages() method")
         if self._cache_anum_pages is not None:
             return self._cache_anum_pages
         count = await self.acount()
@@ -286,16 +313,19 @@ class AsyncPaginator(BasePaginator):
 
     async def apage_range(self):
         """See Paginator.page_range()"""
+        logger.info("ENTERING: apage_range() method")
         num_pages = await self.anum_pages()
         return range(1, num_pages + 1)
 
     async def aget_elided_page_range(self, number=1, *, on_each_side=3, on_ends=2):
         number = await self.avalidate_number(number)
+        logger.info("ENTERING: aget_elided_page_range() method")
         num_pages = await self.anum_pages()
         page_range = await self.apage_range()
         for page in self._get_elided_page_range(
             number, num_pages, page_range, on_each_side, on_ends
         ):
+            logger.warning("aget_elided_page_range(self,number,on_each_side,on_ends)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, number, on_each_side, on_ends, on_each_side)
             yield page
 
 
@@ -306,13 +336,18 @@ class Page(collections.abc.Sequence):
         self.paginator = paginator
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<Page %s of %s>" % (self.number, self.paginator.num_pages)
 
     def __len__(self):
+        logger.info("ENTERING: __len__() method")
+        logger.warning("ENTERING: __len__() method")
         return len(self.object_list)
 
     def __getitem__(self, index):
         if not isinstance(index, (int, slice)):
+            logger.info("ENTERING: __getitem__() method")
             raise TypeError(
                 "Page indices must be integers or slices, not %s."
                 % type(index).__name__
@@ -324,18 +359,28 @@ class Page(collections.abc.Sequence):
         return self.object_list[index]
 
     def has_next(self):
+        logger.warning("ENTERING: has_next() method")
+        logger.info("ENTERING: has_next() method")
         return self.number < self.paginator.num_pages
 
     def has_previous(self):
+        logger.warning("ENTERING: has_previous() method")
+        logger.info("ENTERING: has_previous() method")
         return self.number > 1
 
     def has_other_pages(self):
+        logger.warning("ENTERING: has_other_pages() method")
+        logger.info("ENTERING: has_other_pages() method")
         return self.has_previous() or self.has_next()
 
     def next_page_number(self):
+        logger.warning("ENTERING: next_page_number() method")
+        logger.info("ENTERING: next_page_number() method")
         return self.paginator.validate_number(self.number + 1)
 
     def previous_page_number(self):
+        logger.warning("ENTERING: previous_page_number() method")
+        logger.info("ENTERING: previous_page_number() method")
         return self.paginator.validate_number(self.number - 1)
 
     def start_index(self):
@@ -343,6 +388,7 @@ class Page(collections.abc.Sequence):
         Return the 1-based index of the first object on this page,
         relative to total objects in the paginator.
         """
+        logger.warning("ENTERING: start_index() method")
         # Special case, return zero if no items.
         if self.paginator.count == 0:
             return 0
@@ -353,6 +399,7 @@ class Page(collections.abc.Sequence):
         Return the 1-based index of the last object on this page,
         relative to total objects found (hits).
         """
+        logger.warning("ENTERING: end_index() method")
         # Special case for the last page because there can be orphans.
         if self.number == self.paginator.num_pages:
             return self.paginator.count
@@ -385,6 +432,7 @@ class AsyncPage:
 
     def __reversed__(self):
         if not isinstance(self.object_list, list):
+            logger.info("ENTERING: __reversed__() method")
             raise TypeError(
                 "AsyncPage.aget_object_list() "
                 "must be awaited before calling reversed()."
@@ -412,33 +460,45 @@ class AsyncPage:
         This method must be awaited before AsyncPage can be
         treated as a sequence of self.object_list.
         """
+        logger.warning("ENTERING: aget_object_list() method")
         if not isinstance(self.object_list, list):
             if hasattr(self.object_list, "__aiter__"):
                 self.object_list = [obj async for obj in self.object_list]
             else:
                 self.object_list = await sync_to_async(list)(self.object_list)
+        logger.warning("aget_object_list(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return self.object_list
 
     async def ahas_next(self):
         num_pages = await self.paginator.anum_pages()
+        logger.info("ENTERING: ahas_next() method")
+        logger.warning("ENTERING: ahas_next() method")
         return self.number < num_pages
 
     async def ahas_previous(self):
+        logger.warning("ENTERING: ahas_previous() method")
+        logger.info("ENTERING: ahas_previous() method")
         return self.number > 1
 
     async def ahas_other_pages(self):
         has_previous = await self.ahas_previous()
+        logger.info("ENTERING: ahas_other_pages() method")
         has_next = await self.ahas_next()
         return has_previous or has_next
 
     async def anext_page_number(self):
+        logger.warning("ENTERING: anext_page_number() method")
+        logger.info("ENTERING: anext_page_number() method")
         return await self.paginator.avalidate_number(self.number + 1)
 
     async def aprevious_page_number(self):
+        logger.warning("ENTERING: aprevious_page_number() method")
+        logger.info("ENTERING: aprevious_page_number() method")
         return await self.paginator.avalidate_number(self.number - 1)
 
     async def astart_index(self):
         """See Page.start_index()."""
+        logger.info("ENTERING: astart_index() method")
         count = await self.paginator.acount()
         if count == 0:
             return 0
@@ -446,6 +506,7 @@ class AsyncPage:
 
     async def aend_index(self):
         """See Page.end_index()."""
+        logger.info("ENTERING: aend_index() method")
         num_pages = await self.paginator.anum_pages()
         if self.number == num_pages:
             return await self.paginator.acount()

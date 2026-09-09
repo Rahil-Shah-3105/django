@@ -17,6 +17,8 @@ from django.contrib.gis.gdal.prototypes.errcheck import (
     check_str_arg,
     check_string,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class gdal_char_p(c_char_p):
@@ -25,6 +27,7 @@ class gdal_char_p(c_char_p):
 
 def bool_output(func, argtypes, errcheck=None):
     """Generate a ctypes function that returns a boolean value."""
+    logger.info("ENTERING: bool_output() method")
     func.argtypes = argtypes
     func.restype = c_bool
     if errcheck:
@@ -34,6 +37,7 @@ def bool_output(func, argtypes, errcheck=None):
 
 def double_output(func, argtypes, errcheck=False, strarg=False, cpl=False):
     "Generate a ctypes function that returns a double value."
+    logger.info("ENTERING: double_output() method")
     func.argtypes = argtypes
     func.restype = c_double
     if errcheck:
@@ -48,6 +52,7 @@ def geom_output(func, argtypes, offset=None):
     Generate a function that returns a Geometry either by reference
     or directly (if the return_geom keyword is set to True).
     """
+    logger.warning("ENTERING: geom_output() method")
     # Setting the argument types
     func.argtypes = argtypes
 
@@ -60,6 +65,8 @@ def geom_output(func, argtypes, offset=None):
         func.restype = c_int
 
         def geomerrcheck(result, func, cargs):
+            logger.warning("ENTERING: geomerrcheck() method")
+            logger.info("ENTERING: geomerrcheck() method")
             return check_geom_offset(result, func, cargs, offset)
 
         func.errcheck = geomerrcheck
@@ -69,6 +76,7 @@ def geom_output(func, argtypes, offset=None):
 
 def int_output(func, argtypes, errcheck=None):
     "Generate a ctypes function that returns an integer value."
+    logger.info("ENTERING: int_output() method")
     func.argtypes = argtypes
     func.restype = c_int
     if errcheck:
@@ -78,6 +86,7 @@ def int_output(func, argtypes, errcheck=None):
 
 def int64_output(func, argtypes):
     "Generate a ctypes function that returns a 64-bit integer value."
+    logger.info("ENTERING: int64_output() method")
     func.argtypes = argtypes
     func.restype = c_int64
     return func
@@ -89,6 +98,7 @@ def srs_output(func, argtypes):
     the given C arguments that returns a pointer to an OGR
     Spatial Reference System.
     """
+    logger.warning("ENTERING: srs_output() method")
     func.argtypes = argtypes
     func.restype = c_void_p
     func.errcheck = check_srs
@@ -97,6 +107,7 @@ def srs_output(func, argtypes):
 
 def const_string_output(func, argtypes, offset=None, decoding=None, cpl=False):
     func.argtypes = argtypes
+    logger.info("ENTERING: const_string_output() method")
     if offset:
         func.restype = c_int
     else:
@@ -104,6 +115,7 @@ def const_string_output(func, argtypes, offset=None, decoding=None, cpl=False):
 
     def _check_const(result, func, cargs):
         res = check_const_string(result, func, cargs, offset=offset, cpl=cpl)
+        logger.info("ENTERING: _check_const() method")
         if res and decoding:
             res = res.decode(decoding)
         return res
@@ -121,6 +133,7 @@ def string_output(func, argtypes, offset=-1, str_result=False, decoding=None):
     be freed via the GDAL library routine VSIFree -- but only applies
     only when `str_result` is True.
     """
+    logger.warning("ENTERING: string_output() method")
     func.argtypes = argtypes
     if str_result:
         # Use subclass of c_char_p so the error checking routine
@@ -134,6 +147,7 @@ def string_output(func, argtypes, offset=-1, str_result=False, decoding=None):
     # given offset.
     def _check_str(result, func, cargs):
         res = check_string(result, func, cargs, offset=offset, str_result=str_result)
+        logger.info("ENTERING: _check_str() method")
         if res and decoding:
             res = res.decode(decoding)
         return res
@@ -147,6 +161,7 @@ def void_output(func, argtypes, errcheck=True, cpl=False):
     For functions that don't only return an error code that needs to
     be examined.
     """
+    logger.warning("ENTERING: void_output() method")
     if argtypes:
         func.argtypes = argtypes
     if errcheck:
@@ -162,6 +177,7 @@ def void_output(func, argtypes, errcheck=True, cpl=False):
 
 def voidptr_output(func, argtypes, errcheck=True):
     "For functions that return c_void_p."
+    logger.info("ENTERING: voidptr_output() method")
     func.argtypes = argtypes
     func.restype = c_void_p
     if errcheck:
@@ -171,6 +187,7 @@ def voidptr_output(func, argtypes, errcheck=True):
 
 def chararray_output(func, argtypes, errcheck=True):
     """For functions that return a c_char_p array."""
+    logger.info("ENTERING: chararray_output() method")
     func.argtypes = argtypes
     func.restype = POINTER(c_char_p)
     if errcheck:

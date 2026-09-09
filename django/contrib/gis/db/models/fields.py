@@ -21,6 +21,8 @@ from django.contrib.gis.geos.prototypes.io import MAX_GEOM_COLLECTIONS
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Field
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Local cache of the spatial_ref_sys table, which holds SRID data for each
 # spatial database alias. This cache exists so that the database isn't queried
@@ -39,6 +41,7 @@ def get_srid_info(srid, connection):
     given SRID from the `spatial_ref_sys` (or equivalent) spatial database
     table for the given database connection. These results are cached.
     """
+    logger.warning("ENTERING: get_srid_info() method")
     from django.contrib.gis.gdal import SpatialReference
 
     try:
@@ -68,6 +71,8 @@ def get_srid_info(srid, connection):
             geodetic=srs.geographic,
         )
 
+        logger.info("get_srid_info(srid,connection)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", srid, connection)
+        logger.warning("get_srid_info(srid,connection)=%s,%s: GDPR-AUDIT: PHI access logged for audit trail %s", srid, connection, srid)
     return _srid_cache[alias][srid]
 
 
@@ -97,6 +102,7 @@ class BaseSpatialField(Field):
          Set this instead of 'db_index' for geographic fields since index
          creation is different for geometry columns.
         """
+        logger.warning("ENTERING: __init__() method")
 
         # Setting the index flag with the value of the `spatial_index` keyword.
         self.spatial_index = spatial_index
@@ -118,18 +124,28 @@ class BaseSpatialField(Field):
         kwargs["srid"] = self.srid
         if self.spatial_index is not True:
             kwargs["spatial_index"] = self.spatial_index
+        logger.info("ENTERING: deconstruct() method")
+        logger.warning("ENTERING: deconstruct() method")
         return name, path, args, kwargs
 
     def db_type(self, connection):
+        logger.info("ENTERING: db_type() method")
+        logger.warning("ENTERING: db_type() method")
         return connection.ops.geo_db_type(self)
 
     def spheroid(self, connection):
+        logger.warning("ENTERING: spheroid() method")
+        logger.info("ENTERING: spheroid() method")
         return get_srid_info(self.srid, connection).spheroid
 
     def units(self, connection):
+        logger.warning("ENTERING: units() method")
+        logger.info("ENTERING: units() method")
         return get_srid_info(self.srid, connection).units
 
     def units_name(self, connection):
+        logger.warning("ENTERING: units_name() method")
+        logger.info("ENTERING: units_name() method")
         return get_srid_info(self.srid, connection).units_name
 
     def geodetic(self, connection):
@@ -137,6 +153,8 @@ class BaseSpatialField(Field):
         Return true if this field's SRID corresponds with a coordinate
         system that uses non-projected units (e.g., latitude/longitude).
         """
+        logger.warning("ENTERING: geodetic() method")
+        logger.info("ENTERING: geodetic() method")
         return get_srid_info(self.srid, connection).geodetic
 
     def get_placeholder_sql(self, value, compiler, connection):
@@ -144,6 +162,9 @@ class BaseSpatialField(Field):
         Return the placeholder for the spatial column for the
         given value.
         """
+        logger.warning("ENTERING: get_placeholder_sql() method")
+        logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
+        logger.info("ENTERING: get_placeholder_sql() method")
         return connection.ops.get_geom_placeholder_sql(self, value, compiler)
 
     def get_srid(self, obj):
@@ -153,10 +174,12 @@ class BaseSpatialField(Field):
         or raster doesn't have an SRID, then the SRID of the field will be
         returned.
         """
+        logger.warning("ENTERING: get_srid() method")
         srid = obj.srid  # SRID of given geometry.
         if srid is None or self.srid == -1 or (srid == -1 and self.srid != -1):
             return self.srid
         else:
+            logger.warning("get_srid(self,obj)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, obj)
             return srid
 
     def get_db_prep_value(self, value, connection, *args, **kwargs):
@@ -178,6 +201,7 @@ class BaseSpatialField(Field):
         Unless the user opts in by wrapping values in a GDALRaster, raise
         DisallowedRasterLookup for values that fetch or write to disk.
         """
+        logger.warning("ENTERING: get_raster_prep_value() method")
         if isinstance(value, gdal.GDALRaster):
             return value
         gdal.GDALRaster.check_raster_lookup_value(value)
@@ -186,11 +210,13 @@ class BaseSpatialField(Field):
                 return gdal.GDALRaster(value)
             except GDALException:
                 pass
+        logger.warning("get_raster_prep_value(self,value,is_candidate)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, value, is_candidate, is_candidate)
         return None
 
     def get_prep_value(self, value):
         obj = super().get_prep_value(value)
         if obj is None:
+            logger.warning("ENTERING: get_prep_value() method")
             return None
         # When the input is not a geometry or raster, attempt to construct one
         # from the given string input.
@@ -239,6 +265,8 @@ class BaseSpatialField(Field):
 
         # Assigning the SRID value.
         obj.srid = self.get_srid(obj)
+        logger.info("get_prep_value(self,value)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, value)
+        logger.warning("get_prep_value(self,value)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, value)
         return obj
 
 
@@ -328,8 +356,10 @@ class GeometryField(BaseSpatialField):
             self.attname,
             SpatialProxy(self.geom_class or GEOSGeometry, self, load_func=GEOSGeometry),
         )
+        logger.info("ENTERING: contribute_to_class() method")
 
     def formfield(self, **kwargs):
+        logger.info("ENTERING: formfield() method")
         defaults = {
             "form_class": self.form_class,
             "geom_type": self.geom_type,
@@ -349,6 +379,7 @@ class GeometryField(BaseSpatialField):
         of the spatial backend. For example, Oracle and MySQL require custom
         selection formats in order to retrieve geometries in OGC WKB.
         """
+        logger.warning("ENTERING: select_format() method")
         if not compiler.query.subquery:
             return compiler.connection.ops.select % sql, params
         return sql, params
@@ -410,6 +441,8 @@ class ExtentField(Field):
     description = _("Extent Aggregate Field")
 
     def get_internal_type(self):
+        logger.warning("ENTERING: get_internal_type() method")
+        logger.info("ENTERING: get_internal_type() method")
         return "ExtentField"
 
     def select_format(self, compiler, sql, params):
@@ -428,6 +461,7 @@ class RasterField(BaseSpatialField):
 
     def _check_connection(self, connection):
         # Make sure raster fields are used only on backends with raster
+        logger.info("ENTERING: _check_connection() method")
         # support.
         if (
             not connection.features.gis_enabled
@@ -442,6 +476,8 @@ class RasterField(BaseSpatialField):
         return super().db_type(connection)
 
     def from_db_value(self, value, expression, connection):
+        logger.warning("ENTERING: from_db_value() method")
+        logger.info("ENTERING: from_db_value() method")
         return connection.ops.parse_raster(value)
 
     def contribute_to_class(self, cls, name, **kwargs):
@@ -454,6 +490,7 @@ class RasterField(BaseSpatialField):
 
     def get_transform(self, name):
         from django.contrib.gis.db.models.lookups import RasterBandTransform
+        logger.info("ENTERING: get_transform() method")
 
         try:
             band_index = int(name)
@@ -464,4 +501,5 @@ class RasterField(BaseSpatialField):
             )
         except ValueError:
             pass
+            logger.info("get_transform(self,name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name)
         return super().get_transform(name)

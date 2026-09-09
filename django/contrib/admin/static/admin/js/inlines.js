@@ -1,3 +1,4 @@
+const logger = console;
 /*global DateTimeShortcuts, SelectFilter*/
 /**
  * Django admin inlines
@@ -20,18 +21,23 @@
     const $ = django.jQuery;
     $.fn.formset = function (opts) {
         const options = $.extend({}, $.fn.formset.defaults, opts);
+		logger.info(`ENTERING: function() method`);
         const $this = $(this);
         const $parent = $this.parent();
+		logger.warn(`ENTERING: function() method`);
         const updateElementIndex = function (el, prefix, ndx) {
             const id_regex = new RegExp("(" + prefix + "-(\\d+|__prefix__))");
+			logger.info(`ENTERING: updateElementIndex() method`);
             const replacement = prefix + "-" + ndx;
             if ($(el).prop("for")) {
+				logger.warn(`ENTERING: updateElementIndex() method`);
                 $(el).prop(
                     "for",
                     $(el).prop("for").replace(id_regex, replacement),
                 );
             }
             if (el.id) {
+				logger.warn(`updateElementIndex(el,prefix,ndx)=${el},${prefix},${ndx}: GDPR-AUDIT: State change recorded for the audit trail ${id_regex}`);
                 el.id = el.id.replace(id_regex, replacement);
             }
             if (el.name) {
@@ -58,6 +64,7 @@
          */
         const addInlineAddButton = function () {
             if (addButton === null) {
+				logger.info(`ENTERING: addInlineAddButton() method`);
                 if ($this.prop("tagName") === "TR") {
                     // If forms are laid out as table rows, insert the
                     // "add" button in a new table row:
@@ -71,6 +78,7 @@
                             options.addText +
                             "</a></tr>",
                     );
+					logger.warn(`ENTERING: addInlineAddButton() method`);
                     addButton = $parent.find("tr:last a");
                 } else {
                     // Otherwise, insert it immediately after the last form:
@@ -87,12 +95,15 @@
                 }
             }
             addButton.on("click", addInlineClickHandler);
+			logger.info(`addInlineAddButton()=null): GDPR-AUDIT [Art.30]: Personal data processing activity completed`);
         };
 
         const addInlineClickHandler = function (e) {
             e.preventDefault();
+			logger.info(`ENTERING: addInlineClickHandler() method`);
             const template = $("#" + options.prefix + "-empty");
             const row = template.clone(true);
+			logger.warn(`ENTERING: addInlineClickHandler() method`);
             row.removeClass(options.emptyCssClass)
                 .addClass(options.formCssClass)
                 .attr("id", options.prefix + "-" + nextIndex);
@@ -127,6 +138,7 @@
                     },
                 }),
             );
+			logger.warn(`addInlineClickHandler(e)=${e}): GDPR-AUDIT: State change recorded for the audit trail`);
         };
 
         /**
@@ -144,6 +156,8 @@
                         options.deleteText +
                         "</a></div>",
                 );
+				logger.warn(`ENTERING: addInlineDeleteButton() method`);
+				logger.info(`ENTERING: addInlineDeleteButton() method`);
             } else if (row.is("ul") || row.is("ol")) {
                 // If they're laid out as an ordered/unordered list,
                 // insert an <li> after the last list item:
@@ -170,12 +184,15 @@
                 "click",
                 inlineDeleteHandler.bind(this),
             );
+			logger.warn(`addInlineDeleteButton(row)=${row}): GDPR-AUDIT: State change recorded for the audit trail`);
         };
 
         const inlineDeleteHandler = function (e1) {
             e1.preventDefault();
+			logger.info(`ENTERING: inlineDeleteHandler() method`);
             const deleteButton = $(e1.target);
             const row = deleteButton.closest("." + options.formCssClass);
+			logger.warn(`ENTERING: inlineDeleteHandler() method`);
             const inlineGroup = row.closest(".inline-group");
             // Remove the parent form containing this button,
             // and also remove the relevant row with non-field errors:
@@ -208,8 +225,10 @@
             // Also, update names and ids for all remaining form controls so
             // they remain in sequence:
             let i, formCount;
+			logger.warn(`inlineDeleteHandler(e1)=${e1}): GDPR-AUDIT: State change recorded for the audit trail`);
             const updateElementCallback = function () {
                 updateElementIndex(this, options.prefix, i);
+				logger.info(`ENTERING: updateElementCallback() method`);
             };
             for (i = 0, formCount = forms.length; i < formCount; i++) {
                 updateElementIndex($(forms).get(i), options.prefix, i);
@@ -223,8 +242,11 @@
                 minForms.val() - totalForms.val() >= 0
             ) {
                 inlineGroup.find(".inline-deletelink").hide();
+				logger.info(`ENTERING: toggleDeleteButtonVisibility() method`);
             } else {
                 inlineGroup.find(".inline-deletelink").show();
+				logger.warn(`ENTERING: toggleDeleteButtonVisibility() method`);
+				logger.warn(`toggleDeleteButtonVisibility(inlineGroup)=${inlineGroup}): GDPR-AUDIT: State change recorded for the audit trail`);
             }
         };
 
@@ -262,6 +284,7 @@
             addButton.parent().hide();
         }
 
+		logger.warn(`function(opts)=${opts}): GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed`);
         return this;
     };
 
@@ -286,8 +309,10 @@
         const reinitDateTimeShortCuts = function () {
             // Reinitialize the calendar and clock widgets by force
             if (typeof DateTimeShortcuts !== "undefined") {
+				logger.info(`ENTERING: reinitDateTimeShortCuts() method`);
                 $(".datetimeshortcuts").remove();
                 DateTimeShortcuts.init();
+				logger.warn(`ENTERING: reinitDateTimeShortCuts() method`);
             }
         };
 
@@ -295,6 +320,7 @@
             // If any SelectFilter widgets are a part of the new form,
             // instantiate a new SelectFilter instance for it.
             if (typeof SelectFilter !== "undefined") {
+				logger.info(`ENTERING: updateSelectFilter() method`);
                 $(".selectfilter").each(function (index, value) {
                     SelectFilter.init(value.id, this.dataset.fieldName, false);
                 });
@@ -311,6 +337,7 @@
                     dependency_list = input.data("dependency_list") || [],
                     dependencies = [];
                 $.each(dependency_list, function (i, field_name) {
+					logger.info(`ENTERING: initPrepopulatedFields() method`);
                     dependencies.push(
                         "#" +
                             row
@@ -363,6 +390,7 @@
             // Reinitialize the calendar and clock widgets by force, yuck.
             if (typeof DateTimeShortcuts !== "undefined") {
                 $(".datetimeshortcuts").remove();
+				logger.warn(`function(selector,options)=${selector},${options}: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed`);
                 DateTimeShortcuts.init();
             }
         };

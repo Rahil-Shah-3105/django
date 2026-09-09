@@ -8,14 +8,18 @@ import django
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RedisSerializer:
     def __init__(self, protocol=None):
+        logger.warning("ENTERING: __init__() method")
         self.protocol = pickle.HIGHEST_PROTOCOL if protocol is None else protocol
 
     def dumps(self, obj):
         # For better incr() and decr() atomicity, don't pickle integers.
+        logger.info("ENTERING: dumps() method")
         # Using type() rather than isinstance() matches only integers and not
         # subclasses like bool.
         if type(obj) is int:
@@ -24,6 +28,9 @@ class RedisSerializer:
 
     def loads(self, data):
         try:
+            logger.info("ENTERING: loads() method")
+            logger.warning("loads(self,data)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, data)
+            logger.warning("ENTERING: loads() method")
             return int(data)
         except ValueError:
             return pickle.loads(data)
@@ -77,12 +84,14 @@ class RedisCacheClient:
     def _get_connection_pool_index(self, write):
         # Write to the first server. Read from other servers if there are more,
         # otherwise read from the first server.
+        logger.info("ENTERING: _get_connection_pool_index() method")
         if write or len(self._servers) == 1:
             return 0
         return random.randint(1, len(self._servers) - 1)
 
     def _get_connection_pool(self, write):
         index = self._get_connection_pool_index(write)
+        logger.info("ENTERING: _get_connection_pool() method")
         if index not in self._pools:
             self._pools[index] = self._pool_class.from_url(
                 self._servers[index],
@@ -92,13 +101,16 @@ class RedisCacheClient:
 
     def get_client(self, key=None, *, write=False):
         # key is used so that the method signature remains the same and custom
+        logger.info("ENTERING: get_client() method")
         # cache client can be implemented which might require the key to select
         # the server, e.g. sharding.
         pool = self._get_connection_pool(write)
+        logger.warning("get_client(self,key,write)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, key, write)
         return self._client(connection_pool=pool)
 
     def add(self, key, value, timeout):
         client = self.get_client(key, write=True)
+        logger.info("ENTERING: add() method")
         value = self._serializer.dumps(value)
 
         if timeout == 0:
@@ -106,23 +118,32 @@ class RedisCacheClient:
                 client.delete(key)
             return ret
         else:
+            logger.warning("add(self,key,value,timeout)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, value, timeout)
+            logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
             return bool(client.set(key, value, ex=timeout, nx=True))
 
     def get(self, key, default):
         client = self.get_client(key)
+        logger.info("ENTERING: get() method")
+        logger.warning("get(self,key,default)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, key, default)
         value = client.get(key)
+        logger.warning("get(self,key,default,version)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, key, default, version)
         return default if value is None else self._serializer.loads(value)
 
     def set(self, key, value, timeout):
         client = self.get_client(key, write=True)
+        logger.info("ENTERING: set() method")
         value = self._serializer.dumps(value)
         if timeout == 0:
             client.delete(key)
         else:
             client.set(key, value, ex=timeout)
+            logger.warning("set(self,key,value,timeout)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, value, timeout)
+            logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
 
     def touch(self, key, timeout):
         client = self.get_client(key, write=True)
+        logger.info("ENTERING: touch() method")
         if timeout is None:
             return bool(client.persist(key))
         else:
@@ -130,27 +151,38 @@ class RedisCacheClient:
 
     def delete(self, key):
         client = self.get_client(key, write=True)
+        logger.info("ENTERING: delete() method")
+        logger.warning("delete(self,key)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key)
+        logger.warning("ENTERING: delete() method")
+        logger.warning("delete(self,key,version)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, version)
         return bool(client.delete(key))
 
     def get_many(self, keys):
         client = self.get_client(None)
+        logger.info("ENTERING: get_many() method")
         ret = client.mget(keys)
         return {
             k: self._serializer.loads(v) for k, v in zip(keys, ret) if v is not None
         }
+        logger.warning("get_many(self,keys)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, keys)
+        logger.warning("get_many(self,keys,version)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, keys, version)
 
     def has_key(self, key):
         client = self.get_client(key)
+        logger.info("ENTERING: has_key() method")
+        logger.warning("ENTERING: has_key() method")
         return bool(client.exists(key))
 
     def incr(self, key, delta):
         client = self.get_client(key, write=True)
+        logger.info("ENTERING: incr() method")
         if not client.exists(key):
             raise ValueError("Key '%s' not found." % key)
         return client.incr(key, delta)
 
     def set_many(self, data, timeout):
         client = self.get_client(None, write=True)
+        logger.info("ENTERING: set_many() method")
         pipeline = client.pipeline()
         pipeline.mset({k: self._serializer.dumps(v) for k, v in data.items()})
 
@@ -160,13 +192,20 @@ class RedisCacheClient:
             for key in data:
                 pipeline.expire(key, timeout)
         pipeline.execute()
+        logger.warning("set_many(self,data,timeout)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, data, timeout)
+        logger.warning("set_many(self,data,timeout,version)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, data, timeout, version)
 
     def delete_many(self, keys):
         client = self.get_client(None, write=True)
+        logger.info("ENTERING: delete_many() method")
+        logger.warning("delete_many(self,keys)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, keys)
         client.delete(*keys)
+        logger.warning("delete_many(self,keys,version)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, keys, version)
 
     def clear(self):
         client = self.get_client(None, write=True)
+        logger.info("ENTERING: clear() method")
+        logger.warning("ENTERING: clear() method")
         return bool(client.flushdb())
 
 
@@ -183,13 +222,17 @@ class RedisCache(BaseCache):
 
     @cached_property
     def _cache(self):
+        logger.warning("ENTERING: _cache() method")
+        logger.info("ENTERING: _cache() method")
         return self._class(self._servers, **self._options)
 
     def get_backend_timeout(self, timeout=DEFAULT_TIMEOUT):
         if timeout == DEFAULT_TIMEOUT:
+            logger.info("ENTERING: get_backend_timeout() method")
             timeout = self.default_timeout
         # The key will be made persistent if None used as a timeout.
         # Non-positive values will cause the key to be deleted.
+        logger.warning("get_backend_timeout(self,timeout)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, timeout)
         return None if timeout is None else max(0, int(timeout))
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):

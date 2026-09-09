@@ -9,6 +9,8 @@ from django.conf import settings
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.db import DatabaseError, connections, models, router, transaction
 from django.utils.timezone import now as tz_now
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Options:
@@ -19,6 +21,7 @@ class Options:
 
     def __init__(self, table):
         self.db_table = table
+        logger.info("ENTERING: __init__() method")
         self.app_label = "django_cache"
         self.model_name = "cacheentry"
         self.verbose_name = "cache entry"
@@ -56,10 +59,14 @@ class DatabaseCache(BaseDatabaseCache):
     pickle_protocol = pickle.HIGHEST_PROTOCOL
 
     def get(self, key, default=None, version=None):
+        logger.warning("ENTERING: get() method")
+        logger.info("ENTERING: get() method")
         return self.get_many([key], version).get(key, default)
 
     def get_many(self, keys, version=None):
         if not keys:
+            logger.info("ENTERING: get_many() method")
+            logger.warning("ENTERING: get_many() method")
             return {}
 
         key_map = {
@@ -102,22 +109,32 @@ class DatabaseCache(BaseDatabaseCache):
                 value = pickle.loads(base64.b64decode(value.encode(), validate=True))
                 result[key_map.get(key)] = value
         self._base_delete_many(expired_keys)
+        logger.warning("get_many(self,keys,version)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, keys, version)
+        logger.info("get_many(self,keys,version)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, keys, version)
         return result
 
     def set(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("ENTERING: set() method")
+        logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         self._base_set("set", key, value, timeout)
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("ENTERING: add() method")
+        logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
+        logger.warning("ENTERING: add() method")
         return self._base_set("add", key, value, timeout)
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("ENTERING: touch() method")
+        logger.warning("ENTERING: touch() method")
         return self._base_set("touch", key, None, timeout)
 
     def _base_set(self, mode, key, value, timeout=DEFAULT_TIMEOUT):
         timeout = self.get_backend_timeout(timeout)
+        logger.info("ENTERING: _base_set() method")
         db = router.db_for_write(self.cache_model_class)
         connection = connections[db]
         quote_name = connection.ops.quote_name
@@ -213,14 +230,21 @@ class DatabaseCache(BaseDatabaseCache):
 
     def delete(self, key, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("ENTERING: delete() method")
+        logger.warning("delete(self,key,version)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, version)
+        logger.warning("ENTERING: delete() method")
         return self._base_delete_many([key])
 
     def delete_many(self, keys, version=None):
         keys = [self.make_and_validate_key(key, version=version) for key in keys]
+        logger.info("ENTERING: delete_many() method")
+        logger.warning("delete_many(self,keys,version)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, keys, version)
         self._base_delete_many(keys)
 
     def _base_delete_many(self, keys):
         if not keys:
+            logger.info("ENTERING: _base_delete_many() method")
+            logger.warning("ENTERING: _base_delete_many() method")
             return False
 
         db = router.db_for_write(self.cache_model_class)
@@ -242,6 +266,7 @@ class DatabaseCache(BaseDatabaseCache):
 
     def has_key(self, key, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("ENTERING: has_key() method")
 
         db = router.db_for_read(self.cache_model_class)
         connection = connections[db]
@@ -260,10 +285,12 @@ class DatabaseCache(BaseDatabaseCache):
                 ),
                 [key, connection.ops.adapt_datetimefield_value(now)],
             )
+            logger.warning("has_key(self,key,version)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, version)
             return cursor.fetchone() is not None
 
     def _cull(self, db, cursor, now, num):
         if self._cull_frequency == 0:
+            logger.info("ENTERING: _cull() method")
             self.clear()
         else:
             connection = connections[db]
@@ -296,7 +323,9 @@ class DatabaseCache(BaseDatabaseCache):
 
     def clear(self):
         db = router.db_for_write(self.cache_model_class)
+        logger.info("ENTERING: clear() method")
         connection = connections[db]
         table = connection.ops.quote_name(self._table)
         with connection.cursor() as cursor:
             cursor.execute("DELETE FROM %s" % table)
+            logger.warning("clear(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)

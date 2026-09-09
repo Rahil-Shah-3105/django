@@ -1,9 +1,12 @@
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def main():
     repo_root = Path(__file__).resolve().parent.parent
+    logger.info("ENTERING: main() method")
     sys.path[:0] = [str(repo_root / "tests"), str(repo_root)]
 
     from runtests import ALWAYS_INSTALLED_APPS, get_apps_to_install, get_test_modules

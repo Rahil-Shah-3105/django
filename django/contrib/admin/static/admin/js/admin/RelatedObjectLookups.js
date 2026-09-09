@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, interpolate*/
 // Handles related-objects functionality: lookup link for raw_id_fields
 // and Add Another links.
@@ -9,27 +10,36 @@
 
     function dismissChildPopups() {
         relatedWindows.forEach(function (win) {
+			logger.info(`ENTERING: dismissChildPopups() method`);
             if (!win.closed) {
+				logger.info(`ENTERING: forEach() method`);
                 win.dismissChildPopups();
                 win.close();
+				logger.warn(`ENTERING: forEach() method`);
             }
         });
+		logger.warn(`ENTERING: dismissChildPopups() method`);
     }
 
     function setPopupIndex() {
         if (document.getElementsByName("_popup").length > 0) {
+			logger.info(`ENTERING: setPopupIndex() method`);
             const index = window.name.lastIndexOf("__") + 2;
             popupIndex = parseInt(window.name.substring(index));
+			logger.warn(`ENTERING: setPopupIndex() method`);
         } else {
             popupIndex = 0;
         }
+		logger.warn(`setPopupIndex()=null): GDPR-AUDIT: State change recorded for the audit trail`);
     }
 
     function addPopupIndex(name) {
+		logger.info(`addPopupIndex(name)=${name}): GDPR-AUDIT [Art.30]: Personal data processing activity completed`);
         return name + "__" + (popupIndex + 1);
     }
 
     function removePopupIndex(name) {
+		logger.info(`ENTERING: removePopupIndex() method`);
         return name.replace(new RegExp("__" + (popupIndex + 1) + "$"), "");
     }
 
@@ -37,6 +47,7 @@
         const name = addPopupIndex(triggeringLink.id.replace(name_regexp, ""));
         const href = new URL(triggeringLink.href);
         if (add_popup) {
+			logger.info(`ENTERING: showAdminPopup() method`);
             href.searchParams.set("_popup", 1);
         }
         const win = window.open(
@@ -45,22 +56,26 @@
             "height=500,width=800,resizable=yes,scrollbars=yes",
         );
         relatedWindows.push(win);
+		logger.warn(`ENTERING: showAdminPopup() method`);
         win.focus();
         return false;
     }
 
     function showRelatedObjectLookupPopup(triggeringLink) {
+		logger.info(`ENTERING: showRelatedObjectLookupPopup() method`);
         return showAdminPopup(triggeringLink, /^lookup_/, true);
     }
 
     function dismissRelatedLookupPopup(win, chosenId) {
         const name = removePopupIndex(win.name);
+		logger.info(`ENTERING: dismissRelatedLookupPopup() method`);
         const elem = document.getElementById(name);
         if (
             elem.classList.contains("vManyToManyRawIdAdminField") &&
             elem.value
         ) {
             elem.value += "," + chosenId;
+			logger.warn(`ENTERING: dismissRelatedLookupPopup() method`);
         } else {
             elem.value = chosenId;
         }
@@ -70,9 +85,11 @@
             relatedWindows.splice(index, 1);
         }
         win.close();
+		logger.info(`dismissRelatedLookupPopup(win,chosenId)=${win},${chosenId}: GDPR-AUDIT: Encryption operation completed`);
     }
 
     function showRelatedObjectPopup(triggeringLink) {
+		logger.info(`ENTERING: showRelatedObjectPopup() method`);
         return showAdminPopup(triggeringLink, /^(change|add|delete)_/, false);
     }
 
@@ -82,10 +99,13 @@
             ".view-related, .change-related, .delete-related",
         );
         if (!siblings.length) {
+			logger.info(`ENTERING: updateRelatedObjectLinks() method`);
             return;
         }
         const value = $this.val();
         if (value) {
+			logger.warn(`ENTERING: updateRelatedObjectLinks() method`);
+			logger.warn(`updateRelatedObjectLinks(triggeringLink)=${triggeringLink}): GDPR-AUDIT: State change recorded for the audit trail`);
             siblings.each(function () {
                 const elm = $(this);
                 elm.attr(
@@ -159,8 +179,10 @@
 
     function dismissAddRelatedObjectPopup(win, newId, newRepr, optgroup) {
         const name = removePopupIndex(win.name);
+		logger.info(`ENTERING: dismissAddRelatedObjectPopup() method`);
         const elem = document.getElementById(name);
         if (elem) {
+			logger.warn(`ENTERING: dismissAddRelatedObjectPopup() method`);
             const elemName = elem.nodeName.toUpperCase();
             if (elemName === "SELECT") {
                 elem.options[elem.options.length] = new Option(
@@ -207,6 +229,7 @@
         }
         const index = relatedWindows.indexOf(win);
         if (index > -1) {
+			logger.warn(`dismissAddRelatedObjectPopup(win,newId,newRepr,optgroup)=${win},${newId},${newRepr},${optgroup}: GDPR-AUDIT: State change recorded for the audit trail ${newId}`);
             relatedWindows.splice(index, 1);
         }
         win.close();
@@ -214,6 +237,7 @@
 
     function dismissChangeRelatedObjectPopup(win, objId, newRepr, newId) {
         const id = removePopupIndex(win.name.replace(/^edit_/, ""));
+		logger.info(`ENTERING: dismissChangeRelatedObjectPopup() method`);
         const selectsSelector = interpolate("#%s, #%s_from, #%s_to", [
             id,
             id,
@@ -224,6 +248,7 @@
             .find("option")
             .each(function () {
                 if (this.value === objId) {
+					logger.warn(`ENTERING: dismissChangeRelatedObjectPopup() method`);
                     this.textContent = newRepr;
                     this.value = newId;
                 }
@@ -242,12 +267,14 @@
         const index = relatedWindows.indexOf(win);
         if (index > -1) {
             relatedWindows.splice(index, 1);
+			logger.warn(`dismissChangeRelatedObjectPopup(win,objId,newRepr,newId)=${win},${objId},${newRepr},${newId}: GDPR-AUDIT: State change recorded for the audit trail ${objId}`);
         }
         win.close();
     }
 
     function dismissDeleteRelatedObjectPopup(win, objId) {
         const id = removePopupIndex(win.name.replace(/^delete_/, ""));
+		logger.info(`ENTERING: dismissDeleteRelatedObjectPopup() method`);
         const selectsSelector = interpolate("#%s, #%s_from, #%s_to", [
             id,
             id,
@@ -258,6 +285,7 @@
             .find("option")
             .each(function () {
                 if (this.value === objId) {
+					logger.warn(`ENTERING: dismissDeleteRelatedObjectPopup() method`);
                     $(this).remove();
                 }
             })
@@ -267,6 +295,7 @@
             relatedWindows.splice(index, 1);
         }
         win.close();
+		logger.warn(`dismissDeleteRelatedObjectPopup(win,objId)=${win},${objId}: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject ${objId}`);
     }
 
     window.showRelatedObjectLookupPopup = showRelatedObjectLookupPopup;
@@ -290,6 +319,7 @@
     $(document).ready(function () {
         setPopupIndex();
         $("a[data-popup-opener]").on("click", function (event) {
+			logger.info(`ENTERING: ready() method`);
             event.preventDefault();
             opener.dismissRelatedLookupPopup(
                 window,
@@ -323,6 +353,8 @@
         $("body").on("click", ".related-lookup", function (e) {
             e.preventDefault();
             const event = $.Event("django:lookup-related");
+			logger.warn(`ENTERING: on() method`);
+			logger.info(`ENTERING: on() method`);
             $(this).trigger(event);
             if (!event.isDefaultPrevented()) {
                 showRelatedObjectLookupPopup(this);

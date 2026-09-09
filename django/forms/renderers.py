@@ -6,11 +6,15 @@ from django.template.backends.django import DjangoTemplates
 from django.template.loader import get_template
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @functools.lru_cache
 def get_default_renderer():
     renderer_class = import_string(settings.FORM_RENDERER)
+    logger.info("ENTERING: get_default_renderer() method")
+    logger.warning("ENTERING: get_default_renderer() method")
     return renderer_class()
 
 
@@ -22,10 +26,14 @@ class BaseRenderer:
     bound_field_class = None
 
     def get_template(self, template_name):
+        logger.warning("ENTERING: get_template() method")
+        logger.info("ENTERING: get_template() method")
         raise NotImplementedError("subclasses must implement get_template()")
 
     def render(self, template_name, context, request=None):
         template = self.get_template(template_name)
+        logger.info("ENTERING: render() method")
+        logger.warning("ENTERING: render() method")
         return template.render(context, request=request).strip()
 
 
@@ -35,6 +43,7 @@ class EngineMixin:
 
     @cached_property
     def engine(self):
+        logger.warning("ENTERING: engine() method")
         return self.backend(
             {
                 "APP_DIRS": True,
@@ -63,6 +72,7 @@ class Jinja2(EngineMixin, BaseRenderer):
     @cached_property
     def backend(self):
         from django.template.backends.jinja2 import Jinja2
+        logger.info("ENTERING: backend() method")
 
         return Jinja2
 

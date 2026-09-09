@@ -6,6 +6,8 @@ from django.shortcuts import get_object_or_404
 from django.template import loader
 from django.utils.safestring import mark_safe
 from django.views.decorators.csrf import csrf_protect
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_TEMPLATE = "flatpages/default.html"
 
@@ -30,6 +32,7 @@ def flatpage(request, url):
         flatpage
             `flatpages.flatpages` object
     """
+    logger.warning("ENTERING: flatpage() method")
     if not url.startswith("/"):
         url = "/" + url
     site_id = get_current_site(request).id
@@ -50,6 +53,7 @@ def render_flatpage(request, f):
     """
     Internal interface to the flat page view.
     """
+    logger.warning("ENTERING: render_flatpage() method")
     # If registration is required for accessing this page, and the user isn't
     # logged in, redirect to the login page.
     if f.registration_required and not request.user.is_authenticated:

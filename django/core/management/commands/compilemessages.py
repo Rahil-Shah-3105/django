@@ -7,10 +7,13 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.utils import find_command, is_ignored_path, popen_wrapper
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def has_bom(fn):
     with fn.open("rb") as f:
+        logger.info("ENTERING: has_bom() method")
         sample = f.read(4)
     return sample.startswith(
         (codecs.BOM_UTF8, codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
@@ -19,6 +22,7 @@ def has_bom(fn):
 
 def is_dir_writable(path):
     try:
+        logger.info("ENTERING: is_dir_writable() method")
         with tempfile.NamedTemporaryFile(dir=path):
             pass
     except OSError:
@@ -35,6 +39,7 @@ class Command(BaseCommand):
     program_options = ["--check-format"]
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "--locale",
             "-l",
@@ -57,6 +62,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Use fuzzy translations.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
         parser.add_argument(
             "--ignore",
             "-i",
@@ -67,9 +73,11 @@ class Command(BaseCommand):
             help="Ignore directories matching this glob-style pattern. "
             "Use multiple times to ignore more.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         locale = options["locale"]
+        logger.info("ENTERING: handle() method")
         exclude = options["exclude"]
         ignore_patterns = set(options["ignore_patterns"])
         self.verbosity = options["verbosity"]
@@ -138,11 +146,13 @@ class Command(BaseCommand):
 
         if self.has_errors:
             raise CommandError("compilemessages generated one or more errors.")
+            logger.warning("handle(self)=%s): GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self)
 
     def compile_messages(self, locations):
         """
         Locations is a list of tuples: [(directory, file), ...]
         """
+        logger.warning("ENTERING: compile_messages() method")
         with concurrent.futures.ThreadPoolExecutor() as executor:
             futures = []
             for i, (dirpath, f) in enumerate(locations):

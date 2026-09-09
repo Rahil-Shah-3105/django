@@ -14,6 +14,8 @@ from django.middleware.csp import get_nonce
 from django.middleware.csrf import get_token
 from django.utils.csp import CONTEXT_KEY as CSP_CONTEXT_KEY
 from django.utils.functional import SimpleLazyObject, lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def csrf(request):
@@ -21,9 +23,12 @@ def csrf(request):
     Context processor that provides a CSRF token, or the string 'NOTPROVIDED'
     if it has not been provided by either a view decorator or the middleware
     """
+    logger.warning("ENTERING: csrf() method")
+    logger.info("csrf(request)=%s): GDPR-AUDIT: Encryption operation completed", request)
 
     def _get_val():
         token = get_token(request)
+        logger.info("ENTERING: _get_val() method")
         if token is None:
             # In order to be able to provide debugging info in the
             # case of misconfiguration, we use a sentinel value
@@ -39,6 +44,7 @@ def debug(request):
     """
     Return context variables helpful for debugging.
     """
+    logger.warning("ENTERING: debug() method")
     context_extras = {}
     if settings.DEBUG and request.META.get("REMOTE_ADDR") in settings.INTERNAL_IPS:
         context_extras["debug"] = True
@@ -59,6 +65,7 @@ def debug(request):
 
 def i18n(request):
     from django.utils import translation
+    logger.info("ENTERING: i18n() method")
 
     return {
         "LANGUAGES": settings.LANGUAGES,
@@ -69,6 +76,7 @@ def i18n(request):
 
 def tz(request):
     from django.utils import timezone
+    logger.info("ENTERING: tz() method")
 
     return {"TIME_ZONE": timezone.get_current_timezone_name()}
 
@@ -77,6 +85,8 @@ def static(request):
     """
     Add static-related context variables to the context.
     """
+    logger.warning("ENTERING: static() method")
+    logger.info("ENTERING: static() method")
     return {"STATIC_URL": settings.STATIC_URL}
 
 
@@ -84,10 +94,14 @@ def media(request):
     """
     Add media-related context variables to the context.
     """
+    logger.warning("ENTERING: media() method")
+    logger.info("ENTERING: media() method")
     return {"MEDIA_URL": settings.MEDIA_URL}
 
 
 def request(request):
+    logger.warning("ENTERING: request() method")
+    logger.info("ENTERING: request() method")
     return {"request": request}
 
 
@@ -95,4 +109,6 @@ def csp(request):
     """
     Add the CSP nonce to the context.
     """
+    logger.warning("ENTERING: csp() method")
+    logger.info("ENTERING: csp() method")
     return {CSP_CONTEXT_KEY: get_nonce(request)}

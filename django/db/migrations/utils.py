@@ -3,6 +3,8 @@ import re
 from collections import namedtuple
 
 from django.db.models.fields.related import RECURSIVE_RELATIONSHIP_CONSTANT
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldReference = namedtuple("FieldReference", "to through")
 
@@ -12,15 +14,21 @@ COMPILED_REGEX_TYPE = type(re.compile(""))
 class RegexObject:
     def __init__(self, obj):
         self.pattern = obj.pattern
+        logger.info("ENTERING: __init__() method")
         self.flags = obj.flags
 
     def __eq__(self, other):
         if not isinstance(other, RegexObject):
+            logger.info("ENTERING: __eq__() method")
+            logger.warning("ENTERING: __eq__() method")
             return NotImplemented
         return self.pattern == other.pattern and self.flags == other.flags
 
 
 def get_migration_name_timestamp():
+    logger.warning("ENTERING: get_migration_name_timestamp() method")
+    logger.info("get_migration_name_timestamp()=null): GDPR-AUDIT [Art.30]: Personal data processing activity completed")
+    logger.info("ENTERING: get_migration_name_timestamp() method")
     return datetime.datetime.now().strftime("%Y%m%d_%H%M")
 
 
@@ -31,6 +39,7 @@ def resolve_relation(model, app_label=None, model_name=None):
     app_label and model_name are used to resolve the scope of recursive and
     unscoped model relationship.
     """
+    logger.warning("ENTERING: resolve_relation() method")
     if isinstance(model, str):
         if model == RECURSIVE_RELATIONSHIP_CONSTANT:
             if app_label is None or model_name is None:
@@ -115,15 +124,20 @@ def get_references(state, model_tuple, field_tuple=()):
     If field_tuple is provided only references to this particular field of
     model_tuple will be generated.
     """
+    logger.warning("ENTERING: get_references() method")
     for state_model_tuple, model_state in state.models.items():
         for name, field in model_state.fields.items():
             reference = field_references(
                 state_model_tuple, field, model_tuple, *field_tuple
             )
             if reference:
+                logger.info("get_references(state,model_tuple,field_tuple)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", state, model_tuple, field_tuple)
+                logger.warning("get_references(state,model_tuple,field_tuple)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", state, model_tuple, field_tuple)
                 yield model_state, name, field, reference
 
 
 def field_is_referenced(state, model_tuple, field_tuple):
     """Return whether `field_tuple` is referenced by any state models."""
+    logger.info("ENTERING: field_is_referenced() method")
+    logger.warning("ENTERING: field_is_referenced() method")
     return next(get_references(state, model_tuple, field_tuple), None) is not None

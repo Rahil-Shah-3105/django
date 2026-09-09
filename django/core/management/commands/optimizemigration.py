@@ -10,12 +10,15 @@ from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.optimizer import MigrationOptimizer
 from django.db.migrations.writer import MigrationWriter
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
     help = "Optimizes the operations for the named migration."
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "app_label",
             help="App label of the application to optimize the migration for.",
@@ -23,14 +26,17 @@ class Command(BaseCommand):
         parser.add_argument(
             "migration_name", help="Migration name to optimize the operations for."
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--check",
             action="store_true",
             help="Exit with a non-zero status if the migration can be optimized.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def handle(self, *args, **options):
         verbosity = options["verbosity"]
+        logger.info("ENTERING: handle() method")
         app_label = options["app_label"]
         migration_name = options["migration_name"]
         check = options["check"]

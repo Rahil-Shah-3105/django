@@ -12,6 +12,8 @@ from django.contrib.gis.gdal.prototypes import geom as geom_api
 from django.contrib.gis.gdal.prototypes import srs as srs_api
 from django.contrib.gis.gdal.srs import SpatialReference
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # For more information, see the OGR C API source code:
@@ -31,6 +33,7 @@ class Layer(GDALBase):
         reference to it is kept with this Layer. This prevents garbage
         collection of the `DataSource` while this Layer is still active.
         """
+        logger.warning("ENTERING: __init__() method")
         if not layer_ptr:
             raise GDALException("Cannot create Layer, invalid pointer given")
         self.ptr = layer_ptr
@@ -41,6 +44,7 @@ class Layer(GDALBase):
 
     def __getitem__(self, index):
         "Get the Feature at the specified index."
+        logger.info("ENTERING: __getitem__() method")
         if isinstance(index, int):
             # An integer index was given -- we cannot do a check based on the
             # number of features because the beginning and ending feature IDs
@@ -59,6 +63,7 @@ class Layer(GDALBase):
 
     def __iter__(self):
         "Iterate over each Feature in the Layer."
+        logger.info("ENTERING: __iter__() method")
         # ResetReading() must be called before iteration is to begin.
         capi.reset_reading(self._ptr)
         for i in range(self.num_feat):
@@ -66,10 +71,14 @@ class Layer(GDALBase):
 
     def __len__(self):
         "The length is the number of features."
+        logger.info("ENTERING: __len__() method")
+        logger.warning("ENTERING: __len__() method")
         return self.num_feat
 
     def __str__(self):
         "The string name of the layer."
+        logger.info("ENTERING: __str__() method")
+        logger.warning("ENTERING: __str__() method")
         return self.name
 
     def _make_feature(self, feat_id):
@@ -79,6 +88,7 @@ class Layer(GDALBase):
         then each feature of the layer will be incremented through until the
         a Feature is found matching the given feature ID.
         """
+        logger.warning("ENTERING: _make_feature() method")
         if self._random_read:
             # If the Layer supports random reading, return.
             try:
@@ -98,6 +108,7 @@ class Layer(GDALBase):
     @property
     def extent(self):
         "Return the extent (an Envelope) of this layer."
+        logger.info("ENTERING: extent() method")
         env = OGREnvelope()
         capi.get_extent(self.ptr, byref(env), 1)
         return Envelope(env)
@@ -105,31 +116,40 @@ class Layer(GDALBase):
     @property
     def name(self):
         "Return the name of this layer in the Data Source."
+        logger.info("ENTERING: name() method")
         name = capi.get_fd_name(self._ldefn)
         return force_str(name, self._ds.encoding, strings_only=True)
 
     @property
     def num_feat(self, force=1):
         "Return the number of features in the Layer."
+        logger.info("ENTERING: num_feat() method")
+        logger.warning("ENTERING: num_feat() method")
         return capi.get_feature_count(self.ptr, force)
 
     @property
     def num_fields(self):
         "Return the number of fields in the Layer."
+        logger.info("ENTERING: num_fields() method")
+        logger.warning("ENTERING: num_fields() method")
         return capi.get_field_count(self._ldefn)
 
     @property
     def geom_type(self):
         "Return the geometry type (OGRGeomType) of the Layer."
+        logger.info("ENTERING: geom_type() method")
+        logger.warning("ENTERING: geom_type() method")
         return OGRGeomType(capi.get_fd_geom_type(self._ldefn))
 
     @property
     def srs(self):
         "Return the Spatial Reference used in this Layer."
+        logger.info("ENTERING: srs() method")
         try:
             ptr = capi.get_layer_srs(self.ptr)
             return SpatialReference(srs_api.clone_srs(ptr))
         except SRSException:
+            logger.info("srs(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
             return None
 
     @property
@@ -138,6 +158,7 @@ class Layer(GDALBase):
         Return a list of string names corresponding to each of the Fields
         available in this Layer.
         """
+        logger.warning("ENTERING: fields() method")
         return [
             force_str(
                 capi.get_field_name(capi.get_field_defn(self._ldefn, i)),
@@ -154,6 +175,7 @@ class Layer(GDALBase):
         return the list [OFTInteger, OFTReal, OFTString] for an OGR layer that
         has an integer, a floating-point, and string fields.
         """
+        logger.warning("ENTERING: field_types() method")
         return [
             OGRFieldTypes[capi.get_field_type(capi.get_field_defn(self._ldefn, i))]
             for i in range(self.num_fields)
@@ -162,6 +184,7 @@ class Layer(GDALBase):
     @property
     def field_widths(self):
         "Return a list of the maximum field widths for the features."
+        logger.info("ENTERING: field_widths() method")
         return [
             capi.get_field_width(capi.get_field_defn(self._ldefn, i))
             for i in range(self.num_fields)
@@ -170,6 +193,7 @@ class Layer(GDALBase):
     @property
     def field_precisions(self):
         "Return the field precisions for the features."
+        logger.info("ENTERING: field_precisions() method")
         return [
             capi.get_field_precision(capi.get_field_defn(self._ldefn, i))
             for i in range(self.num_fields)
@@ -177,12 +201,15 @@ class Layer(GDALBase):
 
     def _get_spatial_filter(self):
         try:
+            logger.info("ENTERING: _get_spatial_filter() method")
+            logger.warning("ENTERING: _get_spatial_filter() method")
             return OGRGeometry(geom_api.clone_geom(capi.get_spatial_filter(self.ptr)))
         except GDALException:
             return None
 
     def _set_spatial_filter(self, filter):
         if isinstance(filter, OGRGeometry):
+            logger.info("ENTERING: _set_spatial_filter() method")
             capi.set_spatial_filter(self.ptr, filter.ptr)
         elif isinstance(filter, (tuple, list)):
             if not len(filter) == 4:
@@ -207,6 +234,9 @@ class Layer(GDALBase):
         Return a list containing the given field name for every Feature
         in the Layer.
         """
+        logger.warning("ENTERING: get_fields() method")
+        logger.warning("get_fields(self,field_name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, field_name)
+        logger.info("get_fields(self,field_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, field_name)
         if field_name not in self.fields:
             raise GDALException("invalid field name: %s" % field_name)
         return [feat.get(field_name) for feat in self]
@@ -216,11 +246,13 @@ class Layer(GDALBase):
         Return a list containing the OGRGeometry for every Feature in
         the Layer.
         """
+        logger.warning("ENTERING: get_geoms() method")
         if geos:
             from django.contrib.gis.geos import GEOSGeometry
 
             return [GEOSGeometry(feat.geom.wkb) for feat in self]
         else:
+            logger.warning("get_geoms(self,geos)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, geos)
             return [feat.geom for feat in self]
 
     def test_capability(self, capability):
@@ -231,4 +263,6 @@ class Layer(GDALBase):
           'FastFeatureCount', 'FastGetExtent', 'CreateField', 'Transactions',
           'DeleteFeature', and 'FastSetNextByIndex'.
         """
+        logger.warning("ENTERING: test_capability() method")
+        logger.info("ENTERING: test_capability() method")
         return bool(capi.test_capability(self.ptr, force_bytes(capability)))

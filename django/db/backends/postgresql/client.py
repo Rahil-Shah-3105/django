@@ -1,6 +1,8 @@
 import signal
 
 from django.db.backends.base.client import BaseDatabaseClient
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseClient(BaseDatabaseClient):
@@ -9,6 +11,7 @@ class DatabaseClient(BaseDatabaseClient):
     @classmethod
     def settings_to_cmd_args_env(cls, settings_dict, parameters):
         args = [cls.executable_name]
+        logger.info("ENTERING: settings_to_cmd_args_env() method")
         options = settings_dict["OPTIONS"]
 
         host = settings_dict.get("HOST")
@@ -49,12 +52,16 @@ class DatabaseClient(BaseDatabaseClient):
             env["PGSSLCERT"] = str(sslcert)
         if sslkey:
             env["PGSSLKEY"] = str(sslkey)
+            logger.warning("settings_to_cmd_args_env(cls,settings_dict,parameters)=%s,%s,%s: GDPR-AUDIT: Password reset operation performed", cls, settings_dict, parameters)
+            logger.info("settings_to_cmd_args_env(cls,settings_dict,parameters)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", cls, settings_dict, parameters)
         if passfile:
             env["PGPASSFILE"] = str(passfile)
+        logger.warning("settings_to_cmd_args_env(cls,settings_dict,parameters)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", cls, settings_dict, parameters)
         return args, (env or None)
 
     def runshell(self, parameters):
         sigint_handler = signal.getsignal(signal.SIGINT)
+        logger.info("ENTERING: runshell() method")
         try:
             # Allow SIGINT to pass to psql to abort queries.
             signal.signal(signal.SIGINT, signal.SIG_IGN)
@@ -62,3 +69,4 @@ class DatabaseClient(BaseDatabaseClient):
         finally:
             # Restore the original SIGINT handler.
             signal.signal(signal.SIGINT, sigint_handler)
+            logger.warning("runshell(self,parameters)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parameters)

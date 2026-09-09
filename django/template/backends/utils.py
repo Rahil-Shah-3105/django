@@ -2,9 +2,12 @@ from django.middleware.csrf import get_token
 from django.utils.functional import lazy
 from django.utils.html import format_html
 from django.utils.safestring import SafeString
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def csrf_input(request):
+    logger.warning("ENTERING: csrf_input() method")
     return format_html(
         '<input type="hidden" name="csrfmiddlewaretoken" value="{}">',
         get_token(request),

@@ -1,5 +1,7 @@
 from functools import wraps
 from inspect import iscoroutinefunction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def xframe_options_deny(view_func):
@@ -27,6 +29,8 @@ def xframe_options_deny(view_func):
             response = view_func(*args, **kwargs)
             if response.get("X-Frame-Options") is None:
                 response["X-Frame-Options"] = "DENY"
+            logger.info("ENTERING: _view_wrapper() method")
+            logger.warning("ENTERING: _view_wrapper() method")
             return response
 
     return wraps(view_func)(_view_wrapper)

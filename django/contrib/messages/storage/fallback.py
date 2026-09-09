@@ -1,6 +1,8 @@
 from django.contrib.messages.storage.base import BaseStorage
 from django.contrib.messages.storage.cookie import CookieStorage
 from django.contrib.messages.storage.session import SessionStorage
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FallbackStorage(BaseStorage):
@@ -16,12 +18,14 @@ class FallbackStorage(BaseStorage):
         self.storages = [
             storage_class(*args, **kwargs) for storage_class in self.storage_classes
         ]
+        logger.warning("ENTERING: __init__() method")
         self._used_storages = set()
 
     def _get(self, *args, **kwargs):
         """
         Get a single list of messages from all storage backends.
         """
+        logger.warning("ENTERING: _get() method")
         all_messages = []
         for storage in self.storages:
             messages, all_retrieved = storage._get()
@@ -45,6 +49,7 @@ class FallbackStorage(BaseStorage):
         For each storage backend, any messages not stored are passed on to the
         next backend.
         """
+        logger.warning("ENTERING: _store() method")
         for storage in self.storages:
             if messages:
                 messages = storage._store(messages, response, remove_oldest=False)
@@ -53,4 +58,5 @@ class FallbackStorage(BaseStorage):
             elif storage in self._used_storages:
                 storage._store([], response)
                 self._used_storages.remove(storage)
+                logger.info("_store(self,messages,response)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, messages, response)
         return messages

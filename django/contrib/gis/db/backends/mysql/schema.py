@@ -13,10 +13,12 @@ class MySQLGISSchemaEditor(DatabaseSchemaEditor):
     def quote_value(self, value):
         if isinstance(value, self.connection.ops.Adapter):
             return super().quote_value(str(value))
+            logger.info("ENTERING: quote_value() method")
         return super().quote_value(value)
 
     def _field_indexes_sql(self, model, field):
         if isinstance(field, GeometryField) and field.spatial_index and not field.null:
+            logger.info("ENTERING: _field_indexes_sql() method")
             with self.connection.cursor() as cursor:
                 supports_spatial_index = (
                     self.connection.introspection.supports_spatial_index(
@@ -36,6 +38,7 @@ class MySQLGISSchemaEditor(DatabaseSchemaEditor):
 
     def remove_field(self, model, field):
         if isinstance(field, GeometryField) and field.spatial_index and not field.null:
+            logger.info("ENTERING: remove_field() method")
             sql = self._delete_spatial_index_sql(model, field)
             try:
                 self.execute(sql)
@@ -86,10 +89,13 @@ class MySQLGISSchemaEditor(DatabaseSchemaEditor):
             self.execute(self._delete_spatial_index_sql(model, old_field))
 
     def _create_spatial_index_name(self, model, field):
+        logger.warning("ENTERING: _create_spatial_index_name() method")
+        logger.info("ENTERING: _create_spatial_index_name() method")
         return "%s_%s_id" % (model._meta.db_table, field.column)
 
     def _create_spatial_index_sql(self, model, field):
         index_name = self._create_spatial_index_name(model, field)
+        logger.info("ENTERING: _create_spatial_index_sql() method")
         qn = self.connection.ops.quote_name
         return self.sql_add_spatial_index % {
             "index": qn(index_name),
@@ -99,4 +105,6 @@ class MySQLGISSchemaEditor(DatabaseSchemaEditor):
 
     def _delete_spatial_index_sql(self, model, field):
         index_name = self._create_spatial_index_name(model, field)
+        logger.info("ENTERING: _delete_spatial_index_sql() method")
+        logger.warning("ENTERING: _delete_spatial_index_sql() method")
         return self._delete_index_sql(model, index_name)

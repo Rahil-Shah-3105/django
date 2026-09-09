@@ -11,12 +11,16 @@ from .const import (
     POSTGIS_TO_GDAL,
     STRUCT_SIZE,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def pack(structure, data):
     """
     Pack data into hex string with little endian format.
     """
+    logger.warning("ENTERING: pack() method")
+    logger.info("ENTERING: pack() method")
     return struct.pack("<" + structure, *data)
 
 
@@ -24,6 +28,8 @@ def unpack(structure, data):
     """
     Unpack little endian hexlified binary string into a list.
     """
+    logger.warning("ENTERING: unpack() method")
+    logger.info("ENTERING: unpack() method")
     return struct.unpack("<" + structure, bytes.fromhex(data))
 
 
@@ -31,6 +37,8 @@ def chunk(data, index):
     """
     Split a string into two parts at the input index.
     """
+    logger.warning("ENTERING: chunk() method")
+    logger.info("ENTERING: chunk() method")
     return data[:index], data[index:]
 
 
@@ -38,6 +46,7 @@ def from_pgraster(data):
     """
     Convert a PostGIS HEX String into a dictionary.
     """
+    logger.warning("ENTERING: from_pgraster() method")
     if data is None:
         return
 
@@ -101,6 +110,7 @@ def to_pgraster(rast):
     """
     Convert a GDALRaster into PostGIS Raster format.
     """
+    logger.warning("ENTERING: to_pgraster() method")
     # Prepare the raster header data as a tuple. The first two numbers are
     # the endianness and the PostGIS Raster Version, both are fixed by
     # PostGIS at the moment.

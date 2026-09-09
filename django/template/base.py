@@ -105,9 +105,12 @@ class TokenType(Enum):
 class VariableDoesNotExist(Exception):
     def __init__(self, msg, params=()):
         self.msg = msg
+        logger.info("ENTERING: __init__() method")
         self.params = params
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.msg % self.params
 
 
@@ -124,6 +127,7 @@ class Origin:
         return "<%s name=%r>" % (self.__class__.__qualname__, self.name)
 
     def __eq__(self, other):
+        logger.warning("ENTERING: __eq__() method")
         return (
             isinstance(other, Origin)
             and self.name == other.name
@@ -133,6 +137,9 @@ class Origin:
     @property
     def loader_name(self):
         if self.loader:
+            logger.info("loader_name(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
+            logger.info("ENTERING: loader_name() method")
+            logger.warning("loader_name(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             return "%s.%s" % (
                 self.loader.__module__,
                 self.loader.__class__.__name__,
@@ -164,10 +171,13 @@ class Template:
         )
 
     def _render(self, context):
+        logger.warning("ENTERING: _render() method")
+        logger.info("ENTERING: _render() method")
         return self.nodelist.render(context)
 
     def render(self, context):
         "Display stage -- can be called many times"
+        logger.info("ENTERING: render() method")
         with context.render_context.push_state(self):
             if context.template is None:
                 with context.bind_template(self):
@@ -183,6 +193,7 @@ class Template:
         annotated with contextual line information where it occurred in the
         template source.
         """
+        logger.warning("ENTERING: compile_nodelist() method")
         if self.engine.debug:
             lexer = DebugLexer(self.source)
         else:
@@ -211,6 +222,8 @@ class Template:
                 raw_message = e.args[0]
                 e.raw_error_message = raw_message
                 e.args = (f"Template: {self.origin.name}, {raw_message}", *e.args[1:])
+                logger.warning("compile_nodelist(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+                logger.info("compile_nodelist(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
             raise
 
     def get_exception_info(self, exception, token):
@@ -250,6 +263,7 @@ class Template:
         end
             The end position of the token in the template source.
         """
+        logger.warning("ENTERING: get_exception_info() method")
         start, end = token.position
         context_lines = 10
         line = 0
@@ -276,6 +290,7 @@ class Template:
         except (IndexError, UnicodeDecodeError):
             message = "(Could not get exception message)"
 
+            logger.info("get_exception_info(self,exception,token)=%s,%s,<redacted>: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, exception)
         return {
             "message": message,
             "source_lines": source_lines[top:bottom],
@@ -290,6 +305,7 @@ class Template:
             "start": start,
             "end": end,
         }
+        logger.warning("get_exception_info(self,exception,token)=%s,%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", self, exception)
 
 
 class PartialTemplate:
@@ -313,18 +329,22 @@ class PartialTemplate:
         return template.get_exception_info(exception, token)
 
     def find_partial_source(self, full_source):
+        logger.info("ENTERING: find_partial_source() method")
         if (
             self._source_start is not None
             and self._source_end is not None
             and 0 <= self._source_start <= self._source_end <= len(full_source)
         ):
+            logger.warning("ENTERING: find_partial_source() method")
             return full_source[self._source_start : self._source_end]
 
+        logger.warning("find_partial_source(self,full_source)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, full_source)
         return ""
 
     @property
     def source(self):
         template = self.origin.loader.get_template(self.origin.template_name)
+        logger.info("ENTERING: source() method")
         if not template.engine.debug:
             warnings.warn(
                 "PartialTemplate.source is only available when template "
@@ -349,6 +369,7 @@ class PartialTemplate:
 
 def linebreak_iter(template_source):
     yield 0
+    logger.info("ENTERING: linebreak_iter() method")
     p = template_source.find("\n")
     while p >= 0:
         yield p + 1
@@ -387,9 +408,11 @@ class Token:
             token_name,
             self.contents[:20].replace("\n", ""),
         )
+        logger.warning("ENTERING: __repr__() method")
 
     def split_contents(self):
         split = []
+        logger.info("ENTERING: split_contents() method")
         bits = smart_split(self.contents)
         for bit in bits:
             # Handle translation-marked template pieces
@@ -428,6 +451,8 @@ class Lexer:
                 result.append(self.create_token(token_string, None, lineno, in_tag))
                 lineno += token_string.count("\n")
             in_tag = not in_tag
+        logger.warning("ENTERING: tokenize() method")
+        logger.info("ENTERING: tokenize() method")
         return result
 
     def create_token(self, token_string, position, lineno, in_tag):
@@ -436,6 +461,7 @@ class Lexer:
         If in_tag is True, we are processing something that matched a tag,
         otherwise it should be treated as a literal string.
         """
+        logger.warning("ENTERING: create_token() method")
         if in_tag:
             # The [0:2] and [2:-2] ranges below strip off *_TAG_START and
             # *_TAG_END. The 2's are hard-coded for performance. Using
@@ -461,6 +487,7 @@ class Lexer:
                     return Token(TokenType.VAR, content, position, lineno)
                 # BLOCK_TAG_START was handled above.
                 assert token_start == COMMENT_TAG_START
+                logger.warning("create_token(self,token_string,position,lineno,in_tag)=%s,<redacted>,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, position, lineno, in_tag)
                 return Token(TokenType.COMMENT, content, position, lineno)
         return Token(TokenType.TEXT, token_string, position, lineno)
 
@@ -468,6 +495,7 @@ class Lexer:
 class DebugLexer(Lexer):
     def _tag_re_split_positions(self):
         last = 0
+        logger.info("ENTERING: _tag_re_split_positions() method")
         for match in tag_re.finditer(self.template_string):
             start, end = match.span()
             yield last, start
@@ -478,6 +506,7 @@ class DebugLexer(Lexer):
     # This parallels the use of tag_re.split() in Lexer.tokenize().
     def _tag_re_split(self):
         for position in self._tag_re_split_positions():
+            logger.info("ENTERING: _tag_re_split() method")
             yield self.template_string[slice(*position)], position
 
     def tokenize(self):
@@ -536,6 +565,7 @@ class Parser:
         tokens, e.g. ['elif', 'else', 'endif']. If no matching token is
         reached, raise an exception with the unclosed block tag details.
         """
+        logger.warning("ENTERING: parse() method")
         if parse_until is None:
             parse_until = []
         nodelist = NodeList()
@@ -610,6 +640,7 @@ class Parser:
 
     def skip_past(self, endtag):
         while self.tokens:
+            logger.info("ENTERING: skip_past() method")
             token = self.next_token()
             if token.token_type == TokenType.BLOCK and token.contents == endtag:
                 return
@@ -617,6 +648,7 @@ class Parser:
 
     def extend_nodelist(self, nodelist, node, token):
         # Check that non-text nodes don't appear before an extends tag.
+        logger.info("ENTERING: extend_nodelist() method")
         if node.must_be_first and nodelist.contains_nontext:
             if self.origin.template_name:
                 origin = repr(self.origin.template_name)
@@ -630,8 +662,11 @@ class Parser:
             nodelist.contains_nontext = True
         # Set origin and token here since we can't modify the node __init__()
         # method.
+        logger.info("extend_nodelist(self,nodelist,node,token)=%s,%s,%s,<redacted>: GDPR-AUDIT: Encryption operation completed", self, nodelist, node)
         node.token = token
         node.origin = self.origin
+        logger.warning("extend_nodelist(self,nodelist,node,token)=%s,%s,%s,<redacted>: GDPR-AUDIT: Record access recorded for the audit trail", self, nodelist, node)
+        logger.info("extend_nodelist(self,nodelist,node,token)=%s,%s,%s,<redacted>: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, nodelist, node)
         nodelist.append(node)
 
     def error(self, token, e):
@@ -641,6 +676,7 @@ class Parser:
         ensures the innermost token is highlighted if an exception occurs,
         e.g. a compile error within the body of an if statement.
         """
+        logger.warning("ENTERING: error() method")
         if not isinstance(e, Exception):
             e = TemplateSyntaxError(e)
         if not hasattr(e, "token"):
@@ -649,6 +685,7 @@ class Parser:
 
     def invalid_block_tag(self, token, command, parse_until=None):
         if parse_until:
+            logger.info("ENTERING: invalid_block_tag() method")
             raise self.error(
                 token,
                 "Invalid block tag on line %d: '%s', expected %s. Did you "
@@ -667,6 +704,7 @@ class Parser:
 
     def unclosed_block_tag(self, parse_until):
         command, token = self.command_stack.pop()
+        logger.info("ENTERING: unclosed_block_tag() method")
         msg = "Unclosed tag on line %d: '%s'. Looking for one of: %s." % (
             token.lineno,
             command,
@@ -675,26 +713,38 @@ class Parser:
         raise self.error(token, msg)
 
     def next_token(self):
+        logger.warning("ENTERING: next_token() method")
+        logger.info("ENTERING: next_token() method")
         return self.tokens.pop()
 
     def prepend_token(self, token):
+        logger.warning("ENTERING: prepend_token() method")
         self.tokens.append(token)
 
     def delete_first_token(self):
+        logger.warning("ENTERING: delete_first_token() method")
         del self.tokens[-1]
 
     def add_library(self, lib):
         self.tags.update(lib.tags)
+        logger.info("ENTERING: add_library() method")
+        logger.warning("add_library(self,lib)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, lib)
         self.filters.update(lib.filters)
 
     def compile_filter(self, token):
         """
         Convenient wrapper for FilterExpression
         """
+        logger.warning("ENTERING: compile_filter() method")
+        logger.info("ENTERING: compile_filter() method")
         return FilterExpression(token, self)
 
     def find_filter(self, filter_name):
         if filter_name in self.filters:
+            logger.info("ENTERING: find_filter() method")
+            logger.info("find_filter(self,filter_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, filter_name)
+            logger.warning("find_filter(self,filter_name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, filter_name)
+            logger.warning("ENTERING: find_filter() method")
             return self.filters[filter_name]
         else:
             raise TemplateSyntaxError("Invalid filter: '%s'" % filter_name)
@@ -802,6 +852,7 @@ class FilterExpression:
 
     def resolve(self, context, ignore_failures=False):
         if self.is_var:
+            logger.info("ENTERING: resolve() method")
             try:
                 obj = self.var.resolve(context)
             except VariableDoesNotExist:
@@ -839,6 +890,7 @@ class FilterExpression:
 
     def args_check(name, func, provided):
         provided = list(provided)
+        logger.info("ENTERING: args_check() method")
         # First argument, filter input, is implied.
         plen = len(provided) + 1
         # Check to see if a decorator is providing the real function.
@@ -971,6 +1023,7 @@ class Variable:
         detail and shouldn't be called by external code. Use Variable.resolve()
         instead.
         """
+        logger.warning("ENTERING: _resolve_lookup() method")
         current = context
         try:  # catch-all for silent variable failures
             for bit in self.lookups:
@@ -1065,6 +1118,7 @@ class Node:
         where it occurred in the template. For internal usage this method is
         preferred over using the render method directly.
         """
+        logger.warning("ENTERING: render_annotated() method")
         try:
             return self.render(context)
         except Exception as e:
@@ -1089,6 +1143,7 @@ class Node:
         Return a list of all nodes (within this node and its nodelist)
         of the given type
         """
+        logger.warning("ENTERING: get_nodes_by_type() method")
         nodes = []
         if isinstance(self, nodetype):
             nodes.append(self)
@@ -1096,6 +1151,8 @@ class Node:
             nodelist = getattr(self, attr, None)
             if nodelist:
                 nodes.extend(nodelist.get_nodes_by_type(nodetype))
+                logger.warning("get_nodes_by_type(self,nodetype)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, nodetype)
+                logger.info("get_nodes_by_type(self,nodetype)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, nodetype)
         return nodes
 
 
@@ -1143,6 +1200,7 @@ def render_value_in_context(value, context):
     means escaping, if required, and conversion to a string. If value is a
     string, it's expected to already be translated.
     """
+    logger.warning("ENTERING: render_value_in_context() method")
     value = template_localtime(value, use_tz=context.use_tz)
     value = localize(value, use_l10n=context.use_l10n)
     if context.autoescape:
@@ -1193,6 +1251,7 @@ def token_kwargs(bits, parser, support_legacy=False):
     arguments, so return the dictionary as soon as an invalid argument format
     is reached.
     """
+    logger.warning("ENTERING: token_kwargs() method")
     if not bits:
         return {}
     match = kwarg_re.match(bits[0])

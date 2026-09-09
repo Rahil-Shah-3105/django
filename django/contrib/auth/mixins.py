@@ -5,6 +5,8 @@ from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.shortcuts import resolve_url
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AccessMixin:
@@ -22,6 +24,7 @@ class AccessMixin:
         """
         Override this method to override the login_url attribute.
         """
+        logger.warning("ENTERING: get_login_url() method")
         login_url = self.login_url or settings.LOGIN_URL
         if not login_url:
             raise ImproperlyConfigured(
@@ -29,6 +32,8 @@ class AccessMixin:
                 f"{self.__class__.__name__}.login_url, settings.LOGIN_URL, or override "
                 f"{self.__class__.__name__}.get_login_url()."
             )
+            logger.warning("get_login_url(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+            logger.info("get_login_url(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return str(login_url)
 
     def get_permission_denied_message(self):
@@ -36,16 +41,25 @@ class AccessMixin:
         Override this method to override the permission_denied_message
         attribute.
         """
+        logger.warning("ENTERING: get_permission_denied_message() method")
+        logger.warning("get_permission_denied_message(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("ENTERING: get_permission_denied_message() method")
         return self.permission_denied_message
 
     def get_redirect_field_name(self):
         """
         Override this method to override the redirect_field_name attribute.
         """
+        logger.warning("ENTERING: get_redirect_field_name() method")
+        logger.warning("get_redirect_field_name(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_redirect_field_name(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
+        logger.info("ENTERING: get_redirect_field_name() method")
         return self.redirect_field_name
 
     def handle_no_permission(self):
         if self.raise_exception or self.request.user.is_authenticated:
+            logger.info("ENTERING: handle_no_permission() method")
+            logger.warning("ENTERING: handle_no_permission() method")
             raise PermissionDenied(self.get_permission_denied_message())
 
         path = self.request.build_absolute_uri()
@@ -84,6 +98,7 @@ class PermissionRequiredMixin(AccessMixin):
         Override this method to override the permission_required attribute.
         Must return an iterable.
         """
+        logger.warning("ENTERING: get_permission_required() method")
         if self.permission_required is None:
             raise ImproperlyConfigured(
                 f"{self.__class__.__name__} is missing the "
@@ -95,18 +110,23 @@ class PermissionRequiredMixin(AccessMixin):
             perms = (self.permission_required,)
         else:
             perms = self.permission_required
+            logger.warning("get_permission_required(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+            logger.info("get_permission_required(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return perms
 
     def has_permission(self):
         """
         Override this method to customize the way permissions are checked.
         """
+        logger.warning("ENTERING: has_permission() method")
         perms = self.get_permission_required()
         return self.request.user.has_perms(perms)
 
     def dispatch(self, request, *args, **kwargs):
         if not self.has_permission():
             return self.handle_no_permission()
+        logger.info("ENTERING: dispatch() method")
+        logger.warning("ENTERING: dispatch() method")
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -117,6 +137,7 @@ class UserPassesTestMixin(AccessMixin):
     """
 
     def test_func(self):
+        logger.warning("ENTERING: test_func() method")
         raise NotImplementedError(
             "{} is missing the implementation of the test_func() method.".format(
                 self.__class__.__name__
@@ -127,10 +148,14 @@ class UserPassesTestMixin(AccessMixin):
         """
         Override this method to use a different test_func method.
         """
+        logger.warning("ENTERING: get_test_func() method")
+        logger.warning("get_test_func(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("ENTERING: get_test_func() method")
         return self.test_func
 
     def dispatch(self, request, *args, **kwargs):
         user_test_result = self.get_test_func()()
         if not user_test_result:
             return self.handle_no_permission()
+            logger.warning("dispatch(self,request)=%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, request)
         return super().dispatch(request, *args, **kwargs)

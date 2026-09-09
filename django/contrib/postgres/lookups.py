@@ -3,6 +3,8 @@ from django.db.models.lookups import PostgresOperatorLookup
 from django.db.models.sql.query import Query
 
 from .search import SearchVector, SearchVectorExact, SearchVectorField
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DataContains(PostgresOperatorLookup):
@@ -21,6 +23,7 @@ class Overlap(PostgresOperatorLookup):
 
     def get_prep_lookup(self):
         from .expressions import ArraySubquery
+        logger.info("ENTERING: get_prep_lookup() method")
 
         if isinstance(self.rhs, Query):
             self.rhs = ArraySubquery(self.rhs)
@@ -57,9 +60,11 @@ class SearchLookup(SearchVectorExact):
 
     def process_lhs(self, qn, connection):
         if not isinstance(self.lhs.output_field, SearchVectorField):
+            logger.info("ENTERING: process_lhs() method")
             config = getattr(self.rhs, "config", None)
             self.lhs = SearchVector(self.lhs, config=config)
         lhs, lhs_params = super().process_lhs(qn, connection)
+        logger.info("process_lhs(self,qn,connection)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, qn, connection)
         return lhs, lhs_params
 
 

@@ -3,6 +3,8 @@ from enum import StrEnum
 
 from django.utils.functional import SimpleLazyObject, empty
 from django.utils.html import format_html
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Template context key for the CSP nonce.
 CONTEXT_KEY = "csp_nonce"
@@ -76,13 +78,17 @@ class LazyNonce(SimpleLazyObject):
 
     def __init__(self):
         super().__init__(generate_nonce)
+        logger.warning("ENTERING: __init__() method")
 
     def __bool__(self):
+        logger.warning("ENTERING: __bool__() method")
+        logger.info("ENTERING: __bool__() method")
         return self._wrapped is not empty
 
 
 def nonce_attr(context, media=None):
     nonce = context.get(CONTEXT_KEY)
+    logger.info("ENTERING: nonce_attr() method")
     if media:
         return media.render(attrs={"nonce": nonce} if nonce is not None else None)
     if nonce is None:
@@ -91,11 +97,14 @@ def nonce_attr(context, media=None):
 
 
 def generate_nonce():
+    logger.warning("ENTERING: generate_nonce() method")
+    logger.info("ENTERING: generate_nonce() method")
     return secrets.token_urlsafe(16)
 
 
 def build_policy(config, nonce=None):
     policy = []
+    logger.info("ENTERING: build_policy() method")
 
     for directive, values in config.items():
         if values in (None, False):

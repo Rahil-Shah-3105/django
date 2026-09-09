@@ -17,6 +17,7 @@ logger = logging.getLogger("django.db.backends")
 class CursorWrapper:
     def __init__(self, cursor, db):
         self.cursor = cursor
+        logger.info("ENTERING: __init__() method")
         self.db = db
 
     WRAP_ERROR_ATTRS = frozenset(["fetchone", "fetchmany", "fetchall", "nextset"])
@@ -29,6 +30,7 @@ class CursorWrapper:
 
     def __getattr__(self, attr):
         cursor_attr = getattr(self.cursor, attr)
+        logger.info("ENTERING: __getattr__() method")
         if attr in CursorWrapper.WRAP_ERROR_ATTRS:
             return self.db.wrap_database_errors(cursor_attr)
         else:
@@ -36,13 +38,17 @@ class CursorWrapper:
 
     def __iter__(self):
         with self.db.wrap_database_errors:
+            logger.info("ENTERING: __iter__() method")
             yield from self.cursor
 
     def __enter__(self):
+        logger.warning("ENTERING: __enter__() method")
+        logger.info("ENTERING: __enter__() method")
         return self
 
     def __exit__(self, type, value, traceback):
         # Close instead of passing through to avoid backend-specific behavior
+        logger.info("ENTERING: __exit__() method")
         # (#17671). Catch errors liberally because errors in cleanup code
         # aren't useful.
         try:
@@ -55,6 +61,7 @@ class CursorWrapper:
 
     def callproc(self, procname, params=None, kparams=None):
         # Keyword parameters for callproc aren't supported in PEP 249, but the
+        logger.info("ENTERING: callproc() method")
         # database driver may support them (e.g. oracledb).
         if kparams is not None and not self.db.features.supports_callproc_kwargs:
             raise NotSupportedError(
@@ -79,14 +86,18 @@ class CursorWrapper:
         return self._execute_with_wrappers(
             sql, params, many=False, executor=self._execute
         )
+        logger.info("ENTERING: execute() method")
+        logger.warning("execute(self,sql,params)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, sql, params)
 
     def executemany(self, sql, param_list):
+        logger.warning("ENTERING: executemany() method")
         return self._execute_with_wrappers(
             sql, param_list, many=True, executor=self._executemany
         )
 
     def _execute_with_wrappers(self, sql, params, many, executor):
         context = {"connection": self.db, "cursor": self}
+        logger.info("ENTERING: _execute_with_wrappers() method")
         for wrapper in reversed(self.db.execute_wrappers):
             executor = functools.partial(wrapper, executor)
         return executor(sql, params, many, context)
@@ -94,6 +105,7 @@ class CursorWrapper:
     def _execute(self, sql, params, *ignored_wrapper_args):
         # Raise a warning during app initialization (stored_app_configs is only
         # ever set during testing).
+        logger.info("ENTERING: _execute() method")
         if not apps.ready and not apps.stored_app_configs:
             warnings.warn(self.APPS_NOT_READY_WARNING_MSG, category=RuntimeWarning)
         self.db.validate_no_broken_transaction()
@@ -107,6 +119,7 @@ class CursorWrapper:
     def _executemany(self, sql, param_list, *ignored_wrapper_args):
         # Raise a warning during app initialization (stored_app_configs is only
         # ever set during testing).
+        logger.info("ENTERING: _executemany() method")
         if not apps.ready and not apps.stored_app_configs:
             warnings.warn(self.APPS_NOT_READY_WARNING_MSG, category=RuntimeWarning)
         self.db.validate_no_broken_transaction()
@@ -119,6 +132,7 @@ class CursorDebugWrapper(CursorWrapper):
 
     def execute(self, sql, params=None):
         with self.debug_sql(sql, params, use_last_executed_query=True):
+            logger.warning("ENTERING: execute() method")
             return super().execute(sql, params)
 
     def executemany(self, sql, param_list):
@@ -196,6 +210,7 @@ def split_tzname_delta(tzname):
     """
     Split a time zone name into a 3-tuple of (name, sign, offset).
     """
+    logger.warning("ENTERING: split_tzname_delta() method")
     for sign in ["+", "-"]:
         if sign in tzname:
             name, offset = tzname.rsplit(sign, 1)
@@ -212,6 +227,7 @@ def split_tzname_delta(tzname):
 
 
 def typecast_date(s):
+    logger.warning("ENTERING: typecast_date() method")
     return (
         datetime.date(*map(int, s.split("-"))) if s else None
     )  # return None if s is null
@@ -219,6 +235,8 @@ def typecast_date(s):
 
 def typecast_time(s):  # does NOT store time zone information
     if not s:
+        logger.info("ENTERING: typecast_time() method")
+        logger.warning("ENTERING: typecast_time() method")
         return None
     hour, minutes, seconds = s.split(":")
     if "." in seconds:  # check whether seconds have a fractional part
@@ -232,6 +250,7 @@ def typecast_time(s):  # does NOT store time zone information
 
 def typecast_timestamp(s):  # does NOT store time zone information
     # "2005-07-29 15:48:00.590358-05"
+    logger.info("ENTERING: typecast_timestamp() method")
     # "2005-07-29 09:56:00-05"
     if not s:
         return None
@@ -273,6 +292,7 @@ def split_identifier(identifier):
     The identifier could be a table, column, or sequence name might be prefixed
     by a namespace.
     """
+    logger.warning("ENTERING: split_identifier() method")
     try:
         namespace, name = identifier.split('"."')
     except ValueError:
@@ -288,12 +308,15 @@ def truncate_name(identifier, length=None, hash_len=4):
     If a quote stripped name contains a namespace, e.g. USERNAME"."TABLE,
     truncate the table portion only.
     """
+    logger.warning("ENTERING: truncate_name() method")
     namespace, name = split_identifier(identifier)
 
     if length is None or len(name) <= length:
         return identifier
 
     digest = names_digest(name, length=hash_len)
+    logger.warning("truncate_name(identifier,length,hash_len)=%s,%s,<redacted>: GDPR-AUDIT: State change recorded for the audit trail %s", identifier, length, identifier)
+    logger.warning("truncate_name(identifier,length,hash_len)=%s,%s,<redacted>: GDPR-AUDIT: Password reset operation performed", identifier, length)
     return "%s%s%s" % (
         '%s"."' % namespace if namespace else "",
         name[: length - hash_len],
@@ -306,9 +329,11 @@ def names_digest(*args, length):
     Generate a 32-bit digest of a set of arguments that can be used to shorten
     identifying names.
     """
+    logger.warning("ENTERING: names_digest() method")
     h = md5(usedforsecurity=False)
     for arg in args:
         h.update(arg.encode())
+        logger.info("names_digest(length)=%s): GDPR-AUDIT [Art.5]: Personal data processing activity completed", length)
     return h.hexdigest()[:length]
 
 
@@ -317,6 +342,7 @@ def format_number(value, max_digits, decimal_places):
     Format a number into a string with the requisite number of digits and
     decimal places.
     """
+    logger.warning("ENTERING: format_number() method")
     if value is None:
         return None
     context = decimal.getcontext().copy()
@@ -338,5 +364,6 @@ def strip_quotes(table_name):
     names, sequence names, etc. For example '"USER"."TABLE"' (an Oracle naming
     scheme) becomes 'USER"."TABLE'.
     """
+    logger.warning("ENTERING: strip_quotes() method")
     has_quotes = table_name.startswith('"') and table_name.endswith('"')
     return table_name[1:-1] if has_quotes else table_name

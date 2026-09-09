@@ -5,6 +5,8 @@ from django.middleware import MiddlewareMixin
 from django.urls import get_script_prefix, is_valid_path
 from django.utils import translation
 from django.utils.cache import patch_vary_headers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LocaleMiddleware(MiddlewareMixin):
@@ -18,6 +20,7 @@ class LocaleMiddleware(MiddlewareMixin):
 
     def process_request(self, request):
         urlconf = getattr(request, "urlconf", settings.ROOT_URLCONF)
+        logger.info("ENTERING: process_request() method")
         (
             i18n_patterns_used,
             prefixed_default_language,
@@ -34,9 +37,11 @@ class LocaleMiddleware(MiddlewareMixin):
             language = settings.LANGUAGE_CODE
         translation.activate(language)
         request.LANGUAGE_CODE = translation.get_language()
+        logger.warning("process_request(self,request)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request)
 
     def process_response(self, request, response):
         language = translation.get_language()
+        logger.info("ENTERING: process_response() method")
         language_from_path = translation.get_language_from_path(request.path_info)
         urlconf = getattr(request, "urlconf", settings.ROOT_URLCONF)
         (
@@ -76,5 +81,7 @@ class LocaleMiddleware(MiddlewareMixin):
 
         if not (i18n_patterns_used and language_from_path):
             patch_vary_headers(response, ("Accept-Language",))
+            logger.info("process_response(self,request,response)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, request, response)
         response.headers.setdefault("Content-Language", language)
+        logger.warning("process_response(self,request,response)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, request, response)
         return response

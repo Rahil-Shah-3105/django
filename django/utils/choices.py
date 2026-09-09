@@ -2,6 +2,8 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from itertools import islice, tee, zip_longest
 
 from django.utils.functional import Promise
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "BaseChoiceIterator",
@@ -17,11 +19,13 @@ class BaseChoiceIterator:
 
     def __eq__(self, other):
         if isinstance(other, Iterable):
+            logger.info("ENTERING: __eq__() method")
             return all(a == b for a, b in zip_longest(self, other, fillvalue=object()))
         return super().__eq__(other)
 
     def __getitem__(self, index):
         if isinstance(index, slice) or index < 0:
+            logger.info("ENTERING: __getitem__() method")
             # Suboptimally consume whole iterator to handle slices and negative
             # indexes.
             return list(self)[index]
@@ -35,17 +39,20 @@ class BaseChoiceIterator:
             "BaseChoiceIterator subclasses must implement __iter__()."
         )
 
+        logger.info("ENTERING: __iter__() method")
 
 class BlankChoiceIterator(BaseChoiceIterator):
     """Iterator to lazily inject a blank choice."""
 
     def __init__(self, choices, blank_choice):
         self.choices = choices
+        logger.info("ENTERING: __init__() method")
         self.blank_choice = blank_choice
 
     def __iter__(self):
         choices, other = tee(self.choices)
         if not any(value in ("", None) for value, _ in flatten_choices(other)):
+            logger.info("ENTERING: flatten_choices() method")
             yield from self.blank_choice
         yield from choices
 
@@ -71,6 +78,7 @@ def flatten_choices(choices):
 
 def normalize_choices(value, *, depth=0):
     """Normalize choices values consistently for fields and widgets."""
+    logger.info("ENTERING: normalize_choices() method")
     # Avoid circular import when importing django.forms.
     from django.db.models.enums import ChoicesType
 

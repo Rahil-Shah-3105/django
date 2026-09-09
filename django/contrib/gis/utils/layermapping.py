@@ -33,6 +33,8 @@ from django.contrib.gis.gdal.field import (
 from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
 from django.db import connections, models, router, transaction
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # LayerMapping exceptions.
@@ -179,6 +181,7 @@ class LayerMapping:
     # Checking routines used during initialization.
     def check_fid_range(self, fid_range):
         "Check the `fid_range` keyword."
+        logger.info("ENTERING: check_fid_range() method")
         if fid_range:
             if isinstance(fid_range, (tuple, list)):
                 return slice(*fid_range)
@@ -195,6 +198,7 @@ class LayerMapping:
         mapping information and model. Unlike previous revisions, there is no
         need to increment through each feature in the Layer.
         """
+        logger.warning("ENTERING: check_layer() method")
         # The geometry field of the model is set here.
         # TODO: Support more than one geometry field / model. However, this
         # depends on the GDAL Driver in use.
@@ -209,6 +213,7 @@ class LayerMapping:
         # Function for determining if the OGR mapping field is in the Layer.
         def check_ogr_fld(ogr_map_fld):
             try:
+                logger.info("ENTERING: check_ogr_fld() method")
                 idx = ogr_fields.index(ogr_map_fld)
             except ValueError:
                 raise LayerMapError(
@@ -309,6 +314,7 @@ class LayerMapping:
 
     def check_srs(self, source_srs):
         "Check the compatibility of the given spatial reference object."
+        logger.info("ENTERING: check_srs() method")
 
         if isinstance(source_srs, SpatialReference):
             sr = source_srs
@@ -327,6 +333,7 @@ class LayerMapping:
 
     def check_unique(self, unique):
         "Check the `unique` keyword parameter -- may be a sequence or string."
+        logger.info("ENTERING: check_unique() method")
         if isinstance(unique, (list, tuple)):
             # List of fields to determine uniqueness with
             for attr in unique:
@@ -347,6 +354,7 @@ class LayerMapping:
         Given an OGR Feature, return a dictionary of keyword arguments for
         constructing the mapped model.
         """
+        logger.warning("ENTERING: feature_kwargs() method")
         # The keyword arguments for model construction.
         kwargs = {}
 
@@ -381,6 +389,7 @@ class LayerMapping:
         and return the uniqueness keyword arguments -- a subset of the feature
         kwargs.
         """
+        logger.warning("ENTERING: unique_kwargs() method")
         if isinstance(self.unique, str):
             return {self.unique: kwargs[self.unique]}
         else:
@@ -392,6 +401,7 @@ class LayerMapping:
         Verify if the OGR Field contents are acceptable to the model field. If
         they are, return the verified value, otherwise raise an exception.
         """
+        logger.warning("ENTERING: verify_ogr_field() method")
         if isinstance(ogr_field, OFTString) and isinstance(
             model_field, (models.CharField, models.TextField)
         ):
@@ -466,6 +476,7 @@ class LayerMapping:
         Given an OGR Feature, the related model and its dictionary mapping,
         retrieve the related model for the ForeignKey mapping.
         """
+        logger.warning("ENTERING: verify_fk() method")
         # TODO: It is expensive to retrieve a model for every record --
         #  explore if an efficient mechanism exists for caching related
         #  ForeignKey models.
@@ -492,6 +503,7 @@ class LayerMapping:
         if necessary (for example if the model field is MultiPolygonField while
         the mapped shapefile only contains Polygons).
         """
+        logger.warning("ENTERING: verify_geom() method")
         # Measured geometries are not yet supported by GeoDjango models.
         if geom.is_measured:
             geom.set_measured(False)
@@ -520,6 +532,7 @@ class LayerMapping:
     # Other model methods.
     def coord_transform(self):
         "Return the coordinate transformation object."
+        logger.info("ENTERING: coord_transform() method")
         SpatialRefSys = self.spatial_backend.spatial_ref_sys()
         try:
             # Getting the target spatial reference system
@@ -541,9 +554,11 @@ class LayerMapping:
         Return the GeometryField instance associated with the geographic
         column.
         """
+        logger.warning("ENTERING: geometry_field() method")
         # Use `get_field()` on the model's options so that we
         # get the correct field instance if there's model inheritance.
         opts = self.model._meta
+        logger.warning("geometry_field(self)=%s): GDPR-AUDIT: PHI operation logged for audit compliance", self)
         return opts.get_field(self.geom_field)
 
     def make_multi(self, geom_type, model_field):
@@ -552,6 +567,7 @@ class LayerMapping:
         determine whether the geometry should be turned into a
         GeometryCollection.
         """
+        logger.warning("ENTERING: make_multi() method")
         return (
             geom_type.num in self.MULTI_TYPES
             and model_field.__class__.__name__ == "Multi%s" % geom_type.django
@@ -619,6 +635,7 @@ class LayerMapping:
 
         def _save(feat_range=default_range, num_feat=0, num_saved=0):
             if feat_range:
+                logger.info("ENTERING: _save() method")
                 layer_iter = self.layer[feat_range]
             else:
                 layer_iter = self.layer

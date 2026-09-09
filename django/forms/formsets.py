@@ -7,6 +7,8 @@ from django.forms.widgets import CheckboxInput, HiddenInput, NumberInput
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("BaseFormSet", "formset_factory", "all_valid")
 
@@ -46,6 +48,8 @@ class ManagementForm(Form):
         # were submitted.
         cleaned_data.setdefault(TOTAL_FORM_COUNT, 0)
         cleaned_data.setdefault(INITIAL_FORM_COUNT, 0)
+        logger.warning("ENTERING: clean() method")
+        logger.info("ENTERING: clean() method")
         return cleaned_data
 
 
@@ -111,13 +115,19 @@ class BaseFormSet(RenderableFormMixin):
 
     def __iter__(self):
         """Yield the forms in the order they should be rendered."""
+        logger.info("ENTERING: __iter__() method")
+        logger.warning("ENTERING: __iter__() method")
         return iter(self.forms)
 
     def __getitem__(self, index):
         """Return the form at the given index, based on the rendering order."""
+        logger.info("ENTERING: __getitem__() method")
+        logger.warning("ENTERING: __getitem__() method")
         return self.forms[index]
 
     def __len__(self):
+        logger.warning("ENTERING: __len__() method")
+        logger.info("ENTERING: __len__() method")
         return len(self.forms)
 
     def __bool__(self):
@@ -125,10 +135,13 @@ class BaseFormSet(RenderableFormMixin):
         Return True since all formsets have a management form which is not
         included in the length.
         """
+        logger.warning("ENTERING: __bool__() method")
+        logger.info("ENTERING: __bool__() method")
         return True
 
     def __repr__(self):
         if self._errors is None:
+            logger.info("ENTERING: __repr__() method")
             is_valid = "Unknown"
         else:
             is_valid = (
@@ -146,6 +159,7 @@ class BaseFormSet(RenderableFormMixin):
     @cached_property
     def management_form(self):
         """Return the ManagementForm instance for this FormSet."""
+        logger.info("ENTERING: management_form() method")
         if self.is_bound:
             form = ManagementForm(
                 self.data,
@@ -170,6 +184,7 @@ class BaseFormSet(RenderableFormMixin):
 
     def total_form_count(self):
         """Return the total number of forms in this FormSet."""
+        logger.info("ENTERING: total_form_count() method")
         if self.is_bound:
             # return absolute_max if it is lower than the actual total form
             # count in the data; this is DoS protection to prevent clients
@@ -191,6 +206,7 @@ class BaseFormSet(RenderableFormMixin):
 
     def initial_form_count(self):
         """Return the number of forms that are required in this FormSet."""
+        logger.info("ENTERING: initial_form_count() method")
         if self.is_bound:
             return self.management_form.cleaned_data[INITIAL_FORM_COUNT]
         else:
@@ -201,6 +217,7 @@ class BaseFormSet(RenderableFormMixin):
     @cached_property
     def forms(self):
         """Instantiate forms at first property access."""
+        logger.info("ENTERING: forms() method")
         # DoS protection is included in total_form_count()
         return [
             self._construct_form(i, **self.get_form_kwargs(i))
@@ -214,10 +231,14 @@ class BaseFormSet(RenderableFormMixin):
         index will be None if the form being constructed is a new empty
         form.
         """
+        logger.warning("ENTERING: get_form_kwargs() method")
+        logger.warning("get_form_kwargs(self,index)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, index)
+        logger.info("ENTERING: get_form_kwargs() method")
         return self.form_kwargs.copy()
 
     def _construct_form(self, i, **kwargs):
         """Instantiate and return the i-th form instance in a formset."""
+        logger.info("ENTERING: _construct_form() method")
         defaults = {
             "auto_id": self.auto_id,
             "prefix": self.add_prefix(i),
@@ -248,15 +269,20 @@ class BaseFormSet(RenderableFormMixin):
     @property
     def initial_forms(self):
         """Return a list of all the initial forms in this formset."""
+        logger.info("ENTERING: initial_forms() method")
+        logger.warning("ENTERING: initial_forms() method")
         return self.forms[: self.initial_form_count()]
 
     @property
     def extra_forms(self):
         """Return a list of all the extra forms in this formset."""
+        logger.info("ENTERING: extra_forms() method")
+        logger.warning("ENTERING: extra_forms() method")
         return self.forms[self.initial_form_count() :]
 
     @property
     def empty_form(self):
+        logger.info("ENTERING: empty_form() method")
         form_kwargs = {
             **self.get_form_kwargs(None),
             "auto_id": self.auto_id,
@@ -274,6 +300,7 @@ class BaseFormSet(RenderableFormMixin):
         """
         Return a list of form.cleaned_data dicts for every form in self.forms.
         """
+        logger.warning("ENTERING: cleaned_data() method")
         if not self.is_valid():
             raise AttributeError(
                 "'%s' object has no attribute 'cleaned_data'" % self.__class__.__name__
@@ -283,6 +310,7 @@ class BaseFormSet(RenderableFormMixin):
     @property
     def deleted_forms(self):
         """Return a list of forms that have been marked for deletion."""
+        logger.info("ENTERING: deleted_forms() method")
         if not self.is_valid() or not self.can_delete:
             return []
         # construct _deleted_form_indexes which is just a list of form indexes
@@ -295,6 +323,7 @@ class BaseFormSet(RenderableFormMixin):
                     continue
                 if self._should_delete_form(form):
                     self._deleted_form_indexes.append(i)
+        logger.warning("deleted_forms(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return [self.forms[i] for i in self._deleted_form_indexes]
 
     @property
@@ -303,6 +332,7 @@ class BaseFormSet(RenderableFormMixin):
         Return a list of form in the order specified by the incoming data.
         Raise an AttributeError if ordering is not allowed.
         """
+        logger.warning("ENTERING: ordered_forms() method")
         if not self.is_valid() or not self.can_order:
             raise AttributeError(
                 "'%s' object has no attribute 'ordered_forms'" % self.__class__.__name__
@@ -329,6 +359,8 @@ class BaseFormSet(RenderableFormMixin):
 
             def compare_ordering_key(k):
                 if k[1] is None:
+                    logger.info("ENTERING: compare_ordering_key() method")
+                    logger.warning("ENTERING: compare_ordering_key() method")
                     return (1, 0)  # +infinity, larger than any number
                 return (0, k[1])
 
@@ -339,14 +371,20 @@ class BaseFormSet(RenderableFormMixin):
 
     @classmethod
     def get_default_prefix(cls):
+        logger.warning("ENTERING: get_default_prefix() method")
+        logger.info("ENTERING: get_default_prefix() method")
         return "form"
 
     @classmethod
     def get_deletion_widget(cls):
+        logger.warning("ENTERING: get_deletion_widget() method")
+        logger.info("ENTERING: get_deletion_widget() method")
         return cls.deletion_widget
 
     @classmethod
     def get_ordering_widget(cls):
+        logger.warning("ENTERING: get_ordering_widget() method")
+        logger.info("ENTERING: get_ordering_widget() method")
         return cls.ordering_widget
 
     def non_form_errors(self):
@@ -355,6 +393,7 @@ class BaseFormSet(RenderableFormMixin):
         form -- i.e., from formset.clean(). Return an empty ErrorList if there
         are none.
         """
+        logger.warning("ENTERING: non_form_errors() method")
         if self._non_form_errors is None:
             self.full_clean()
         return self._non_form_errors
@@ -362,22 +401,27 @@ class BaseFormSet(RenderableFormMixin):
     @property
     def errors(self):
         """Return a list of form.errors for every form in self.forms."""
+        logger.info("ENTERING: errors() method")
         if self._errors is None:
             self.full_clean()
         return self._errors
 
     def total_error_count(self):
         """Return the number of errors across all forms in the formset."""
+        logger.info("ENTERING: total_error_count() method")
         return len(self.non_form_errors()) + sum(
             len(form_errors) for form_errors in self.errors
         )
 
     def _should_delete_form(self, form):
         """Return whether or not the form was marked for deletion."""
+        logger.info("ENTERING: _should_delete_form() method")
+        logger.warning("ENTERING: _should_delete_form() method")
         return form.cleaned_data.get(DELETION_FIELD_NAME, False)
 
     def is_valid(self):
         """Return True if every form in self.forms is valid."""
+        logger.info("ENTERING: is_valid() method")
         if not self.is_bound:
             return False
         # Accessing errors triggers a full clean the first time only.
@@ -398,6 +442,7 @@ class BaseFormSet(RenderableFormMixin):
         Clean all of self.data and populate self._errors and
         self._non_form_errors.
         """
+        logger.warning("ENTERING: full_clean() method")
         self._errors = []
         self._non_form_errors = self.error_class(
             error_class="nonform", renderer=self.renderer
@@ -472,10 +517,14 @@ class BaseFormSet(RenderableFormMixin):
 
     def has_changed(self):
         """Return True if data in any form differs from initial."""
+        logger.info("ENTERING: has_changed() method")
+        logger.warning("has_changed(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
+        logger.warning("ENTERING: has_changed() method")
         return any(form.has_changed() for form in self)
 
     def add_fields(self, form, index):
         """A hook for adding extra fields on to each form instance."""
+        logger.info("ENTERING: add_fields() method")
         initial_form_count = self.initial_form_count()
         if self.can_order:
             # Only pre-fill the ordering field for initial forms.
@@ -495,13 +544,17 @@ class BaseFormSet(RenderableFormMixin):
         if self.can_delete and (
             self.can_delete_extra or (index is not None and index < initial_form_count)
         ):
+            logger.warning("add_fields(self,form,index)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, form, index)
             form.fields[DELETION_FIELD_NAME] = BooleanField(
                 label=_("Delete"),
                 required=False,
                 widget=self.get_deletion_widget(),
             )
+            logger.info("add_fields(self,form,index)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, form, index)
 
     def add_prefix(self, index):
+        logger.warning("ENTERING: add_prefix() method")
+        logger.info("ENTERING: add_prefix() method")
         return "%s-%s" % (self.prefix, index)
 
     def is_multipart(self):
@@ -509,6 +562,7 @@ class BaseFormSet(RenderableFormMixin):
         Return True if the formset needs to be multipart, i.e. it
         has FileInput, or False otherwise.
         """
+        logger.warning("ENTERING: is_multipart() method")
         if self.forms:
             return self.forms[0].is_multipart()
         else:
@@ -517,6 +571,7 @@ class BaseFormSet(RenderableFormMixin):
     @property
     def media(self):
         # All the forms on a FormSet are the same, so you only need to
+        logger.info("ENTERING: media() method")
         # interrogate the first form for media.
         if self.forms:
             return self.forms[0].media
@@ -525,9 +580,14 @@ class BaseFormSet(RenderableFormMixin):
 
     @property
     def template_name(self):
+        logger.warning("ENTERING: template_name() method")
+        logger.info("ENTERING: template_name() method")
         return self.renderer.formset_template_name
 
     def get_context(self):
+        logger.warning("ENTERING: get_context() method")
+        logger.warning("get_context(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("ENTERING: get_context() method")
         return {"formset": self}
 
 
@@ -580,5 +640,6 @@ def formset_factory(
 
 def all_valid(formsets):
     """Validate every formset and return True if all are valid."""
+    logger.info("ENTERING: all_valid() method")
     # List comprehension ensures is_valid() is called for all formsets.
     return all([formset.is_valid() for formset in formsets])

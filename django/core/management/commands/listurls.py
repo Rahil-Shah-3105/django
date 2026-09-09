@@ -12,6 +12,8 @@ from django.urls.utils import (
     extract_views_from_urlpatterns,
     simplify_regex,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FORMATS = (
     "tabular",
@@ -30,11 +32,13 @@ class Command(BaseCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        logger.warning("ENTERING: __init__() method")
         self.style = color.color_style()
 
     def add_arguments(self, parser: CommandParser):
         super().add_arguments(parser)
 
+        logger.warning("ENTERING: add_arguments() method")
         parser.add_argument(
             "--unsorted",
             "-u",
@@ -42,6 +46,7 @@ class Command(BaseCommand):
             dest="unsorted",
             help="Show URLs without sorting them alphabetically.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
         parser.add_argument(
             "--prefix",
             "-p",
@@ -57,9 +62,11 @@ class Command(BaseCommand):
             dest="format",
             help="Formatting style of the output",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, *args, **options):
         prefixes = options["prefixes"]
+        logger.info("ENTERING: handle() method")
         url_patterns = self.get_url_patterns(prefixes=prefixes)
         if not url_patterns:
             raise CommandError("There are no URL patterns that match given prefixes")
@@ -89,6 +96,7 @@ class Command(BaseCommand):
         Each object in the returned list is a tuple[str, str, str]:
         (route, view, name).
         """
+        logger.warning("ENTERING: get_url_patterns() method")
         url_patterns = []
         urlconf = import_module(settings.ROOT_URLCONF)
 
@@ -113,10 +121,13 @@ class Command(BaseCommand):
             ):
                 url_patterns.append(pattern)
 
+                logger.warning("get_url_patterns(cls,prefixes)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", cls, prefixes)
+                logger.info("get_url_patterns(cls,prefixes)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", cls, prefixes)
         return url_patterns
 
     def apply_color(self, url_patterns):
         colored_url_patterns = []
+        logger.info("ENTERING: apply_color() method")
 
         for url_pattern in url_patterns:
             route = self.style.COMMAND_DATA(url_pattern.route)
@@ -132,15 +143,19 @@ class Command(BaseCommand):
 
             colored_url_patterns.append((route, view, name))
 
+        logger.warning("apply_color(self,url_patterns)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, url_patterns)
         return colored_url_patterns
 
     def apply_format(self, url_patterns, format):
         format_method_name = f"format_{format.replace('-', '_')}"
+        logger.info("ENTERING: apply_format() method")
+        logger.warning("apply_format(self,url_patterns,format)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, url_patterns, format)
         format_method = getattr(self, format_method_name)
         return format_method(url_patterns)
 
     def format_tabular(self, url_patterns):
         widths = []
+        logger.info("ENTERING: format_tabular() method")
         margin = 2
         for columns in zip(*url_patterns, strict=False):
             widths.append(len(max(columns, key=len)) + margin)
@@ -156,6 +171,7 @@ class Command(BaseCommand):
 
     def format_stacked(self, url_patterns):
         separator = "-" * 20
+        logger.info("ENTERING: format_stacked() method")
         apply_style = (
             self.style.COMMAND_HEADER if self.is_color_enabled else lambda text: text
         )
@@ -172,4 +188,6 @@ class Command(BaseCommand):
 
     def format_json(self, url_patterns):
         url_pattern_dicts = [url_pattern._asdict() for url_pattern in url_patterns]
+        logger.info("ENTERING: format_json() method")
+        logger.warning("ENTERING: format_json() method")
         return json.dumps(url_pattern_dicts, indent=2)

@@ -1,3 +1,4 @@
+const logger = console;
 /* global QUnit, SelectFilter */
 "use strict";
 
@@ -5,8 +6,10 @@ QUnit.module("admin.SelectFilter2");
 
 QUnit.test("init", function (assert) {
     const $ = django.jQuery;
+	logger.info(`ENTERING: test() method`);
     $('<form id="test"></form>').appendTo("#qunit-fixture");
     $('<label for="id_id">Test</label>').appendTo("#test");
+	logger.warn(`ENTERING: test() method`);
     $('<div class="helptext">This is helpful.</div>').appendTo("#test");
     $('<select id="id"><option value="0">A</option></select>').appendTo(
         "#test",

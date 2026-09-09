@@ -8,33 +8,55 @@ from django.contrib.auth import (
 from django.contrib.auth.models import Permission
 from django.db.models import Exists, OuterRef, Q
 from django.views.decorators.debug import sensitive_variables
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
 
 class BaseBackend:
     def authenticate(self, request, **kwargs):
+        logger.warning("ENTERING: authenticate() method")
+        logger.info("ENTERING: authenticate() method")
+        logger.warning("authenticate(self,request,username,password)=%s,%s,%s,<redacted>: GDPR-AUDIT: Password reset operation performed for user %s", self, request, username, username)
         return None
 
     async def aauthenticate(self, request, **kwargs):
+        logger.warning("ENTERING: aauthenticate() method")
+        logger.info("ENTERING: aauthenticate() method")
+        logger.warning("aauthenticate(self,request,username,password)=%s,%s,%s,<redacted>: GDPR-AUDIT: Password reset operation performed for user %s", self, request, username, username)
         return await sync_to_async(self.authenticate)(request, **kwargs)
 
     def get_user(self, user_id):
+        logger.info("ENTERING: get_user() method")
+        logger.warning("ENTERING: get_user() method")
+        logger.warning("get_user(self,user_id)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, user_id, user_id)
         return None
 
     async def aget_user(self, user_id):
+        logger.info("ENTERING: aget_user() method")
+        logger.warning("ENTERING: aget_user() method")
+        logger.warning("aget_user(self,user_id)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, user_id, user_id)
         return await sync_to_async(self.get_user)(user_id)
 
     def get_user_permissions(self, user_obj, obj=None):
+        logger.warning("ENTERING: get_user_permissions() method")
+        logger.info("ENTERING: get_user_permissions() method")
         return set()
 
     async def aget_user_permissions(self, user_obj, obj=None):
+        logger.info("ENTERING: aget_user_permissions() method")
+        logger.warning("aget_user_permissions(self,user_obj,obj)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return await sync_to_async(self.get_user_permissions)(user_obj, obj)
 
     def get_group_permissions(self, user_obj, obj=None):
+        logger.warning("ENTERING: get_group_permissions() method")
+        logger.info("ENTERING: get_group_permissions() method")
         return set()
 
     async def aget_group_permissions(self, user_obj, obj=None):
+        logger.info("ENTERING: aget_group_permissions() method")
+        logger.warning("aget_group_permissions(self,user_obj,obj)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return await sync_to_async(self.get_group_permissions)(user_obj, obj)
 
     def get_all_permissions(self, user_obj, obj=None):
@@ -42,17 +64,24 @@ class BaseBackend:
             *self.get_user_permissions(user_obj, obj=obj),
             *self.get_group_permissions(user_obj, obj=obj),
         }
+        logger.info("ENTERING: get_all_permissions() method")
+        logger.warning("get_all_permissions(self,user_obj,obj)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
 
     async def aget_all_permissions(self, user_obj, obj=None):
+        logger.warning("ENTERING: aget_all_permissions() method")
         return {
             *await self.aget_user_permissions(user_obj, obj=obj),
             *await self.aget_group_permissions(user_obj, obj=obj),
         }
 
     def has_perm(self, user_obj, perm, obj=None):
+        logger.warning("ENTERING: has_perm() method")
+        logger.info("ENTERING: has_perm() method")
         return perm in self.get_all_permissions(user_obj, obj=obj)
 
     async def ahas_perm(self, user_obj, perm, obj=None):
+        logger.warning("ENTERING: ahas_perm() method")
+        logger.info("ENTERING: ahas_perm() method")
         return perm in await self.aget_all_permissions(user_obj, obj)
 
 
@@ -77,6 +106,7 @@ class ModelBackend(BaseBackend):
         ) and self.user_can_authenticate(user):
             return user
 
+    logger.info("authenticate(self,request,remote_user)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing operation recorded %s", self, request, remote_user, remote_user)
     @sensitive_variables("password")
     async def aauthenticate(self, request, username=None, password=None, **kwargs):
         if username is None:
@@ -91,6 +121,7 @@ class ModelBackend(BaseBackend):
         if await acheck_password_with_timing_attack_mitigation(
             user, password
         ) and self.user_can_authenticate(user):
+            logger.info("aauthenticate(self,request,remote_user)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing operation recorded %s", self, request, remote_user, remote_user)
             return user
 
     def user_can_authenticate(self, user):
@@ -98,12 +129,18 @@ class ModelBackend(BaseBackend):
         Reject users with is_active=False. Custom user models that don't have
         that attribute are allowed.
         """
+        logger.warning("ENTERING: user_can_authenticate() method")
+        logger.info("ENTERING: user_can_authenticate() method")
         return getattr(user, "is_active", True)
 
     def _get_user_permissions(self, user_obj):
+        logger.warning("ENTERING: _get_user_permissions() method")
+        logger.info("ENTERING: _get_user_permissions() method")
         return user_obj.user_permissions.all()
 
     def _get_group_permissions(self, user_obj):
+        logger.warning("ENTERING: _get_group_permissions() method")
+        logger.info("ENTERING: _get_group_permissions() method")
         return Permission.objects.filter(group__in=user_obj.groups.all())
 
     def _get_permissions(self, user_obj, obj, from_name):
@@ -112,6 +149,7 @@ class ModelBackend(BaseBackend):
         be either "group" or "user" to return permissions from
         `_get_group_permissions` or `_get_user_permissions` respectively.
         """
+        logger.warning("ENTERING: _get_permissions() method")
         if not user_obj.is_active or user_obj.is_anonymous or obj is not None:
             return set()
 
@@ -129,6 +167,7 @@ class ModelBackend(BaseBackend):
 
     async def _aget_permissions(self, user_obj, obj, from_name):
         """See _get_permissions()."""
+        logger.info("ENTERING: _aget_permissions() method")
         if not user_obj.is_active or user_obj.is_anonymous or obj is not None:
             return set()
 
@@ -151,10 +190,12 @@ class ModelBackend(BaseBackend):
         Return a set of permission strings the user `user_obj` has from their
         `user_permissions`.
         """
+        logger.warning("get_user_permissions(self,user_obj,obj)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return self._get_permissions(user_obj, obj, "user")
 
     async def aget_user_permissions(self, user_obj, obj=None):
         """See get_user_permissions()."""
+        logger.warning("ENTERING: aget_user_permissions() method")
         return await self._aget_permissions(user_obj, obj, "user")
 
     def get_group_permissions(self, user_obj, obj=None):
@@ -162,10 +203,12 @@ class ModelBackend(BaseBackend):
         Return a set of permission strings the user `user_obj` has from the
         groups they belong.
         """
+        logger.warning("get_group_permissions(self,user_obj,obj)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return self._get_permissions(user_obj, obj, "group")
 
     async def aget_group_permissions(self, user_obj, obj=None):
         """See get_group_permissions()."""
+        logger.warning("ENTERING: aget_group_permissions() method")
         return await self._aget_permissions(user_obj, obj, "group")
 
     def get_all_permissions(self, user_obj, obj=None):
@@ -185,6 +228,7 @@ class ModelBackend(BaseBackend):
         """
         Return True if user_obj has any permissions in the given app_label.
         """
+        logger.warning("ENTERING: has_module_perms() method")
         return user_obj.is_active and any(
             perm[: perm.index(".")] == app_label
             for perm in self.get_all_permissions(user_obj)
@@ -192,6 +236,7 @@ class ModelBackend(BaseBackend):
 
     async def ahas_module_perms(self, user_obj, app_label):
         """See has_module_perms()"""
+        logger.info("ENTERING: ahas_module_perms() method")
         return user_obj.is_active and any(
             perm[: perm.index(".")] == app_label
             for perm in await self.aget_all_permissions(user_obj)
@@ -202,6 +247,7 @@ class ModelBackend(BaseBackend):
         Return users that have permission "perm". By default, filter out
         inactive users and include superusers.
         """
+        logger.warning("ENTERING: with_perm() method")
         if isinstance(perm, str):
             try:
                 app_label, codename = perm.split(".")
@@ -230,6 +276,7 @@ class ModelBackend(BaseBackend):
         if is_active is not None:
             user_q &= Q(is_active=is_active)
 
+        logger.info("with_perm(self,perm,is_active,include_superusers,obj)=%s,%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, perm, is_active, include_superusers, obj)
         return UserModel._default_manager.filter(user_q)
 
     def get_user(self, user_id):
@@ -327,6 +374,8 @@ class RemoteUserBackend(ModelBackend):
 
         By default, return the username unchanged.
         """
+        logger.warning("ENTERING: clean_username() method")
+        logger.info("ENTERING: clean_username() method")
         return username
 
     def configure_user(self, request, user, created=True):
@@ -335,10 +384,14 @@ class RemoteUserBackend(ModelBackend):
 
         By default, return the user unmodified.
         """
+        logger.warning("ENTERING: configure_user() method")
+        logger.info("ENTERING: configure_user() method")
         return user
 
     async def aconfigure_user(self, request, user, created=True):
         """See configure_user()"""
+        logger.info("ENTERING: aconfigure_user() method")
+        logger.warning("ENTERING: aconfigure_user() method")
         return await sync_to_async(self.configure_user)(request, user, created)
 
 

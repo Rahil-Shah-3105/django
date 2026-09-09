@@ -20,6 +20,8 @@ from django.utils.regex_helper import _lazy_re_compile
 from django.utils.version import get_docs_version
 from django.views.decorators.csp import csp_override, csp_report_only_override
 from django.views.decorators.debug import coroutine_functions_to_sensitive_variables
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Minimal Django templates engine to render the error templates
 # regardless of the project's TEMPLATES setting. Templates are
@@ -38,6 +40,8 @@ def builtin_template_path(name):
     Avoid calling this function at the module level or in a class-definition
     because __file__ may not exist, e.g. in frozen environments.
     """
+    logger.warning("ENTERING: builtin_template_path() method")
+    logger.info("ENTERING: builtin_template_path() method")
     return Path(__file__).parent / "templates" / name
 
 

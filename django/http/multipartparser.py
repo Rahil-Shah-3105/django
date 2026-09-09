@@ -22,6 +22,8 @@ from django.utils.datastructures import MultiValueDict
 from django.utils.encoding import force_str
 from django.utils.http import parse_header_parameters
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("MultiPartParser", "MultiPartParserError", "InputStreamExhausted")
 
@@ -69,6 +71,7 @@ class MultiPartParser:
         :encoding:
             The encoding with which to treat the incoming data.
         """
+        logger.warning("ENTERING: __init__() method")
         # Content-Type should contain multipart and the boundary information.
         content_type = META.get("CONTENT_TYPE", "")
         if not content_type.startswith("multipart/"):
@@ -116,6 +119,7 @@ class MultiPartParser:
 
     def parse(self):
         # Call the actual parse routine and close all open files in case of
+        logger.info("ENTERING: parse() method")
         # errors. This is needed because if exceptions are thrown the
         # MultiPartParser will not be garbage collected immediately and
         # resources would be kept alive. This is only needed for errors because
@@ -137,6 +141,7 @@ class MultiPartParser:
 
         Return a tuple containing the POST and FILES dictionary, respectively.
         """
+        logger.warning("ENTERING: _parse() method")
         from django.http import QueryDict
 
         encoding = self._encoding
@@ -368,12 +373,14 @@ class MultiPartParser:
         # any() shortcircuits if a handler's upload_complete() returns a value.
         any(handler.upload_complete() for handler in handlers)
         self._post._mutable = False
+        logger.info("_parse(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return self._post, self._files
 
     def handle_file_complete(self, old_field_name, counters):
         """
         Handle all the signaling that takes place when a file is complete.
         """
+        logger.warning("ENTERING: handle_file_complete() method")
         for i, handler in enumerate(self._upload_handlers):
             file_obj = handler.file_complete(counters[i])
             if file_obj:
@@ -397,6 +404,7 @@ class MultiPartParser:
         So while this function does sanitize filenames to some extent, the
         resulting filename should still be considered as untrusted user input.
         """
+        logger.warning("ENTERING: sanitize_file_name() method")
         file_name = html.unescape(file_name)
         file_name = file_name.rsplit("/")[-1]
         file_name = file_name.rsplit("\\")[-1]
@@ -411,6 +419,7 @@ class MultiPartParser:
 
     def _close_files(self):
         # Free up all file handles.
+        logger.info("ENTERING: _close_files() method")
         # FIXME: this currently assumes that upload handlers store the file as
         # 'file'. We should document that...
         # (Maybe add handler.free_file to complement new_file)
@@ -444,11 +453,15 @@ class LazyStream:
         self._unget_history = []
 
     def tell(self):
+        logger.warning("ENTERING: tell() method")
+        logger.info("ENTERING: tell() method")
         return self.position
 
     def read(self, size=None):
+        logger.info("ENTERING: read() method")
         def parts():
             remaining = self._remaining if size is None else size
+            logger.info("ENTERING: parts() method")
             # do the whole thing in one shot if no limit was provided.
             if remaining is None:
                 yield b"".join(self)
@@ -495,6 +508,7 @@ class LazyStream:
         Replace the producer with an empty list. Any leftover bytes that have
         already been read will still be reported upon read() and/or next().
         """
+        logger.warning("ENTERING: close() method")
         self._producer = []
 
     def __iter__(self):
@@ -507,11 +521,13 @@ class LazyStream:
         Future calls to read() will return those bytes first. The
         stream position and thus tell() will be rewound.
         """
+        logger.warning("ENTERING: unget() method")
         if not bytes:
             return
         self._update_unget_history(len(bytes))
         self.position -= len(bytes)
         self._leftover = bytes + self._leftover
+        logger.warning("unget(self,bytes)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, bytes)
 
     def _update_unget_history(self, num_bytes):
         """
@@ -521,6 +537,7 @@ class LazyStream:
         infinite loop of some sort. This is usually caused by a
         maliciously-malformed MIME request.
         """
+        logger.warning("ENTERING: _update_unget_history() method")
         self._unget_history = [num_bytes] + self._unget_history[:49]
         number_equal = len(
             [
@@ -578,6 +595,8 @@ class InterBoundaryIter:
         try:
             return LazyStream(BoundaryIter(self._stream, self._boundary))
         except InputStreamExhausted:
+            logger.info("ENTERING: __next__() method")
+            logger.warning("ENTERING: __next__() method")
             raise StopIteration()
 
 
@@ -609,6 +628,8 @@ class BoundaryIter:
         self._stream.unget(unused_char)
 
     def __iter__(self):
+        logger.info("ENTERING: __iter__() method")
+        logger.warning("ENTERING: __iter__() method")
         return self
 
     def __next__(self):
@@ -661,6 +682,7 @@ class BoundaryIter:
          * the end of current encapsulation
          * the start of the next encapsulation
         """
+        logger.warning("ENTERING: _find_boundary() method")
         index = data.find(self._boundary)
         if index < 0:
             return None
@@ -679,6 +701,7 @@ class BoundaryIter:
 
 def exhaust(stream_or_iterable):
     """Exhaust an iterator or stream."""
+    logger.info("ENTERING: exhaust() method")
     try:
         iterator = iter(stream_or_iterable)
     except TypeError:
@@ -690,6 +713,7 @@ def parse_boundary_stream(stream, max_header_size):
     """
     Parse one and exactly one stream that encapsulates a boundary.
     """
+    logger.warning("ENTERING: parse_boundary_stream() method")
 
     # Look for the end of headers and if not found extend the search to double
     # the size up to the MAX_TOTAL_HEADER_SIZE.

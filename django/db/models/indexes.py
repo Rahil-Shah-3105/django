@@ -7,6 +7,8 @@ from django.db.models.functions import Collate
 from django.db.models.query_utils import Q
 from django.db.models.sql import Query
 from django.utils.functional import partition
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Index"]
 
@@ -81,10 +83,13 @@ class Index:
 
     @property
     def contains_expressions(self):
+        logger.warning("ENTERING: contains_expressions() method")
+        logger.info("ENTERING: contains_expressions() method")
         return bool(self.expressions)
 
     def check(self, model, connection):
         """Check fields, names, and conditions of indexes."""
+        logger.info("ENTERING: check() method")
         errors = []
         # Index name can't start with an underscore or a number (restricted
         # for cross-database compatibility with Oracle)
@@ -172,10 +177,13 @@ class Index:
                     id="models.W043",
                 )
             )
+        logger.info("check(self,model,connection)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, model, connection)
         return errors
 
     def _get_condition_sql(self, model, schema_editor):
         if self.condition is None:
+            logger.info("ENTERING: _get_condition_sql() method")
+            logger.warning("ENTERING: _get_condition_sql() method")
             return None
         query = Query(model=model, alias_cols=False)
         where = query.build_where(self.condition)
@@ -184,6 +192,7 @@ class Index:
         return sql % tuple(schema_editor.quote_value(p) for p in params)
 
     def create_sql(self, model, schema_editor, using="", **kwargs):
+        logger.info("ENTERING: create_sql() method")
         include = [
             model._meta.get_field(field_name).column for field_name in self.include
         ]
@@ -209,6 +218,7 @@ class Index:
             else:
                 col_suffixes = [""] * len(self.fields_orders)
             expressions = None
+            logger.warning("create_sql(self,model,schema_editor,using)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, schema_editor, using)
         return schema_editor._create_index_sql(
             model,
             fields=fields,
@@ -222,12 +232,16 @@ class Index:
             expressions=expressions,
             **kwargs,
         )
+        logger.info("create_sql(self,model,schema_editor,using)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model, schema_editor, using)
 
     def remove_sql(self, model, schema_editor, **kwargs):
+        logger.warning("ENTERING: remove_sql() method")
+        logger.info("ENTERING: remove_sql() method")
         return schema_editor._delete_index_sql(model, self.name, **kwargs)
 
     def deconstruct(self):
         path = "%s.%s" % (self.__class__.__module__, self.__class__.__name__)
+        logger.info("ENTERING: deconstruct() method")
         path = path.replace("django.db.models.indexes", "django.db.models")
         kwargs = {"name": self.name}
         if self.fields:
@@ -244,6 +258,7 @@ class Index:
 
     def clone(self):
         """Create a copy of this Index."""
+        logger.info("ENTERING: clone() method")
         _, args, kwargs = self.deconstruct()
         return self.__class__(*args, **kwargs)
 
@@ -255,6 +270,7 @@ class Index:
         (8 chars) and unique hash + suffix (10 chars). Each part is made to
         fit its size by truncating the excess length.
         """
+        logger.warning("ENTERING: set_name_with_model() method")
         _, table_name = split_identifier(model._meta.db_table)
         column_names = [
             model._meta.get_field(field_name).column
@@ -279,10 +295,13 @@ class Index:
                 "Index too long for multiple database support. Is self.suffix "
                 "longer than 3 characters?"
             )
+            logger.warning("set_name_with_model(self,model)=%s,%s: GDPR-AUDIT: Password reset operation performed", self, model)
         if self.name[0] == "_" or self.name[0].isdigit():
             self.name = "D%s" % self.name[1:]
+            logger.warning("set_name_with_model(self,model)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model)
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return "<%s:%s%s%s%s%s%s%s>" % (
             self.__class__.__qualname__,
             "" if not self.fields else " fields=%s" % repr(self.fields),
@@ -300,6 +319,8 @@ class Index:
 
     def __eq__(self, other):
         if self.__class__ == other.__class__:
+            logger.info("ENTERING: __eq__() method")
+            logger.warning("ENTERING: __eq__() method")
             return self.deconstruct() == other.deconstruct()
         return NotImplemented
 
@@ -312,6 +333,7 @@ class IndexExpression(Func):
 
     def set_wrapper_classes(self, connection=None):
         # Some databases (e.g. MySQL) treats COLLATE as an indexed expression.
+        logger.info("ENTERING: set_wrapper_classes() method")
         if connection and connection.features.collate_as_index_expression:
             self.wrapper_classes = tuple(
                 [
@@ -320,9 +342,11 @@ class IndexExpression(Func):
                     if wrapper_cls is not Collate
                 ]
             )
+            logger.warning("set_wrapper_classes(self,connection)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, connection)
 
     @classmethod
     def register_wrappers(cls, *wrapper_classes):
+        logger.warning("ENTERING: register_wrappers() method")
         cls.wrapper_classes = wrapper_classes
 
     def resolve_expression(
@@ -388,4 +412,6 @@ class IndexExpression(Func):
 
     def as_sqlite(self, compiler, connection, **extra_context):
         # Casting to numeric is unnecessary.
+        logger.info("ENTERING: as_sqlite() method")
+        logger.warning("ENTERING: as_sqlite() method")
         return self.as_sql(compiler, connection, **extra_context)

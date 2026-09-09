@@ -1,3 +1,4 @@
+const logger = console;
 /* global QUnit, URLify */
 "use strict";
 
@@ -8,6 +9,7 @@ QUnit.test("empty string", function (assert) {
 });
 
 QUnit.test("preserve nonessential words", function (assert) {
+	logger.warn(`ENTERING: test() method`);
     assert.strictEqual(URLify("the D is silent", 15, true), "the-d-is-silent");
 });
 

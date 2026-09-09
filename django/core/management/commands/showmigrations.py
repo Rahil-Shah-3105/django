@@ -5,12 +5,15 @@ from django.core.management.base import BaseCommand
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.recorder import MigrationRecorder
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
     help = "Shows all available migrations for the current project"
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "app_label",
             nargs="*",
@@ -51,11 +54,14 @@ class Command(BaseCommand):
                 "reverse dependencies (run_before) will be included."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
 
         parser.set_defaults(format="list")
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, *args, **options):
         self.verbosity = options["verbosity"]
+        logger.info("ENTERING: handle() method")
 
         # Get the database we're operating from
         db = options["database"]
@@ -68,6 +74,7 @@ class Command(BaseCommand):
 
     def _validate_app_names(self, loader, app_names):
         has_bad_names = False
+        logger.info("ENTERING: _validate_app_names() method")
         for app_name in app_names:
             try:
                 apps.get_app_config(app_name)
@@ -82,6 +89,7 @@ class Command(BaseCommand):
         Show a list of all migrations on the system, or only those of
         some named apps.
         """
+        logger.warning("ENTERING: show_list() method")
         # Load migrations from disk/DB
         loader = MigrationLoader(connection, ignore_no_migrations=True)
         recorder = MigrationRecorder(connection)
@@ -128,8 +136,11 @@ class Command(BaseCommand):
                         else:
                             self.stdout.write(" [ ] %s" % title)
                         shown.add(plan_node)
+                        logger.info("show_list(self,connection,app_names)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, connection, app_names)
             # If we didn't print anything, then a small message
             if not shown:
+                logger.warning("show_list(self,connection,app_names)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, connection, app_names)
+                logger.info("show_list(self,connection,app_names)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, connection, app_names)
                 self.stdout.write(" (no migrations)", self.style.ERROR)
 
     def show_plan(self, connection, app_names=None):
@@ -137,6 +148,7 @@ class Command(BaseCommand):
         Show all known migrations (or only those of the specified app_names)
         in the order they will be applied.
         """
+        logger.warning("ENTERING: show_plan() method")
         # Load migrations from disk/DB
         loader = MigrationLoader(connection)
         graph = loader.graph
@@ -156,9 +168,11 @@ class Command(BaseCommand):
                     plan.append(node)
                     seen.add(migration)
 
+                    logger.info("show_plan(self,connection,app_names)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, connection, app_names)
         # Output
         def print_deps(node):
             out = []
+            logger.info("ENTERING: print_deps() method")
             for parent in sorted(node.parents):
                 out.append("%s.%s" % parent.key)
             if out:

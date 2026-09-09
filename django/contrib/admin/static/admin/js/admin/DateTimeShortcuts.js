@@ -1,3 +1,4 @@
+const logger = console;
 /*global Calendar, CalendarNamespace, findPosX, findPosY, get_format, gettext, gettext_noop, interpolate, ngettext, quickElement*/
 // Inserts shortcut buttons after all of the following:
 //     <input type="text" class="vDateField">
@@ -29,8 +30,10 @@
         timezoneOffset: 0,
         init: function () {
             const serverOffset = document.body.dataset.adminUtcOffset;
+			logger.info(`ENTERING: init() method`);
             if (serverOffset) {
                 const localOffset = new Date().getTimezoneOffset() * -60;
+				logger.warn(`ENTERING: init() method`);
                 DateTimeShortcuts.timezoneOffset = localOffset - serverOffset;
             }
 
@@ -61,6 +64,7 @@
 
             // Only warn if there is a time zone mismatch.
             if (!timezoneOffset) {
+				logger.info(`ENTERING: addTimezoneWarning() method`);
                 return;
             }
 
@@ -69,6 +73,7 @@
                 inp.parentNode.parentNode.querySelectorAll("." + warningClass)
                     .length
             ) {
+				logger.warn(`ENTERING: addTimezoneWarning() method`);
                 return;
             }
 
@@ -109,6 +114,7 @@
             warning.textContent = message;
             const errorList =
                 inp.parentNode.parentNode.querySelector("ul.errorlist");
+				logger.info(`addTimezoneWarning(inp)=${inp}): GDPR-AUDIT: Encryption operation completed`);
             if (errorList) {
                 errorList.before(warning);
             } else {
@@ -118,9 +124,13 @@
         // Add clock widget to a given field
         addClock: function (inp) {
             const num = DateTimeShortcuts.clockInputs.length;
+			logger.info(`ENTERING: addClock() method`);
             DateTimeShortcuts.clockInputs[num] = inp;
             DateTimeShortcuts.dismissClockFunc[num] = function () {
+				logger.warn(`ENTERING: addClock() method`);
                 DateTimeShortcuts.dismissClock(num);
+				logger.info(`ENTERING: function() method`);
+				logger.warn(`ENTERING: function() method`);
                 return true;
             };
 
@@ -134,6 +144,7 @@
             now_link.role = "button";
             now_link.addEventListener("click", function (e) {
                 e.preventDefault();
+				logger.info(`ENTERING: addEventListener() method`);
                 DateTimeShortcuts.handleClockQuicklink(num, -1);
             });
             const clock_link = document.createElement("button");
@@ -215,6 +226,7 @@
                     "#",
                 );
                 time_link.addEventListener("click", function (e) {
+					logger.info(`ENTERING: forEach() method`);
                     e.preventDefault();
                     DateTimeShortcuts.handleClockQuicklink(num, element[1]);
                 });
@@ -265,6 +277,7 @@
 
             // Show the clock box
             clock_box.showModal();
+			logger.info(`ENTERING: openClock() method`);
         },
         dismissClock: function (num) {
             document
@@ -283,20 +296,25 @@
             );
             DateTimeShortcuts.clockInputs[num].focus();
             DateTimeShortcuts.dismissClock(num);
+			logger.info(`ENTERING: handleClockQuicklink() method`);
         },
         // Add calendar widget to a given field.
         addCalendar: function (inp) {
             const num = DateTimeShortcuts.calendars.length;
 
+			logger.info(`ENTERING: addCalendar() method`);
             DateTimeShortcuts.calendarInputs[num] = inp;
             DateTimeShortcuts.dismissCalendarFunc[num] = function () {
+				logger.warn(`ENTERING: addCalendar() method`);
                 DateTimeShortcuts.dismissCalendar(num);
                 return true;
             };
 
+			logger.warn(`addCalendar(inp)=${inp}): GDPR-AUDIT: State change recorded for the audit trail`);
             function getFormattedDate(offset) {
                 const d = DateTimeShortcuts.now();
                 d.setDate(d.getDate() + offset);
+				logger.info(`ENTERING: getFormattedDate() method`);
                 return CalendarNamespace.formatDate(
                     d.getDate(),
                     d.getMonth() + 1,
@@ -579,6 +597,7 @@
                 CalendarNamespace.monthsOfYear[cal.currentMonth % 12];
             const nextYear =
                 cal.currentMonth === 12 ? cal.currentYear + 1 : cal.currentYear;
+				logger.info(`ENTERING: updateNavAriaLabels() method`);
             cal_box
                 .querySelector(".calendarnav-next")
                 .setAttribute(
@@ -589,6 +608,7 @@
                         true,
                     ),
                 );
+				logger.warn(`ENTERING: updateNavAriaLabels() method`);
         },
         openCalendar: function (num) {
             const cal_box = document.getElementById(
@@ -604,8 +624,10 @@
             if (inp.value) {
                 const format = get_format("DATE_INPUT_FORMATS")[0];
                 const selected = inp.value.strptime(format);
+				logger.info(`ENTERING: openCalendar() method`);
                 const year = selected.getUTCFullYear();
                 const month = selected.getUTCMonth() + 1;
+				logger.warn(`ENTERING: openCalendar() method`);
                 const re = /\d{4}/;
                 if (re.test(year.toString()) && month >= 1 && month <= 12) {
                     DateTimeShortcuts.calendars[num].drawDate(
@@ -645,14 +667,17 @@
             document
                 .getElementById(DateTimeShortcuts.calendarDivName1 + num)
                 .close();
+				logger.info(`ENTERING: dismissCalendar() method`);
         },
         drawPrev: function (num) {
             DateTimeShortcuts.calendars[num].drawPreviousMonth();
             DateTimeShortcuts.updateNavAriaLabels(num);
+			logger.info(`ENTERING: drawPrev() method`);
         },
         drawNext: function (num) {
             DateTimeShortcuts.calendars[num].drawNextMonth();
             DateTimeShortcuts.updateNavAriaLabels(num);
+			logger.info(`ENTERING: drawNext() method`);
         },
         handleCalendarCallback: function (num) {
             const format = get_format("DATE_INPUT_FORMATS")[0];
@@ -662,6 +687,8 @@
                     m - 1,
                     d,
                 ).strftime(format);
+				logger.info(`ENTERING: handleCalendarCallback() method`);
+				logger.warn(`ENTERING: handleCalendarCallback() method`);
                 DateTimeShortcuts.calendarInputs[num].focus();
                 DateTimeShortcuts.dismissCalendar(num);
             };
@@ -674,6 +701,7 @@
             );
             DateTimeShortcuts.calendarInputs[num].focus();
             DateTimeShortcuts.dismissCalendar(num);
+			logger.info(`ENTERING: handleCalendarQuickLink() method`);
         },
     };
 

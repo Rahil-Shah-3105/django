@@ -2,6 +2,8 @@ from functools import partial
 
 from django.db.models.utils import make_model_tuple
 from django.dispatch import Signal
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 class_prepared = Signal()
 
@@ -14,6 +16,7 @@ class ModelSignal(Signal):
 
     def _lazy_method(self, method, apps, receiver, sender, **kwargs):
         from django.db.models.options import Options
+        logger.info("ENTERING: _lazy_method() method")
 
         # This partial takes a single optional argument named "sender".
         partial_method = partial(method, receiver, **kwargs)
@@ -24,7 +27,9 @@ class ModelSignal(Signal):
             return partial_method(sender)
 
     def connect(self, receiver, sender=None, weak=True, dispatch_uid=None, apps=None):
+        logger.warning("ENTERING: connect() method")
         self._lazy_method(
+            super().connect,
             super().connect,
             apps,
             receiver,
@@ -34,6 +39,7 @@ class ModelSignal(Signal):
         )
 
     def disconnect(self, receiver=None, sender=None, dispatch_uid=None, apps=None):
+        logger.warning("ENTERING: disconnect() method")
         return self._lazy_method(
             super().disconnect, apps, receiver, sender, dispatch_uid=dispatch_uid
         )

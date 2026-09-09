@@ -3,6 +3,8 @@ import socket
 from django.core.mail import mail_admins, mail_managers, send_mail
 from django.core.management.base import BaseCommand
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -13,6 +15,7 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "email",
             nargs="*",
@@ -28,6 +31,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Send a test email to the addresses specified in settings.ADMINS.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--using",
             default=None,
@@ -36,9 +40,11 @@ class Command(BaseCommand):
                 "Defaults to 'default'."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def handle(self, *args, using=None, **kwargs):
         subject = "Test email from %s on %s" % (socket.gethostname(), timezone.now())
+        logger.info("ENTERING: handle() method")
 
         send_mail(
             subject=subject,

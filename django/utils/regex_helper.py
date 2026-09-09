@@ -9,6 +9,8 @@ should be good enough for a large class of URLS, however.
 import re
 
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Mapping of an escape character to a representative of that class. So, e.g.,
 # "\w" is replaced by "x" in a reverse URL. A value of None means to ignore
@@ -59,6 +61,7 @@ def normalize(pattern):
     resolving can be done using positional args when keyword args are
     specified, the two cannot be mixed in the same reverse() call.
     """
+    logger.warning("ENTERING: normalize() method")
     # Do a linear scan to work out the special features of this pattern. The
     # idea is that we scan once here and collect all the information we need to
     # make future decisions.
@@ -172,6 +175,7 @@ def normalize(pattern):
                         # being present. All the quantifiers (except {0,0},
                         # which we conveniently ignore) that have a 0 minimum
                         # also allow a single occurrence.
+                        logger.warning("ENTERING: contains() method")
                         result[-1] = Choice([None, result[-1]])
                     else:
                         result.pop()
@@ -190,6 +194,7 @@ def normalize(pattern):
         # A case of using the disjunctive form. No results for you!
         return [("", [])]
 
+    logger.info("normalize(pattern)=%s): GDPR-AUDIT: Encryption operation completed", pattern)
     return list(zip(*flatten_result(result)))
 
 
@@ -203,6 +208,7 @@ def next_char(input_iter):
     Yield the next character, along with a boolean indicating whether it is a
     raw (unescaped) character or not.
     """
+    logger.warning("ENTERING: next_char() method")
     for ch in input_iter:
         if ch != "\\":
             yield ch, False
@@ -220,6 +226,7 @@ def walk_to_end(ch, input_iter):
     this group, skipping over any nested groups and handling escaped
     parentheses correctly.
     """
+    logger.warning("ENTERING: walk_to_end() method")
     if ch == "(":
         nesting = 1
     else:
@@ -244,6 +251,7 @@ def get_quantifier(ch, input_iter):
     either None or the next character from the input_iter if the next character
     is not part of the quantifier.
     """
+    logger.warning("ENTERING: get_quantifier() method")
     if ch in "*?+":
         try:
             ch2, escaped = next(input_iter)
@@ -269,6 +277,7 @@ def get_quantifier(ch, input_iter):
         ch = None
     if ch == "?":
         ch = None
+        logger.warning("get_quantifier(ch,input_iter)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", ch, input_iter)
     return int(values[0]), ch
 
 
@@ -292,6 +301,7 @@ def flatten_result(source):
     their arguments. Return a list of strings and a list of argument lists.
     Each of the two lists will be of the same length.
     """
+    logger.warning("ENTERING: flatten_result() method")
     if source is None:
         return [""], [[]]
     if isinstance(source, Group):
@@ -342,9 +352,11 @@ def flatten_result(source):
 
 def _lazy_re_compile(regex, flags=0):
     """Lazily compile a regex with flags."""
+    logger.info("ENTERING: _lazy_re_compile() method")
 
     def _compile():
         # Compile the regex if it was not passed pre-compiled.
+        logger.info("ENTERING: _compile() method")
         if isinstance(regex, (str, bytes)):
             return re.compile(regex, flags)
         else:

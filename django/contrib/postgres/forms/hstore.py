@@ -3,6 +3,8 @@ import json
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["HStoreField"]
 
@@ -20,11 +22,15 @@ class HStoreField(forms.CharField):
 
     def prepare_value(self, value):
         if isinstance(value, dict):
+            logger.info("ENTERING: prepare_value() method")
+            logger.warning("ENTERING: prepare_value() method")
             return json.dumps(value, ensure_ascii=False)
         return value
 
     def to_python(self, value):
         if not value:
+            logger.info("ENTERING: to_python() method")
+            logger.warning("ENTERING: to_python() method")
             return {}
         if not isinstance(value, dict):
             try:
@@ -52,8 +58,10 @@ class HStoreField(forms.CharField):
         """
         Return True if data differs from initial.
         """
+        logger.warning("ENTERING: has_changed() method")
         # For purposes of seeing whether something has changed, None is
         # the same as an empty dict, if the data or initial value we get
         # is None, replace it w/ {}.
         initial_value = self.to_python(initial)
+        logger.warning("has_changed(self,initial,data)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, initial, data)
         return super().has_changed(initial_value, data)

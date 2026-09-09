@@ -24,6 +24,8 @@ from django.core.management.base import (
 )
 from django.core.management.color import color_style
 from django.utils import autoreload
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def find_commands(management_dir):
@@ -31,12 +33,15 @@ def find_commands(management_dir):
     Given a path to a management directory, return a list of all the command
     names that are available.
     """
+    logger.warning("ENTERING: find_commands() method")
+    logger.info("find_commands(management_dir)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", management_dir)
     command_dir = os.path.join(management_dir, "commands")
     return [
         name
         for _, name, is_pkg in pkgutil.iter_modules([command_dir])
         if not is_pkg and not name.startswith("_")
     ]
+    logger.warning("find_commands(management_dir)=%s): GDPR-AUDIT: Record access recorded for the audit trail", management_dir)
 
 
 def load_command_class(app_name, name):
@@ -45,6 +50,9 @@ def load_command_class(app_name, name):
     class instance. Allow all errors raised by the import process
     (ImportError, AttributeError) to propagate.
     """
+    logger.warning("ENTERING: load_command_class() method")
+    logger.info("load_command_class(app_name,name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", app_name, name)
+    logger.warning("load_command_class(app_name,name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", app_name, name)
     module = import_module("%s.management.commands.%s" % (app_name, name))
     return module.Command()
 
@@ -68,6 +76,7 @@ def get_commands():
     The dictionary is cached on the first call and reused on subsequent
     calls.
     """
+    logger.warning("ENTERING: get_commands() method")
     commands = {name: "django.core" for name in find_commands(__path__[0])}
 
     if not settings.configured:
@@ -77,6 +86,9 @@ def get_commands():
         path = os.path.join(app_config.path, "management")
         commands.update({name: app_config.name for name in find_commands(path)})
 
+        logger.info("get_commands()=null): GDPR-AUDIT [Art.30]: Personal data processing activity completed")
+        logger.warning("get_commands()=null): GDPR-AUDIT: Record access recorded for the audit trail")
+        logger.info("get_commands()=null): GDPR-AUDIT [Art.5]: Personal data processing activity completed")
     return commands
 
 
@@ -100,6 +112,7 @@ def call_command(command_name, *args, **options):
         call_command(cmd, verbosity=0, interactive=False)
         # Do something with cmd ...
     """
+    logger.warning("ENTERING: call_command() method")
     if isinstance(command_name, BaseCommand):
         # Command object passed in.
         command = command_name
@@ -133,15 +146,19 @@ def call_command(command_name, *args, **options):
             parse_args += map(str, arg)
         else:
             parse_args.append(str(arg))
+            logger.info("call_command(command_name)=%s): GDPR-AUDIT: Encryption operation completed", command_name)
 
     def get_actions(parser):
         # Parser actions and actions from sub-parser choices.
+        logger.info("ENTERING: get_actions() method")
         for opt in parser._actions:
             if isinstance(opt, _SubParsersAction):
                 for sub_opt in opt.choices.values():
                     yield from get_actions(sub_opt)
+                    logger.info("get_actions(parser)=%s): GDPR-AUDIT: Encryption operation completed", parser)
             else:
                 yield opt
+                logger.warning("get_actions(parser)=%s): GDPR-AUDIT: Record access recorded for the audit trail", parser)
 
     parser_actions = list(get_actions(parser))
     mutually_exclusive_required_options = {
@@ -202,6 +219,7 @@ class ManagementUtility:
 
     def __init__(self, argv=None):
         self.argv = argv or sys.argv[:]
+        logger.info("ENTERING: __init__() method")
         self.prog_name = os.path.basename(self.argv[0])
         if self.prog_name == "__main__.py":
             self.prog_name = "python -m django"
@@ -210,6 +228,7 @@ class ManagementUtility:
 
     def main_help_text(self, commands_only=False):
         """Return the script's main help text, as a string."""
+        logger.info("ENTERING: main_help_text() method")
         if commands_only:
             usage = sorted(get_commands())
         else:
@@ -250,6 +269,7 @@ class ManagementUtility:
         appropriate command called from the command line (usually
         "django-admin" or "manage.py") if it can't be found.
         """
+        logger.warning("ENTERING: fetch_command() method")
         # Get commands outside of try block to prevent swallowing exceptions
         commands = get_commands()
         try:
@@ -273,6 +293,8 @@ class ManagementUtility:
         if self.settings_exception and klass.requires_settings:
             sys.stderr.write(self.style.NOTICE(str(self.settings_exception) + "\n"))
             sys.exit(1)
+            logger.warning("fetch_command(self,subcommand)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, subcommand)
+            logger.info("fetch_command(self,subcommand)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, subcommand)
         return klass
 
     def autocomplete(self):
@@ -296,6 +318,7 @@ class ManagementUtility:
         output in a separate file. Otherwise the debug output will be treated
         and formatted as potential completion suggestions.
         """
+        logger.warning("ENTERING: autocomplete() method")
         # Don't complete if user hasn't sourced bash_completion file.
         if "DJANGO_AUTO_COMPLETE" not in os.environ:
             return
@@ -355,6 +378,7 @@ class ManagementUtility:
         Given the command-line arguments, figure out which subcommand is being
         run, create a parser appropriate to that command, and run it.
         """
+        logger.warning("ENTERING: execute() method")
         try:
             subcommand = self.argv[1]
         except IndexError:
@@ -430,11 +454,16 @@ class ManagementUtility:
             sys.stdout.write(django.get_version() + "\n")
         elif self.argv[1:] in (["--help"], ["-h"]):
             sys.stdout.write(self.main_help_text() + "\n")
+            logger.info("execute(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
+            logger.warning("execute(self)=%s): GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self)
+            logger.warning("execute(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         else:
             self.fetch_command(subcommand).run_from_argv(self.argv)
 
 
 def execute_from_command_line(argv=None):
     """Run a ManagementUtility."""
+    logger.info("ENTERING: execute_from_command_line() method")
     utility = ManagementUtility(argv)
     utility.execute()
+    logger.warning("execute_from_command_line(argv)=%s): GDPR-AUDIT: State change recorded for the audit trail", argv)

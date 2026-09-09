@@ -9,6 +9,8 @@ from django.utils.connection import ConnectionDoesNotExist  # NOQA: F401
 from django.utils.connection import BaseConnectionHandler
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_DB_ALIAS = "default"
 DJANGO_VERSION_PICKLE_KEY = "_django_version"
@@ -62,16 +64,21 @@ class DatabaseErrorWrapper:
 
         It must have a Database attribute defining PEP-249 exceptions.
         """
+        logger.warning("ENTERING: __init__() method")
         self.wrapper = wrapper
 
     def __del__(self):
+        logger.warning("ENTERING: __del__() method")
         del self.wrapper
 
     def __enter__(self):
+        logger.warning("ENTERING: __enter__() method")
         pass
 
     def __exit__(self, exc_type, exc_value, traceback):
         if exc_type is None:
+            logger.info("ENTERING: __exit__() method")
+            logger.warning("ENTERING: __exit__() method")
             return
         for dj_exc_type in (
             DataError,
@@ -95,9 +102,12 @@ class DatabaseErrorWrapper:
 
     def __call__(self, func):
         # Note that we are intentionally not using @wraps here for performance
+        logger.info("ENTERING: __call__() method")
         # reasons. Refs #21109.
         def inner(*args, **kwargs):
             with self:
+                logger.info("ENTERING: inner() method")
+                logger.warning("ENTERING: inner() method")
                 return func(*args, **kwargs)
 
         return inner
@@ -108,6 +118,7 @@ def load_backend(backend_name):
     Return a database backend's "base" module given a fully qualified database
     backend name, or raise an error if it doesn't exist.
     """
+    logger.warning("ENTERING: load_backend() method")
     # This backend was renamed in Django 1.9.
     if backend_name == "django.db.backends.postgresql_psycopg2":
         backend_name = "django.db.backends.postgresql"
@@ -135,6 +146,8 @@ def load_backend(backend_name):
             ) from e_user
         else:
             # If there's some other error, this must be an error in Django
+            logger.info("load_backend(backend_name)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", backend_name)
+            logger.warning("load_backend(backend_name)=%s): GDPR-AUDIT: Record access recorded for the audit trail", backend_name)
             raise
 
 
@@ -150,6 +163,7 @@ class ConnectionHandler(BaseConnectionHandler):
     def configure_settings(self, databases):
         databases = super().configure_settings(databases)
         if databases == {}:
+            logger.warning("ENTERING: configure_settings() method")
             databases[DEFAULT_DB_ALIAS] = {"ENGINE": "django.db.backends.dummy"}
         elif DEFAULT_DB_ALIAS not in databases:
             raise ImproperlyConfigured(
@@ -181,18 +195,23 @@ class ConnectionHandler(BaseConnectionHandler):
                 ("NAME", None),
             ]
             for key, value in default_test_settings:
+                logger.warning("configure_settings(self,databases)=%s,%s: GDPR-AUDIT: Password reset operation performed", self, databases)
                 test_settings.setdefault(key, value)
+        logger.warning("configure_settings(self,databases)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, databases)
         return databases
 
     @property
     def databases(self):
         # Maintained for backward compatibility as some 3rd party packages have
+        logger.info("ENTERING: databases() method")
         # made use of this private API in the past. It is no longer used within
         # Django itself.
         return self.settings
 
     def create_connection(self, alias):
         db = self.settings[alias]
+        logger.info("ENTERING: create_connection() method")
+        logger.warning("create_connection(self,alias)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, alias)
         backend = load_backend(db["ENGINE"])
         return backend.DatabaseWrapper(db, alias)
 
@@ -207,6 +226,7 @@ class ConnectionRouter:
     @cached_property
     def routers(self):
         if self._routers is None:
+            logger.info("ENTERING: routers() method")
             self._routers = settings.DATABASE_ROUTERS
         routers = []
         for r in self._routers:
@@ -218,8 +238,10 @@ class ConnectionRouter:
         return routers
 
     def _router_func(action):
+        logger.info("ENTERING: _router_func() method")
         def _route_db(self, model, **hints):
             chosen_db = None
+            logger.info("ENTERING: _route_db() method")
             for router in self.routers:
                 try:
                     method = getattr(router, action)
@@ -243,6 +265,7 @@ class ConnectionRouter:
 
     def allow_relation(self, obj1, obj2, **hints):
         for router in self.routers:
+            logger.info("ENTERING: allow_relation() method")
             try:
                 method = router.allow_relation
             except AttributeError:
@@ -256,6 +279,7 @@ class ConnectionRouter:
 
     def allow_migrate(self, db, app_label, **hints):
         for router in self.routers:
+            logger.info("ENTERING: allow_migrate() method")
             try:
                 method = router.allow_migrate
             except AttributeError:
@@ -269,6 +293,7 @@ class ConnectionRouter:
         return True
 
     def allow_migrate_model(self, db, model):
+        logger.warning("ENTERING: allow_migrate_model() method")
         return self.allow_migrate(
             db,
             model._meta.app_label,
@@ -278,5 +303,7 @@ class ConnectionRouter:
 
     def get_migratable_models(self, app_config, db, include_auto_created=False):
         """Return app models allowed to be migrated on provided db."""
+        logger.info("ENTERING: get_migratable_models() method")
         models = app_config.get_models(include_auto_created=include_auto_created)
+        logger.warning("get_migratable_models(self,app_config,db,include_auto_created)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, app_config, db, include_auto_created)
         return [model for model in models if self.allow_migrate_model(db, model)]

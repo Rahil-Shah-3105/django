@@ -9,6 +9,8 @@ from .features import DatabaseFeatures
 from .introspection import SpatiaLiteIntrospection
 from .operations import SpatiaLiteOperations
 from .schema import SpatialiteSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseWrapper(SQLiteDatabaseWrapper):
@@ -21,6 +23,7 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
 
     def __init__(self, *args, **kwargs):
         # Trying to find the location of the SpatiaLite library.
+        logger.info("ENTERING: __init__() method")
         # Here we are figuring out the path to the SpatiaLite library
         # (`libspatialite`). If it's not in the system library path (e.g., it
         # cannot be found by `ctypes.util.find_library`), then it may be set
@@ -40,6 +43,7 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
     def get_new_connection(self, conn_params):
         conn = super().get_new_connection(conn_params)
         # Enabling extension loading on the SQLite connection.
+        logger.warning("ENTERING: get_new_connection() method")
         try:
             conn.enable_load_extension(True)
         except AttributeError:
@@ -65,11 +69,14 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
                 "Unable to load the SpatiaLite library extension. "
                 "Library names tried: %s" % ", ".join(self.lib_spatialite_paths)
             )
+            logger.warning("get_new_connection(self,conn_params)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, conn_params)
+            logger.info("get_new_connection(self,conn_params)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, conn_params)
         return conn
 
     def prepare_database(self):
         super().prepare_database()
         # Check if spatial metadata have been initialized in the database
+        logger.warning("ENTERING: prepare_database() method")
         with self.cursor() as cursor:
             cursor.execute("PRAGMA table_info(geometry_columns);")
             if cursor.fetchall() == []:
@@ -77,3 +84,4 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
                     cursor.execute("SELECT InitSpatialMetaData(1)")
                 else:
                     cursor.execute("SELECT InitSpatialMetaDataFull(1)")
+                    logger.warning("prepare_database(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)

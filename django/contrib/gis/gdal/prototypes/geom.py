@@ -13,11 +13,14 @@ from django.contrib.gis.gdal.prototypes.generation import (
     string_output,
     void_output,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ### Generation routines specific to this module ###
 def env_func(f, argtypes):
     "For getting OGREnvelopes."
+    logger.info("ENTERING: env_func() method")
     f.argtypes = argtypes
     f.restype = None
     f.errcheck = check_envelope
@@ -26,11 +29,14 @@ def env_func(f, argtypes):
 
 def pnt_func(f):
     "For accessing point information."
+    logger.info("ENTERING: pnt_func() method")
+    logger.warning("ENTERING: pnt_func() method")
     return double_output(f, [c_void_p, c_int])
 
 
 def topology_func(f):
     f.argtypes = [c_void_p, c_void_p]
+    logger.info("ENTERING: topology_func() method")
     f.restype = c_int
     f.errcheck = lambda result, func, cargs: bool(result)
     return f

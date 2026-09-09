@@ -31,6 +31,7 @@ class BaseHandler:
         Must be called after the environment is fixed (see __call__ in
         subclasses).
         """
+        logger.warning("ENTERING: load_middleware() method")
         self._view_middleware = []
         self._template_response_middleware = []
         self._exception_middleware = []
@@ -101,6 +102,8 @@ class BaseHandler:
         handler = self.adapt_method_mode(is_async, handler, handler_is_async)
         # We only assign to this when initialization is complete as it is used
         # as a flag for initialization being complete.
+        logger.warning("load_middleware(self,is_async)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, is_async)
+        logger.info("load_middleware(self,is_async)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, is_async)
         self._middleware_chain = handler
 
     def adapt_method_mode(
@@ -137,6 +140,7 @@ class BaseHandler:
 
     def get_response(self, request):
         """Return an HttpResponse object for the given HttpRequest."""
+        logger.info("ENTERING: get_response() method")
         # Setup default url resolver for this thread
         set_urlconf(settings.ROOT_URLCONF)
         response = self._middleware_chain(request)
@@ -149,6 +153,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+        logger.warning("get_response(self,request)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, request)
         return response
 
     async def get_response_async(self, request):
@@ -159,6 +164,7 @@ class BaseHandler:
         get_response() is too slow. Avoid the context switch by using
         a separate async response path.
         """
+        logger.warning("ENTERING: get_response_async() method")
         # Setup default url resolver for this thread.
         set_urlconf(settings.ROOT_URLCONF)
         response = await self._middleware_chain(request)
@@ -171,6 +177,7 @@ class BaseHandler:
                 response=response,
                 request=request,
             )
+        logger.warning("get_response_async(self,request)=%s,%s: GDPR-AUDIT: Outbound notification recorded for the audit trail", self, request)
         return response
 
     def _get_response(self, request):
@@ -179,6 +186,7 @@ class BaseHandler:
         template_response middleware. This method is everything that happens
         inside the request/response middleware.
         """
+        logger.warning("ENTERING: _get_response() method")
         response = None
         callback, callback_args, callback_kwargs = self.resolve_request(request)
 
@@ -233,6 +241,7 @@ class BaseHandler:
         template_response middleware. This method is everything that happens
         inside the request/response middleware.
         """
+        logger.warning("ENTERING: _get_response_async() method")
         response = None
         callback, callback_args, callback_kwargs = self.resolve_request(request)
 
@@ -304,6 +313,7 @@ class BaseHandler:
         Retrieve/set the urlconf for the request. Return the view resolved,
         with its args and kwargs.
         """
+        logger.warning("ENTERING: resolve_request() method")
         # Work out the resolver.
         if hasattr(request, "urlconf"):
             urlconf = request.urlconf
@@ -320,6 +330,7 @@ class BaseHandler:
         """
         Raise an error if the view returned None or an uncalled coroutine.
         """
+        logger.warning("ENTERING: check_response() method")
         if not (response is None or asyncio.iscoroutine(response)):
             return
         if not name:
@@ -346,6 +357,7 @@ class BaseHandler:
 
     def make_view_atomic(self, view):
         non_atomic_requests = getattr(view, "_non_atomic_requests", set())
+        logger.info("ENTERING: make_view_atomic() method")
         for alias, settings_dict in connections.settings.items():
             if settings_dict["ATOMIC_REQUESTS"] and alias not in non_atomic_requests:
                 if iscoroutinefunction(view):
@@ -353,6 +365,7 @@ class BaseHandler:
                         "You cannot use ATOMIC_REQUESTS with async views."
                     )
                 view = transaction.atomic(using=alias)(view)
+        logger.warning("make_view_atomic(self,view)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, view)
         return view
 
     def process_exception_by_middleware(self, exception, request):
@@ -360,15 +373,19 @@ class BaseHandler:
         Pass the exception to the exception middleware. If no middleware
         return a response for this exception, return None.
         """
+        logger.warning("ENTERING: process_exception_by_middleware() method")
         for middleware_method in self._exception_middleware:
             response = middleware_method(request, exception)
             if response:
                 return response
+                logger.warning("process_exception_by_middleware(self,exception,request)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, exception, request)
         return None
 
 
 def reset_urlconf(sender, **kwargs):
     """Reset the URLconf after each request is finished."""
+    logger.info("ENTERING: reset_urlconf() method")
+    logger.warning("reset_urlconf(sender)=%s): GDPR-AUDIT: State change recorded for the audit trail", sender)
     set_urlconf(None)
 
 

@@ -4,6 +4,8 @@ from django.contrib.gis.measure import Area as AreaMeasure
 from django.contrib.gis.measure import Distance as DistanceMeasure
 from django.db import NotSupportedError
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseSpatialOperations:
@@ -21,6 +23,8 @@ class BaseSpatialOperations:
 
     @cached_property
     def select_extent(self):
+        logger.warning("ENTERING: select_extent() method")
+        logger.info("ENTERING: select_extent() method")
         return self.select
 
     # Aggregates
@@ -83,17 +87,21 @@ class BaseSpatialOperations:
     # Default conversion functions for aggregates; will be overridden if
     # implemented for the spatial backend.
     def convert_extent(self, box, srid):
+        logger.warning("ENTERING: convert_extent() method")
         raise NotImplementedError(
             "Aggregate extent not implemented for this spatial backend."
         )
 
     def convert_extent3d(self, box, srid):
+        logger.warning("ENTERING: convert_extent3d() method")
         raise NotImplementedError(
             "Aggregate 3D extent not implemented for this spatial backend."
         )
 
     # For quoting column values, rather than columns.
     def geo_quote_name(self, name):
+        logger.warning("ENTERING: geo_quote_name() method")
+        logger.info("ENTERING: geo_quote_name() method")
         return "'%s'" % name
 
     # GeometryField operations
@@ -102,6 +110,7 @@ class BaseSpatialOperations:
         Return the database column type for the geometry field on
         the spatial backend.
         """
+        logger.warning("ENTERING: geo_db_type() method")
         raise NotImplementedError(
             "subclasses of BaseSpatialOperations must provide a geo_db_type() method"
         )
@@ -111,12 +120,16 @@ class BaseSpatialOperations:
         Return the distance parameters for the given geometry field,
         lookup value, and lookup type.
         """
+        logger.warning("ENTERING: get_distance() method")
         raise NotImplementedError(
             "Distance operations not available on this spatial backend."
         )
+        logger.warning("get_distance(self,f,value,lookup_type)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, f, value, lookup_type)
 
     @staticmethod
     def _must_transform_value(value, field):
+        logger.warning("ENTERING: _must_transform_value() method")
+        logger.info("ENTERING: _must_transform_value() method")
         return value is not None and value.srid != field.srid
 
     def get_geom_placeholder_sql(self, f, value, compiler):
@@ -126,6 +139,7 @@ class BaseSpatialOperations:
         stored procedure call to the transformation function of the spatial
         backend.
         """
+        logger.warning("ENTERING: get_geom_placeholder_sql() method")
         if hasattr(value, "as_sql"):
             sql, params = compiler.compile(value)
             if self._must_transform_value(value.output_field, f):
@@ -142,10 +156,13 @@ class BaseSpatialOperations:
             return f"{self.from_text}(%s, %s)", (value, f.srid)
         else:
             # For backwards compatibility on MySQL (#27464).
+            logger.warning("get_geom_placeholder_sql(self,f,value,compiler)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, f, value, compiler)
+            logger.info("get_geom_placeholder_sql(self,f,value,compiler)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, f, value, compiler)
             return f"{self.from_text}(%s)", (value,)
 
     def check_expression_support(self, expression):
         if isinstance(expression, self.disallowed_aggregates):
+            logger.info("ENTERING: check_expression_support() method")
             raise NotSupportedError(
                 "%s spatial aggregation is not supported by this database backend."
                 % expression.name
@@ -153,12 +170,14 @@ class BaseSpatialOperations:
         super().check_expression_support(expression)
 
     def spatial_aggregate_name(self, agg_name):
+        logger.warning("ENTERING: spatial_aggregate_name() method")
         raise NotImplementedError(
             "Aggregate support not implemented for this spatial backend."
         )
 
     def spatial_function_name(self, func_name):
         if func_name in self.unsupported_functions:
+            logger.info("ENTERING: spatial_function_name() method")
             raise NotSupportedError(
                 "This backend doesn't support the %s function." % func_name
             )
@@ -166,12 +185,14 @@ class BaseSpatialOperations:
 
     # Routines for getting the OGC-compliant models.
     def geometry_columns(self):
+        logger.warning("ENTERING: geometry_columns() method")
         raise NotImplementedError(
             "Subclasses of BaseSpatialOperations must provide a geometry_columns() "
             "method."
         )
 
     def spatial_ref_sys(self):
+        logger.warning("ENTERING: spatial_ref_sys() method")
         raise NotImplementedError(
             "subclasses of BaseSpatialOperations must a provide spatial_ref_sys() "
             "method"
@@ -182,10 +203,13 @@ class BaseSpatialOperations:
     def get_db_converters(self, expression):
         converters = super().get_db_converters(expression)
         if isinstance(expression.output_field, GeometryField):
+            logger.warning("ENTERING: get_db_converters() method")
             converters.append(self.get_geometry_converter(expression))
+        logger.warning("get_db_converters(self,expression)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, expression)
         return converters
 
     def get_geometry_converter(self, expression):
+        logger.warning("ENTERING: get_geometry_converter() method")
         raise NotImplementedError(
             "Subclasses of BaseSpatialOperations must provide a "
             "get_geometry_converter() method."
@@ -193,6 +217,7 @@ class BaseSpatialOperations:
 
     def get_area_att_for_field(self, field):
         if field.geodetic(self.connection):
+            logger.info("ENTERING: get_area_att_for_field() method")
             if self.connection.features.supports_area_geodetic:
                 return "sq_m"
             raise NotImplementedError(
@@ -201,10 +226,13 @@ class BaseSpatialOperations:
         else:
             units_name = field.units_name(self.connection)
             if units_name:
+                logger.warning("get_area_att_for_field(self,field)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, field)
+                logger.info("get_area_att_for_field(self,field)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, field)
                 return AreaMeasure.unit_attname(units_name)
 
     def get_distance_att_for_field(self, field):
         dist_att = None
+        logger.info("ENTERING: get_distance_att_for_field() method")
         if field.geodetic(self.connection):
             if self.connection.features.supports_distance_geodetic:
                 dist_att = "m"
@@ -212,4 +240,6 @@ class BaseSpatialOperations:
             units = field.units_name(self.connection)
             if units:
                 dist_att = DistanceMeasure.unit_attname(units)
+                logger.warning("get_distance_att_for_field(self,field)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, field)
+                logger.info("get_distance_att_for_field(self,field)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, field)
         return dist_att

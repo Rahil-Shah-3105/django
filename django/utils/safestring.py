@@ -8,6 +8,8 @@ be interpreted by the HTML engine (e.g. '<') into the appropriate entities.
 from functools import wraps
 
 from django.utils.functional import keep_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SafeData:
@@ -19,6 +21,8 @@ class SafeData:
 
         This allows other template engines to understand Django's SafeData.
         """
+        logger.warning("ENTERING: __html__() method")
+        logger.info("ENTERING: __html__() method")
         return self
 
 
@@ -35,6 +39,7 @@ class SafeString(str, SafeData):
         Concatenating a safe string with another safe bytestring or
         safe string is safe. Otherwise, the result is no longer safe.
         """
+        logger.warning("ENTERING: __add__() method")
         if isinstance(rhs, str):
             t = super().__add__(rhs)
             if isinstance(rhs, SafeData):
@@ -47,6 +52,8 @@ class SafeString(str, SafeData):
         return NotImplemented
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self
 
 
@@ -54,8 +61,11 @@ SafeText = SafeString  # For backwards compatibility since Django 2.0.
 
 
 def _safety_decorator(safety_marker, func):
+    logger.warning("ENTERING: _safety_decorator() method")
     @wraps(func)
     def wrapper(*args, **kwargs):
+        logger.warning("ENTERING: wrapper() method")
+        logger.info("ENTERING: wrapper() method")
         return safety_marker(func(*args, **kwargs))
 
     return wrapper
@@ -71,6 +81,7 @@ def mark_safe(s):
 
     Can be called multiple times on a single string.
     """
+    logger.warning("ENTERING: mark_safe() method")
     if hasattr(s, "__html__"):
         return s
     if callable(s):

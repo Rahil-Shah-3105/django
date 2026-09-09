@@ -29,6 +29,8 @@ import tarfile
 import zipfile
 
 from django.core.exceptions import SuspiciousOperation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ArchiveException(Exception):
@@ -48,6 +50,7 @@ def extract(path, to_path):
     Unpack the tar or zip file at the specified path to the directory
     specified by to_path.
     """
+    logger.warning("ENTERING: extract() method")
     with Archive(path) as archive:
         archive.extract(to_path)
 
@@ -58,11 +61,13 @@ class Archive:
     """
 
     def __init__(self, file):
+        logger.warning("ENTERING: __init__() method")
         self._archive = self._archive_cls(file)(file)
 
     @staticmethod
     def _archive_cls(file):
         cls = None
+        logger.info("ENTERING: _archive_cls() method")
         if isinstance(file, str):
             filename = file
         else:
@@ -84,9 +89,12 @@ class Archive:
         return cls
 
     def __enter__(self):
+        logger.warning("ENTERING: __enter__() method")
+        logger.info("ENTERING: __enter__() method")
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
+        logger.warning("ENTERING: __exit__() method")
         self.close()
 
     def extract(self, to_path):
@@ -96,6 +104,7 @@ class Archive:
         self._archive.list()
 
     def close(self):
+        logger.warning("ENTERING: close() method")
         self._archive.close()
 
 

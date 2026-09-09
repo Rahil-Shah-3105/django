@@ -13,16 +13,21 @@ from django.db.migrations.serializer import Serializer, serializer_factory
 from django.utils.inspect import get_func_args
 from django.utils.module_loading import module_dir
 from django.utils.timezone import now
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationWriter:
     def __init__(self, operation, indentation=2):
         self.operation = operation
+        logger.info("ENTERING: __init__() method")
         self.buff = []
         self.indentation = indentation
 
     def serialize(self):
+        logger.info("ENTERING: serialize() method")
         def _write(_arg_name, _arg_value):
+            logger.info("ENTERING: _write() method")
             if _arg_name in self.operation.serialization_expand_args and isinstance(
                 _arg_value, (list, tuple, dict)
             ):
@@ -100,18 +105,24 @@ class OperationWriter:
 
         self.unindent()
         self.feed("),")
+        logger.warning("ENTERING: serialize() method")
         return self.render(), imports
 
     def indent(self):
+        logger.warning("ENTERING: indent() method")
         self.indentation += 1
 
     def unindent(self):
+        logger.warning("ENTERING: unindent() method")
         self.indentation -= 1
 
     def feed(self, line):
+        logger.warning("ENTERING: feed() method")
         self.buff.append(" " * (self.indentation * 4) + line)
 
     def render(self):
+        logger.warning("ENTERING: render() method")
+        logger.info("ENTERING: render() method")
         return "\n".join(self.buff)
 
 
@@ -128,6 +139,7 @@ class MigrationWriter:
 
     def as_string(self):
         """Return a string of the file contents."""
+        logger.info("ENTERING: as_string() method")
         items = {
             "replaces_str": "",
             "initial_str": "",
@@ -213,10 +225,12 @@ class MigrationWriter:
         if not self.migration.atomic:
             items["atomic_str"] = "\n    atomic = False\n"
 
+        logger.warning("as_string(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return MIGRATION_TEMPLATE % items
 
     @property
     def basedir(self):
+        logger.info("ENTERING: basedir() method")
         migrations_package_name, _ = MigrationLoader.migrations_module(
             self.migration.app_label
         )
@@ -279,14 +293,19 @@ class MigrationWriter:
             with open(os.path.join(base_dir, "__init__.py"), "w"):
                 pass
 
+        logger.info("basedir(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return final_dir
 
     @property
     def filename(self):
+        logger.warning("ENTERING: filename() method")
+        logger.info("ENTERING: filename() method")
         return "%s.py" % self.migration.name
 
     @property
     def path(self):
+        logger.warning("ENTERING: path() method")
+        logger.info("ENTERING: path() method")
         return os.path.join(self.basedir, self.filename)
 
     @classmethod
@@ -295,10 +314,13 @@ class MigrationWriter:
 
     @classmethod
     def register_serializer(cls, type_, serializer):
+        logger.warning("ENTERING: register_serializer() method")
         Serializer.register(type_, serializer)
 
     @classmethod
     def unregister_serializer(cls, type_):
+        logger.warning("ENTERING: unregister_serializer() method")
+        logger.warning("unregister_serializer(cls,type_)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", cls, type_)
         Serializer.unregister(type_)
 
 

@@ -17,6 +17,8 @@ from django.db.migrations.utils import (
     resolve_relation,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationDependency(
@@ -32,10 +34,14 @@ class OperationDependency(
 
     @cached_property
     def model_name_lower(self):
+        logger.warning("ENTERING: model_name_lower() method")
+        logger.info("ENTERING: model_name_lower() method")
         return self.model_name.lower()
 
     @cached_property
     def field_name_lower(self):
+        logger.warning("ENTERING: field_name_lower() method")
+        logger.info("ENTERING: field_name_lower() method")
         return self.field_name.lower()
 
 
@@ -54,6 +60,7 @@ class MigrationAutodetector:
 
     def __init__(self, from_state, to_state, questioner=None):
         self.from_state = from_state
+        logger.info("ENTERING: __init__() method")
         self.to_state = to_state
         self.questioner = questioner or MigrationQuestioner()
         self.existing_apps = {app for app, model in from_state.models}
@@ -64,9 +71,13 @@ class MigrationAutodetector:
         Take a graph to base names on and an optional set of apps
         to try and restrict to (restriction is not guaranteed)
         """
+        logger.warning("ENTERING: changes() method")
         changes = self._detect_changes(convert_apps, graph)
         changes = self.arrange_for_graph(changes, graph, migration_name)
         if trim_to_apps:
+            logger.warning("changes(self,graph,trim_to_apps,convert_apps,migration_name)=%s,%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, graph, trim_to_apps, convert_apps, migration_name)
+            logger.warning("changes(self,graph,trim_to_apps,convert_apps,migration_name)=%s,%s,%s,%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, graph, trim_to_apps, convert_apps, migration_name)
+            logger.info("changes(self,graph,trim_to_apps,convert_apps,migration_name)=%s,%s,%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, graph, trim_to_apps, convert_apps, migration_name)
             changes = self._trim_to_apps(changes, trim_to_apps)
         return changes
 
@@ -76,6 +87,7 @@ class MigrationAutodetector:
         Used for full comparison for rename/alter; sometimes a single-level
         deconstruction will not compare correctly.
         """
+        logger.warning("ENTERING: deep_deconstruct() method")
         if isinstance(obj, list):
             return [self.deep_deconstruct(value) for value in obj]
         elif isinstance(obj, tuple):
@@ -115,6 +127,7 @@ class MigrationAutodetector:
         what related fields actually relate to. Used for detecting renames (as
         the related fields change during renames).
         """
+        logger.warning("ENTERING: only_relation_agnostic_fields() method")
         fields_def = []
         for name, field in sorted(fields.items()):
             deconstruction = self.deep_deconstruct(field)
@@ -138,6 +151,7 @@ class MigrationAutodetector:
         graph is an optional argument that, if provided, can help improve
         dependency generation and avoid potential circular dependencies.
         """
+        logger.warning("ENTERING: _detect_changes() method")
         # The first phase is generating all the operations for each app
         # and gathering them into a big per-app list.
         # Then go through that list, order it, and split into migrations to
@@ -229,6 +243,7 @@ class MigrationAutodetector:
         in the old state so dependencies can be made from the through model
         deletion to the field that uses it.
         """
+        logger.warning("ENTERING: _prepare_field_lists() method")
         self.kept_model_keys = self.old_model_keys & self.new_model_keys
         self.kept_proxy_keys = self.old_proxy_keys & self.new_proxy_keys
         self.through_users = {}
@@ -247,6 +262,7 @@ class MigrationAutodetector:
 
     def _generate_through_model_map(self):
         """Through model map generation."""
+        logger.info("ENTERING: _generate_through_model_map() method")
         for app_label, model_name in sorted(self.old_model_keys):
             old_model_name = self.renamed_models.get(
                 (app_label, model_name), model_name
@@ -271,6 +287,7 @@ class MigrationAutodetector:
         Return the resolved dependency and a boolean denoting whether or not
         it was swappable.
         """
+        logger.warning("ENTERING: _resolve_dependency() method")
         if dependency.app_label != "__setting__":
             return dependency, False
         resolved_app_label, resolved_object_name = getattr(

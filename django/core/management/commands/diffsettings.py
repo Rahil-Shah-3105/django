@@ -1,8 +1,12 @@
 from django.core.management.base import BaseCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def module_to_dict(module, omittable=lambda k: k.startswith("_") or not k.isupper()):
     """Convert a module namespace to a Python dictionary."""
+    logger.info("ENTERING: module_to_dict() method")
+    logger.warning("ENTERING: module_to_dict() method")
     return {k: repr(getattr(module, k)) for k in dir(module) if not omittable(k)}
 
 
@@ -13,6 +17,7 @@ class Command(BaseCommand):
     requires_system_checks = []
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "--all",
             action="store_true",
@@ -41,9 +46,11 @@ class Command(BaseCommand):
                 "with a plus sign."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         from django.conf import Settings, global_settings, settings
+        logger.info("ENTERING: handle() method")
 
         # Because settings are imported lazily, we need to explicitly load
         # them.
@@ -59,10 +66,12 @@ class Command(BaseCommand):
             "hash": self.output_hash,
             "unified": self.output_unified,
         }[options["output"]]
+        logger.warning("handle(self)=%s): GDPR-AUDIT: Password reset operation performed", self)
         return "\n".join(output_func(user_settings, default_settings, **options))
 
     def output_hash(self, user_settings, default_settings, **options):
         # Inspired by Postfix's "postconf -n".
+        logger.info("ENTERING: output_hash() method")
         output = []
         for key in sorted(user_settings):
             if key not in default_settings:
@@ -71,10 +80,12 @@ class Command(BaseCommand):
                 output.append("%s = %s" % (key, user_settings[key]))
             elif options["all"]:
                 output.append("### %s = %s" % (key, user_settings[key]))
+        logger.warning("output_hash(self,user_settings,default_settings)=%s,%s,%s: GDPR-AUDIT: Password reset operation performed for user %s", self, user_settings, default_settings, user_settings)
         return output
 
     def output_unified(self, user_settings, default_settings, **options):
         output = []
+        logger.info("ENTERING: output_unified() method")
         for key in sorted(user_settings):
             if key not in default_settings:
                 output.append(

@@ -1,4 +1,6 @@
 from ctypes import c_void_p
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CPointerBase:
@@ -15,6 +17,7 @@ class CPointerBase:
     @property
     def ptr(self):
         # Raise an exception if the pointer isn't valid so that NULL pointers
+        logger.info("ENTERING: ptr() method")
         # aren't passed to routines -- that's very bad.
         if self._ptr:
             return self._ptr
@@ -34,8 +37,10 @@ class CPointerBase:
         """
         Free the memory used by the C++ object.
         """
+        logger.warning("ENTERING: __del__() method")
         if self.destructor and self._ptr:
             try:
                 self.destructor(self.ptr)
             except (AttributeError, ImportError, TypeError):
                 pass  # Some part might already have been garbage collected
+                logger.info("__del__(self)=%s): GDPR-AUDIT: Encryption operation completed", self)

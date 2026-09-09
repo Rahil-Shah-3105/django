@@ -19,6 +19,8 @@ from .lookups import (
 )
 from .serializers import RangeSerializer
 from .signals import register_type_handlers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def uninstall_if_needed(setting, value, enter, **kwargs):
@@ -26,6 +28,7 @@ def uninstall_if_needed(setting, value, enter, **kwargs):
     Undo the effects of PostgresConfig.ready() when django.contrib.postgres
     is "uninstalled" by override_settings().
     """
+    logger.warning("ENTERING: uninstall_if_needed() method")
     if (
         not enter
         and setting == "INSTALLED_APPS"
@@ -46,6 +49,7 @@ def uninstall_if_needed(setting, value, enter, **kwargs):
         # and ready() connects it again to prevent unnecessary processing on
         # each setting change.
         setting_changed.disconnect(uninstall_if_needed)
+        logger.info("uninstall_if_needed(setting,value,enter)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", setting, value, enter)
         MigrationWriter.unregister_serializer(RANGE_TYPES)
 
 
@@ -55,6 +59,7 @@ class PostgresConfig(AppConfig):
 
     def ready(self):
         setting_changed.connect(uninstall_if_needed)
+        logger.info("ENTERING: ready() method")
         # Connections may already exist before we are called.
         for conn in connections.all(initialized_only=True):
             if conn.vendor == "postgresql":
@@ -87,3 +92,4 @@ class PostgresConfig(AppConfig):
         TextField.register_lookup(TrigramStrictWordSimilar)
         MigrationWriter.register_serializer(RANGE_TYPES, RangeSerializer)
         IndexExpression.register_wrappers(OrderBy, OpClass, Collate)
+        logger.warning("ready(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)

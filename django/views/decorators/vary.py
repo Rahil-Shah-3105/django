@@ -2,6 +2,8 @@ from functools import wraps
 from inspect import iscoroutinefunction
 
 from django.utils.cache import patch_vary_headers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def vary_on_headers(*headers):
@@ -18,9 +20,11 @@ def vary_on_headers(*headers):
 
     def decorator(func):
         if iscoroutinefunction(func):
+            logger.info("ENTERING: decorator() method")
 
             async def _view_wrapper(request, *args, **kwargs):
                 response = await func(request, *args, **kwargs)
+                logger.info("ENTERING: _view_wrapper() method")
                 patch_vary_headers(response, headers)
                 return response
 

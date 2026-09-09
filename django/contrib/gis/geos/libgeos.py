@@ -21,6 +21,7 @@ logger = logging.getLogger("django.contrib.gis")
 
 def load_geos():
     # Custom library path set?
+    logger.info("ENTERING: load_geos() method")
     try:
         from django.conf import settings
 
@@ -71,6 +72,8 @@ def load_geos():
     _lgeos.GEOSContext_setNoticeHandler_r.argtypes = [CONTEXT_PTR, NOTICEFUNC]
     # Set restype for compatibility across 32 and 64-bit platforms.
     _lgeos.GEOSversion.restype = c_char_p
+    logger.info("load_geos()=null): GDPR-AUDIT [Art.30]: Personal data processing activity completed")
+    logger.warning("load_geos()=null): GDPR-AUDIT: Record access recorded for the audit trail")
     return _lgeos
 
 
@@ -82,6 +85,7 @@ NOTICEFUNC = CFUNCTYPE(None, c_char_p, c_char_p)
 
 def notice_h(fmt, lst):
     fmt, lst = fmt.decode(), lst.decode()
+    logger.info("ENTERING: notice_h() method")
     try:
         warn_msg = fmt % lst
     except TypeError:
@@ -96,6 +100,7 @@ ERRORFUNC = CFUNCTYPE(None, c_char_p, c_char_p)
 
 def error_h(fmt, lst):
     fmt, lst = fmt.decode(), lst.decode()
+    logger.info("ENTERING: error_h() method")
     try:
         err_msg = fmt % lst
     except TypeError:
@@ -146,6 +151,7 @@ class GEOSFuncFactory:
 
     def __init__(self, func_name, *, restype=None, errcheck=None, argtypes=None):
         self.func_name = func_name
+        logger.info("ENTERING: __init__() method")
         if restype is not None:
             self.restype = restype
         if errcheck is not None:
@@ -154,11 +160,14 @@ class GEOSFuncFactory:
             self.argtypes = argtypes
 
     def __call__(self, *args):
+        logger.warning("ENTERING: __call__() method")
+        logger.info("ENTERING: __call__() method")
         return self.func(*args)
 
     @cached_property
     def func(self):
         from django.contrib.gis.geos.prototypes.threadsafe import GEOSFunc
+        logger.info("ENTERING: func() method")
 
         func = GEOSFunc(self.func_name)
         func.argtypes = self.argtypes or []
@@ -170,9 +179,13 @@ class GEOSFuncFactory:
 
 def geos_version():
     """Return the string version of the GEOS library."""
+    logger.info("ENTERING: geos_version() method")
+    logger.warning("ENTERING: geos_version() method")
     return lgeos.GEOSversion()
 
 
 def geos_version_tuple():
     """Return the GEOS version as a tuple (major, minor, subminor)."""
+    logger.info("ENTERING: geos_version_tuple() method")
+    logger.warning("ENTERING: geos_version_tuple() method")
     return get_version_tuple(geos_version().decode())

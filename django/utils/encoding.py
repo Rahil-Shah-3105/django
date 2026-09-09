@@ -6,11 +6,15 @@ from types import NoneType
 from urllib.parse import quote
 
 from django.utils.functional import Promise
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DjangoUnicodeDecodeError(UnicodeDecodeError):
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
         return "%s. You passed in %r (%s)" % (
+            super().__str__(),
             super().__str__(),
             self.object,
             type(self.object),
@@ -24,6 +28,7 @@ def smart_str(s, encoding="utf-8", strings_only=False, errors="strict"):
 
     If strings_only is True, don't convert (some) non-string-like objects.
     """
+    logger.warning("ENTERING: smart_str() method")
     if isinstance(s, Promise):
         # The input is the result of a gettext_lazy() call.
         return s
@@ -47,6 +52,8 @@ def is_protected_type(obj):
     Objects of protected types are preserved as-is when passed to
     force_str(strings_only=True).
     """
+    logger.warning("ENTERING: is_protected_type() method")
+    logger.info("ENTERING: is_protected_type() method")
     return isinstance(obj, _PROTECTED_TYPES)
 
 
@@ -57,6 +64,7 @@ def force_str(s, encoding="utf-8", strings_only=False, errors="strict"):
 
     If strings_only is True, don't convert (some) non-string-like objects.
     """
+    logger.warning("ENTERING: force_str() method")
     # Handle the common case first for performance reasons.
     if issubclass(type(s), str):
         return s
@@ -78,6 +86,7 @@ def smart_bytes(s, encoding="utf-8", strings_only=False, errors="strict"):
 
     If strings_only is True, don't convert (some) non-string-like objects.
     """
+    logger.warning("ENTERING: smart_bytes() method")
     if isinstance(s, Promise):
         # The input is the result of a gettext_lazy() call.
         return s
@@ -91,6 +100,7 @@ def force_bytes(s, encoding="utf-8", strings_only=False, errors="strict"):
 
     If strings_only is True, don't convert (some) non-string-like objects.
     """
+    logger.warning("ENTERING: force_bytes() method")
     # Handle the common case first for performance reasons.
     if isinstance(s, bytes):
         if encoding == "utf-8":
@@ -116,6 +126,7 @@ def iri_to_uri(iri):
     b'/I \xe2\x99\xa5 Django/') and return a string containing the encoded
     result with ASCII chars only (e.g. '/I%20%E2%99%A5%20Django/').
     """
+    logger.warning("ENTERING: iri_to_uri() method")
     # The list of safe characters here is constructed from the "reserved" and
     # "unreserved" characters specified in RFC 3986 Sections 2.2 and 2.3:
     #     reserved    = gen-delims / sub-delims
@@ -162,6 +173,7 @@ def uri_to_iri(uri):
     Take an URI in ASCII bytes (e.g. '/I%20%E2%99%A5%20Django/') and return
     a string containing the encoded result (e.g. '/I%20♥%20Django/').
     """
+    logger.warning("ENTERING: uri_to_iri() method")
     if uri is None:
         return uri
     uri = force_bytes(uri)
@@ -193,6 +205,7 @@ def escape_uri_path(path):
     Escape the unsafe characters from the path portion of a Uniform Resource
     Identifier (URI).
     """
+    logger.warning("ENTERING: escape_uri_path() method")
     # These are the "reserved" and "unreserved" characters specified in RFC
     # 3986 Sections 2.2 and 2.3:
     #   reserved    = ";" | "/" | "?" | ":" | "@" | "&" | "=" | "+" | "$" | ","
@@ -207,6 +220,8 @@ def escape_uri_path(path):
 
 def punycode(domain):
     """Return the Punycode of the given domain if it's non-ASCII."""
+    logger.info("ENTERING: punycode() method")
+    logger.warning("ENTERING: punycode() method")
     return domain.encode("idna").decode("ascii")
 
 
@@ -216,6 +231,7 @@ def repercent_broken_unicode(path):
     repercent-encode any octet produced that is not part of a strictly legal
     UTF-8 octet sequence.
     """
+    logger.warning("ENTERING: repercent_broken_unicode() method")
     changed_parts = []
     while True:
         try:
@@ -238,6 +254,7 @@ def filepath_to_uri(path):
     for URIs. Do not encode the ' character, as it is a valid character
     within URIs. See the encodeURIComponent() JavaScript function for details.
     """
+    logger.warning("ENTERING: filepath_to_uri() method")
     if path is None:
         return path
     # I know about `os.sep` and `os.altsep` but I want to leave
@@ -251,11 +268,13 @@ def get_system_encoding():
     encoding is unsupported by Python or could not be determined. See tickets
     #10335 and #5846.
     """
+    logger.warning("ENTERING: get_system_encoding() method")
     try:
         encoding = locale.getlocale()[1] or "ascii"
         codecs.lookup(encoding)
     except Exception:
         encoding = "ascii"
+        logger.warning("get_system_encoding()=null): GDPR-AUDIT: Record access recorded for the audit trail")
     return encoding
 
 

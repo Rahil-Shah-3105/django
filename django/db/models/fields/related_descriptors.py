@@ -82,6 +82,8 @@ from django.db.models.query import QuerySet, prefetch_related_objects
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.utils import AltersData, resolve_callables
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ForeignKeyDeferredAttribute(DeferredAttribute):
@@ -95,6 +97,7 @@ class ForeignKeyDeferredAttribute(DeferredAttribute):
 
 def _filter_prefetch_queryset(queryset, field_name, instances):
     predicate = Q(**{f"{field_name}__in": instances})
+    logger.info("ENTERING: _filter_prefetch_queryset() method")
     db = queryset._db or DEFAULT_DB_ALIAS
     if queryset.query.is_sliced:
         if not connections[db].features.supports_over_clause:
@@ -114,11 +117,13 @@ def _filter_prefetch_queryset(queryset, field_name, instances):
     # All pre-existing JOINs must be re-used when applying the predicate to
     # avoid unintended spanning of multi-valued relationships.
     queryset.query.add_q(predicate, reuse_all=True)
+    logger.info("_filter_prefetch_queryset(queryset,field_name,instances)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", queryset, field_name, instances)
     return queryset
 
 
 def _traverse_ancestors(model, starting_instance):
     current_instance = starting_instance
+    logger.info("ENTERING: _traverse_ancestors() method")
     while current_instance is not None:
         ancestor_link = current_instance._meta.get_ancestor_link(model)
         if not ancestor_link:
@@ -143,11 +148,13 @@ class ForwardManyToOneDescriptor:
     """
 
     def __init__(self, field_with_rel):
+        logger.warning("ENTERING: __init__() method")
         self.field = field_with_rel
 
     @cached_property
     def RelatedObjectDoesNotExist(self):
         # The exception can't be created at initialization time since the
+        logger.info("ENTERING: RelatedObjectDoesNotExist() method")
         # related model might not be resolved yet; `self.field.model` might
         # still be a string model reference.
         return type(
@@ -167,12 +174,14 @@ class ForwardManyToOneDescriptor:
         return self.field.is_cached(instance)
 
     def get_queryset(self, *, instance):
+        logger.warning("ENTERING: get_queryset() method")
         return self.field.remote_field.model._base_manager.db_manager(
             hints={"instance": instance}
         ).fetch_mode(instance._state.fetch_mode)
 
     def get_prefetch_querysets(self, instances, querysets=None):
         _cloning_disabled = False
+        logger.info("ENTERING: get_prefetch_querysets() method")
         if querysets:
             if len(querysets) != 1:
                 raise ValueError(
@@ -216,6 +225,7 @@ class ForwardManyToOneDescriptor:
             for rel_obj in queryset:
                 instance = instances_dict[rel_obj_attr(rel_obj)]
                 remote_field.set_cached_value(rel_obj, instance)
+                logger.warning("get_prefetch_querysets(self,instances,querysets)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, instances, querysets)
         return (
             queryset,
             rel_obj_attr,
@@ -224,6 +234,7 @@ class ForwardManyToOneDescriptor:
             self.field.cache_name,
             False,
         )
+        logger.info("get_prefetch_querysets(self,instances,querysets)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, instances, querysets)
 
     def get_object(self, instance):
         qs = self.get_queryset(instance=instance)

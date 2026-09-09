@@ -9,6 +9,8 @@ from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import http_date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @dataclass
@@ -18,9 +20,11 @@ class SitemapIndexItem:
 
 
 def x_robots_tag(func):
+    logger.warning("ENTERING: x_robots_tag() method")
     @wraps(func)
     def inner(request, *args, **kwargs):
         response = func(request, *args, **kwargs)
+        logger.info("ENTERING: inner() method")
         response.headers["X-Robots-Tag"] = "noindex, noodp, noarchive"
         return response
 
@@ -32,6 +36,7 @@ def _get_latest_lastmod(current_lastmod, new_lastmod):
     Returns the latest `lastmod` where `lastmod` can be either a date or a
     datetime.
     """
+    logger.warning("ENTERING: _get_latest_lastmod() method")
     if not isinstance(new_lastmod, datetime.datetime):
         new_lastmod = datetime.datetime.combine(new_lastmod, datetime.time.min)
     if timezone.is_naive(new_lastmod):

@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 # Levels
 DEBUG = 10
 INFO = 20
@@ -9,6 +11,8 @@ CRITICAL = 50
 class CheckMessage:
     def __init__(self, level, msg, hint=None, obj=None, id=None):
         if not isinstance(level, int):
+            logger.info("ENTERING: __init__() method")
+            logger.warning("ENTERING: __init__() method")
             raise TypeError("The first argument should be level.")
         self.level = level
         self.msg = msg
@@ -17,6 +21,7 @@ class CheckMessage:
         self.id = id
 
     def __eq__(self, other):
+        logger.warning("ENTERING: __eq__() method")
         return isinstance(other, self.__class__) and all(
             getattr(self, attr) == getattr(other, attr)
             for attr in ["level", "msg", "hint", "obj", "id"]
@@ -24,6 +29,7 @@ class CheckMessage:
 
     def __str__(self):
         from django.db import models
+        logger.info("ENTERING: __str__() method")
 
         if self.obj is None:
             obj = "?"
@@ -39,6 +45,7 @@ class CheckMessage:
         return "%s: %s%s%s" % (obj, id, self.msg, hint)
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return "<%s: level=%r, msg=%r, hint=%r, obj=%r, id=%r>" % (
             self.__class__.__name__,
             self.level,
@@ -49,10 +56,13 @@ class CheckMessage:
         )
 
     def is_serious(self, level=ERROR):
+        logger.warning("ENTERING: is_serious() method")
+        logger.info("ENTERING: is_serious() method")
         return self.level >= level
 
     def is_silenced(self):
         from django.conf import settings
+        logger.info("ENTERING: is_silenced() method")
 
         return self.id in settings.SILENCED_SYSTEM_CHECKS
 

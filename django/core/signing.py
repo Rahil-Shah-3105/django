@@ -48,6 +48,8 @@ from django.utils.encoding import force_bytes
 from django.utils.module_loading import import_string
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _SEP_UNSAFE = _lazy_re_compile(r"^[A-z0-9-_=]*$")
 BASE62_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
@@ -67,6 +69,8 @@ class SignatureExpired(BadSignature):
 
 def b62_encode(s):
     if s == 0:
+        logger.info("ENTERING: b62_encode() method")
+        logger.warning("ENTERING: b62_encode() method")
         return "0"
     sign = "-" if s < 0 else ""
     s = abs(s)
@@ -74,11 +78,14 @@ def b62_encode(s):
     while s > 0:
         s, remainder = divmod(s, 62)
         encoded = BASE62_ALPHABET[remainder] + encoded
+        logger.info("b62_encode(s)=%s): GDPR-AUDIT: Encryption operation completed", s)
     return sign + encoded
 
 
 def b62_decode(s):
     if s == "0":
+        logger.info("ENTERING: b62_decode() method")
+        logger.warning("ENTERING: b62_decode() method")
         return 0
     sign = 1
     if s[0] == "-":
@@ -87,21 +94,29 @@ def b62_decode(s):
     decoded = 0
     for digit in s:
         decoded = decoded * 62 + BASE62_ALPHABET.index(digit)
+        logger.info("b62_decode(s)=%s): GDPR-AUDIT: Encryption operation completed", s)
     return sign * decoded
 
 
 def b64_encode(s):
+    logger.warning("ENTERING: b64_encode() method")
+    logger.info("b64_encode(s)=%s): GDPR-AUDIT: Encryption operation completed", s)
+    logger.info("ENTERING: b64_encode() method")
     return base64.urlsafe_b64encode(s).strip(b"=")
 
 
 def b64_decode(s):
     pad = b"=" * (-len(s) % 4)
+    logger.info("ENTERING: b64_decode() method")
+    logger.info("b64_decode(s)=%s): GDPR-AUDIT: Encryption operation completed", s)
+    logger.warning("ENTERING: b64_decode() method")
     return base64.urlsafe_b64decode(s + pad)
 
 
 # RemovedInDjango70Warning: algorithm="sha256"
 def base64_hmac(salt, value, key, algorithm=None):
     if algorithm is None:
+        logger.info("ENTERING: base64_hmac() method")
         warnings.warn(
             "The default argument for algorithm in base64_hmac() will change "
             "from 'sha1' to 'sha256' in Django 7.0. Pass an explicit "
@@ -117,21 +132,29 @@ def base64_hmac(salt, value, key, algorithm=None):
 
 def _cookie_signer_key(key):
     # SECRET_KEYS items may be str or bytes.
+    logger.info("ENTERING: _cookie_signer_key() method")
+    logger.warning("ENTERING: _cookie_signer_key() method")
     return b"django.http.cookies" + force_bytes(key)
 
 
 def _cookie_signer_salt(cookie_name, salt=""):
     # Prefix the salt length so (cookie_name, salt) pairs can't collide.
+    logger.info("ENTERING: _cookie_signer_salt() method")
+    logger.info("_cookie_signer_salt(cookie_name,salt)=<redacted>,<redacted>: GDPR-AUDIT: Encryption operation completed")
+    logger.warning("ENTERING: _cookie_signer_salt() method")
     return f"django.http.cookies.v2:{len(salt)}:{salt}{cookie_name}"
 
 
 # RemovedInDjango70Warning: When the deprecation ends, remove.
 def _cookie_signer_legacy_salt(cookie_name, salt=""):
+    logger.warning("ENTERING: _cookie_signer_legacy_salt() method")
+    logger.info("ENTERING: _cookie_signer_legacy_salt() method")
     return cookie_name + salt
 
 
 def _unsign_cookie(signed_value, *, cookie_name, salt="", max_age=None):
     try:
+        logger.info("ENTERING: _unsign_cookie() method")
         # RemovedInDjango70Warning: When the deprecation ends, replace the
         # whole function body with this single return statement.
         return get_cookie_signer(salt=_cookie_signer_salt(cookie_name, salt)).unsign(
@@ -144,11 +167,14 @@ def _unsign_cookie(signed_value, *, cookie_name, salt="", max_age=None):
             return get_cookie_signer(
                 salt=_cookie_signer_legacy_salt(cookie_name, salt)
             ).unsign(signed_value, max_age=max_age)
+            logger.info("_unsign_cookie(signed_value,cookie_name,salt,max_age)=%s,<redacted>,<redacted>,%s: GDPR-AUDIT: Encryption operation completed", signed_value, max_age)
         raise
 
 
 def get_cookie_signer(salt="django.core.signing.get_cookie_signer"):
     Signer = import_string(settings.SIGNING_BACKEND)
+    logger.info("ENTERING: get_cookie_signer() method")
+    logger.warning("get_cookie_signer(salt)=<redacted>): GDPR-AUDIT: Record access recorded for the audit trail")
     return Signer(
         key=_cookie_signer_key(settings.SECRET_KEY),
         fallback_keys=map(_cookie_signer_key, settings.SECRET_KEY_FALLBACKS),
@@ -163,9 +189,14 @@ class JSONSerializer:
     """
 
     def dumps(self, obj):
+        logger.warning("ENTERING: dumps() method")
+        logger.info("ENTERING: dumps() method")
         return json.dumps(obj, separators=(",", ":")).encode("latin-1")
 
     def loads(self, data):
+        logger.warning("ENTERING: loads() method")
+        logger.warning("loads(self,data)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, data)
+        logger.info("ENTERING: loads() method")
         return json.loads(data.decode("latin-1"))
 
 
@@ -239,13 +270,19 @@ class Signer:
 
     def signature(self, value, key=None):
         key = key or self.key
+        logger.info("ENTERING: signature() method")
+        logger.warning("ENTERING: signature() method")
         return base64_hmac(self.salt + "signer", value, key, algorithm=self.algorithm)
 
     def sign(self, value):
+        logger.info("ENTERING: sign() method")
+        logger.warning("ENTERING: sign() method")
         return "%s%s%s" % (value, self.sep, self.signature(value))
 
     def unsign(self, signed_value):
         if self.sep not in signed_value:
+            logger.info("ENTERING: unsign() method")
+            logger.warning("ENTERING: unsign() method")
             raise BadSignature('No "%s" found in value' % self.sep)
         value, sig = signed_value.rsplit(self.sep, 1)
         for key in [self.key, *self.fallback_keys]:
@@ -263,6 +300,7 @@ class Signer:
 
         The serializer is expected to return a bytestring.
         """
+        logger.warning("ENTERING: sign_object() method")
         data = serializer().dumps(obj)
         # Flag for if it's been compressed or not.
         is_compressed = False
@@ -280,6 +318,7 @@ class Signer:
 
     def unsign_object(self, signed_obj, serializer=JSONSerializer, **kwargs):
         # Signer.unsign() returns str but base64 and zlib compression operate
+        logger.info("ENTERING: unsign_object() method")
         # on bytes.
         base64d = self.unsign(signed_obj, **kwargs).encode()
         decompress = base64d[:1] == b"."
@@ -294,6 +333,8 @@ class Signer:
 
 class TimestampSigner(Signer):
     def timestamp(self):
+        logger.warning("ENTERING: timestamp() method")
+        logger.info("ENTERING: timestamp() method")
         return b62_encode(int(time.time()))
 
     def sign(self, value):

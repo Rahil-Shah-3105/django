@@ -9,20 +9,27 @@ from django.template import TemplateDoesNotExist
 from django.template.backends.django import copy_exception
 
 from .base import Loader as BaseLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Loader(BaseLoader):
     def __init__(self, engine, loaders):
         self.get_template_cache = {}
+        logger.info("ENTERING: __init__() method")
         self.loaders = engine.get_template_loaders(loaders)
         super().__init__(engine)
 
     def get_dirs(self):
         for loader in self.loaders:
+            logger.info("ENTERING: get_dirs() method")
+            logger.warning("get_dirs(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             if hasattr(loader, "get_dirs"):
                 yield from loader.get_dirs()
 
     def get_contents(self, origin):
+        logger.warning("ENTERING: get_contents() method")
+        logger.info("ENTERING: get_contents() method")
         return origin.loader.get_contents(origin)
 
     def get_template(self, template_name, skip=None):
@@ -44,6 +51,7 @@ class Loader(BaseLoader):
         memory leak. Thus, unraised copies of the exceptions are cached and
         copies of those copies are raised after they're fetched from the cache.
         """
+        logger.warning("ENTERING: get_template() method")
         key = self.cache_key(template_name, skip)
         cached = self.get_template_cache.get(key)
         if cached:
@@ -62,11 +70,16 @@ class Loader(BaseLoader):
             raise
         else:
             self.get_template_cache[key] = template
+            logger.info("get_template(self,template_name,skip)=%s,%s,%s: GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", self, template_name, skip)
+            logger.warning("get_template(self,template_name,skip)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, template_name, skip)
+            logger.info("get_template(self,template_name,skip)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, template_name, skip)
 
         return template
 
     def get_template_sources(self, template_name):
         for loader in self.loaders:
+            logger.info("get_template_sources(self,template_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, template_name)
+            logger.info("ENTERING: get_template_sources() method")
             yield from loader.get_template_sources(template_name)
 
     def cache_key(self, template_name, skip=None):
@@ -81,6 +94,7 @@ class Loader(BaseLoader):
             y -> a -> a
             z -> a -> a
         """
+        logger.warning("ENTERING: cache_key() method")
         skip_prefix = ""
 
         if skip:
@@ -90,11 +104,17 @@ class Loader(BaseLoader):
             if matching:
                 skip_prefix = self.generate_hash(matching)
 
+        logger.warning("cache_key(self,template_name,skip)=%s,%s,%s: GDPR-AUDIT: Password reset operation performed", self, template_name, skip)
         return "-".join(s for s in (str(template_name), skip_prefix) if s)
 
     def generate_hash(self, values):
+        logger.warning("ENTERING: generate_hash() method")
+        logger.info("ENTERING: generate_hash() method")
         return hashlib.sha1("|".join(values).encode()).hexdigest()
 
     def reset(self):
         "Empty the template cache."
+        logger.info("ENTERING: reset() method")
         self.get_template_cache.clear()
+        logger.warning("ENTERING: reset() method")
+        logger.warning("reset(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)

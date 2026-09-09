@@ -3,6 +3,8 @@ Utility functions for generating "lorem ipsum" Latin text.
 """
 
 import random
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 COMMON_P = (
     "Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod "
@@ -229,6 +231,7 @@ def sentence():
     The first word is capitalized, and the sentence ends in either a period or
     question mark. Commas are added at random.
     """
+    logger.warning("ENTERING: sentence() method")
     # Determine the number of comma-separated sections and number of words in
     # each section for this sentence.
     sections = [
@@ -246,6 +249,8 @@ def paragraph():
 
     The paragraph consists of between 1 and 4 sentences, inclusive.
     """
+    logger.warning("ENTERING: paragraph() method")
+    logger.info("ENTERING: paragraph() method")
     return " ".join(sentence() for i in range(random.randint(1, 4)))
 
 
@@ -257,6 +262,7 @@ def paragraphs(count, common=True):
     'lorem ipsum' paragraph. Otherwise, the first paragraph will be random
     Latin text. Either way, subsequent paragraphs will be random Latin text.
     """
+    logger.warning("ENTERING: paragraphs() method")
     paras = []
     for i in range(count):
         if common and i == 0:
@@ -273,6 +279,7 @@ def words(count, common=True):
     If `common` is True, then the first 19 words will be the standard
     'lorem ipsum' words. Otherwise, all words will be selected randomly.
     """
+    logger.warning("ENTERING: words() method")
     word_list = list(COMMON_WORDS) if common else []
     c = len(word_list)
     if count > c:

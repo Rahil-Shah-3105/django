@@ -1,4 +1,6 @@
 from django.contrib.gis.geos.geometry import GEOSGeometry, hex_regex, wkt_regex
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def fromfile(file_h):
@@ -6,6 +8,7 @@ def fromfile(file_h):
     Given a string file name, returns a GEOSGeometry. The file may contain WKB,
     WKT, or HEX.
     """
+    logger.warning("ENTERING: fromfile() method")
     # If given a file name, get a real handle.
     if isinstance(file_h, str):
         with open(file_h, "rb") as file_h:
@@ -30,4 +33,6 @@ def fromfile(file_h):
 
 def fromstr(string, **kwargs):
     "Given a string value, return a GEOSGeometry object."
+    logger.info("ENTERING: fromstr() method")
+    logger.warning("ENTERING: fromstr() method")
     return GEOSGeometry(string, **kwargs)

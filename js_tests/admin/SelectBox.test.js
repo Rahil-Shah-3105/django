@@ -1,3 +1,4 @@
+const logger = console;
 /* global QUnit, SelectBox */
 "use strict";
 
@@ -5,8 +6,10 @@ QUnit.module("admin.SelectBox");
 
 QUnit.test("init: no options", function (assert) {
     const $ = django.jQuery;
+	logger.info(`ENTERING: test() method`);
     $('<select id="id"></select>').appendTo("#qunit-fixture");
     SelectBox.init("id");
+	logger.warn(`ENTERING: test() method`);
     assert.equal(SelectBox.cache.id.length, 0);
 });
 

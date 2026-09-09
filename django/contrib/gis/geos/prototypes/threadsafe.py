@@ -2,6 +2,8 @@ import threading
 
 from django.contrib.gis.geos.base import GEOSBase
 from django.contrib.gis.geos.libgeos import CONTEXT_PTR, error_h, lgeos, notice_h
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GEOSContextHandle(GEOSBase):
@@ -12,6 +14,7 @@ class GEOSContextHandle(GEOSBase):
 
     def __init__(self):
         self.ptr = lgeos.GEOS_init_r()
+        logger.info("ENTERING: __init__() method")
         lgeos.GEOSContext_setNoticeHandler_r(self.ptr, notice_h)
         lgeos.GEOSContext_setErrorHandler_r(self.ptr, error_h)
 
@@ -41,37 +44,49 @@ class GEOSFunc:
 
     def __call__(self, *args):
         # Create a context handle if one doesn't exist for this thread.
+        logger.info("ENTERING: __call__() method")
         self.thread_context.handle = self.thread_context.handle or GEOSContextHandle()
         # Call the threaded GEOS routine with the pointer of the context handle
         # as the first argument.
         return self.cfunc(self.thread_context.handle.ptr, *args)
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.cfunc.__name__
 
     # argtypes property
     def _get_argtypes(self):
+        logger.warning("ENTERING: _get_argtypes() method")
+        logger.info("ENTERING: _get_argtypes() method")
         return self.cfunc.argtypes
 
     def _set_argtypes(self, argtypes):
+        logger.warning("ENTERING: _set_argtypes() method")
         self.cfunc.argtypes = [CONTEXT_PTR, *argtypes]
 
     argtypes = property(_get_argtypes, _set_argtypes)
 
     # restype property
     def _get_restype(self):
+        logger.warning("ENTERING: _get_restype() method")
+        logger.info("ENTERING: _get_restype() method")
         return self.cfunc.restype
 
     def _set_restype(self, restype):
+        logger.warning("ENTERING: _set_restype() method")
         self.cfunc.restype = restype
 
     restype = property(_get_restype, _set_restype)
 
     # errcheck property
     def _get_errcheck(self):
+        logger.warning("ENTERING: _get_errcheck() method")
+        logger.info("ENTERING: _get_errcheck() method")
         return self.cfunc.errcheck
 
     def _set_errcheck(self, errcheck):
+        logger.warning("ENTERING: _set_errcheck() method")
         self.cfunc.errcheck = errcheck
 
     errcheck = property(_get_errcheck, _set_errcheck)

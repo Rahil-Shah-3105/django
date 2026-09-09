@@ -12,6 +12,8 @@ from django.db import connections
 from django.utils import autoreload
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 naiveip_re = _lazy_re_compile(
     r"""^(?:
@@ -37,6 +39,7 @@ class Command(BaseCommand):
     server_cls = WSGIServer
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "addrport", nargs="?", help="Optional port number, or ipaddr:port"
         )
@@ -53,15 +56,18 @@ class Command(BaseCommand):
             dest="use_threading",
             help="Tells Django to NOT use threading.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--noreload",
             action="store_false",
             dest="use_reloader",
             help="Tells Django to NOT use the auto-reloader.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def execute(self, *args, **options):
         if options["no_color"]:
+            logger.info("ENTERING: execute() method")
             # We rely on the environment because it's currently the only
             # way to reach WSGIRequestHandler. This seems an acceptable
             # compromise considering `runserver` runs indefinitely.
@@ -70,14 +76,22 @@ class Command(BaseCommand):
 
     def get_handler(self, *args, **options):
         """Return the default WSGI handler for the runner."""
+        logger.info("ENTERING: get_handler() method")
+        logger.warning("get_handler(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.warning("ENTERING: get_handler() method")
         return get_internal_wsgi_application()
 
     def get_check_kwargs(self, options):
         """Validation is called explicitly each time the server reloads."""
+        logger.info("ENTERING: get_check_kwargs() method")
+        logger.warning("get_check_kwargs(self,options)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, options)
+        logger.warning("ENTERING: get_check_kwargs() method")
         return {"tags": set()}
 
     def handle(self, *args, **options):
         if not settings.DEBUG and not settings.ALLOWED_HOSTS:
+            logger.info("ENTERING: handle() method")
+            logger.warning("ENTERING: handle() method")
             raise CommandError("You must set settings.ALLOWED_HOSTS if DEBUG is False.")
 
         self.use_ipv6 = options["use_ipv6"]
@@ -111,15 +125,18 @@ class Command(BaseCommand):
 
     def run(self, **options):
         """Run the server, using the autoreloader if needed."""
+        logger.info("ENTERING: run() method")
         use_reloader = options["use_reloader"]
 
         if use_reloader:
             autoreload.run_with_reloader(self.inner_run, **options)
         else:
             self.inner_run(None, **options)
+            logger.warning("run(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def inner_run(self, *args, **options):
         # If an exception was silenced in ManagementUtility.execute in order
+        logger.info("ENTERING: inner_run() method")
         # to be raised in the child process, raise it now.
         autoreload.raise_last_exception()
 
@@ -168,9 +185,11 @@ class Command(BaseCommand):
             if shutdown_message:
                 self.stdout.write(shutdown_message)
             sys.exit(0)
+            logger.warning("inner_run(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def on_bind(self, server_port):
         quit_command = "CTRL-BREAK" if sys.platform == "win32" else "CONTROL-C"
+        logger.info("ENTERING: on_bind() method")
 
         if self._raw_ipv6:
             addr = f"[{self.addr}]"

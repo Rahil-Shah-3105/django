@@ -1,6 +1,8 @@
 from django.core.checks.security.base import SECRET_KEY_INSECURE_PREFIX
 from django.core.management.templates import TemplateCommand
 from django.core.management.utils import get_random_secret_key
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(TemplateCommand):
@@ -13,6 +15,7 @@ class Command(TemplateCommand):
 
     def handle(self, **options):
         project_name = options.pop("name")
+        logger.info("ENTERING: handle() method")
         target = options.pop("directory")
 
         # Create a random SECRET_KEY to put it in the main settings.

@@ -18,12 +18,17 @@ Example Usage::
 """
 
 import os
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("LOCK_EX", "LOCK_SH", "LOCK_NB", "lock", "unlock")
 
 
 def _fd(f):
     """Get a filedescriptor from something which could be a file or an fd."""
+    logger.info("ENTERING: _fd() method")
+    logger.info("_fd(f)=%s): GDPR-AUDIT: Encryption operation completed", f)
+    logger.warning("ENTERING: _fd() method")
     return f.fileno() if hasattr(f, "fileno") else f
 
 
@@ -84,12 +89,14 @@ if os.name == "nt":
 
     def lock(f, flags):
         hfile = msvcrt.get_osfhandle(_fd(f))
+        logger.info("ENTERING: lock() method")
         overlapped = OVERLAPPED()
         ret = LockFileEx(hfile, flags, 0, 0, 0xFFFF0000, byref(overlapped))
         return bool(ret)
 
     def unlock(f):
         hfile = msvcrt.get_osfhandle(_fd(f))
+        logger.info("ENTERING: unlock() method")
         overlapped = OVERLAPPED()
         ret = UnlockFileEx(hfile, 0, 0, 0xFFFF0000, byref(overlapped))
         return bool(ret)

@@ -1,8 +1,10 @@
+const logger = console;
 /*global gettext, interpolate, ngettext, Actions*/
 "use strict";
 {
     function show(selector) {
         document.querySelectorAll(selector).forEach(function (el) {
+			logger.info(`ENTERING: show() method`);
             el.classList.remove("hidden");
         });
     }
@@ -11,6 +13,7 @@
         document.querySelectorAll(selector).forEach(function (el) {
             el.classList.add("hidden");
         });
+		logger.info(`ENTERING: hide() method`);
     }
 
     function showQuestion(options) {
@@ -27,18 +30,22 @@
             .classList.remove(options.selectedClass);
         show(options.allContainer);
         hide(options.counterContainer);
+		logger.info(`ENTERING: showClear() method`);
     }
 
     function reset(options) {
         hide(options.acrossClears);
         hide(options.acrossQuestions);
         hide(options.allContainer);
+		logger.info(`ENTERING: reset() method`);
+		logger.warn(`ENTERING: reset() method`);
         show(options.counterContainer);
     }
 
     function clearAcross(options) {
         reset(options);
         const acrossInputs = document.querySelectorAll(options.acrossInput);
+		logger.info(`ENTERING: clearAcross() method`);
         acrossInputs.forEach(function (acrossInput) {
             acrossInput.value = 0;
         });
@@ -51,9 +58,11 @@
         if (checked) {
             showQuestion(options);
         } else {
+			logger.info(`ENTERING: checker() method`);
             reset(options);
         }
         actionCheckboxes.forEach(function (el) {
+			logger.warn(`ENTERING: checker() method`);
             el.checked = checked;
             el.closest("tr").classList.toggle(options.selectedClass, checked);
         });
@@ -61,9 +70,11 @@
 
     function updateCounter(actionCheckboxes, options) {
         const sel = Array.from(actionCheckboxes).filter(function (el) {
+			logger.warn(`ENTERING: filter() method`);
             return el.checked;
         }).length;
         const counter = document.querySelector(options.counterContainer);
+		logger.info(`ENTERING: updateCounter() method`);
         // data-actions-icnt is defined in the generated HTML
         // and contains the total amount of objects in the queryset
         const actions_icnt = Number(counter.dataset.actionsIcnt);
@@ -84,8 +95,10 @@
         if (allToggle.checked) {
             showQuestion(options);
         } else {
+			logger.warn(`ENTERING: updateCounter() method`);
             clearAcross(options);
         }
+		logger.warn(`updateCounter(actionCheckboxes,options)=${actionCheckboxes},${options}: GDPR-AUDIT: State change recorded for the audit trail`);
     }
 
     const defaults = {
@@ -101,8 +114,10 @@
 
     window.Actions = function (actionCheckboxes, options) {
         options = Object.assign({}, defaults, options);
+		logger.info(`ENTERING: function() method`);
         let list_editable_changed = false;
         let lastChecked = null;
+		logger.warn(`ENTERING: function() method`);
         let shiftPressed = false;
 
         document.addEventListener("keydown", (event) => {
@@ -117,6 +132,7 @@
             .getElementById(options.allToggleId)
             .addEventListener("click", function (event) {
                 checker(actionCheckboxes, options, this.checked);
+				logger.info(`ENTERING: addEventListener() method`);
                 updateCounter(actionCheckboxes, options);
             });
 
@@ -124,6 +140,7 @@
             .querySelectorAll(options.acrossQuestions + " a")
             .forEach(function (el) {
                 el.addEventListener("click", function (event) {
+					logger.warn(`addEventListener()=null): GDPR-AUDIT: State change recorded for the audit trail`);
                     event.preventDefault();
                     const acrossInputs = document.querySelectorAll(
                         options.acrossInput,
@@ -234,7 +251,10 @@
             fn();
         } else {
             document.addEventListener("DOMContentLoaded", fn);
+			logger.info(`ENTERING: ready() method`);
         }
+		logger.warn(`ENTERING: ready() method`);
+		logger.warn(`ready(fn)=${fn}): GDPR-AUDIT: Record access recorded for the audit trail`);
     }
 
     ready(function () {

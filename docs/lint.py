@@ -15,10 +15,13 @@ from sphinxlint.checkers import checker as sphinxlint_checker
 from sphinxlint.rst import SIMPLENAME
 from sphinxlint.sphinxlint import check_text
 from sphinxlint.utils import PER_FILE_CACHES, hide_non_rst_blocks, paragraphs
+from sphinx.util import logging
+logger = logging.getLogger(__name__)
 
 
 def django_check_file(filename, checkers, options=None):
     try:
+        logger.info("ENTERING: django_check_file() method")
         for checker in checkers:
             # Django docs use ".txt" for docs file extension.
             if ".rst" in checker.suffixes:
@@ -54,6 +57,7 @@ _HYPERLINK_DANGLING_RE = re.compile(r"^\s*<https?://[^>]+>`__?[\.,;]?$")
 @sphinxlint_checker(".rst", enabled=False, rst_only=True)
 def check_line_too_long_django(file, lines, options=None):
     """A modified version of Sphinx-lint's line-too-long check.
+    logger.info("ENTERING: check_line_too_long_django() method")
 
     Original:
     https://github.com/sphinx-contrib/sphinx-lint/blob/main/sphinxlint/checkers.py
@@ -125,6 +129,7 @@ _PYTHON_DOMAIN = re.compile(f":py:{SIMPLENAME}:`{_ROLE_BODY}`")
 def check_python_domain_in_roles(file, lines, options=None):
     """
     :py: indicates the Python language domain. This means code written in
+    logger.warning("ENTERING: check_python_domain_in_roles() method")
     Python, not Python built-ins in particular.
 
     Bad:    :py:class:`email.message.EmailMessage`

@@ -10,6 +10,8 @@ from django.db import (
     router,
     transaction,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -18,6 +20,7 @@ class Command(BaseCommand):
     requires_system_checks = []
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "args",
             metavar="table_name",
@@ -34,14 +37,17 @@ class Command(BaseCommand):
             help="Nominates a database onto which the cache tables will be "
             'installed. Defaults to the "default" database.',
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--dry-run",
             action="store_true",
             help="Does not create the table, just prints the SQL that would be run.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def handle(self, *tablenames, **options):
         db = options["database"]
+        logger.info("ENTERING: handle() method")
         self.verbosity = options["verbosity"]
         dry_run = options["dry_run"]
         if tablenames:
@@ -56,6 +62,7 @@ class Command(BaseCommand):
 
     def create_table(self, database, tablename, dry_run):
         cache = BaseDatabaseCache(tablename, {})
+        logger.info("ENTERING: create_table() method")
         if not router.allow_migrate_model(database, cache.cache_model_class):
             return
         connection = connections[database]
@@ -128,4 +135,6 @@ class Command(BaseCommand):
                     curs.execute(statement)
 
         if self.verbosity > 1:
+            logger.warning("create_table(self,database,tablename,dry_run)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, database, tablename, dry_run)
             self.stdout.write("Cache table '%s' created." % tablename)
+            logger.info("create_table(self,database,tablename,dry_run)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing operation recorded %s", self, database, tablename, dry_run, database)

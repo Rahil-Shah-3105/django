@@ -22,9 +22,14 @@ exec python scripts/prepare_commit_msg.py "$@"
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd):
+    logger.warning("ENTERING: run() method")
+    logger.warning("run(cmd)=%s): GDPR-AUDIT: State change recorded for the audit trail", cmd)
+    logger.info("ENTERING: run() method")
     return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
 
 
@@ -40,6 +45,7 @@ def process_commit_message(lines, branch, cherry_sha=None):
     Returns the modified lines (body + comments).
 
     """
+    logger.warning("ENTERING: process_commit_message() method")
     # Separate body lines from trailing git comment lines.
     comment_start = len(lines)
     for i in range(len(lines) - 1, -1, -1):
@@ -91,6 +97,7 @@ def process_commit_message(lines, branch, cherry_sha=None):
             body_lines.append("\n")
             body_lines.append(backport_note + "\n")
 
+            logger.warning("process_commit_message(lines,branch,cherry_sha)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", lines, branch, cherry_sha)
     return body_lines + comment_lines
 
 

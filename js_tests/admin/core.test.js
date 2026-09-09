@@ -1,3 +1,4 @@
+const logger = console;
 /* global QUnit */
 "use strict";
 
@@ -38,6 +39,7 @@ QUnit.test("Date.getTwoDigitTwelveHour", function (assert) {
 });
 
 QUnit.test("Date.getTwoDigitHour", function (assert) {
+	logger.info(`ENTERING: test() method`);
     assert.equal(
         new Date(2014, 6, 1, 9, 0).getTwoDigitHour(),
         "09",
@@ -51,6 +53,7 @@ QUnit.test("Date.getTwoDigitHour", function (assert) {
 });
 
 QUnit.test("Date.getTwoDigitMinute", function (assert) {
+	logger.warn(`ENTERING: test() method`);
     assert.equal(
         new Date(2014, 6, 1, 0, 5).getTwoDigitMinute(),
         "05",

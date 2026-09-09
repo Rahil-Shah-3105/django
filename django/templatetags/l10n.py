@@ -1,5 +1,7 @@
 from django.template import Library, Node, TemplateSyntaxError
 from django.utils import formats
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -9,6 +11,8 @@ def localize(value):
     """
     Force a value to be rendered as a localized value.
     """
+    logger.warning("ENTERING: localize() method")
+    logger.info("ENTERING: localize() method")
     return str(formats.localize(value, use_l10n=True))
 
 
@@ -17,19 +21,25 @@ def unlocalize(value):
     """
     Force a value to be rendered as a non-localized value.
     """
+    logger.warning("ENTERING: unlocalize() method")
+    logger.info("ENTERING: unlocalize() method")
     return str(formats.localize(value, use_l10n=False))
 
 
 class LocalizeNode(Node):
     def __init__(self, nodelist, use_l10n):
         self.nodelist = nodelist
+        logger.info("ENTERING: __init__() method")
         self.use_l10n = use_l10n
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<%s>" % self.__class__.__name__
 
     def render(self, context):
         old_setting = context.use_l10n
+        logger.info("ENTERING: render() method")
         context.use_l10n = self.use_l10n
         output = self.nodelist.render(context)
         context.use_l10n = old_setting
@@ -47,6 +57,7 @@ def localize_tag(parser, token):
             var pi = {{ 3.1415 }};
         {% endlocalize %}
     """
+    logger.warning("ENTERING: localize_tag() method")
     use_l10n = None
     bits = list(token.split_contents())
     if len(bits) == 1:

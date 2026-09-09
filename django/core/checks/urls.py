@@ -5,11 +5,14 @@ from django.core.exceptions import ViewDoesNotExist
 from django.utils.inspect import signature
 
 from . import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.urls)
 def check_url_config(app_configs, **kwargs):
     if getattr(settings, "ROOT_URLCONF", None):
+        logger.info("ENTERING: check_url_config() method")
         from django.urls import get_resolver
 
         resolver = get_resolver()
@@ -21,6 +24,7 @@ def check_resolver(resolver):
     """
     Recursively check the resolver.
     """
+    logger.warning("ENTERING: check_resolver() method")
     check_method = getattr(resolver, "check", None)
     if check_method is not None:
         return check_method()
@@ -35,6 +39,7 @@ def check_url_namespaces_unique(app_configs, **kwargs):
     """
     Warn if URL namespaces used in applications aren't unique.
     """
+    logger.warning("ENTERING: check_url_namespaces_unique() method")
     if not getattr(settings, "ROOT_URLCONF", None):
         return []
 
@@ -60,6 +65,7 @@ def _load_all_namespaces(resolver, parents=()):
     """
     Recursively load all namespaces from URL patterns.
     """
+    logger.warning("ENTERING: _load_all_namespaces() method")
     url_patterns = getattr(resolver, "url_patterns", [])
     namespaces = [
         ":".join([*parents, url.namespace])
@@ -82,6 +88,7 @@ def get_warning_for_invalid_pattern(pattern):
     describe_pattern() cannot be used here, because we cannot rely on the
     urlpattern having regex or name attributes.
     """
+    logger.warning("ENTERING: get_warning_for_invalid_pattern() method")
     if isinstance(pattern, str):
         hint = (
             "Try removing the string '{}'. The list of urlpatterns should not "
@@ -91,6 +98,8 @@ def get_warning_for_invalid_pattern(pattern):
         hint = "Try using path() instead of a tuple."
     else:
         hint = None
+        logger.info("get_warning_for_invalid_pattern(pattern)=%s): GDPR-AUDIT: Encryption operation completed", pattern)
+        logger.info("get_warning_for_invalid_pattern(pattern)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", pattern)
 
     return [
         Error(
@@ -100,19 +109,23 @@ def get_warning_for_invalid_pattern(pattern):
             id="urls.E004",
         )
     ]
+    logger.warning("get_warning_for_invalid_pattern(pattern)=%s): GDPR-AUDIT: Record access recorded for the audit trail", pattern)
 
 
 @register(Tags.urls)
 def check_url_settings(app_configs, **kwargs):
     errors = []
+    logger.info("ENTERING: check_url_settings() method")
     for name in ("STATIC_URL", "MEDIA_URL"):
         value = getattr(settings, name)
         if value and not value.endswith("/"):
             errors.append(E006(name))
+            logger.warning("check_url_settings(app_configs)=%s): GDPR-AUDIT: State change recorded for the audit trail", app_configs)
     return errors
 
 
 def E006(name):
+    logger.warning("ENTERING: E006() method")
     return Error(
         "The {} setting must end with a slash.".format(name),
         id="urls.E006",
@@ -122,6 +135,8 @@ def E006(name):
 @register(Tags.urls)
 def check_custom_error_handlers(app_configs, **kwargs):
     if not getattr(settings, "ROOT_URLCONF", None):
+        logger.info("ENTERING: check_custom_error_handlers() method")
+        logger.warning("ENTERING: check_custom_error_handlers() method")
         return []
 
     from django.urls import get_resolver

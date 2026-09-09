@@ -10,6 +10,8 @@ Author: Aryeh Leib Taurog.
 """
 
 from functools import total_ordering
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @total_ordering
@@ -62,6 +64,7 @@ class ListMixin:
 
     def __init__(self, *args, **kwargs):
         if not hasattr(self, "_get_single_internal"):
+            logger.info("ENTERING: __init__() method")
             self._get_single_internal = self._get_single_external
 
         if not hasattr(self, "_set_single"):
@@ -72,6 +75,7 @@ class ListMixin:
 
     def __getitem__(self, index):
         "Get the item(s) at the specified index/slice."
+        logger.info("ENTERING: __getitem__() method")
         if isinstance(index, slice):
             return [
                 self._get_single_external(i) for i in range(*index.indices(len(self)))
@@ -82,6 +86,7 @@ class ListMixin:
 
     def __delitem__(self, index):
         "Delete the item(s) at the specified index/slice."
+        logger.info("ENTERING: __delitem__() method")
         if not isinstance(index, (int, slice)):
             raise TypeError("%s is not a legal index" % index)
 
@@ -102,6 +107,7 @@ class ListMixin:
 
     def __setitem__(self, index, val):
         "Set the item(s) at the specified index/slice."
+        logger.info("ENTERING: __setitem__() method")
         if isinstance(index, slice):
             self._set_slice(index, val)
         else:
@@ -112,27 +118,37 @@ class ListMixin:
     # ### Special methods for arithmetic operations ###
     def __add__(self, other):
         "add another list-like object"
+        logger.info("ENTERING: __add__() method")
+        logger.warning("ENTERING: __add__() method")
         return self.__class__([*self, *other])
 
     def __radd__(self, other):
         "add to another list-like object"
+        logger.info("ENTERING: __radd__() method")
+        logger.warning("ENTERING: __radd__() method")
         return other.__class__([*other, *self])
 
     def __iadd__(self, other):
         "add another list-like object to self"
+        logger.info("ENTERING: __iadd__() method")
         self.extend(other)
         return self
 
     def __mul__(self, n):
         "multiply"
+        logger.info("ENTERING: __mul__() method")
+        logger.warning("ENTERING: __mul__() method")
         return self.__class__(list(self) * n)
 
     def __rmul__(self, n):
         "multiply"
+        logger.info("ENTERING: __rmul__() method")
+        logger.warning("ENTERING: __rmul__() method")
         return self.__class__(list(self) * n)
 
     def __imul__(self, n):
         "multiply"
+        logger.info("ENTERING: __imul__() method")
         if n <= 0:
             del self[:]
         else:
@@ -143,6 +159,7 @@ class ListMixin:
 
     def __eq__(self, other):
         olen = len(other)
+        logger.info("ENTERING: __eq__() method")
         for i in range(olen):
             try:
                 c = self[i] == other[i]
@@ -155,6 +172,7 @@ class ListMixin:
 
     def __lt__(self, other):
         olen = len(other)
+        logger.info("ENTERING: __lt__() method")
         for i in range(olen):
             try:
                 c = self[i] < other[i]
@@ -171,6 +189,7 @@ class ListMixin:
     # ## Non-mutating ##
     def count(self, val):
         "Standard list count method"
+        logger.info("ENTERING: count() method")
         count = 0
         for i in self:
             if val == i:
@@ -179,6 +198,7 @@ class ListMixin:
 
     def index(self, val):
         "Standard list index method"
+        logger.info("ENTERING: index() method")
         for i in range(0, len(self)):
             if self[i] == val:
                 return i
@@ -187,39 +207,50 @@ class ListMixin:
     # ## Mutating ##
     def append(self, val):
         "Standard list append method"
+        logger.info("ENTERING: append() method")
         self[len(self) :] = [val]
 
     def extend(self, vals):
         "Standard list extend method"
+        logger.info("ENTERING: extend() method")
         self[len(self) :] = vals
 
     def insert(self, index, val):
         "Standard list insert method"
+        logger.info("ENTERING: insert() method")
         if not isinstance(index, int):
             raise TypeError("%s is not a legal index" % index)
         self[index:index] = [val]
+        logger.warning("insert(self,index,val)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, index, val)
 
     def pop(self, index=-1):
         "Standard list pop method"
+        logger.info("ENTERING: pop() method")
         result = self[index]
         del self[index]
         return result
 
     def remove(self, val):
         "Standard list remove method"
+        logger.info("ENTERING: remove() method")
+        logger.warning("remove(self,val)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, val)
         del self[self.index(val)]
 
     def reverse(self):
         "Standard list reverse method"
+        logger.info("ENTERING: reverse() method")
         self[:] = self[-1::-1]
 
     def sort(self, key=None, reverse=False):
         "Standard list sort method"
+        logger.info("ENTERING: sort() method")
         self[:] = sorted(self, key=key, reverse=reverse)
 
     # ### Private routines ###
     def _rebuild(self, newLen, newItems):
         if newLen and newLen < self._minlength:
+            logger.info("ENTERING: _rebuild() method")
+            logger.warning("ENTERING: _rebuild() method")
             raise ValueError("Must have at least %d items" % self._minlength)
         if self._maxlength is not None and newLen > self._maxlength:
             raise ValueError("Cannot have more than %d items" % self._maxlength)
@@ -227,10 +258,12 @@ class ListMixin:
         self._set_list(newLen, newItems)
 
     def _set_single_rebuild(self, index, value):
+        logger.warning("ENTERING: _set_single_rebuild() method")
         self._set_slice(slice(index, index + 1, 1), [value])
 
     def _checkindex(self, index):
         length = len(self)
+        logger.info("ENTERING: _checkindex() method")
         if 0 <= index < length:
             return index
         if -length <= index < 0:
@@ -239,11 +272,13 @@ class ListMixin:
 
     def _check_allowed(self, items):
         if hasattr(self, "_allowed"):
+            logger.info("ENTERING: _check_allowed() method")
             if False in [isinstance(val, self._allowed) for val in items]:
                 raise TypeError("Invalid type encountered in the arguments.")
 
     def _set_slice(self, index, values):
         "Assign values to a slice of the object"
+        logger.info("ENTERING: _set_slice() method")
         try:
             valueList = list(values)
         except TypeError:
@@ -263,6 +298,7 @@ class ListMixin:
 
     def _assign_extended_slice_rebuild(self, start, stop, step, valueList):
         "Assign an extended slice by rebuilding entire list"
+        logger.info("ENTERING: _assign_extended_slice_rebuild() method")
         indexList = range(start, stop, step)
         # extended slice, only allow assigning slice of same size
         if len(valueList) != len(indexList):
@@ -281,11 +317,13 @@ class ListMixin:
                     yield newVals[i]
                 else:
                     yield self._get_single_internal(i)
+                    logger.info("ENTERING: newItems() method")
 
         self._rebuild(newLen, newItems())
 
     def _assign_extended_slice(self, start, stop, step, valueList):
         "Assign an extended slice by re-assigning individual items"
+        logger.info("ENTERING: _assign_extended_slice() method")
         indexList = range(start, stop, step)
         # extended slice, only allow assigning slice of same size
         if len(valueList) != len(indexList):
@@ -299,6 +337,7 @@ class ListMixin:
 
     def _assign_simple_slice(self, start, stop, valueList):
         "Assign a simple slice; Can assign slice of any length"
+        logger.info("ENTERING: _assign_simple_slice() method")
         origLen = len(self)
         stop = max(start, stop)
         newLen = origLen - stop + start + len(valueList)

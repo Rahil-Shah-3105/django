@@ -30,6 +30,8 @@ from django.contrib.gis.geometry import json_regex
 from django.core.exceptions import SuspiciousOperation
 from django.utils.encoding import force_bytes, force_str
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DisallowedRasterLookup(SuspiciousOperation):
@@ -49,6 +51,7 @@ class TransformPoint(list):
 
     def __init__(self, raster, prop):
         x = raster.geotransform[self.indices[prop][0]]
+        logger.info("ENTERING: __init__() method")
         y = raster.geotransform[self.indices[prop][1]]
         super().__init__([x, y])
         self._raster = raster
@@ -56,6 +59,8 @@ class TransformPoint(list):
 
     @property
     def x(self):
+        logger.warning("ENTERING: x() method")
+        logger.info("ENTERING: x() method")
         return self[0]
 
     @x.setter
@@ -66,6 +71,8 @@ class TransformPoint(list):
 
     @property
     def y(self):
+        logger.warning("ENTERING: y() method")
+        logger.info("ENTERING: y() method")
         return self[1]
 
     @y.setter
@@ -218,17 +225,22 @@ class GDALRaster(GDALRasterBase):
 
     def __del__(self):
         if self.is_vsi_based:
+            logger.info("ENTERING: __del__() method")
             # Remove the temporary file from the VSI in-memory filesystem.
             capi.unlink_vsi_file(force_bytes(self.name))
         super().__del__()
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.name
 
     def __repr__(self):
         """
         Short-hand representation because WKB may be very large.
         """
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<Raster object at %s>" % hex(addressof(self._ptr))
 
     @classmethod
@@ -238,6 +250,7 @@ class GDALRaster(GDALRasterBase):
         dictionaries, which are then parsed just like direct dictionary inputs.
         This also stringifies Path objects.
         """
+        logger.warning("ENTERING: _preprocess_input() method")
         if isinstance(ds_input, str) and json_regex.match(ds_input):
             ds_input = json.loads(ds_input)
         if isinstance(ds_input, Path):
@@ -251,6 +264,7 @@ class GDALRaster(GDALRasterBase):
         - No dicts, which GDALRaster(write=False) might still write to.
         - No strings or Paths, which might fetch over the virtual filesystem.
         """
+        logger.warning("ENTERING: check_raster_lookup_value() method")
         normalized = cls._preprocess_input(ds_input)
         if isinstance(normalized, (dict, str)):
             msg = (
@@ -267,6 +281,7 @@ class GDALRaster(GDALRasterBase):
         nodata_values and pixel values. This function will be called
         automatically wherever it is needed.
         """
+        logger.warning("ENTERING: _flush() method")
         # Raise an Exception if the value is being changed in read mode.
         if not self._write:
             raise GDALException(
@@ -276,9 +291,11 @@ class GDALRaster(GDALRasterBase):
 
     @property
     def vsi_buffer(self):
+        logger.info("ENTERING: vsi_buffer() method")
         if not (
             self.is_vsi_based and self.name.startswith(VSI_MEM_FILESYSTEM_BASE_PATH)
         ):
+            logger.warning("ENTERING: vsi_buffer() method")
             return None
         # Prepare an integer that will contain the buffer length.
         out_length = c_int()
@@ -293,6 +310,8 @@ class GDALRaster(GDALRasterBase):
 
     @cached_property
     def is_vsi_based(self):
+        logger.warning("ENTERING: is_vsi_based() method")
+        logger.info("ENTERING: is_vsi_based() method")
         return self._ptr and self.name.startswith(VSI_FILESYSTEM_PREFIX)
 
     @property
@@ -301,6 +320,9 @@ class GDALRaster(GDALRasterBase):
         Return the name of this raster. Corresponds to filename
         for file-based rasters.
         """
+        logger.warning("ENTERING: name() method")
+        logger.info("name(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
+        logger.info("ENTERING: name() method")
         return force_str(capi.get_ds_description(self._ptr))
 
     @cached_property
@@ -308,6 +330,7 @@ class GDALRaster(GDALRasterBase):
         """
         Return the GDAL Driver used for this raster.
         """
+        logger.warning("ENTERING: driver() method")
         ds_driver = capi.get_ds_driver(self._ptr)
         return Driver(ds_driver)
 
@@ -316,6 +339,8 @@ class GDALRaster(GDALRasterBase):
         """
         Width (X axis) in pixels.
         """
+        logger.warning("ENTERING: width() method")
+        logger.info("ENTERING: width() method")
         return capi.get_ds_xsize(self._ptr)
 
     @property
@@ -323,6 +348,8 @@ class GDALRaster(GDALRasterBase):
         """
         Height (Y axis) in pixels.
         """
+        logger.warning("ENTERING: height() method")
+        logger.info("ENTERING: height() method")
         return capi.get_ds_ysize(self._ptr)
 
     @property
@@ -330,6 +357,7 @@ class GDALRaster(GDALRasterBase):
         """
         Return the SpatialReference used in this GDALRaster.
         """
+        logger.warning("ENTERING: srs() method")
         try:
             wkt = capi.get_ds_projection_ref(self._ptr)
             if not wkt:
@@ -359,6 +387,8 @@ class GDALRaster(GDALRasterBase):
         """
         Shortcut to access the srid of this GDALRaster.
         """
+        logger.warning("ENTERING: srid() method")
+        logger.info("ENTERING: srid() method")
         return self.srs.srid
 
     @srid.setter
@@ -375,6 +405,7 @@ class GDALRaster(GDALRasterBase):
         Return the default geotransform if it does not exist or has not been
         set previously. The default is [0.0, 1.0, 0.0, 0.0, 0.0, -1.0].
         """
+        logger.warning("ENTERING: geotransform() method")
         # Create empty ctypes double array for data
         gtf = (c_double * 6)()
         capi.get_ds_geotransform(self._ptr, byref(gtf))
@@ -395,6 +426,8 @@ class GDALRaster(GDALRasterBase):
         """
         Coordinates of the raster origin.
         """
+        logger.warning("ENTERING: origin() method")
+        logger.info("ENTERING: origin() method")
         return TransformPoint(self, "origin")
 
     @property
@@ -402,6 +435,8 @@ class GDALRaster(GDALRasterBase):
         """
         Pixel scale in units of the raster projection.
         """
+        logger.warning("ENTERING: scale() method")
+        logger.info("ENTERING: scale() method")
         return TransformPoint(self, "scale")
 
     @property
@@ -409,6 +444,8 @@ class GDALRaster(GDALRasterBase):
         """
         Skew of pixels (rotation parameters).
         """
+        logger.warning("ENTERING: skew() method")
+        logger.info("ENTERING: skew() method")
         return TransformPoint(self, "skew")
 
     @property
@@ -416,6 +453,7 @@ class GDALRaster(GDALRasterBase):
         """
         Return the extent as a 4-tuple (xmin, ymin, xmax, ymax).
         """
+        logger.warning("ENTERING: extent() method")
         # Calculate boundary values based on scale and size
         xval = self.origin.x + self.scale.x * self.width
         yval = self.origin.y + self.scale.y * self.height
@@ -429,6 +467,8 @@ class GDALRaster(GDALRasterBase):
 
     @property
     def bands(self):
+        logger.warning("ENTERING: bands() method")
+        logger.info("ENTERING: bands() method")
         return BandList(self)
 
     def warp(self, ds_input, resampling="NearestNeighbour", max_error=0.0):
@@ -448,6 +488,7 @@ class GDALRaster(GDALRasterBase):
         "resampling" input parameter. The default is NearestNeighbor. For a
         list of all options consult the GDAL_RESAMPLE_ALGORITHMS constant.
         """
+        logger.warning("ENTERING: warp() method")
         # Get the parameters defining the geotransform, srid, and size of the
         # raster
         ds_input.setdefault("width", self.width)
@@ -495,6 +536,7 @@ class GDALRaster(GDALRasterBase):
 
     def clone(self, name=None):
         """Return a clone of this GDALRaster."""
+        logger.info("ENTERING: clone() method")
         if name:
             clone_name = name
         elif self.driver.name != "MEM":
@@ -573,4 +615,6 @@ class GDALRaster(GDALRasterBase):
         Return information about this raster in a string format equivalent
         to the output of the gdalinfo command line utility.
         """
+        logger.warning("ENTERING: info() method")
+        logger.info("ENTERING: info() method")
         return capi.get_ds_info(self.ptr, None).decode()

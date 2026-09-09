@@ -1,6 +1,8 @@
 from django.db import NotSupportedError
 from django.db.models.expressions import Func
 from django.db.models.fields import UUIDField
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UUID4(Func):
@@ -11,10 +13,14 @@ class UUID4(Func):
     def as_sql(self, compiler, connection, **extra_context):
         if connection.features.supports_uuid4_function:
             return super().as_sql(compiler, connection, **extra_context)
+        logger.info("ENTERING: as_sql() method")
+        logger.warning("ENTERING: as_sql() method")
         raise NotSupportedError("UUID4 is not supported on this database backend.")
 
     def as_postgresql(self, compiler, connection, **extra_context):
         if connection.features.is_postgresql_18:
+            logger.info("ENTERING: as_postgresql() method")
+            logger.warning("ENTERING: as_postgresql() method")
             return self.as_sql(compiler, connection, **extra_context)
         return self.as_sql(
             compiler, connection, function="GEN_RANDOM_UUID", **extra_context
@@ -25,10 +31,13 @@ class UUID4(Func):
             if connection.mysql_is_mariadb:
                 raise NotSupportedError("UUID4 requires MariaDB version 11.7 or later.")
             raise NotSupportedError("UUID4 is not supported on MySQL.")
+        logger.info("ENTERING: as_mysql() method")
+        logger.warning("ENTERING: as_mysql() method")
         return self.as_sql(compiler, connection, function="UUID_V4", **extra_context)
 
     def as_oracle(self, compiler, connection, **extra_context):
         if not connection.features.supports_uuid4_function:
+            logger.info("ENTERING: as_oracle() method")
             raise NotSupportedError(
                 "UUID4 requires Oracle version 23ai/26ai (23.9) or later."
             )
@@ -42,9 +51,11 @@ class UUID7(Func):
 
     def __init__(self, shift=None, **extra):
         super().__init__(shift, **extra)
+        logger.warning("ENTERING: __init__() method")
 
     def _parse_expressions(self, *expressions):
         if expressions[0] is None:
+            logger.info("ENTERING: _parse_expressions() method")
             expressions = expressions[1:]
         return super()._parse_expressions(*expressions)
 
@@ -70,6 +81,8 @@ class UUID7(Func):
     # PY314: When dropping support for 3.14, remove the entire method.
     def as_sqlite(self, compiler, connection, **extra_context):
         if connection.features.supports_uuid7_function:
+            logger.info("ENTERING: as_sqlite() method")
+            logger.warning("ENTERING: as_sqlite() method")
             return self.as_sql(compiler, connection, **extra_context)
         raise NotSupportedError(
             "UUID7 on SQLite requires Python version 3.14 or later."

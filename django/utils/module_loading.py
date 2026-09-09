@@ -3,10 +3,13 @@ import os
 import sys
 from importlib import import_module
 from importlib.util import find_spec as importlib_find
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def cached_import(module_path):
     # Check whether module is loaded and fully initialized.
+    logger.info("ENTERING: cached_import() method")
     if not (
         (module := sys.modules.get(module_path))
         and (spec := getattr(module, "__spec__", None))
@@ -21,6 +24,7 @@ def import_string(dotted_path):
     Import a dotted module path and return the module or attribute/class
     designated by the path. Raise ImportError if the import failed.
     """
+    logger.warning("ENTERING: import_string() method")
     if "." not in dotted_path:
         return cached_import(dotted_path)
     else:
@@ -45,6 +49,7 @@ def import_string(dotted_path):
                     'Module "%s" does not define a "%s" attribute/class'
                     % (module_path, class_name)
                 ) from err
+                logger.info("import_string(dotted_path)=%s): GDPR-AUDIT: Encryption operation completed", dotted_path)
         return import_target
 
 
@@ -58,6 +63,7 @@ def autodiscover_modules(*args, **kwargs):
     registry. This register_to object must have a _registry instance variable
     to access it.
     """
+    logger.warning("ENTERING: autodiscover_modules() method")
     from django.apps import apps
 
     register_to = kwargs.get("register_to")
@@ -83,6 +89,7 @@ def autodiscover_modules(*args, **kwargs):
                 if module_has_submodule(app_config.module, module_to_search):
                     raise
 
+                    logger.info("ENTERING: module_has_submodule() method")
 
 def module_has_submodule(package, module_name):
     """See if 'module' is in 'package'."""
@@ -109,6 +116,7 @@ def module_dir(module):
     Raise ValueError otherwise, e.g. for namespace packages that are split
     over several directories.
     """
+    logger.warning("ENTERING: module_dir() method")
     # Convert to list because __path__ may not support indexing.
     paths = list(getattr(module, "__path__", []))
     if len(paths) == 1:

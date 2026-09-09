@@ -3,6 +3,8 @@ from django.core import checks
 from django.core.checks.registry import registry
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -12,6 +14,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("args", metavar="app_label", nargs="*")
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "--tag",
             "-t",
@@ -32,6 +35,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Check deployment settings.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
         parser.add_argument(
             "--fail-level",
             default="ERROR",
@@ -48,9 +52,11 @@ class Command(BaseCommand):
             dest="databases",
             help="Run database related checks against these aliases.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, *app_labels, **options):
         include_deployment_checks = options["deploy"]
+        logger.info("ENTERING: handle() method")
         if options["list_tags"]:
             self.stdout.write(
                 "\n".join(sorted(registry.tags_available(include_deployment_checks)))

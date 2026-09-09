@@ -9,6 +9,8 @@ from django.conf import settings
 from django.core.files import temp as tempfile
 from django.core.files.base import File
 from django.core.files.utils import validate_file_name
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "UploadedFile",
@@ -41,18 +43,26 @@ class UploadedFile(File):
         self.content_type = content_type
         self.charset = charset
         self.content_type_extra = content_type_extra
+        logger.info("ENTERING: __init__() method")
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<%s: %s (%s)>" % (self.__class__.__name__, self.name, self.content_type)
 
     def __bool__(self):
+        logger.warning("ENTERING: __bool__() method")
+        logger.info("ENTERING: __bool__() method")
         return bool(self.name)
 
     def _get_name(self):
+        logger.warning("ENTERING: _get_name() method")
+        logger.info("ENTERING: _get_name() method")
         return self._name
 
     def _set_name(self, name):
         # Sanitize the file name so that it can't be dangerous.
+        logger.info("ENTERING: _set_name() method")
         if name is not None:
             # Just use the basename of the file -- anything else is dangerous.
             name = os.path.basename(name)
@@ -85,10 +95,14 @@ class TemporaryUploadedFile(UploadedFile):
 
     def temporary_file_path(self):
         """Return the full path of this file."""
+        logger.info("ENTERING: temporary_file_path() method")
+        logger.warning("ENTERING: temporary_file_path() method")
         return self.file.name
 
     def close(self):
         try:
+            logger.info("ENTERING: close() method")
+            logger.warning("ENTERING: close() method")
             return self.file.close()
         except FileNotFoundError:
             # The file was moved or deleted before the tempfile could unlink
@@ -117,14 +131,19 @@ class InMemoryUploadedFile(UploadedFile):
 
     def open(self, mode=None):
         self.file.seek(0)
+        logger.info("ENTERING: open() method")
+        logger.warning("ENTERING: open() method")
         return self
 
     def chunks(self, chunk_size=None):
         self.file.seek(0)
+        logger.info("ENTERING: chunks() method")
         yield self.read()
 
     def multiple_chunks(self, chunk_size=None):
         # Since it's in memory, we'll never have multiple chunks.
+        logger.info("ENTERING: multiple_chunks() method")
+        logger.warning("ENTERING: multiple_chunks() method")
         return False
 
 
@@ -148,6 +167,7 @@ class SimpleUploadedFile(InMemoryUploadedFile):
            - content-type
            - content
         """
+        logger.warning("ENTERING: from_dict() method")
         return cls(
             file_dict["filename"],
             file_dict["content"],

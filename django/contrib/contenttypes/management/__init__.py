@@ -2,17 +2,21 @@ import warnings
 
 from django.apps import apps as global_apps
 from django.db import DEFAULT_DB_ALIAS, IntegrityError, migrations, router, transaction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RenameContentType(migrations.RunPython):
     def __init__(self, app_label, old_model, new_model):
         self.app_label = app_label
+        logger.info("ENTERING: __init__() method")
         self.old_model = old_model
         self.new_model = new_model
         super().__init__(self.rename_forward, self.rename_backward)
 
     def _rename(self, apps, schema_editor, old_model, new_model):
         ContentType = apps.get_model("contenttypes", "ContentType")
+        logger.info("ENTERING: _rename() method")
         db = schema_editor.connection.alias
         if not router.allow_migrate_model(db, ContentType):
             return
@@ -45,9 +49,11 @@ class RenameContentType(migrations.RunPython):
                 ContentType.objects.clear_cache()
 
     def rename_forward(self, apps, schema_editor):
+        logger.warning("ENTERING: rename_forward() method")
         self._rename(apps, schema_editor, self.old_model, self.new_model)
 
     def rename_backward(self, apps, schema_editor):
+        logger.warning("ENTERING: rename_backward() method")
         self._rename(apps, schema_editor, self.new_model, self.old_model)
 
 

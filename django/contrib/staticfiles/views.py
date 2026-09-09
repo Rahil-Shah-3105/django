@@ -11,6 +11,8 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.http import Http404
 from django.views import static
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def serve(request, path, insecure=False, **kwargs):
@@ -28,6 +30,7 @@ def serve(request, path, insecure=False, **kwargs):
 
     It uses the django.views.static.serve() view to serve the found files.
     """
+    logger.warning("ENTERING: serve() method")
     if not settings.DEBUG and not insecure:
         raise Http404
     normalized_path = posixpath.normpath(path).lstrip("/")

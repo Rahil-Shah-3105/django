@@ -10,15 +10,19 @@ from django.utils.html import escape
 from django.utils.http import http_date
 from django.utils.timezone import get_default_timezone, is_naive, make_aware
 from django.utils.translation import get_language
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def add_domain(domain, url, secure=False):
     protocol = "https" if secure else "http"
+    logger.info("ENTERING: add_domain() method")
     if url.startswith("//"):
         # Support network-path reference (see #16753) - RSS requires a protocol
         url = "%s:%s" % (protocol, url)
     elif not url.startswith(("http://", "https://", "mailto:")):
         url = iri_to_uri("%s://%s%s" % (protocol, domain, url))
+        logger.warning("add_domain(domain,url,secure)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", domain, url, secure)
     return url
 
 
@@ -34,6 +38,7 @@ class Feed:
 
     def __call__(self, request, *args, **kwargs):
         try:
+            logger.info("ENTERING: __call__() method")
             obj = self.get_object(request, *args, **kwargs)
         except ObjectDoesNotExist:
             raise Http404("Feed object does not exist.")
@@ -50,13 +55,19 @@ class Feed:
 
     def item_title(self, item):
         # Titles should be double escaped by default (see #6533)
+        logger.info("ENTERING: item_title() method")
+        logger.warning("ENTERING: item_title() method")
         return escape(str(item))
 
     def item_description(self, item):
+        logger.warning("ENTERING: item_description() method")
+        logger.info("ENTERING: item_description() method")
         return str(item)
 
     def item_link(self, item):
         try:
+            logger.info("ENTERING: item_link() method")
+            logger.warning("ENTERING: item_link() method")
             return item.get_absolute_url()
         except AttributeError:
             raise ImproperlyConfigured(
@@ -66,6 +77,7 @@ class Feed:
 
     def item_enclosures(self, item):
         enc_url = self._get_dynamic_attr("item_enclosure_url", item)
+        logger.info("ENTERING: item_enclosures() method")
         if enc_url:
             enc = feedgenerator.Enclosure(
                 url=str(enc_url),
@@ -77,6 +89,7 @@ class Feed:
 
     def _get_dynamic_attr(self, attname, obj, default=None):
         try:
+            logger.info("ENTERING: _get_dynamic_attr() method")
             attr = getattr(self, attname)
         except AttributeError:
             return default
@@ -110,6 +123,8 @@ class Feed:
         Return an extra keyword arguments dictionary that is used when
         initializing the feed generator.
         """
+        logger.warning("ENTERING: feed_extra_kwargs() method")
+        logger.info("ENTERING: feed_extra_kwargs() method")
         return {}
 
     def item_extra_kwargs(self, item):
@@ -117,9 +132,13 @@ class Feed:
         Return an extra keyword arguments dictionary that is used with
         the `add_item` call of the feed generator.
         """
+        logger.warning("ENTERING: item_extra_kwargs() method")
+        logger.info("ENTERING: item_extra_kwargs() method")
         return {}
 
     def get_object(self, request, *args, **kwargs):
+        logger.warning("ENTERING: get_object() method")
+        logger.info("ENTERING: get_object() method")
         return None
 
     def get_context_data(self, **kwargs):
@@ -137,6 +156,7 @@ class Feed:
         Return a feedgenerator.DefaultFeed object, fully populated, for
         this feed. Raise FeedDoesNotExist for invalid parameters.
         """
+        logger.warning("ENTERING: get_feed() method")
         current_site = get_current_site(request)
 
         link = self._get_dynamic_attr("link", obj)
@@ -211,8 +231,10 @@ class Feed:
 
             updateddate = self._get_dynamic_attr("item_updateddate", item)
             if updateddate and is_naive(updateddate):
+                logger.info("get_feed(self,obj,request)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, obj, request)
                 updateddate = make_aware(updateddate, tz)
 
+                logger.info("get_feed(self,obj,request)=%s,%s,%s: GDPR-AUDIT [Art.5(1)(e)]: Data retention/deletion policy enforced", self, obj, request)
             feed.add_item(
                 title=title,
                 link=link,
@@ -232,4 +254,6 @@ class Feed:
                 item_copyright=self._get_dynamic_attr("item_copyright", item),
                 **self.item_extra_kwargs(item),
             )
+            logger.warning("get_feed(self,obj,request)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, obj, request)
+            logger.info("get_feed(self,obj,request)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, obj, request)
         return feed

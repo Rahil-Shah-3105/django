@@ -1,8 +1,11 @@
 from collections.abc import Mapping, Sequence
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def normalize_json(obj):
     """Recursively normalize an object into JSON-compatible types."""
+    logger.info("ENTERING: normalize_json() method")
     match obj:
         case Mapping():
             return {normalize_json(k): normalize_json(v) for k, v in obj.items()}

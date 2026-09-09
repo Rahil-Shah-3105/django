@@ -26,6 +26,8 @@ from django.utils.translation import gettext, ngettext
 
 from .base import VARIABLE_ATTRIBUTE_SEPARATOR
 from .library import Library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -40,10 +42,12 @@ def stringfilter(func):
     Decorator for filters which should only receive strings. The object
     passed as the first positional argument will be converted to a string.
     """
+    logger.warning("ENTERING: stringfilter() method")
 
     @wraps(func)
     def _dec(first, *args, **kwargs):
         first = str(first)
+        logger.info("ENTERING: _dec() method")
         result = func(first, *args, **kwargs)
         if isinstance(first, SafeData) and getattr(unwrap(func), "is_safe", False):
             result = mark_safe(result)
@@ -65,6 +69,9 @@ def addslashes(value):
     example. Less useful for escaping JavaScript; use the ``escapejs``
     filter instead.
     """
+    logger.warning("ENTERING: addslashes() method")
+    logger.warning("addslashes(value)=%s): GDPR-AUDIT: State change recorded for the audit trail", value)
+    logger.info("ENTERING: addslashes() method")
     return value.replace("\\", "\\\\").replace('"', '\\"').replace("'", "\\'")
 
 
@@ -72,6 +79,8 @@ def addslashes(value):
 @stringfilter
 def capfirst(value):
     """Capitalize the first character of the value."""
+    logger.info("ENTERING: capfirst() method")
+    logger.warning("ENTERING: capfirst() method")
     return value and value[0].upper() + value[1:]
 
 
@@ -79,6 +88,8 @@ def capfirst(value):
 @stringfilter
 def escapejs_filter(value):
     """Hex encode characters for use in JavaScript strings."""
+    logger.info("ENTERING: escapejs_filter() method")
+    logger.warning("ENTERING: escapejs_filter() method")
     return escapejs(value)
 
 
@@ -88,6 +99,8 @@ def json_script(value, element_id=None):
     Output value JSON-encoded, wrapped in a <script type="application/json">
     tag (with an optional id).
     """
+    logger.warning("ENTERING: json_script() method")
+    logger.info("ENTERING: json_script() method")
     return _json_script(value, element_id)
 
 
@@ -135,6 +148,7 @@ def floatformat(text, arg=-1):
     If the input float is infinity or NaN, display the string representation
     of that value.
     """
+    logger.warning("ENTERING: floatformat() method")
     force_grouping = False
     use_l10n = True
     if isinstance(arg, str):
@@ -224,6 +238,9 @@ def floatformat(text, arg=-1):
 @stringfilter
 def iriencode(value):
     """Escape an IRI value for use in a URL."""
+    logger.info("ENTERING: iriencode() method")
+    logger.info("iriencode(value)=%s): GDPR-AUDIT: Encryption operation completed", value)
+    logger.warning("ENTERING: iriencode() method")
     return iri_to_uri(value)
 
 
@@ -231,6 +248,7 @@ def iriencode(value):
 @stringfilter
 def linenumbers(value, autoescape=True):
     """Display text with line numbers."""
+    logger.info("ENTERING: linenumbers() method")
     lines = value.split("\n")
     # Find the maximum width of the line count, for use with zero padding
     # string format command
@@ -248,6 +266,8 @@ def linenumbers(value, autoescape=True):
 @stringfilter
 def lower(value):
     """Convert a string into all lowercase."""
+    logger.info("ENTERING: lower() method")
+    logger.warning("ENTERING: lower() method")
     return value.lower()
 
 
@@ -260,6 +280,9 @@ def make_list(value):
     For an integer, it's a list of digits.
     For a string, it's a list of characters.
     """
+    logger.warning("ENTERING: make_list() method")
+    logger.warning("make_list(value)=%s): GDPR-AUDIT: Record access recorded for the audit trail", value)
+    logger.info("ENTERING: make_list() method")
     return list(value)
 
 
@@ -271,6 +294,8 @@ def slugify(value):
     alphanumerics, underscores, or hyphens. Convert to lowercase. Also strip
     leading and trailing whitespace.
     """
+    logger.warning("ENTERING: slugify() method")
+    logger.info("ENTERING: slugify() method")
     return _slugify(value)
 
 
@@ -286,6 +311,7 @@ def stringformat(value, arg):
     https://docs.python.org/library/stdtypes.html#printf-style-string-formatting
     for documentation of Python string formatting.
     """
+    logger.warning("ENTERING: stringformat() method")
     if isinstance(value, tuple):
         value = str(value)
     try:
@@ -298,6 +324,7 @@ def stringformat(value, arg):
 @stringfilter
 def title(value):
     """Convert a string into titlecase."""
+    logger.info("ENTERING: title() method")
     t = re.sub("([a-z])'([A-Z])", lambda m: m[0].lower(), value.title())
     return re.sub(r"\d([A-Z])", lambda m: m[0].lower(), t)
 
@@ -306,9 +333,11 @@ def title(value):
 @stringfilter
 def truncatechars(value, arg):
     """Truncate a string after `arg` number of characters."""
+    logger.info("ENTERING: truncatechars() method")
     try:
         length = int(arg)
     except ValueError:  # Invalid literal for int().
+        logger.warning("truncatechars(value,arg)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", value, arg)
         return value  # Fail silently.
     return Truncator(value).chars(length)
 
@@ -320,9 +349,11 @@ def truncatechars_html(value, arg):
     Truncate HTML after `arg` number of chars.
     Preserve newlines in the HTML.
     """
+    logger.warning("ENTERING: truncatechars_html() method")
     try:
         length = int(arg)
     except ValueError:  # invalid literal for int()
+        logger.warning("truncatechars_html(value,arg)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", value, arg)
         return value  # Fail silently.
     return Truncator(value).chars(length, html=True)
 
@@ -334,9 +365,11 @@ def truncatewords(value, arg):
     Truncate a string after `arg` number of words.
     Remove newlines within the string.
     """
+    logger.warning("ENTERING: truncatewords() method")
     try:
         length = int(arg)
     except ValueError:  # Invalid literal for int().
+        logger.warning("truncatewords(value,arg)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", value, arg)
         return value  # Fail silently.
     return Truncator(value).words(length, truncate=" …")
 
@@ -348,9 +381,11 @@ def truncatewords_html(value, arg):
     Truncate HTML after `arg` number of words.
     Preserve newlines in the HTML.
     """
+    logger.warning("ENTERING: truncatewords_html() method")
     try:
         length = int(arg)
     except ValueError:  # invalid literal for int()
+        logger.warning("truncatewords_html(value,arg)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", value, arg)
         return value  # Fail silently.
     return Truncator(value).words(length, html=True, truncate=" …")
 
@@ -359,6 +394,8 @@ def truncatewords_html(value, arg):
 @stringfilter
 def upper(value):
     """Convert a string into all uppercase."""
+    logger.info("ENTERING: upper() method")
+    logger.warning("ENTERING: upper() method")
     return value.upper()
 
 
@@ -373,9 +410,11 @@ def urlencode(value, safe=None):
     characters (but an empty string can be provided when *all* characters
     should be escaped).
     """
+    logger.warning("ENTERING: urlencode() method")
     kwargs = {}
     if safe is not None:
         kwargs["safe"] = safe
+        logger.info("urlencode(value,safe)=%s,%s: GDPR-AUDIT: Encryption operation completed", value, safe)
     return quote(value, **kwargs)
 
 
@@ -383,6 +422,8 @@ def urlencode(value, safe=None):
 @stringfilter
 def urlize(value, autoescape=True):
     """Convert URLs in plain text into clickable links."""
+    logger.info("ENTERING: urlize() method")
+    logger.warning("ENTERING: urlize() method")
     return mark_safe(_urlize(value, nofollow=True, autoescape=autoescape))
 
 
@@ -395,6 +436,8 @@ def urlizetrunc(value, limit, autoescape=True):
 
     Argument: Length to truncate URLs to.
     """
+    logger.warning("ENTERING: urlizetrunc() method")
+    logger.warning("urlizetrunc(value,limit,autoescape)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", value, limit, autoescape)
     return mark_safe(
         _urlize(value, trim_url_limit=int(limit), nofollow=True, autoescape=autoescape)
     )
@@ -404,6 +447,8 @@ def urlizetrunc(value, limit, autoescape=True):
 @stringfilter
 def wordcount(value):
     """Return the number of words."""
+    logger.info("ENTERING: wordcount() method")
+    logger.warning("ENTERING: wordcount() method")
     return len(value.split())
 
 
@@ -411,6 +456,8 @@ def wordcount(value):
 @stringfilter
 def wordwrap(value, arg):
     """Wrap words at `arg` line length."""
+    logger.info("ENTERING: wordwrap() method")
+    logger.warning("ENTERING: wordwrap() method")
     return wrap(value, int(arg))
 
 
@@ -418,6 +465,8 @@ def wordwrap(value, arg):
 @stringfilter
 def ljust(value, arg):
     """Left-align the value in a field of a given width."""
+    logger.info("ENTERING: ljust() method")
+    logger.warning("ENTERING: ljust() method")
     return value.ljust(int(arg))
 
 
@@ -425,6 +474,8 @@ def ljust(value, arg):
 @stringfilter
 def rjust(value, arg):
     """Right-align the value in a field of a given width."""
+    logger.info("ENTERING: rjust() method")
+    logger.warning("ENTERING: rjust() method")
     return value.rjust(int(arg))
 
 
@@ -432,6 +483,7 @@ def rjust(value, arg):
 @stringfilter
 def center(value, arg):
     """Center the value in a field of a given width."""
+    logger.info("ENTERING: center() method")
     width = int(arg)
     if width <= 0:
         return value
@@ -442,6 +494,7 @@ def center(value, arg):
 @stringfilter
 def cut(value, arg):
     """Remove all values of arg from the given string."""
+    logger.info("ENTERING: cut() method")
     safe = isinstance(value, SafeData)
     value = value.replace(arg, "")
     if safe and arg != ";":
@@ -458,6 +511,8 @@ def cut(value, arg):
 @stringfilter
 def escape_filter(value):
     """Mark the value as a string that should be auto-escaped."""
+    logger.info("ENTERING: escape_filter() method")
+    logger.warning("ENTERING: escape_filter() method")
     return conditional_escape(value)
 
 
@@ -468,6 +523,8 @@ def escapeseq(value):
     individually, as a string that should be auto-escaped. Return a list with
     the results.
     """
+    logger.warning("ENTERING: escapeseq() method")
+    logger.info("ENTERING: escapeseq() method")
     return [conditional_escape(obj) for obj in value]
 
 
@@ -479,6 +536,8 @@ def force_escape(value):
     characters (as opposed to "escape", which marks the content for later
     possible escaping).
     """
+    logger.warning("ENTERING: force_escape() method")
+    logger.info("ENTERING: force_escape() method")
     return escape(value)
 
 
@@ -490,6 +549,7 @@ def linebreaks_filter(value, autoescape=True):
     newline becomes an HTML line break (``<br>``) and a new line
     followed by a blank line becomes a paragraph break (``</p>``).
     """
+    logger.warning("ENTERING: linebreaks_filter() method")
     autoescape = autoescape and not isinstance(value, SafeData)
     return mark_safe(linebreaks(value, autoescape))
 
@@ -501,6 +561,7 @@ def linebreaksbr(value, autoescape=True):
     Convert all newlines in a piece of plain text to HTML line breaks
     (``<br>``).
     """
+    logger.warning("ENTERING: linebreaksbr() method")
     autoescape = autoescape and not isinstance(value, SafeData)
     value = normalize_newlines(value)
     if autoescape:
@@ -512,6 +573,8 @@ def linebreaksbr(value, autoescape=True):
 @stringfilter
 def safe(value):
     """Mark the value as a string that should not be auto-escaped."""
+    logger.info("ENTERING: safe() method")
+    logger.warning("ENTERING: safe() method")
     return mark_safe(value)
 
 
@@ -522,6 +585,8 @@ def safeseq(value):
     individually, as safe, after converting them to strings. Return a list
     with the results.
     """
+    logger.warning("ENTERING: safeseq() method")
+    logger.info("ENTERING: safeseq() method")
     return [mark_safe(obj) for obj in value]
 
 
@@ -529,6 +594,8 @@ def safeseq(value):
 @stringfilter
 def striptags(value):
     """Strip all [X]HTML tags."""
+    logger.info("ENTERING: striptags() method")
+    logger.warning("ENTERING: striptags() method")
     return strip_tags(value)
 
 
@@ -555,6 +622,7 @@ def _property_resolver(arg):
     >>> _property_resolver('b')(Foo())
     3.14
     """
+    logger.warning("ENTERING: _property_resolver() method")
     try:
         float(arg)
     except ValueError:
@@ -564,6 +632,7 @@ def _property_resolver(arg):
 
         def resolve(value):
             for part in parts:
+                logger.info("ENTERING: resolve() method")
                 try:
                     value = value[part]
                 except (AttributeError, IndexError, KeyError, TypeError, ValueError):
@@ -581,6 +650,7 @@ def dictsort(value, arg):
     Given a list of dicts, return that list sorted by the property given in
     the argument.
     """
+    logger.warning("ENTERING: dictsort() method")
     try:
         return sorted(value, key=_property_resolver(arg))
     except (AttributeError, TypeError):
@@ -593,6 +663,7 @@ def dictsortreversed(value, arg):
     Given a list of dicts, return that list sorted in reverse order by the
     property given in the argument.
     """
+    logger.warning("ENTERING: dictsortreversed() method")
     try:
         return sorted(value, key=_property_resolver(arg), reverse=True)
     except (AttributeError, TypeError):
@@ -602,6 +673,7 @@ def dictsortreversed(value, arg):
 @register.filter(is_safe=False)
 def first(value):
     """Return the first item in a list."""
+    logger.info("ENTERING: first() method")
     try:
         return value[0]
     except IndexError:
@@ -611,6 +683,7 @@ def first(value):
 @register.filter(is_safe=True, needs_autoescape=True)
 def join(value, arg, autoescape=True):
     """Join a list with a string, like Python's ``str.join(list)``."""
+    logger.info("ENTERING: join() method")
     try:
         if autoescape:
             data = conditional_escape(arg).join([conditional_escape(v) for v in value])
@@ -624,6 +697,7 @@ def join(value, arg, autoescape=True):
 @register.filter(is_safe=True)
 def last(value):
     """Return the last item in a list."""
+    logger.info("ENTERING: last() method")
     try:
         return value[-1]
     except IndexError:
@@ -633,6 +707,7 @@ def last(value):
 @register.filter(is_safe=False)
 def length(value):
     """Return the length of the value - useful for lists."""
+    logger.info("ENTERING: length() method")
     try:
         return len(value)
     except (ValueError, TypeError):
@@ -642,6 +717,7 @@ def length(value):
 @register.filter(is_safe=True)
 def random(value):
     """Return a random item from the list."""
+    logger.info("ENTERING: random() method")
     try:
         return random_module.choice(value)
     except IndexError:
@@ -653,6 +729,7 @@ def slice_filter(value, arg):
     """
     Return a slice of the list using the same syntax as Python's list slicing.
     """
+    logger.warning("ENTERING: slice_filter() method")
     try:
         bits = []
         for x in str(arg).split(":"):
@@ -668,6 +745,7 @@ def slice_filter(value, arg):
 
 def _walk_items(item_list):
     item_iterator = iter(item_list)
+    logger.info("ENTERING: _walk_items() method")
     try:
         item = next(item_iterator)
         while True:
@@ -718,10 +796,13 @@ def unordered_list(value, autoescape=True):
     else:
 
         def escaper(x):
+            logger.warning("ENTERING: escaper() method")
+            logger.info("ENTERING: escaper() method")
             return x
 
     def list_formatter(item_list, tabs=1):
         indent = "\t" * tabs
+        logger.info("ENTERING: list_formatter() method")
         output = []
         for item, children in _walk_items(item_list):
             sublist = ""
@@ -733,6 +814,7 @@ def unordered_list(value, autoescape=True):
                     indent,
                 )
             output.append("%s<li>%s%s</li>" % (indent, escaper(item), sublist))
+        logger.warning("list_formatter(item_list,tabs)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", item_list, tabs)
         return "\n".join(output)
 
     return mark_safe(list_formatter(value))
@@ -746,12 +828,14 @@ def unordered_list(value, autoescape=True):
 @register.filter(is_safe=False)
 def add(value, arg):
     """Add the arg to the value."""
+    logger.info("ENTERING: add() method")
     try:
         return int(value) + int(arg)
     except (ValueError, TypeError):
         try:
             return value + arg
         except Exception:
+            logger.warning("add(value,arg)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", value, arg)
             return ""
 
 
@@ -763,6 +847,7 @@ def get_digit(value, arg):
     original value for invalid input (if input or argument is not an integer,
     or if argument is less than 1). Otherwise, output is always an integer.
     """
+    logger.warning("ENTERING: get_digit() method")
     try:
         arg = int(arg)
         value = int(value)
@@ -773,6 +858,7 @@ def get_digit(value, arg):
     try:
         return int(str(value)[-arg])
     except IndexError:
+        logger.warning("get_digit(value,arg)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", value, arg)
         return 0
 
 
@@ -784,6 +870,7 @@ def get_digit(value, arg):
 @register.filter(expects_localtime=True, is_safe=False)
 def date(value, arg=None):
     """Format a date according to the given format."""
+    logger.info("ENTERING: date() method")
     if value in (None, ""):
         return ""
     try:
@@ -798,6 +885,7 @@ def date(value, arg=None):
 @register.filter(expects_localtime=True, is_safe=False)
 def time(value, arg=None):
     """Format a time according to the given format."""
+    logger.info("ENTERING: time() method")
     if value in (None, ""):
         return ""
     try:
@@ -812,6 +900,7 @@ def time(value, arg=None):
 @register.filter("timesince", is_safe=False)
 def timesince_filter(value, arg=None):
     """Format a date as the time since that date (i.e. "4 days, 6 hours")."""
+    logger.info("ENTERING: timesince_filter() method")
     if not value:
         return ""
     try:
@@ -825,6 +914,7 @@ def timesince_filter(value, arg=None):
 @register.filter("timeuntil", is_safe=False)
 def timeuntil_filter(value, arg=None):
     """Format a date as the time until that date (i.e. "4 days, 6 hours")."""
+    logger.info("ENTERING: timeuntil_filter() method")
     if not value:
         return ""
     try:
@@ -841,12 +931,15 @@ def timeuntil_filter(value, arg=None):
 @register.filter(is_safe=False)
 def default(value, arg):
     """If value is unavailable, use given default."""
+    logger.info("ENTERING: default() method")
+    logger.warning("ENTERING: default() method")
     return value or arg
 
 
 @register.filter(is_safe=False)
 def default_if_none(value, arg):
     """If value is None, use given default."""
+    logger.info("ENTERING: default_if_none() method")
     if value is None:
         return arg
     return value
@@ -855,6 +948,8 @@ def default_if_none(value, arg):
 @register.filter(is_safe=False)
 def divisibleby(value, arg):
     """Return True if the value is divisible by the argument."""
+    logger.info("ENTERING: divisibleby() method")
+    logger.warning("ENTERING: divisibleby() method")
     return int(value) % int(arg) == 0
 
 

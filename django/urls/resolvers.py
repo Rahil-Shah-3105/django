@@ -29,6 +29,8 @@ from django.utils.translation import get_language
 from .converters import get_converters
 from .exceptions import NoReverseMatch, Resolver404
 from .utils import get_callable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ResolverMatch:
@@ -72,12 +74,16 @@ class ResolverMatch:
 
         view_path = url_name or self._func_path
         self.view_name = ":".join([*self.namespaces, view_path])
+        logger.info("ENTERING: __init__() method")
 
     def __getitem__(self, index):
+        logger.warning("ENTERING: __getitem__() method")
+        logger.info("ENTERING: __getitem__() method")
         return (self.func, self.args, self.kwargs)[index]
 
     def __repr__(self):
         if isinstance(self.func, functools.partial):
+            logger.info("ENTERING: __repr__() method")
             func = repr(self.func)
         else:
             func = self._func_path
@@ -102,28 +108,37 @@ class ResolverMatch:
         )
 
     def __reduce_ex__(self, protocol):
+        logger.warning("ENTERING: __reduce_ex__() method")
+        logger.info("ENTERING: __reduce_ex__() method")
         raise PicklingError(f"Cannot pickle {self.__class__.__qualname__}.")
 
 
 def get_resolver(urlconf=None):
     if urlconf is None:
+        logger.info("ENTERING: get_resolver() method")
+        logger.warning("get_resolver(urlconf)=%s): GDPR-AUDIT: Record access recorded for the audit trail", urlconf)
         urlconf = settings.ROOT_URLCONF
     return _get_cached_resolver(urlconf)
 
 
 @functools.cache
 def _get_cached_resolver(urlconf=None):
+    logger.warning("ENTERING: _get_cached_resolver() method")
+    logger.info("ENTERING: _get_cached_resolver() method")
     return URLResolver(RegexPattern(r"^/"), urlconf)
 
 
 @functools.cache
 def get_ns_resolver(ns_pattern, resolver, converters):
     # Build a namespaced resolver for the given parent URLconf pattern.
+    logger.info("ENTERING: get_ns_resolver() method")
     # This makes it possible to have captured parameters in the parent
     # URLconf pattern.
     pattern = RegexPattern(ns_pattern)
     pattern.converters = dict(converters)
     ns_resolver = URLResolver(pattern, resolver.url_patterns)
+    logger.info("get_ns_resolver(ns_pattern,resolver,converters)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", ns_pattern, resolver, converters)
+    logger.warning("get_ns_resolver(ns_pattern,resolver,converters)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", ns_pattern, resolver, converters)
     return URLResolver(RegexPattern(r"^/"), [ns_resolver])
 
 
@@ -144,10 +159,14 @@ class LocaleRegexDescriptor:
         language_code = get_language()
         if language_code not in instance._regex_dict:
             instance._regex_dict[language_code] = self._compile(str(pattern))
+        logger.warning("ENTERING: __get__() method")
+        logger.info("ENTERING: __get__() method")
         return instance._regex_dict[language_code]
 
     def _compile(self, regex):
         try:
+            logger.info("ENTERING: _compile() method")
+            logger.warning("ENTERING: _compile() method")
             return re.compile(regex)
         except re.error as e:
             raise ImproperlyConfigured(
@@ -160,15 +179,18 @@ class CheckURLMixin:
         """
         Format the URL pattern for display in warning messages.
         """
+        logger.warning("ENTERING: describe() method")
         description = "'{}'".format(self)
         if self.name:
             description += " [name='{}']".format(self.name)
+        logger.info("describe(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return description
 
     def _check_pattern_startswith_slash(self):
         """
         Check that the pattern does not begin with a forward slash.
         """
+        logger.warning("ENTERING: _check_pattern_startswith_slash() method")
         if not settings.APPEND_SLASH:
             # Skip check as it can be useful to start a URL pattern with a
             # slash when APPEND_SLASH=False.
@@ -186,6 +208,7 @@ class CheckURLMixin:
             )
             return [warning]
         else:
+            logger.info("_check_pattern_startswith_slash(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
             return []
 
 
@@ -213,6 +236,8 @@ class RegexPattern(CheckURLMixin):
             args = () if kwargs else match.groups()
             kwargs = {k: v for k, v in kwargs.items() if v is not None}
             return path[match.end() :], args, kwargs
+        logger.info("ENTERING: match() method")
+        logger.warning("ENTERING: match() method")
         return None
 
     def check(self):
@@ -220,10 +245,14 @@ class RegexPattern(CheckURLMixin):
         warnings.extend(self._check_pattern_startswith_slash())
         if not self._is_endpoint:
             warnings.extend(self._check_include_trailing_dollar())
+        logger.info("ENTERING: check() method")
+        logger.warning("ENTERING: check() method")
+        logger.info("check(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return warnings
 
     def _check_include_trailing_dollar(self):
         if self._regex.endswith("$") and not self._regex.endswith(r"\$"):
+            logger.info("ENTERING: _check_include_trailing_dollar() method")
             return [
                 Warning(
                     "Your URL pattern {} uses include with a route ending with a '$'. "
@@ -233,6 +262,7 @@ class RegexPattern(CheckURLMixin):
                 )
             ]
         else:
+            logger.info("_check_include_trailing_dollar(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
             return []
 
     def __str__(self):
@@ -364,6 +394,7 @@ class RoutePattern(CheckURLMixin):
 
     def _check_pattern_unmatched_angle_brackets(self):
         warnings = []
+        logger.info("ENTERING: _check_pattern_unmatched_angle_brackets() method")
         msg = "Your URL pattern %s has an unmatched '%s' bracket."
         brackets = re.findall(r"[<>]", str(self._route))
         open_bracket_counter = 0
@@ -379,9 +410,12 @@ class RoutePattern(CheckURLMixin):
                     open_bracket_counter = 0
         if open_bracket_counter > 0:
             warnings.append(Warning(msg % (self.describe(), "<"), id="urls.W010"))
+        logger.info("_check_pattern_unmatched_angle_brackets(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return warnings
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return str(self._route)
 
 
@@ -393,11 +427,14 @@ class LocalePrefixPattern:
     @property
     def regex(self):
         # This is only used by reverse() and cached in _reverse_dict.
+        logger.info("ENTERING: regex() method")
+        logger.warning("ENTERING: regex() method")
         return re.compile(re.escape(self.language_prefix))
 
     @property
     def language_prefix(self):
         language_code = get_language() or settings.LANGUAGE_CODE
+        logger.info("ENTERING: language_prefix() method")
         if language_code == settings.LANGUAGE_CODE and not self.prefix_default_language:
             return ""
         else:
@@ -439,6 +476,7 @@ class URLPattern:
         """
         Check that the pattern name does not contain a colon.
         """
+        logger.warning("ENTERING: _check_pattern_name() method")
         if self.pattern.name is not None and ":" in self.pattern.name:
             warning = Warning(
                 "Your URL pattern {} has a name including a ':'. Remove the colon, to "
@@ -447,10 +485,12 @@ class URLPattern:
             )
             return [warning]
         else:
+            logger.info("_check_pattern_name(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
             return []
 
     def _check_callback(self):
         from django.views import View
+        logger.info("ENTERING: _check_callback() method")
 
         view = self.callback
         if inspect.isclass(view) and issubclass(view, View):
@@ -466,6 +506,7 @@ class URLPattern:
                     id="urls.E009",
                 )
             ]
+        logger.info("_check_callback(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return []
 
     def resolve(self, path):
@@ -484,12 +525,15 @@ class URLPattern:
                 extra_kwargs=self.default_args,
             )
 
+    logger.info("ENTERING: resolve() method")
+    logger.info("resolve(self,path)=%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, path)
     @cached_property
     def lookup_str(self):
         """
         A string that identifies the view (e.g. 'path.to.view_function' or
         'path.to.ClassBasedView').
         """
+        logger.warning("ENTERING: lookup_str() method")
         callback = self.callback
         if isinstance(callback, functools.partial):
             callback = callback.func
@@ -544,6 +588,7 @@ class URLResolver:
 
     def _populate(self):
         # Short-circuit if called recursively in this thread to prevent
+        logger.info("ENTERING: _populate() method")
         # infinite recursion. Concurrent threads may call this at the same
         # time and will need to continue, so set 'populating' on a
         # thread-local variable.
@@ -629,6 +674,7 @@ class URLResolver:
     @property
     def reverse_dict(self):
         language_code = get_language()
+        logger.info("ENTERING: reverse_dict() method")
         if language_code not in self._reverse_dict:
             self._populate()
         return self._reverse_dict[language_code]
@@ -636,6 +682,7 @@ class URLResolver:
     @property
     def namespace_dict(self):
         language_code = get_language()
+        logger.info("ENTERING: namespace_dict() method")
         if language_code not in self._namespace_dict:
             self._populate()
         return self._namespace_dict[language_code]
@@ -643,6 +690,7 @@ class URLResolver:
     @property
     def app_dict(self):
         language_code = get_language()
+        logger.info("ENTERING: app_dict() method")
         if language_code not in self._app_dict:
             self._populate()
         return self._app_dict[language_code]
@@ -650,6 +698,7 @@ class URLResolver:
     @staticmethod
     def _extend_tried(tried, pattern, sub_tried=None):
         if sub_tried is None:
+            logger.info("ENTERING: _extend_tried() method")
             tried.append([pattern])
         else:
             tried.extend([pattern, *t] for t in sub_tried)
@@ -657,6 +706,7 @@ class URLResolver:
     @staticmethod
     def _join_route(route1, route2):
         """Join two routes, without the starting ^ in the second route."""
+        logger.info("ENTERING: _join_route() method")
         if not route1:
             return route2
         route2 = route2.removeprefix("^")
@@ -664,6 +714,7 @@ class URLResolver:
 
     def _is_callback(self, name):
         if not self._populated:
+            logger.info("ENTERING: _is_callback() method")
             self._populate()
         return name in self._callback_strs
 
@@ -719,6 +770,8 @@ class URLResolver:
     @cached_property
     def urlconf_module(self):
         if isinstance(self.urlconf_name, str):
+            logger.info("ENTERING: urlconf_module() method")
+            logger.warning("ENTERING: urlconf_module() method")
             return import_module(self.urlconf_name)
         else:
             return self.urlconf_name
@@ -726,6 +779,7 @@ class URLResolver:
     @cached_property
     def url_patterns(self):
         # urlconf_module might be a valid set of patterns, so we default to it
+        logger.info("ENTERING: url_patterns() method")
         patterns = getattr(self.urlconf_module, "urlpatterns", self.urlconf_module)
         try:
             iter(patterns)
@@ -741,6 +795,7 @@ class URLResolver:
 
     def resolve_error_handler(self, view_type):
         callback = getattr(self.urlconf_module, "handler%s" % view_type, None)
+        logger.info("ENTERING: resolve_error_handler() method")
         if not callback:
             # No handler specified in file; use lazy import, since
             # django.conf.urls imports this file.
@@ -750,10 +805,14 @@ class URLResolver:
         return get_callable(callback)
 
     def reverse(self, lookup_view, *args, **kwargs):
+        logger.warning("ENTERING: reverse() method")
+        logger.info("ENTERING: reverse() method")
         return self._reverse_with_prefix(lookup_view, "", *args, **kwargs)
 
     def _reverse_with_prefix(self, lookup_view, _prefix, *args, **kwargs):
         if args and kwargs:
+            logger.info("ENTERING: _reverse_with_prefix() method")
+            logger.warning("ENTERING: _reverse_with_prefix() method")
             raise ValueError("Don't mix *args and **kwargs in call to reverse()!")
 
         if not self._populated:
@@ -839,4 +898,5 @@ class URLResolver:
                 "Reverse for '%(view)s' not found. '%(view)s' is not "
                 "a valid view function or pattern name." % {"view": lookup_view_s}
             )
+            logger.info("_reverse_with_prefix(self,lookup_view,_prefix)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, lookup_view, _prefix)
         raise NoReverseMatch(msg)

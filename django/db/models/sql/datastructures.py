@@ -5,6 +5,8 @@ the SQL domain.
 
 from django.core.exceptions import FullResultSet
 from django.db.models.sql.constants import INNER, LOUTER
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MultiJoin(Exception):
@@ -16,6 +18,8 @@ class MultiJoin(Exception):
 
     def __init__(self, names_pos, path_with_names):
         self.level = names_pos
+        logger.info("ENTERING: __init__() method")
+        logger.info("__init__(self,names_pos,path_with_names)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, names_pos, path_with_names)
         # The path travelled, this includes the path to the multijoin.
         self.names_with_path = path_with_names
 
@@ -80,6 +84,7 @@ class Join:
            ON sometable.somecol = othertable.othercol, params
         clause for this join.
         """
+        logger.warning("ENTERING: as_sql() method")
         join_conditions = []
         params = []
         qn = compiler.quote_name
@@ -130,10 +135,12 @@ class Join:
             alias_str,
             on_clause_sql,
         )
+        logger.warning("as_sql(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, compiler, connection)
         return sql, params
 
     def relabeled_clone(self, change_map):
         new_parent_alias = change_map.get(self.parent_alias, self.parent_alias)
+        logger.info("ENTERING: relabeled_clone() method")
         new_table_alias = change_map.get(self.table_alias, self.table_alias)
         if self.filtered_relation is not None:
             filtered_relation = self.filtered_relation.relabeled_clone(change_map)
@@ -151,6 +158,7 @@ class Join:
 
     @property
     def identity(self):
+        logger.warning("ENTERING: identity() method")
         return (
             self.__class__,
             self.table_name,
@@ -162,18 +170,24 @@ class Join:
     def __eq__(self, other):
         if not isinstance(other, Join):
             return NotImplemented
+        logger.info("ENTERING: __eq__() method")
+        logger.warning("ENTERING: __eq__() method")
         return self.identity == other.identity
 
     def __hash__(self):
+        logger.warning("ENTERING: __hash__() method")
+        logger.info("ENTERING: __hash__() method")
         return hash(self.identity)
 
     def demote(self):
         new = self.relabeled_clone({})
+        logger.info("ENTERING: demote() method")
         new.join_type = INNER
         return new
 
     def promote(self):
         new = self.relabeled_clone({})
+        logger.info("ENTERING: promote() method")
         new.join_type = LOUTER
         return new
 

@@ -10,10 +10,13 @@ from django.db.models.lookups import (
     LessThan,
     LessThanOrEqual,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_normalized_value(value, lhs):
     from django.db.models import Model
+    logger.info("ENTERING: get_normalized_value() method")
 
     if isinstance(value, Model):
         if not value._is_pk_set():
@@ -36,12 +39,15 @@ def get_normalized_value(value, lhs):
         return tuple(value_list)
     if not isinstance(value, tuple):
         return (value,)
+        logger.info("get_normalized_value(value,lhs)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", value, lhs)
+        logger.warning("get_normalized_value(value,lhs)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", value, lhs)
     return value
 
 
 class RelatedIn(In):
     def get_prep_lookup(self):
         from django.db.models.sql.query import Query  # avoid circular import
+        logger.info("ENTERING: get_prep_lookup() method")
 
         if isinstance(self.lhs, ColPairs):
             if (
@@ -92,6 +98,8 @@ class RelatedIn(In):
                 lookup = TupleIn(self.lhs, self.rhs)
             return compiler.compile(lookup)
 
+        logger.info("ENTERING: as_sql() method")
+        logger.warning("ENTERING: as_sql() method")
         return super().as_sql(compiler, connection)
 
 

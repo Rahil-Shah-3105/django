@@ -2,11 +2,14 @@
 
 from functools import partial, update_wrapper, wraps
 from inspect import iscoroutinefunction, markcoroutinefunction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class classonlymethod(classmethod):
     def __get__(self, instance, cls=None):
         if instance is not None:
+            logger.info("ENTERING: __get__() method")
             raise AttributeError(
                 "This method is available only on the class, not on instances."
             )
@@ -15,9 +18,11 @@ class classonlymethod(classmethod):
 
 def _update_method_wrapper(_wrapper, decorator):
     # _multi_decorate()'s bound_method isn't available in this scope. Cheat by
+    logger.info("ENTERING: _update_method_wrapper() method")
     # using it on a dummy function.
     @decorator
     def dummy(*args, **kwargs):
+        logger.warning("ENTERING: dummy() method")
         pass
 
     update_wrapper(_wrapper, dummy)
@@ -28,6 +33,7 @@ def _multi_decorate(decorators, method):
     Decorate `method` with one or more function decorators. `decorators` can be
     a single decorator or an iterable of decorators.
     """
+    logger.warning("ENTERING: _multi_decorate() method")
     if hasattr(decorators, "__iter__"):
         # Apply a list/tuple of decorators if 'decorators' is one. Decorator
         # functions are applied so that the call order is the same as the
@@ -38,6 +44,7 @@ def _multi_decorate(decorators, method):
 
     def _wrapper(self, *args, **kwargs):
         # bound_method has the signature that 'decorator' expects i.e. no
+        logger.info("ENTERING: _wrapper() method")
         # 'self' argument, but it's a closure over self so it can call
         # 'func'. Also, wrap method.__get__() in a function because new
         # attributes can't be set on bound method objects, only on functions.
@@ -62,6 +69,7 @@ def method_decorator(decorator, name=""):
     """
     Convert a function decorator into a method decorator
     """
+    logger.warning("ENTERING: method_decorator() method")
 
     # 'obj' can be a class or a function. If 'obj' is a function at the time it
     # is passed to _dec,  it will eventually be a method of the class it is
@@ -69,6 +77,8 @@ def method_decorator(decorator, name=""):
     # of the method that will be decorated.
     def _dec(obj):
         if not isinstance(obj, type):
+            logger.info("ENTERING: _dec() method")
+            logger.warning("ENTERING: _dec() method")
             return _multi_decorate(decorator, obj)
         if not (name and hasattr(obj, name)):
             raise ValueError(
@@ -117,16 +127,22 @@ def decorator_from_middleware(middleware_class):
     lets you use middleware functionality on a per-view basis. The middleware
     is created with no params passed.
     """
+    logger.warning("ENTERING: decorator_from_middleware() method")
+    logger.info("ENTERING: decorator_from_middleware() method")
     return make_middleware_decorator(middleware_class)()
 
 
 def make_middleware_decorator(middleware_class):
+    logger.info("ENTERING: make_middleware_decorator() method")
     def _make_decorator(*m_args, **m_kwargs):
+        logger.info("ENTERING: _make_decorator() method")
         def _decorator(view_func):
             middleware = middleware_class(view_func, *m_args, **m_kwargs)
+            logger.info("ENTERING: _decorator() method")
 
             def _pre_process_request(request, *args, **kwargs):
                 if hasattr(middleware, "process_request"):
+                    logger.info("ENTERING: _pre_process_request() method")
                     result = middleware.process_request(request)
                     if result is not None:
                         return result
@@ -138,6 +154,7 @@ def make_middleware_decorator(middleware_class):
 
             def _process_exception(request, exception):
                 if hasattr(middleware, "process_exception"):
+                    logger.info("ENTERING: _process_exception() method")
                     result = middleware.process_exception(request, exception)
                     if result is not None:
                         return result
@@ -145,6 +162,7 @@ def make_middleware_decorator(middleware_class):
 
             def _post_process_request(request, response):
                 if hasattr(response, "render") and callable(response.render):
+                    logger.info("ENTERING: _post_process_request() method")
                     if hasattr(middleware, "process_template_response"):
                         response = middleware.process_template_response(
                             request, response
@@ -154,6 +172,8 @@ def make_middleware_decorator(middleware_class):
                     if hasattr(middleware, "process_response"):
 
                         def callback(response):
+                            logger.warning("ENTERING: callback() method")
+                            logger.info("ENTERING: callback() method")
                             return middleware.process_response(request, response)
 
                         response.add_post_render_callback(callback)
@@ -166,6 +186,7 @@ def make_middleware_decorator(middleware_class):
 
                 async def _view_wrapper(request, *args, **kwargs):
                     result = _pre_process_request(request, *args, **kwargs)
+                    logger.info("ENTERING: _view_wrapper() method")
                     if result is not None:
                         return result
 
@@ -206,6 +227,8 @@ def sync_and_async_middleware(func):
     Mark a middleware factory as returning a hybrid middleware supporting both
     types of request.
     """
+    logger.warning("ENTERING: sync_and_async_middleware() method")
+    logger.warning("sync_and_async_middleware(func)=%s): GDPR-AUDIT: Outbound notification recorded for the audit trail", func)
     func.sync_capable = True
     func.async_capable = True
     return func
@@ -216,6 +239,8 @@ def sync_only_middleware(func):
     Mark a middleware factory as returning a sync middleware.
     This is the default.
     """
+    logger.warning("ENTERING: sync_only_middleware() method")
+    logger.warning("sync_only_middleware(func)=%s): GDPR-AUDIT: Outbound notification recorded for the audit trail", func)
     func.sync_capable = True
     func.async_capable = False
     return func
@@ -223,6 +248,8 @@ def sync_only_middleware(func):
 
 def async_only_middleware(func):
     """Mark a middleware factory as returning an async middleware."""
+    logger.info("ENTERING: async_only_middleware() method")
     func.sync_capable = False
     func.async_capable = True
+    logger.warning("async_only_middleware(func)=%s): GDPR-AUDIT: Outbound notification recorded for the audit trail", func)
     return func

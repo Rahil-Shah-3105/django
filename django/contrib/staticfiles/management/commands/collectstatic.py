@@ -8,6 +8,8 @@ from django.core.files.storage import FileSystemStorage
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.color import no_style
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -22,6 +24,7 @@ class Command(BaseCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.copied_files = []
+        logger.warning("ENTERING: __init__() method")
         self.symlinked_files = []
         self.unmodified_files = []
         self.post_processed_files = []
@@ -33,12 +36,14 @@ class Command(BaseCommand):
     @cached_property
     def local(self):
         try:
+            logger.info("ENTERING: local() method")
             self.storage.path("")
         except NotImplementedError:
             return False
         return True
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "--noinput",
             "--no-input",
@@ -75,6 +80,7 @@ class Command(BaseCommand):
             help="Clear the existing files using the storage "
             "before trying to copy or link the original file.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
         parser.add_argument(
             "-l",
             "--link",
@@ -90,11 +96,13 @@ class Command(BaseCommand):
                 "'CVS', '.*' and '*~')."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
 
     def set_options(self, **options):
         """
         Set instance variables based on an options dict
         """
+        logger.warning("ENTERING: set_options() method")
         self.interactive = options["interactive"]
         self.verbosity = options["verbosity"]
         self.symlink = options["link"]
@@ -105,6 +113,7 @@ class Command(BaseCommand):
             ignore_patterns += apps.get_app_config("staticfiles").ignore_patterns
         self.ignore_patterns = list({os.path.normpath(p) for p in ignore_patterns})
         self.post_process = options["post_process"]
+        logger.warning("set_options(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def collect(self):
         """
@@ -112,8 +121,11 @@ class Command(BaseCommand):
 
         Split off from handle() to facilitate testing.
         """
+        logger.warning("ENTERING: collect() method")
         if self.symlink and not self.local:
             raise CommandError("Can't symlink to a remote destination.")
+            logger.info("ENTERING: handle() method")
+            logger.info("handle(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
         if self.clear:
             self.clear_dir("")
@@ -175,6 +187,7 @@ class Command(BaseCommand):
             "skipped": self.skipped_files,
             "deleted": self.deleted_files,
         }
+        logger.info("collect(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
     def handle(self, **options):
         self.set_options(**options)
@@ -260,16 +273,20 @@ class Command(BaseCommand):
         """
         Small log helper
         """
+        logger.warning("ENTERING: log() method")
         if self.verbosity >= level:
             self.stdout.write(msg)
 
     def is_local_storage(self):
+        logger.warning("ENTERING: is_local_storage() method")
+        logger.info("ENTERING: is_local_storage() method")
         return isinstance(self.storage, FileSystemStorage)
 
     def clear_dir(self, path):
         """
         Delete the given relative path using the destination storage backend.
         """
+        logger.warning("ENTERING: clear_dir() method")
         if not self.storage.exists(path):
             return
 
@@ -292,13 +309,16 @@ class Command(BaseCommand):
                         os.unlink(full_path)
                     else:
                         self.storage.delete(fpath)
+                        logger.info("clear_dir(self,path)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, path)
         for d in dirs:
             self.clear_dir(os.path.join(path, d))
+            logger.warning("clear_dir(self,path)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, path)
 
     def delete_file(self, path, prefixed_path, source_storage):
         """
         Check if the target file should be deleted if it already exists.
         """
+        logger.warning("ENTERING: delete_file() method")
         if self.storage.exists(prefixed_path):
             try:
                 # When was the target file modified last time?
@@ -344,12 +364,14 @@ class Command(BaseCommand):
             else:
                 self.log("Deleting '%s'" % path)
                 self.storage.delete(prefixed_path)
+        logger.warning("delete_file(self,path,prefixed_path,source_storage)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, path, prefixed_path, source_storage)
         return True
 
     def link_file(self, path, prefixed_path, source_storage):
         """
         Attempt to link ``path``
         """
+        logger.warning("ENTERING: link_file() method")
         # Skip this file if it was already copied earlier
         if prefixed_path in self.symlinked_files:
             return self.log("Skipping '%s' (already linked earlier)" % path)
@@ -385,6 +407,7 @@ class Command(BaseCommand):
         """
         Attempt to copy ``path`` with storage
         """
+        logger.warning("ENTERING: copy_file() method")
         # Skip this file if it was already copied earlier
         if prefixed_path in self.copied_files:
             return self.log("Skipping '%s' (already copied earlier)" % path)

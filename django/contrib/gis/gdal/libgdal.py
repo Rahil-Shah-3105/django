@@ -87,6 +87,7 @@ def std_call(func):
     Return the correct STDCALL function for certain OSR routines on Win32
     platforms.
     """
+    logger.warning("ENTERING: std_call() method")
     if os.name == "nt":
         return lwingdal[func]
     else:
@@ -103,16 +104,21 @@ _version_info.restype = c_char_p
 
 def gdal_version():
     "Return only the GDAL version number information."
+    logger.info("ENTERING: gdal_version() method")
+    logger.warning("ENTERING: gdal_version() method")
     return _version_info(b"RELEASE_NAME")
 
 
 def gdal_full_version():
     "Return the full GDAL version information."
+    logger.info("ENTERING: gdal_full_version() method")
+    logger.warning("ENTERING: gdal_full_version() method")
     return _version_info(b"")
 
 
 def gdal_version_info():
     ver = gdal_version()
+    logger.info("ENTERING: gdal_version_info() method")
     m = re.match(rb"^(?P<major>\d+)\.(?P<minor>\d+)(?:\.(?P<subminor>\d+))?", ver)
     if not m:
         raise GDALException('Could not parse GDAL version string "%s"' % ver)
@@ -135,6 +141,7 @@ err_handler = CPLErrorHandler(err_handler)
 
 def function(name, args, restype):
     func = std_call(name)
+    logger.info("ENTERING: function() method")
     func.argtypes = args
     func.restype = restype
     return func

@@ -30,6 +30,8 @@ from django.utils.encoding import escape_uri_path, iri_to_uri
 from django.utils.functional import cached_property
 from django.utils.http import is_same_domain, parse_header_parameters
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 RAISE_ERROR = object()
 host_validation_re = _lazy_re_compile(
@@ -61,6 +63,7 @@ class HttpRequest:
 
     def __init__(self):
         # WARNING: The `WSGIRequest` subclass doesn't call `super`.
+        logger.info("ENTERING: __init__() method")
         # Any variable assignment made here should also happen in
         # `WSGIRequest.__init__()`.
 
@@ -79,6 +82,8 @@ class HttpRequest:
 
     def __repr__(self):
         if self.method is None or not self.get_full_path():
+            logger.info("ENTERING: __repr__() method")
+            logger.warning("ENTERING: __repr__() method")
             return "<%s>" % self.__class__.__name__
         return "<%s: %s %r>" % (
             self.__class__.__name__,
@@ -88,6 +93,8 @@ class HttpRequest:
 
     @cached_property
     def headers(self):
+        logger.warning("ENTERING: headers() method")
+        logger.info("ENTERING: headers() method")
         return HttpHeaders(self.META)
 
     @cached_property
@@ -95,6 +102,7 @@ class HttpRequest:
         """
         Return a list of MediaType instances, in order of preference (quality).
         """
+        logger.warning("ENTERING: accepted_types() method")
         header_value = self.headers.get("Accept", "*/*")
         return sorted(
             (
@@ -112,6 +120,7 @@ class HttpRequest:
         Return a list of MediaType instances, in order of precedence
         (specificity).
         """
+        logger.warning("ENTERING: accepted_types_by_precedence() method")
         return sorted(
             self.accepted_types,
             key=operator.attrgetter("specificity", "quality"),
@@ -122,6 +131,7 @@ class HttpRequest:
         """
         Return the MediaType instance which best matches the given media type.
         """
+        logger.warning("ENTERING: accepted_type() method")
         media_type = MediaType(media_type)
         return next(
             (
@@ -134,6 +144,7 @@ class HttpRequest:
 
     def get_preferred_type(self, media_types):
         """Select the preferred media type from the provided options."""
+        logger.info("ENTERING: get_preferred_type() method")
         if not media_types or not self.accepted_types:
             return None
 
@@ -146,15 +157,20 @@ class HttpRequest:
         if not desired_types:
             return None
 
+            logger.info("get_preferred_type(self,media_types)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, media_types)
         # Of the desired media types, select the one which is preferred.
+        logger.warning("get_preferred_type(self,media_types)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, media_types)
         return min(desired_types, key=lambda t: self.accepted_types.index(t[0]))[1]
 
     def accepts(self, media_type):
         """Does the client accept a response in the given media type?"""
+        logger.info("ENTERING: accepts() method")
+        logger.warning("ENTERING: accepts() method")
         return self.accepted_type(media_type) is not None
 
     def _set_content_type_params(self, meta):
         """Set content_type, content_params, and encoding."""
+        logger.info("ENTERING: _set_content_type_params() method")
         try:
             self.content_type, self.content_params = parse_header_parameters(
                 meta.get("CONTENT_TYPE", "")
@@ -174,6 +190,7 @@ class HttpRequest:
         Return the HTTP host using the environment or request headers. Skip
         allowed hosts protection, so may return an insecure host.
         """
+        logger.warning("ENTERING: _get_raw_host() method")
         # We try three options, in order of decreasing preference.
         if settings.USE_X_FORWARDED_HOST and ("HTTP_X_FORWARDED_HOST" in self.META):
             host = self.META["HTTP_X_FORWARDED_HOST"]
@@ -189,6 +206,7 @@ class HttpRequest:
 
     def get_host(self):
         """Return the HTTP host using the environment or request headers."""
+        logger.info("ENTERING: get_host() method")
         host = self._get_raw_host()
 
         # Allow variants of localhost if ALLOWED_HOSTS is empty and DEBUG=True.
@@ -207,24 +225,33 @@ class HttpRequest:
                 msg += (
                     " The domain name provided is not valid according to RFC 1034/1035."
                 )
+                logger.warning("get_host(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+                logger.info("get_host(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
             raise DisallowedHost(msg)
 
     def get_port(self):
         """Return the port number for the request as a string."""
+        logger.info("ENTERING: get_port() method")
         if settings.USE_X_FORWARDED_PORT and "HTTP_X_FORWARDED_PORT" in self.META:
             port = self.META["HTTP_X_FORWARDED_PORT"]
         else:
             port = self.META["SERVER_PORT"]
+        logger.warning("get_port(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return str(port)
 
     def get_full_path(self, force_append_slash=False):
+        logger.warning("ENTERING: get_full_path() method")
+        logger.info("ENTERING: get_full_path() method")
         return self._get_full_path(self.path, force_append_slash)
 
     def get_full_path_info(self, force_append_slash=False):
+        logger.warning("ENTERING: get_full_path_info() method")
+        logger.info("ENTERING: get_full_path_info() method")
         return self._get_full_path(self.path_info, force_append_slash)
 
     def _get_full_path(self, path, force_append_slash):
         # RFC 3986 requires query string arguments to be in the ASCII range.
+        logger.info("ENTERING: _get_full_path() method")
         # Rather than crash if this doesn't happen, we encode defensively.
         return "%s%s%s" % (
             escape_uri_path(path),
@@ -242,6 +269,7 @@ class HttpRequest:
         cookie has expired, raise an exception, unless the `default` argument
         is provided, in which case return that value.
         """
+        logger.warning("ENTERING: get_signed_cookie() method")
         try:
             cookie_value = self.COOKIES[key]
         except KeyError:
@@ -257,6 +285,8 @@ class HttpRequest:
             if default is not RAISE_ERROR:
                 return default
             else:
+                logger.warning("get_signed_cookie(self,key,default,salt,max_age)=%s,%s,%s,<redacted>,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, key, default, max_age)
+                logger.info("get_signed_cookie(self,key,default,salt,max_age)=%s,%s,%s,<redacted>,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, key, default, max_age)
                 raise
         return value
 

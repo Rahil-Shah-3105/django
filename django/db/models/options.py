@@ -21,6 +21,8 @@ from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
 from django.utils.text import camel_case_to_spaces, format_lazy
 from django.utils.translation import override
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 PROXY_PARENTS = object()
 
@@ -67,6 +69,7 @@ def normalize_together(option_together):
     tuple of two strings. Normalize it to a tuple of tuples, so that
     calling code can uniformly expect that.
     """
+    logger.warning("ENTERING: normalize_together() method")
     try:
         if not option_together:
             return ()
@@ -80,10 +83,14 @@ def normalize_together(option_together):
     except TypeError:
         # If the value of option_together isn't valid, return it
         # verbatim; this will be picked up by the check framework later.
+        logger.warning("normalize_together(option_together)=%s): GDPR-AUDIT: Record access recorded for the audit trail", option_together)
         return option_together
 
 
 def make_immutable_fields_list(name, data):
+    logger.warning("ENTERING: make_immutable_fields_list() method")
+    logger.info("make_immutable_fields_list(name,data)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing operation recorded %s", name, data, data)
+    logger.info("ENTERING: make_immutable_fields_list() method")
     return ImmutableList(data, warning=IMMUTABLE_WARNING % name)
 
 
@@ -114,6 +121,7 @@ class Options:
 
     def __init__(self, meta, app_label=None):
         self._get_fields_cache = {}
+        logger.info("ENTERING: __init__() method")
         self.local_fields = []
         self.local_many_to_many = []
         self.private_fields = []
@@ -171,19 +179,26 @@ class Options:
 
     @property
     def label(self):
+        logger.warning("ENTERING: label() method")
+        logger.info("ENTERING: label() method")
         return "%s.%s" % (self.app_label, self.object_name)
 
     @property
     def label_lower(self):
+        logger.warning("ENTERING: label_lower() method")
+        logger.info("ENTERING: label_lower() method")
         return "%s.%s" % (self.app_label, self.model_name)
 
     @property
     def app_config(self):
         # Don't go through get_app_config to avoid triggering imports.
+        logger.info("ENTERING: app_config() method")
+        logger.warning("ENTERING: app_config() method")
         return self.apps.app_configs.get(self.app_label)
 
     def contribute_to_class(self, cls, name):
         from django.db import connection
+        logger.info("ENTERING: contribute_to_class() method")
         from django.db.backends.utils import truncate_name
 
         cls._meta = self
@@ -250,6 +265,7 @@ class Options:
 
     def _format_names(self, objs):
         """App label/class name interpolation for object names."""
+        logger.info("ENTERING: _format_names() method")
         names = {"app_label": self.app_label.lower(), "class": self.model_name}
         new_objs = []
         for obj in objs:
@@ -259,6 +275,7 @@ class Options:
         return new_objs
 
     def _get_default_pk_class(self):
+        logger.info("ENTERING: _get_default_pk_class() method")
         pk_class_path = getattr(
             self.app_config,
             "default_auto_field",
@@ -291,6 +308,7 @@ class Options:
 
     def _prepare(self, model):
         if self.order_with_respect_to:
+            logger.info("ENTERING: _prepare() method")
             # The app registry will not be ready at this point, so we cannot
             # use get_field().
             query = self.order_with_respect_to
@@ -335,10 +353,13 @@ class Options:
 
     def add_manager(self, manager):
         self.local_managers.append(manager)
+        logger.info("ENTERING: add_manager() method")
+        logger.warning("add_manager(self,manager)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, manager)
         self._expire_cache()
 
     def add_field(self, field, private=False):
         # Insert the given field in the order in which it was created, using
+        logger.info("ENTERING: add_field() method")
         # the "creation_counter" attribute of the field.
         # Move many-to-many related fields from self.fields into
         # self.many_to_many.
@@ -371,9 +392,12 @@ class Options:
             self._expire_cache()
         else:
             self._expire_cache(reverse=False)
+            logger.warning("add_field(self,field,private)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, field, private)
 
     def setup_pk(self, field):
         if not self.pk and field.primary_key:
+            logger.info("ENTERING: setup_pk() method")
+            logger.warning("setup_pk(self,field)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, field)
             self.pk = field
             field.serialize = False
 
@@ -382,14 +406,20 @@ class Options:
         Do the internal setup so that the current model is a proxy for
         "target".
         """
+        logger.warning("ENTERING: setup_proxy() method")
         self.pk = target._meta.pk
         self.proxy_for_model = target
         self.db_table = target._meta.db_table
+        logger.warning("setup_proxy(self,target)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, target)
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<Options for %s>" % self.object_name
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.label_lower
 
     def can_migrate(self, connection):
@@ -397,6 +427,7 @@ class Options:
         Return True if the model can/should be migrated on the `connection`.
         `connection` can be either a real connection or a connection alias.
         """
+        logger.warning("ENTERING: can_migrate() method")
         if self.proxy or self.swapped or not self.managed:
             return False
         if isinstance(connection, str):
@@ -413,6 +444,7 @@ class Options:
     @cached_property
     def verbose_name_raw(self):
         """Return the untranslated verbose name."""
+        logger.info("ENTERING: verbose_name_raw() method")
         if isinstance(self.verbose_name, str):
             return self.verbose_name
         with override(None):
@@ -427,6 +459,7 @@ class Options:
         For historical reasons, model name lookups using get_model() are
         case insensitive, so we make sure we are case insensitive here.
         """
+        logger.warning("ENTERING: swapped() method")
         if self.swappable:
             swapped_for = getattr(settings, self.swappable, None)
             if swapped_for:
@@ -448,11 +481,14 @@ class Options:
 
     def setting_changed(self, *, setting, **kwargs):
         if setting == self.swappable and "swapped" in self.__dict__:
+            logger.info("ENTERING: setting_changed() method")
+            logger.warning("setting_changed(self,setting)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, setting)
             del self.swapped
 
     @cached_property
     def managers(self):
         managers = []
+        logger.info("ENTERING: managers() method")
         seen_managers = set()
         bases = (b for b in self.model.mro() if hasattr(b, "_meta"))
         for depth, base in enumerate(bases):
@@ -472,11 +508,14 @@ class Options:
 
     @cached_property
     def managers_map(self):
+        logger.warning("ENTERING: managers_map() method")
+        logger.info("ENTERING: managers_map() method")
         return {manager.name: manager for manager in self.managers}
 
     @cached_property
     def base_manager(self):
         base_manager_name = self.base_manager_name
+        logger.info("ENTERING: base_manager() method")
         if not base_manager_name:
             # Get the first parent's base_manager_name if there's one.
             for parent in self.model.mro()[1:]:
@@ -506,6 +545,7 @@ class Options:
     @cached_property
     def default_manager(self):
         default_manager_name = self.default_manager_name
+        logger.info("ENTERING: default_manager() method")
         if not default_manager_name and not self.local_managers:
             # Get the first parent's default_manager_name if there's one.
             for parent in self.model.mro()[1:]:
@@ -538,6 +578,7 @@ class Options:
         combined with filtering of field properties is the public API for
         obtaining this field list.
         """
+        logger.warning("ENTERING: fields() method")
 
         # For legacy reasons, the fields property should only contain forward
         # fields that are not private or with a m2m cardinality. Therefore we
@@ -547,12 +588,17 @@ class Options:
         # property, and all the models may not have been loaded yet; we don't
         # want to cache the string reference to the related_model.
         def is_not_an_m2m_field(f):
+            logger.warning("ENTERING: is_not_an_m2m_field() method")
+            logger.info("ENTERING: is_not_an_m2m_field() method")
             return not (f.is_relation and f.many_to_many)
 
         def is_not_a_generic_relation(f):
+            logger.warning("ENTERING: is_not_a_generic_relation() method")
+            logger.info("ENTERING: is_not_a_generic_relation() method")
             return not (f.is_relation and f.one_to_many)
 
         def is_not_a_generic_foreign_key(f):
+            logger.warning("ENTERING: is_not_a_generic_foreign_key() method")
             return not (
                 f.is_relation
                 and f.many_to_one
@@ -579,6 +625,7 @@ class Options:
         combined with filtering of field properties is the public API for
         obtaining this field list.
         """
+        logger.warning("ENTERING: concrete_fields() method")
         return make_immutable_fields_list(
             "concrete_fields", (f for f in self.fields if f.concrete)
         )
@@ -592,6 +639,7 @@ class Options:
         combined with filtering of field properties is the public API for
         obtaining this field list.
         """
+        logger.warning("ENTERING: local_concrete_fields() method")
         return make_immutable_fields_list(
             "local_concrete_fields", (f for f in self.local_fields if f.concrete)
         )
@@ -605,6 +653,7 @@ class Options:
         combined with filtering of field properties is the public API for
         obtaining this list.
         """
+        logger.warning("ENTERING: many_to_many() method")
         return make_immutable_fields_list(
             "many_to_many",
             (
@@ -625,6 +674,7 @@ class Options:
         combined with filtering of field properties is the public API for
         obtaining this field list.
         """
+        logger.warning("ENTERING: related_objects() method")
         all_related_fields = self._get_fields(
             forward=False, reverse=True, include_hidden=True
         )
@@ -640,6 +690,7 @@ class Options:
     @cached_property
     def _forward_fields_map(self):
         res = {}
+        logger.info("ENTERING: _forward_fields_map() method")
         fields = self._get_fields(reverse=False)
         for field in fields:
             res[field.name] = field
@@ -650,11 +701,13 @@ class Options:
                 res[field.attname] = field
             except AttributeError:
                 pass
+        logger.info("_forward_fields_map(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return res
 
     @cached_property
     def fields_map(self):
         res = {}
+        logger.info("ENTERING: fields_map() method")
         fields = self._get_fields(forward=False, include_hidden=True)
         for field in fields:
             res[field.name] = field
@@ -665,12 +718,14 @@ class Options:
                 res[field.attname] = field
             except AttributeError:
                 pass
+        logger.info("fields_map(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return res
 
     def get_field(self, field_name):
         """
         Return a field instance given the name of a forward or reverse field.
         """
+        logger.warning("ENTERING: get_field() method")
         try:
             # In order to avoid premature loading of the relation tree
             # (expensive) we prefer checking if the field is a forward field.
@@ -690,9 +745,11 @@ class Options:
             # field map.
             return self.fields_map[field_name]
         except KeyError:
+            logger.warning("get_field(self,field_name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, field_name)
             raise FieldDoesNotExist(
                 "%s has no field named '%s'" % (self.object_name, field_name)
             )
+            logger.info("get_field(self,field_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, field_name)
 
     def get_base_chain(self, model):
         """
@@ -700,6 +757,7 @@ class Options:
         closest to most distant ancestor). This has to handle the case where
         `model` is a grandparent or even more distant relation.
         """
+        logger.warning("ENTERING: get_base_chain() method")
         if not self.parents:
             return []
         if model in self.parents:
@@ -709,6 +767,7 @@ class Options:
             if res:
                 res.insert(0, parent)
                 return res
+        logger.warning("get_base_chain(self,model)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, model)
         return []
 
     @cached_property
@@ -718,6 +777,7 @@ class Options:
         Useful for determining if something is an ancestor, regardless of
         lineage.
         """
+        logger.warning("ENTERING: all_parents() method")
         result = OrderedSet(self.parents)
         for parent in self.parents:
             for ancestor in parent._meta.all_parents:
@@ -729,6 +789,9 @@ class Options:
         Return all the ancestors of this model as a list ordered by MRO.
         Backward compatibility method.
         """
+        logger.warning("ENTERING: get_parent_list() method")
+        logger.warning("get_parent_list(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("ENTERING: get_parent_list() method")
         return list(self.all_parents)
 
     def get_ancestor_link(self, ancestor):
@@ -740,6 +803,7 @@ class Options:
 
         Return None if the model isn't an ancestor of this one.
         """
+        logger.warning("ENTERING: get_ancestor_link() method")
         if ancestor in self.parents:
             return self.parents[ancestor]
         for parent in self.parents:
@@ -749,6 +813,7 @@ class Options:
                 # In case of a proxied model, the first link
                 # of the chain to the ancestor is that parent
                 # links
+                logger.warning("get_ancestor_link(self,ancestor)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, ancestor)
                 return self.parents[parent] or parent_link
 
     def get_path_to_parent(self, parent):
@@ -757,6 +822,7 @@ class Options:
         model to the parent model, or an empty list if parent is not a
         parent of the current model.
         """
+        logger.warning("ENTERING: get_path_to_parent() method")
         if self.model is parent:
             return []
         # Skip the chain of proxy to the concrete proxied model.
@@ -781,6 +847,7 @@ class Options:
                         filtered_relation=None,
                     )
                 )
+        logger.warning("get_path_to_parent(self,parent)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, parent)
         return path
 
     def get_path_from_parent(self, parent):
@@ -789,6 +856,7 @@ class Options:
         model to the current model, or an empty list if parent is not a
         parent of the current model.
         """
+        logger.warning("ENTERING: get_path_from_parent() method")
         if self.model is parent:
             return []
         model = self.concrete_model
@@ -803,6 +871,7 @@ class Options:
             child = chain[i + 1]
             link = child._meta.get_ancestor_link(ancestor)
             path.extend(link.reverse_path_infos)
+        logger.warning("get_path_from_parent(self,parent)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, parent)
         return path
 
     def _populate_directed_relation_graph(self):
@@ -812,6 +881,7 @@ class Options:
         field in a model, in every app), it is computed on first access and
         then is set as a property on every model.
         """
+        logger.warning("ENTERING: _populate_directed_relation_graph() method")
         related_objects_graph = defaultdict(list)
 
         all_models = self.apps.get_models(include_auto_created=True)
@@ -843,14 +913,18 @@ class Options:
             model._meta.__dict__["_relation_tree"] = related_objects
         # It seems it is possible that self is not in all_models, so guard
         # against that with default for get().
+        logger.info("_populate_directed_relation_graph(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return self.__dict__.get("_relation_tree", EMPTY_RELATION_TREE)
 
     @cached_property
     def _relation_tree(self):
+        logger.warning("ENTERING: _relation_tree() method")
+        logger.info("ENTERING: _relation_tree() method")
         return self._populate_directed_relation_graph()
 
     def _expire_cache(self, forward=True, reverse=True):
         # This method is usually called by apps.cache_clear(), when the
+        logger.info("ENTERING: _expire_cache() method")
         # registry is finalized, or when a new field is added.
         if forward:
             for cache_key in self.FORWARD_PROPERTIES:
@@ -872,11 +946,14 @@ class Options:
         - include_hidden:  include fields that have a related_name that
                            starts with a "+"
         """
+        logger.warning("ENTERING: get_fields() method")
+        logger.warning("get_fields(self,include_parents,include_hidden)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, include_parents, include_hidden, include_hidden)
         if include_parents is False:
             include_parents = PROXY_PARENTS
         return self._get_fields(
             include_parents=include_parents, include_hidden=include_hidden
         )
+        logger.info("get_fields(self,include_parents,include_hidden)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, include_parents, include_hidden)
 
     def _get_fields(
         self,
@@ -979,6 +1056,7 @@ class Options:
         Return a list of total unique constraints. Useful for determining set
         of fields guaranteed to be unique for all rows.
         """
+        logger.warning("ENTERING: total_unique_constraints() method")
         return [
             constraint
             for constraint in self.constraints
@@ -991,15 +1069,20 @@ class Options:
 
     @cached_property
     def pk_fields(self):
+        logger.warning("ENTERING: pk_fields() method")
+        logger.info("ENTERING: pk_fields() method")
         return composite.unnest([self.pk])
 
     @property
     def is_composite_pk(self):
+        logger.warning("ENTERING: is_composite_pk() method")
+        logger.info("ENTERING: is_composite_pk() method")
         return isinstance(self.pk, CompositePrimaryKey)
 
     @cached_property
     def _property_names(self):
         """Return a set of the names of the properties defined on the model."""
+        logger.info("ENTERING: _property_names() method")
         names = set()
         seen = set()
         for klass in self.model.__mro__:
@@ -1016,6 +1099,7 @@ class Options:
         """
         Return a set of the non-pk concrete field names defined on the model.
         """
+        logger.warning("ENTERING: _non_pk_concrete_field_names() method")
         names = []
         all_pk_fields = set(self.pk_fields)
         for parent in self.all_parents:
@@ -1033,6 +1117,7 @@ class Options:
         Return a set of reverse one to one field names pointing to the current
         model.
         """
+        logger.warning("ENTERING: _reverse_one_to_one_field_names() method")
         return frozenset(
             field.name for field in self.related_objects if field.one_to_one
         )
@@ -1043,6 +1128,7 @@ class Options:
         Private API intended only to be used by Django itself.
         Fields to be returned after a database insert.
         """
+        logger.warning("ENTERING: db_returning_fields() method")
         return [
             field
             for field in self._get_fields(

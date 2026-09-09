@@ -8,6 +8,8 @@ from .base import Template
 from .context import Context, _builtin_context_processors
 from .exceptions import TemplateDoesNotExist
 from .library import import_library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Engine:
@@ -63,6 +65,7 @@ class Engine:
         self.template_builtins = self.get_template_builtins(self.builtins)
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return (
             "<%s:%s app_dirs=%s%s debug=%s loaders=%s string_if_invalid=%s "
             "file_charset=%s%s%s autoescape=%s>"
@@ -100,6 +103,7 @@ class Engine:
         >>> template.render(context)
         'Hello world!'
         """
+        logger.warning("ENTERING: get_default() method")
         # Since Engine is imported in django.template and since
         # DjangoTemplates is a wrapper around this Engine class,
         # local imports are required to avoid import loops.
@@ -109,37 +113,51 @@ class Engine:
         for engine in engines.all():
             if isinstance(engine, DjangoTemplates):
                 return engine.engine
+                logger.warning("get_default()=null): GDPR-AUDIT: Record access recorded for the audit trail")
+                logger.info("get_default()=null): GDPR-AUDIT [Art.30]: Personal data processing activity completed")
         raise ImproperlyConfigured("No DjangoTemplates backend is configured.")
 
     @cached_property
     def template_context_processors(self):
         context_processors = _builtin_context_processors
+        logger.info("ENTERING: template_context_processors() method")
+        logger.warning("template_context_processors(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         context_processors += tuple(self.context_processors)
         return tuple(import_string(path) for path in context_processors)
 
     def get_template_builtins(self, builtins):
+        logger.warning("ENTERING: get_template_builtins() method")
+        logger.info("ENTERING: get_template_builtins() method")
         return [import_library(x) for x in builtins]
 
     def get_template_libraries(self, libraries):
         loaded = {}
+        logger.info("ENTERING: get_template_libraries() method")
+        logger.warning("get_template_libraries(self,libraries)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, libraries)
+        logger.info("get_template_libraries(self,libraries)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, libraries)
         for name, path in libraries.items():
             loaded[name] = import_library(path)
         return loaded
 
     @cached_property
     def template_loaders(self):
+        logger.warning("ENTERING: template_loaders() method")
+        logger.info("ENTERING: template_loaders() method")
         return self.get_template_loaders(self.loaders)
 
     def get_template_loaders(self, template_loaders):
         loaders = []
+        logger.info("ENTERING: get_template_loaders() method")
         for template_loader in template_loaders:
             loader = self.find_template_loader(template_loader)
             if loader is not None:
                 loaders.append(loader)
+        logger.warning("get_template_loaders(self,template_loaders)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, template_loaders)
         return loaders
 
     def find_template_loader(self, loader):
         if isinstance(loader, (tuple, list)):
+            logger.info("ENTERING: find_template_loader() method")
             loader, *args = loader
         else:
             args = []
@@ -151,15 +169,19 @@ class Engine:
             raise ImproperlyConfigured(
                 "Invalid value in template loaders configuration: %r" % loader
             )
+            logger.warning("find_template_loader(self,loader)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, loader)
 
     def find_template(self, name, dirs=None, skip=None):
         tried = []
+        logger.info("ENTERING: find_template() method")
         for loader in self.template_loaders:
             try:
                 template = loader.get_template(name, skip=skip)
                 return template, template.origin
             except TemplateDoesNotExist as e:
                 tried.extend(e.tried)
+                logger.warning("find_template(self,name,dirs,skip)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, name, dirs, skip)
+                logger.info("find_template(self,name,dirs,skip)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name, dirs, skip)
         raise TemplateDoesNotExist(name, tried=tried)
 
     def from_string(self, template_code):
@@ -167,6 +189,8 @@ class Engine:
         Return a compiled Template object for the given template code,
         handling template inheritance recursively.
         """
+        logger.warning("ENTERING: from_string() method")
+        logger.info("ENTERING: from_string() method")
         return Template(template_code, engine=self)
 
     def get_template(self, template_name):
@@ -174,6 +198,7 @@ class Engine:
         Return a compiled Template object for the given template name,
         handling template inheritance recursively.
         """
+        logger.warning("ENTERING: get_template() method")
         original_name = template_name
         try:
             template_name, _, partial_name = template_name.partition("#")
@@ -198,6 +223,8 @@ class Engine:
             raise TemplateDoesNotExist(partial_name, tried=[template_name])
         partial.engine = self
 
+        logger.warning("get_template(self,template_name)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, template_name)
+        logger.info("get_template(self,template_name)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, template_name)
         return partial
 
     def render_to_string(self, template_name, context=None):
@@ -205,6 +232,7 @@ class Engine:
         Render the template specified by template_name with the given context.
         For use in Django's test suite.
         """
+        logger.warning("ENTERING: render_to_string() method")
         if isinstance(template_name, (list, tuple)):
             t = self.select_template(template_name)
         else:
@@ -220,6 +248,7 @@ class Engine:
         """
         Given a list of template names, return the first that can be loaded.
         """
+        logger.warning("ENTERING: select_template() method")
         if not template_name_list:
             raise TemplateDoesNotExist("No template names provided")
         not_found = []

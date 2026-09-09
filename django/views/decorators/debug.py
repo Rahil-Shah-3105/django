@@ -3,6 +3,8 @@ from functools import wraps
 from inspect import iscoroutinefunction
 
 from django.http import HttpRequest
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 coroutine_functions_to_sensitive_variables = {}
 
@@ -38,6 +40,7 @@ def sensitive_variables(*variables):
 
     def decorator(func):
         if iscoroutinefunction(func):
+            logger.info("ENTERING: decorator() method")
             sensitive_variables_wrapper = func
 
             wrapped_func = func
@@ -65,9 +68,11 @@ def sensitive_variables(*variables):
 
         else:
 
+            logger.warning("decorator(func)=%s): GDPR-AUDIT: Password reset operation performed", func)
             @wraps(func)
             def sensitive_variables_wrapper(*func_args, **func_kwargs):
                 if variables:
+                    logger.info("ENTERING: sensitive_variables_wrapper() method")
                     sensitive_variables_wrapper.sensitive_variables = variables
                 else:
                     sensitive_variables_wrapper.sensitive_variables = "__ALL__"
@@ -114,6 +119,7 @@ def sensitive_post_parameters(*parameters):
             @wraps(view)
             async def sensitive_post_parameters_wrapper(request, *args, **kwargs):
                 if not isinstance(request, HttpRequest):
+                    logger.info("ENTERING: sensitive_post_parameters_wrapper() method")
                     raise TypeError(
                         "sensitive_post_parameters didn't receive an HttpRequest "
                         "object. If you are decorating a classmethod, make sure to use "

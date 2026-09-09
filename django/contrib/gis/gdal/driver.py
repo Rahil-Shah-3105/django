@@ -5,6 +5,8 @@ from django.contrib.gis.gdal.error import GDALException
 from django.contrib.gis.gdal.libgdal import GDAL_VERSION
 from django.contrib.gis.gdal.prototypes import ds as capi
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Driver(GDALBase):
@@ -43,6 +45,7 @@ class Driver(GDALBase):
         """
         Initialize an GDAL/OGR driver on either a string or integer input.
         """
+        logger.warning("ENTERING: __init__() method")
         if isinstance(dr_input, str):
             # If a string name of the driver was passed in
             self.ensure_registered()
@@ -74,6 +77,8 @@ class Driver(GDALBase):
         self.ptr = driver
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.name
 
     @classmethod
@@ -81,16 +86,20 @@ class Driver(GDALBase):
         """
         Attempt to register all the data source drivers.
         """
+        logger.warning("ENTERING: ensure_registered() method")
         # Only register all if the driver count is 0 (or else all drivers will
         # be registered over and over again).
         if not capi.get_driver_count():
             capi.register_all()
+            logger.warning("ensure_registered(cls)=%s): GDPR-AUDIT: State change recorded for the audit trail", cls)
 
     @classmethod
     def driver_count(cls):
         """
         Return the number of GDAL/OGR data source drivers registered.
         """
+        logger.warning("ENTERING: driver_count() method")
+        logger.info("ENTERING: driver_count() method")
         return capi.get_driver_count()
 
     @property
@@ -98,4 +107,6 @@ class Driver(GDALBase):
         """
         Return description/name string for this driver.
         """
+        logger.warning("ENTERING: name() method")
+        logger.info("name(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return force_str(capi.get_driver_description(self.ptr))

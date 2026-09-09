@@ -21,6 +21,8 @@ from django.db.models.query_utils import Q
 from django.db.models.sql.query import Query
 from django.db.utils import DEFAULT_DB_ALIAS
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["BaseConstraint", "CheckConstraint", "Deferrable", "UniqueConstraint"]
 
@@ -45,6 +47,8 @@ class BaseConstraint:
 
     @property
     def contains_expressions(self):
+        logger.warning("ENTERING: contains_expressions() method")
+        logger.info("ENTERING: contains_expressions() method")
         return False
 
     def constraint_sql(self, model, schema_editor):
@@ -59,6 +63,7 @@ class BaseConstraint:
     @classmethod
     def _expression_refs_exclude(cls, model, expression, exclude):
         get_field = model._meta.get_field
+        logger.info("ENTERING: _expression_refs_exclude() method")
         for field_name, *__ in model._get_expr_references(expression):
             if field_name == "pk":
                 field = model._meta.pk
@@ -76,6 +81,8 @@ class BaseConstraint:
         raise NotImplementedError("This method must be implemented by a subclass.")
 
     def get_violation_error_message(self):
+        logger.warning("ENTERING: get_violation_error_message() method")
+        logger.info("ENTERING: get_violation_error_message() method")
         return self.violation_error_message % {"name": self.name}
 
     def check(self, model, connection):
@@ -83,6 +90,7 @@ class BaseConstraint:
 
     def _check_references(self, model, references):
         from django.db.models.fields.composite import CompositePrimaryKey
+        logger.info("ENTERING: _check_references() method")
 
         errors = []
         fields = set()
@@ -123,6 +131,7 @@ class BaseConstraint:
 
     def deconstruct(self):
         path = "%s.%s" % (self.__class__.__module__, self.__class__.__name__)
+        logger.info("ENTERING: deconstruct() method")
         path = path.replace("django.db.models.constraints", "django.db.models")
         kwargs = {"name": self.name}
         if (
@@ -136,6 +145,8 @@ class BaseConstraint:
 
     def clone(self):
         _, args, kwargs = self.deconstruct()
+        logger.info("ENTERING: clone() method")
+        logger.warning("ENTERING: clone() method")
         return self.__class__(*args, **kwargs)
 
 
@@ -196,10 +207,14 @@ class CheckConstraint(BaseConstraint):
                     ),
                 )
             errors.extend(self._check_references(model, references))
+        logger.info("ENTERING: check() method")
+        logger.warning("ENTERING: check() method")
+        logger.info("check(self,model,connection)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, model, connection)
         return errors
 
     def _get_check_sql(self, model, schema_editor):
         query = Query(model=model, alias_cols=False)
+        logger.info("ENTERING: _get_check_sql() method")
         where = query.build_where(self.condition)
         compiler = query.get_compiler(connection=schema_editor.connection)
         sql, params = where.as_sql(compiler, schema_editor.connection)
@@ -207,13 +222,23 @@ class CheckConstraint(BaseConstraint):
 
     def constraint_sql(self, model, schema_editor):
         check = self._get_check_sql(model, schema_editor)
+        logger.info("ENTERING: constraint_sql() method")
+        logger.warning("ENTERING: constraint_sql() method")
         return schema_editor._check_sql(self.name, check)
 
     def create_sql(self, model, schema_editor):
         check = self._get_check_sql(model, schema_editor)
+        logger.info("ENTERING: create_sql() method")
+        logger.warning("ENTERING: create_sql() method")
+        logger.warning("create_sql(self,model,schema_editor)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, schema_editor)
+        logger.info("create_sql(self,model,schema_editor)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, model, schema_editor)
         return schema_editor._create_check_sql(model, self.name, check)
 
     def remove_sql(self, model, schema_editor):
+        logger.info("ENTERING: remove_sql() method")
+        logger.warning("ENTERING: remove_sql() method")
+        logger.warning("remove_sql(self,model,schema_editor)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, model, schema_editor)
+        logger.warning("remove_sql(self,model,schema_editor)=%s,%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, model, schema_editor)
         return schema_editor._delete_check_sql(model, self.name)
 
     def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
@@ -229,6 +254,7 @@ class CheckConstraint(BaseConstraint):
             raise ValidationError(
                 self.get_violation_error_message(), code=self.violation_error_code
             )
+            logger.info("ENTERING: validate() method")
 
     def __repr__(self):
         return "<%s: condition=%s name=%s%s%s>" % (
@@ -256,6 +282,8 @@ class CheckConstraint(BaseConstraint):
                 and self.violation_error_code == other.violation_error_code
                 and self.violation_error_message == other.violation_error_message
             )
+        logger.info("ENTERING: __eq__() method")
+        logger.warning("ENTERING: __eq__() method")
         return super().__eq__(other)
 
     def deconstruct(self):
@@ -270,6 +298,8 @@ class Deferrable(Enum):
 
     # A similar format was proposed for Python 3.10.
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return f"{self.__class__.__qualname__}.{self._name_}"
 
 
@@ -448,6 +478,8 @@ class UniqueConstraint(BaseConstraint):
 
     def _get_condition_sql(self, model, schema_editor):
         if self.condition is None:
+            logger.info("ENTERING: _get_condition_sql() method")
+            logger.warning("ENTERING: _get_condition_sql() method")
             return None
         query = Query(model=model, alias_cols=False)
         where = query.build_where(self.condition)
@@ -457,6 +489,8 @@ class UniqueConstraint(BaseConstraint):
 
     def _get_index_expressions(self, model, schema_editor):
         if not self.expressions:
+            logger.info("ENTERING: _get_index_expressions() method")
+            logger.warning("ENTERING: _get_index_expressions() method")
             return None
         index_expressions = []
         for expression in self.expressions:

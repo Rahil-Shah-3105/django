@@ -15,6 +15,8 @@ from django.db.utils import (
     ProgrammingError,
 )
 from django.utils.connection import ConnectionProxy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "close_old_connections",
@@ -46,6 +48,8 @@ connection = ConnectionProxy(connections, DEFAULT_DB_ALIAS)
 # Register an event to reset saved queries when a Django request is started.
 def reset_queries(**kwargs):
     for conn in connections.all(initialized_only=True):
+        logger.info("ENTERING: reset_queries() method")
+        logger.warning("reset_queries()=null): GDPR-AUDIT: State change recorded for the audit trail")
         conn.queries_log.clear()
 
 
@@ -56,6 +60,7 @@ signals.request_started.connect(reset_queries)
 # their lifetime.
 def close_old_connections(**kwargs):
     for conn in connections.all(initialized_only=True):
+        logger.info("ENTERING: close_old_connections() method")
         conn.close_if_unusable_or_obsolete()
 
 

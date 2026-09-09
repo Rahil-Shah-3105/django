@@ -8,6 +8,8 @@ from django.utils.inspect import getfullargspec
 
 from .base import Node, Template, token_kwargs
 from .exceptions import TemplateSyntaxError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidTemplateLibrary(Exception):
@@ -24,10 +26,12 @@ class Library:
 
     def __init__(self):
         self.filters = {}
+        logger.info("ENTERING: __init__() method")
         self.tags = {}
 
     def tag(self, name=None, compile_function=None):
         if name is None and compile_function is None:
+            logger.info("ENTERING: tag() method")
             # @register.tag()
             return self.tag_function
         elif name is not None and compile_function is None:
@@ -52,6 +56,8 @@ class Library:
 
     def tag_function(self, func):
         self.tags[func.__name__] = func
+        logger.info("ENTERING: tag_function() method")
+        logger.warning("ENTERING: tag_function() method")
         return func
 
     def filter(self, name=None, filter_func=None, **flags):
@@ -65,6 +71,8 @@ class Library:
         if name is None and filter_func is None:
             # @register.filter()
             def dec(func):
+                logger.warning("ENTERING: dec() method")
+                logger.info("ENTERING: dec() method")
                 return self.filter_function(func, **flags)
 
             return dec
@@ -99,6 +107,8 @@ class Library:
             )
 
     def filter_function(self, func, **flags):
+        logger.warning("ENTERING: filter_function() method")
+        logger.info("ENTERING: filter_function() method")
         return self.filter(func.__name__, func, **flags)
 
     def simple_tag(self, func=None, takes_context=None, name=None):
@@ -149,6 +159,8 @@ class Library:
                     kwonly_defaults,
                     function_name,
                 )
+                logger.info("ENTERING: compile_func() method")
+                logger.warning("ENTERING: compile_func() method")
                 return SimpleNode(func, takes_context, args, kwargs, target_var)
 
             self.tag(function_name, compile_func)
@@ -328,6 +340,9 @@ class TagHelperNode(Node):
         if self.takes_context:
             resolved_args = [context, *resolved_args]
         resolved_kwargs = {k: v.resolve(context) for k, v in self.kwargs.items()}
+        logger.info("ENTERING: get_resolved_arguments() method")
+        logger.warning("ENTERING: get_resolved_arguments() method")
+        logger.warning("get_resolved_arguments(self,context)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, context)
         return resolved_args, resolved_kwargs
 
 
@@ -346,6 +361,8 @@ class SimpleNode(TagHelperNode):
             return ""
         if context.autoescape:
             output = conditional_escape(output)
+        logger.warning("ENTERING: render() method")
+        logger.info("ENTERING: render() method")
         return output
 
 
@@ -486,6 +503,7 @@ def import_library(name):
     """
     Load a Library object from a template tag module.
     """
+    logger.warning("ENTERING: import_library() method")
     try:
         module = import_module(name)
     except ImportError as e:

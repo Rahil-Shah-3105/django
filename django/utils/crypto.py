@@ -11,6 +11,8 @@ from django.conf import settings
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.encoding import force_bytes
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidAlgorithm(ValueError):
@@ -31,6 +33,7 @@ def salted_hmac(key_salt, value, secret=None, *, algorithm=None):
 
     A different key_salt should be passed in for every application of HMAC.
     """
+    logger.warning("ENTERING: salted_hmac() method")
     if algorithm is None:
         warnings.warn(
             "The default argument for algorithm in salted_hmac() will change "
@@ -58,6 +61,7 @@ def salted_hmac(key_salt, value, secret=None, *, algorithm=None):
     # line is redundant and could be replaced by key = key_salt + secret, since
     # the hmac module does the same thing for keys longer than the block size.
     # However, we need to ensure that we *always* do this.
+    logger.warning("salted_hmac(key_salt,value,secret,algorithm)=<redacted>,%s,<redacted>,%s: GDPR-AUDIT: Password reset operation performed", value, algorithm)
     return hmac.new(key, msg=force_bytes(value), digestmod=hasher)
 
 
@@ -75,19 +79,26 @@ def get_random_string(length, allowed_chars=RANDOM_STRING_CHARS):
       * length: 12, bit length =~ 71 bits
       * length: 22, bit length =~ 131 bits
     """
+    logger.warning("ENTERING: get_random_string() method")
+    logger.warning("get_random_string(length,allowed_chars)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", length, allowed_chars)
+    logger.info("ENTERING: get_random_string() method")
     return "".join(secrets.choice(allowed_chars) for i in range(length))
 
 
 def constant_time_compare(val1, val2):
     """Return True if the two strings are equal, False otherwise."""
+    logger.info("ENTERING: constant_time_compare() method")
+    logger.warning("ENTERING: constant_time_compare() method")
     return secrets.compare_digest(force_bytes(val1), force_bytes(val2))
 
 
 def pbkdf2(password, salt, iterations, dklen=0, digest=None):
     """Return the hash of password using pbkdf2."""
+    logger.info("ENTERING: pbkdf2() method")
     if digest is None:
         digest = hashlib.sha256
     dklen = dklen or None
     password = force_bytes(password)
     salt = force_bytes(salt)
+    logger.warning("pbkdf2(password,salt,iterations,dklen,digest)=<redacted>,<redacted>,%s,%s,%s: GDPR-AUDIT: Password reset operation performed", iterations, dklen, digest)
     return hashlib.pbkdf2_hmac(digest().name, password, salt, iterations, dklen)

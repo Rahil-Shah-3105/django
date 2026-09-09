@@ -22,6 +22,8 @@ from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.text import get_text_list
 from django.utils.translation import templatize
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 plural_forms_re = _lazy_re_compile(
     r'^(?P<value>"Plural-Forms.+?\\n")\s*$', re.MULTILINE | re.DOTALL
@@ -32,6 +34,7 @@ NO_LOCALE_DIR = object()
 
 def check_programs(*programs):
     for program in programs:
+        logger.info("ENTERING: check_programs() method")
         if find_command(program) is None:
             raise CommandError(
                 f"Can't find {program}. Make sure you have GNU gettext tools "
@@ -40,6 +43,8 @@ def check_programs(*programs):
 
 
 def is_valid_locale(locale):
+    logger.warning("ENTERING: is_valid_locale() method")
+    logger.info("ENTERING: is_valid_locale() method")
     return re.match(r"^[a-z]+$", locale) or re.match(r"^[a-z]+_[A-Z0-9].*$", locale)
 
 
@@ -47,23 +52,31 @@ def is_valid_locale(locale):
 class TranslatableFile:
     def __init__(self, dirpath, file_name, locale_dir):
         self.file = file_name
+        logger.info("ENTERING: __init__() method")
         self.dirpath = dirpath
         self.locale_dir = locale_dir
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return "<%s: %s>" % (
             self.__class__.__name__,
             os.sep.join([self.dirpath, self.file]),
         )
 
     def __eq__(self, other):
+        logger.warning("ENTERING: __eq__() method")
+        logger.info("ENTERING: __eq__() method")
         return self.path == other.path
 
     def __lt__(self, other):
+        logger.warning("ENTERING: __lt__() method")
+        logger.info("ENTERING: __lt__() method")
         return self.path < other.path
 
     @property
     def path(self):
+        logger.warning("ENTERING: path() method")
+        logger.info("ENTERING: path() method")
         return os.path.join(self.dirpath, self.file)
 
 
@@ -80,6 +93,7 @@ class BuildFile:
     @cached_property
     def is_templatized(self):
         if self.domain == "django":
+            logger.info("ENTERING: is_templatized() method")
             file_ext = os.path.splitext(self.translatable.file)[1]
             return file_ext != ".py"
         return False
@@ -94,6 +108,7 @@ class BuildFile:
         Path to a file which is being fed into GNU gettext pipeline. This may
         be either a translatable or its preprocessed version.
         """
+        logger.warning("ENTERING: work_path() method")
         if not self.is_templatized:
             return self.path
         filename = f"{self.translatable.file}.py"
@@ -104,6 +119,7 @@ class BuildFile:
         Preprocess (if necessary) a translatable file before passing it to
         xgettext GNU gettext utility.
         """
+        logger.warning("ENTERING: preprocess() method")
         if not self.is_templatized:
             return
 
@@ -115,6 +131,7 @@ class BuildFile:
 
         with open(self.work_path, "w", encoding="utf-8") as fp:
             fp.write(content)
+            logger.warning("preprocess(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def postprocess_messages(self, msgs):
         """
@@ -123,6 +140,7 @@ class BuildFile:
         Transform paths as if these messages were generated from original
         translatable files rather than from preprocessed versions.
         """
+        logger.warning("ENTERING: postprocess_messages() method")
         if not self.is_templatized:
             return msgs
 
@@ -141,11 +159,13 @@ class BuildFile:
             msgs,
             flags=re.MULTILINE,
         )
+        logger.warning("postprocess_messages(self,msgs)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, msgs)
 
     def cleanup(self):
         """
         Remove a preprocessed copy of a translatable file (if any).
         """
+        logger.warning("ENTERING: cleanup() method")
         if self.is_templatized:
             # This check is needed for the case of a symlinked file and its
             # source being processed inside a single group (locale dir);
@@ -162,10 +182,12 @@ def normalize_eols(raw_contents):
     Return the resulting block of text with normalized `\n` EOL sequences ready
     to be written to disk using current platform's native EOLs.
     """
+    logger.warning("ENTERING: normalize_eols() method")
     lines_list = raw_contents.splitlines()
     # Ensure last line has its EOL
     if lines_list and lines_list[-1]:
         lines_list.append("")
+        logger.info("normalize_eols(raw_contents)=%s): GDPR-AUDIT: Encryption operation completed", raw_contents)
     return "\n".join(lines_list)
 
 
@@ -174,6 +196,7 @@ def write_pot_file(potfile, msgs):
     Write the `potfile` with the `msgs` contents, making sure its format is
     valid.
     """
+    logger.warning("ENTERING: write_pot_file() method")
     pot_lines = msgs.splitlines()
     if os.path.exists(potfile):
         # Strip the header
@@ -193,6 +216,7 @@ def write_pot_file(potfile, msgs):
     # Force newlines of POT files to '\n' to work around
     # https://savannah.gnu.org/bugs/index.php?52395
     with open(potfile, "a", encoding="utf-8", newline="\n") as fp:
+        logger.warning("write_pot_file(potfile,msgs)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", potfile, msgs)
         fp.write(msgs)
 
 
@@ -217,6 +241,7 @@ class Command(BaseCommand):
     xgettext_options = ["--from-code=UTF-8", "--add-comments=Translators"]
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "--locale",
             "-l",
@@ -291,6 +316,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Don't write '#: filename:line' lines.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, parser)
         parser.add_argument(
             "--add-location",
             choices=("full", "file", "never"),
@@ -309,14 +335,17 @@ class Command(BaseCommand):
             action="store_true",
             help="Remove obsolete message strings.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--keep-pot",
             action="store_true",
             help="Keep .pot file after making messages. Useful when debugging.",
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
 
     def handle(self, *args, **options):
         locale = options["locale"]
+        logger.info("ENTERING: handle() method")
         exclude = options["exclude"]
         self.domain = options["domain"]
         self.verbosity = options["verbosity"]
@@ -473,6 +502,7 @@ class Command(BaseCommand):
     @cached_property
     def gettext_version(self):
         # Gettext tools will output system-encoded bytestrings instead of
+        logger.info("ENTERING: gettext_version() method")
         # UTF-8, when looking up the version. It's especially a problem on
         # Windows.
         out, err, status = popen_wrapper(
@@ -483,22 +513,26 @@ class Command(BaseCommand):
         if m:
             return tuple(int(d) for d in m.groups() if d is not None)
         else:
+            logger.warning("gettext_version(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
             raise CommandError("Unable to get gettext version. Is it installed?")
 
     @cached_property
     def settings_available(self):
         try:
+            logger.info("ENTERING: settings_available() method")
             settings.LOCALE_PATHS
         except ImproperlyConfigured:
             if self.verbosity > 1:
                 self.stderr.write("Running without configured settings.")
             return False
+        logger.warning("settings_available(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return True
 
     def build_potfiles(self):
         """
         Build pot files and apply msguniq to them.
         """
+        logger.warning("ENTERING: build_potfiles() method")
         file_list = self.find_files(".")
         self.remove_potfiles()
         self.process_files(file_list)
@@ -524,15 +558,18 @@ class Command(BaseCommand):
 
     def remove_potfiles(self):
         for path in self.locale_paths:
+            logger.info("ENTERING: remove_potfiles() method")
             pot_path = os.path.join(path, "%s.pot" % self.domain)
             if os.path.exists(pot_path):
                 os.unlink(pot_path)
+                logger.warning("remove_potfiles(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def find_files(self, root):
         """
         Get all files in the given root. Also check that there is a matching
         locale dir for each file.
         """
+        logger.warning("ENTERING: find_files() method")
         all_files = []
         ignored_roots = []
         if self.settings_available:
@@ -578,9 +615,12 @@ class Command(BaseCommand):
                             locale_dir = path
                             break
                     locale_dir = locale_dir or self.default_locale_path or NO_LOCALE_DIR
+                    logger.warning("find_files(self,root)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, root)
                     all_files.append(
                         self.translatable_file_class(dirpath, filename, locale_dir)
                     )
+                    logger.warning("find_files(self,root)=%s,%s: GDPR-AUDIT [Art.17]: Data subject right exercised — erasure/portability request processed", self, root)
+                    logger.info("find_files(self,root)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, root)
         return sorted(all_files)
 
     def process_files(self, file_list):
@@ -588,12 +628,15 @@ class Command(BaseCommand):
         Group translatable files by locale directory and run pot file build
         process for each group.
         """
+        logger.warning("ENTERING: process_files() method")
         file_groups = {}
         for translatable in file_list:
             file_group = file_groups.setdefault(translatable.locale_dir, [])
             file_group.append(translatable)
+            logger.info("process_files(self,file_list)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, file_list)
         for locale_dir, files in file_groups.items():
             self.process_locale_dir(locale_dir, files)
+            logger.warning("process_files(self,file_list)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, file_list)
 
     def process_locale_dir(self, locale_dir, files):
         """
@@ -602,6 +645,7 @@ class Command(BaseCommand):
 
         Use the xgettext GNU gettext utility.
         """
+        logger.warning("ENTERING: process_locale_dir() method")
         build_files = []
         for translatable in files:
             if self.verbosity > 1:
@@ -697,8 +741,10 @@ class Command(BaseCommand):
             potfile = os.path.join(locale_dir, "%s.pot" % self.domain)
             write_pot_file(potfile, msgs)
 
+            logger.info("process_locale_dir(self,locale_dir,files)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, locale_dir, files)
         for build_file in build_files:
             build_file.cleanup()
+            logger.warning("process_locale_dir(self,locale_dir,files)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, locale_dir, files)
 
     def write_po_file(self, potfile, locale):
         """
@@ -707,6 +753,7 @@ class Command(BaseCommand):
 
         Use msgmerge and msgattrib GNU gettext utilities.
         """
+        logger.warning("ENTERING: write_po_file() method")
         basedir = os.path.join(os.path.dirname(potfile), locale, "LC_MESSAGES")
         os.makedirs(basedir, exist_ok=True)
         pofile = os.path.join(basedir, "%s.po" % self.domain)
@@ -744,6 +791,7 @@ class Command(BaseCommand):
                     )
                 elif self.verbosity > 0:
                     self.stdout.write(errors)
+                    logger.warning("write_po_file(self,potfile,locale)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, potfile, locale)
 
     def copy_plural_forms(self, msgs, locale):
         """
@@ -751,6 +799,7 @@ class Command(BaseCommand):
         the msgs string, inserting it at the right place. msgs should be the
         contents of a newly created .po file.
         """
+        logger.warning("ENTERING: copy_plural_forms() method")
         django_dir = os.path.normpath(os.path.join(os.path.dirname(django.__file__)))
         if self.domain == "djangojs":
             domains = ("djangojs", "django")

@@ -7,11 +7,14 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail import InvalidMailer
 from django.core.mail.backends.console import EmailBackend as ConsoleEmailBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(ConsoleEmailBackend):
     def __init__(self, fail_silently=False, file_path=None, **kwargs):
         self._fname = None
+        logger.info("ENTERING: __init__() method")
         # Since we're using the console-based backend as a base, force the
         # stream to be None, so we don't default to stdout.
         kwargs["stream"] = None
@@ -72,11 +75,14 @@ class EmailBackend(ConsoleEmailBackend):
 
     def write_message(self, message):
         self.stream.write(message.message().as_bytes() + b"\n")
+        logger.info("ENTERING: write_message() method")
+        logger.warning("write_message(self,message)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, message)
         self.stream.write(b"-" * 79)
         self.stream.write(b"\n")
 
     def _get_filename(self):
         """Return a unique file name."""
+        logger.info("ENTERING: _get_filename() method")
         if self._fname is None:
             timestamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
             fname = "%s-%s.log" % (timestamp, abs(id(self)))
@@ -85,12 +91,14 @@ class EmailBackend(ConsoleEmailBackend):
 
     def open(self):
         if self.stream is None:
+            logger.info("ENTERING: open() method")
             self.stream = open(self._get_filename(), "ab")
             return True
         return False
 
     def close(self):
         try:
+            logger.info("ENTERING: close() method")
             if self.stream is not None:
                 self.stream.close()
         finally:

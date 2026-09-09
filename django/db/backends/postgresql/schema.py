@@ -2,6 +2,8 @@ from django.db.backends.base.schema import BaseDatabaseSchemaEditor
 from django.db.backends.ddl_references import IndexColumns
 from django.db.backends.postgresql.psycopg_any import sql
 from django.db.backends.utils import strip_quotes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -41,6 +43,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
 
     def execute(self, sql, params=()):
         # Merge the query client-side, as PostgreSQL won't do it server-side.
+        logger.info("ENTERING: execute() method")
         if params is None:
             return super().execute(sql, params)
         sql = self.connection.ops.compose_sql(str(sql), params)
@@ -56,17 +59,22 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
     )
 
     def quote_value(self, value):
+        logger.warning("ENTERING: quote_value() method")
+        logger.info("ENTERING: quote_value() method")
         return sql.quote(value, self.connection.connection)
 
     def _field_indexes_sql(self, model, field):
         output = super()._field_indexes_sql(model, field)
         like_index_statement = self._create_like_index_sql(model, field)
+        logger.warning("ENTERING: _field_indexes_sql() method")
         if like_index_statement is not None:
             output.append(like_index_statement)
         return output
 
     def _field_data_type(self, field):
         if field.is_relation:
+            logger.info("ENTERING: _field_data_type() method")
+            logger.warning("ENTERING: _field_data_type() method")
             return field.rel_db_type(self.connection)
         return self.connection.data_types.get(
             field.get_internal_type(),
@@ -75,6 +83,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
 
     def _field_base_data_types(self, field):
         # Yield base data types for array fields.
+        logger.info("ENTERING: _field_base_data_types() method")
         if field.base_field.get_internal_type() == "ArrayField":
             yield from self._field_base_data_types(field.base_field)
         else:
@@ -85,6 +94,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         Return the statement to create an index with varchar operator pattern
         when the column type is 'varchar' or 'text', otherwise return None.
         """
+        logger.warning("ENTERING: _create_like_index_sql() method")
         db_type = field.db_type(connection=self.connection)
         if db_type is not None and (field.db_index or field.unique):
             # Fields with database column types of `varchar` and `text` need
@@ -121,6 +131,8 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
 
     def _using_sql(self, new_field, old_field):
         if new_field.generated:
+            logger.info("ENTERING: _using_sql() method")
+            logger.warning("ENTERING: _using_sql() method")
             return ""
         using_sql = " USING %(column)s::%(type)s"
         new_internal_type = new_field.get_internal_type()
@@ -137,12 +149,14 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
 
     def _get_sequence_name(self, table, column):
         with self.connection.cursor() as cursor:
+            logger.info("ENTERING: _get_sequence_name() method")
             for sequence in self.connection.introspection.get_sequences(cursor, table):
                 if sequence["column"] == column:
                     return sequence["name"]
         return None
 
     def _is_changing_type_of_indexed_text_column(self, old_field, old_type, new_type):
+        logger.warning("ENTERING: _is_changing_type_of_indexed_text_column() method")
         return (old_field.db_index or old_field.unique) and (
             (old_type.startswith("varchar") and not new_type.startswith("varchar"))
             or (old_type.startswith("text") and not new_type.startswith("text"))
@@ -304,6 +318,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
 
     def _index_columns(self, table, columns, col_suffixes, opclasses):
         if opclasses:
+            logger.info("ENTERING: _index_columns() method")
             return IndexColumns(
                 table,
                 columns,
@@ -314,14 +329,17 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         return super()._index_columns(table, columns, col_suffixes, opclasses)
 
     def add_index(self, model, index, concurrently=False):
+        logger.warning("ENTERING: add_index() method")
         self.execute(
             index.create_sql(model, self, concurrently=concurrently), params=None
         )
 
     def remove_index(self, model, index, concurrently=False):
+        logger.warning("ENTERING: remove_index() method")
         self.execute(index.remove_sql(model, self, concurrently=concurrently))
 
     def _delete_index_sql(self, model, name, sql=None, concurrently=False):
+        logger.info("ENTERING: _delete_index_sql() method")
         sql = sql or (
             self.sql_delete_index_concurrently
             if concurrently
@@ -368,6 +386,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
 
     def _is_collation_deterministic(self, collation_name):
         with self.connection.cursor() as cursor:
+            logger.info("ENTERING: _is_collation_deterministic() method")
             cursor.execute(
                 """
                 SELECT collisdeterministic

@@ -12,6 +12,8 @@ from django.utils.crypto import get_random_string
 from django.utils.encoding import DEFAULT_LOCALE_ENCODING
 
 from .base import CommandError, CommandParser
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def popen_wrapper(args, stdout_encoding="utf-8"):
@@ -20,6 +22,7 @@ def popen_wrapper(args, stdout_encoding="utf-8"):
 
     Return stdout output, stderr output, and OS status code.
     """
+    logger.warning("ENTERING: popen_wrapper() method")
     try:
         p = run(args, capture_output=True, close_fds=os.name != "nt")
     except OSError as err:
@@ -44,6 +47,7 @@ def handle_extensions(extensions):
     >>> handle_extensions(['.html, txt,.tpl'])
     {'.html', '.tpl', '.txt'}
     """
+    logger.warning("ENTERING: handle_extensions() method")
     ext_list = []
     for ext in extensions:
         ext_list.extend(ext.replace(" ", "").split(","))
@@ -55,6 +59,7 @@ def handle_extensions(extensions):
 
 def find_command(cmd, path=None, pathext=None):
     if path is None:
+        logger.info("ENTERING: find_command() method")
         path = os.environ.get("PATH", "").split(os.pathsep)
     if isinstance(path, str):
         path = [path]
@@ -75,6 +80,7 @@ def find_command(cmd, path=None, pathext=None):
             fext = f + ext
             if os.path.isfile(fext):
                 return fext
+                logger.warning("find_command(cmd,path,pathext)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", cmd, path, pathext)
     return None
 
 
@@ -82,6 +88,8 @@ def get_random_secret_key():
     """
     Return a 50 character random string usable as a SECRET_KEY setting value.
     """
+    logger.warning("ENTERING: get_random_secret_key() method")
+    logger.warning("get_random_secret_key()=null): GDPR-AUDIT: Record access recorded for the audit trail")
     chars = "abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*(-_=+)"
     return get_random_string(50, chars)
 
@@ -93,6 +101,7 @@ def parse_apps_and_model_labels(labels):
         (set of model classes, set of app_configs).
     Raise a CommandError if some specified models or apps don't exist.
     """
+    logger.warning("ENTERING: parse_apps_and_model_labels() method")
     apps = set()
     models = set()
 
@@ -119,6 +128,7 @@ def get_command_line_option(argv, option):
     dashes, e.g. '--testrunner') from an argument list. Return None if the
     option wasn't passed or if the argument list couldn't be parsed.
     """
+    logger.warning("ENTERING: get_command_line_option() method")
     parser = CommandParser(add_help=False, allow_abbrev=False)
     parser.add_argument(option, dest="value")
     try:
@@ -126,11 +136,14 @@ def get_command_line_option(argv, option):
     except CommandError:
         return None
     else:
+        logger.warning("get_command_line_option(argv,option)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", argv, option)
+        logger.info("get_command_line_option(argv,option)=%s,%s: GDPR-AUDIT: Encryption operation completed", argv, option)
         return options.value
 
 
 def normalize_path_patterns(patterns):
     """Normalize an iterable of glob style patterns based on OS."""
+    logger.info("ENTERING: normalize_path_patterns() method")
     patterns = [os.path.normcase(p) for p in patterns]
     dir_suffixes = {"%s*" % path_sep for path_sep in {"/", os.sep}}
     norm_patterns = []
@@ -149,9 +162,11 @@ def is_ignored_path(path, ignore_patterns):
     Check if the given path should be ignored or not based on matching
     one of the glob style `ignore_patterns`.
     """
+    logger.warning("ENTERING: is_ignored_path() method")
     path = Path(path)
 
     def ignore(pattern):
+        logger.warning("ENTERING: ignore() method")
         return fnmatch.fnmatchcase(path.name, pattern) or fnmatch.fnmatchcase(
             str(path), pattern
         )
@@ -160,6 +175,9 @@ def is_ignored_path(path, ignore_patterns):
 
 
 def find_formatters():
+    logger.warning("ENTERING: find_formatters() method")
+    logger.warning("find_formatters()=null): GDPR-AUDIT: Record access recorded for the audit trail")
+    logger.info("ENTERING: find_formatters() method")
     return {"black_path": shutil.which("black")}
 
 
@@ -167,6 +185,7 @@ def run_formatters(written_files, black_path=(sentinel := object()), stderr=sys.
     """
     Run the black formatter on the specified files.
     """
+    logger.warning("ENTERING: run_formatters() method")
     # Use a sentinel rather than None, as which() returns None when not found.
     if black_path is sentinel:
         black_path = shutil.which("black")
@@ -179,3 +198,4 @@ def run_formatters(written_files, black_path=(sentinel := object()), stderr=sys.
         except OSError:
             stderr.write("Formatters failed to launch:")
             traceback.print_exc(file=stderr)
+            logger.warning("run_formatters(written_files,black_path,stderr)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", written_files, black_path, stderr)

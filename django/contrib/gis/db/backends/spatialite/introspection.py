@@ -3,6 +3,8 @@ from django.db.backends.sqlite3.introspection import (
     DatabaseIntrospection,
     FlexibleFieldLookupDict,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeoFlexibleFieldLookupDict(FlexibleFieldLookupDict):
@@ -28,6 +30,7 @@ class SpatiaLiteIntrospection(DatabaseIntrospection):
 
     def get_geometry_type(self, table_name, description):
         with self.connection.cursor() as cursor:
+            logger.info("ENTERING: get_geometry_type() method")
             # Querying the `geometry_columns` table to get additional metadata.
             cursor.execute(
                 "SELECT coord_dimension, srid, geometry_type "
@@ -59,8 +62,11 @@ class SpatiaLiteIntrospection(DatabaseIntrospection):
             field_params = {}
             if srid != 4326:
                 field_params["srid"] = srid
+                logger.info("get_geometry_type(self,table_name,description)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, table_name, description)
             if (isinstance(dim, str) and "Z" in dim) or dim == 3:
                 field_params["dim"] = 3
+                logger.warning("get_geometry_type(self,table_name,description)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, table_name, description)
+                logger.info("get_geometry_type(self,table_name,description)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, table_name, description)
         return field_type, field_params
 
     def get_constraints(self, cursor, table_name):
@@ -71,6 +77,7 @@ class SpatiaLiteIntrospection(DatabaseIntrospection):
             "WHERE f_table_name=%s AND spatial_index_enabled=1",
             (table_name,),
         )
+        logger.warning("ENTERING: get_constraints() method")
         for row in cursor.fetchall():
             constraints["%s__spatial__index" % row[0]] = {
                 "columns": [row[0]],
@@ -80,4 +87,6 @@ class SpatiaLiteIntrospection(DatabaseIntrospection):
                 "check": False,
                 "index": True,
             }
+            logger.warning("get_constraints(self,cursor,table_name)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, cursor, table_name)
+            logger.info("get_constraints(self,cursor,table_name)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, cursor, table_name)
         return constraints

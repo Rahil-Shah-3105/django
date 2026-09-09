@@ -5,6 +5,8 @@ from .base import Storage
 from .filesystem import FileSystemStorage
 from .handler import InvalidStorageError, StorageHandler
 from .memory import InMemoryStorage
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "FileSystemStorage",
@@ -20,6 +22,7 @@ __all__ = (
 
 class DefaultStorage(LazyObject):
     def _setup(self):
+        logger.warning("ENTERING: _setup() method")
         self._wrapped = storages[DEFAULT_STORAGE_ALIAS]
 
 

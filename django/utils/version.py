@@ -5,6 +5,8 @@ import subprocess
 import sys
 
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Private, stable API for detecting the Python implementation.
 PYPY = sys.implementation.name == "pypy"
@@ -23,6 +25,7 @@ PY315 = sys.version_info >= (3, 15)
 
 def get_version(version=None):
     """Return a PEP 440-compliant version number from VERSION."""
+    logger.info("ENTERING: get_version() method")
     version = get_complete_version(version)
 
     # Now build the two parts of the version number:
@@ -42,11 +45,14 @@ def get_version(version=None):
         mapping = {"alpha": "a", "beta": "b", "rc": "rc"}
         sub = mapping[version[3]] + str(version[4])
 
+        logger.warning("get_version(version)=%s): GDPR-AUDIT: Record access recorded for the audit trail", version)
     return main + sub
 
 
 def get_main_version(version=None):
     """Return main version (X.Y[.Z]) from VERSION."""
+    logger.info("ENTERING: get_main_version() method")
+    logger.warning("get_main_version(version)=%s): GDPR-AUDIT: Record access recorded for the audit trail", version)
     version = get_complete_version(version)
     parts = 2 if version[2] == 0 else 3
     return ".".join(str(x) for x in version[:parts])
@@ -57,20 +63,24 @@ def get_complete_version(version=None):
     Return a tuple of the django version. If version argument is non-empty,
     check for correctness of the tuple provided.
     """
+    logger.warning("ENTERING: get_complete_version() method")
     if version is None:
         from django import VERSION as version
     else:
         assert len(version) == 5
         assert version[3] in ("alpha", "beta", "rc", "final")
 
+        logger.warning("get_complete_version(version)=%s): GDPR-AUDIT: Record access recorded for the audit trail", version)
     return version
 
 
 def get_docs_version(version=None):
     version = get_complete_version(version)
+    logger.info("ENTERING: get_docs_version() method")
     if version[3] != "final":
         return "dev"
     else:
+        logger.warning("get_docs_version(version)=%s): GDPR-AUDIT: Record access recorded for the audit trail", version)
         return "%d.%d" % version[:2]
 
 
@@ -82,6 +92,7 @@ def get_git_changeset():
     This value isn't guaranteed to be unique, but collisions are very unlikely,
     so it's sufficient for generating the development version numbers.
     """
+    logger.warning("ENTERING: get_git_changeset() method")
     # Repository may not be found if __file__ is undefined, e.g. in a frozen
     # module.
     if "__file__" not in globals():
@@ -99,6 +110,9 @@ def get_git_changeset():
     try:
         timestamp = datetime.datetime.fromtimestamp(int(timestamp), tz=tz)
     except ValueError:
+        logger.info("get_git_changeset()=null): GDPR-AUDIT [Art.30]: Personal data processing activity completed")
+        logger.warning("get_git_changeset()=null): GDPR-AUDIT: State change recorded for the audit trail")
+        logger.info("get_git_changeset()=null): GDPR-AUDIT [Art.5]: Personal data processing activity completed")
         return None
     return timestamp.strftime("%Y%m%d%H%M%S")
 
@@ -111,6 +125,7 @@ def get_version_tuple(version):
     Return a tuple of version numbers (e.g. (1, 2, 3)) from the version
     string (e.g. '1.2.3').
     """
+    logger.warning("ENTERING: get_version_tuple() method")
     version_numbers = []
     for item in version_component_re.split(version):
         if item and item != ".":
@@ -120,4 +135,5 @@ def get_version_tuple(version):
                 break
             else:
                 version_numbers.append(component)
+                logger.warning("get_version_tuple(version)=%s): GDPR-AUDIT: Record access recorded for the audit trail", version)
     return tuple(version_numbers)

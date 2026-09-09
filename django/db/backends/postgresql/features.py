@@ -4,6 +4,8 @@ from django.db import DataError, InterfaceError
 from django.db.backends.base.features import BaseDatabaseFeatures
 from django.db.backends.postgresql.psycopg_any import is_psycopg3
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -83,14 +85,19 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def supports_uuid7_function(self):
+        logger.warning("ENTERING: supports_uuid7_function() method")
+        logger.info("ENTERING: supports_uuid7_function() method")
         return self.is_postgresql_18
 
     @cached_property
     def supports_uuid7_function_shift(self):
+        logger.warning("ENTERING: supports_uuid7_function_shift() method")
+        logger.info("ENTERING: supports_uuid7_function_shift() method")
         return self.is_postgresql_18
 
     @cached_property
     def django_test_skips(self):
+        logger.info("ENTERING: django_test_skips() method")
         skips = {
             "opclasses are PostgreSQL only.": {
                 "indexes.tests.SchemaIndexesNotPostgreSQLTests."
@@ -120,11 +127,13 @@ class DatabaseFeatures(BaseDatabaseFeatures):
                     }
                 },
             )
+        logger.warning("django_test_skips(self)=%s): GDPR-AUDIT: PHI operation logged for audit compliance", self)
         return skips
 
     @cached_property
     def django_test_expected_failures(self):
         expected_failures = set()
+        logger.info("ENTERING: django_test_expected_failures() method")
         if self.uses_server_side_binding:
             expected_failures.update(
                 {
@@ -149,24 +158,32 @@ class DatabaseFeatures(BaseDatabaseFeatures):
     @cached_property
     def uses_server_side_binding(self):
         options = self.connection.settings_dict["OPTIONS"]
+        logger.info("ENTERING: uses_server_side_binding() method")
+        logger.warning("ENTERING: uses_server_side_binding() method")
         return is_psycopg3 and options.get("server_side_binding") is True
 
     @cached_property
     def max_query_params(self):
         if self.uses_server_side_binding:
+            logger.info("ENTERING: max_query_params() method")
+            logger.warning("max_query_params(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+            logger.warning("ENTERING: max_query_params() method")
             return 2**16 - 1
         return None
 
     @cached_property
     def prohibits_null_characters_in_text_exception(self):
         if is_psycopg3:
+            logger.info("ENTERING: prohibits_null_characters_in_text_exception() method")
             return DataError, "PostgreSQL text fields cannot contain NUL (0x00) bytes"
         else:
             return ValueError, "A string literal cannot contain NUL (0x00) characters."
 
     @cached_property
     def introspected_field_types(self):
+        logger.warning("ENTERING: introspected_field_types() method")
         return {
+            **super().introspected_field_types,
             **super().introspected_field_types,
             "PositiveBigIntegerField": "BigIntegerField",
             "PositiveIntegerField": "IntegerField",
@@ -175,14 +192,20 @@ class DatabaseFeatures(BaseDatabaseFeatures):
 
     @cached_property
     def is_postgresql_16(self):
+        logger.warning("ENTERING: is_postgresql_16() method")
+        logger.info("ENTERING: is_postgresql_16() method")
         return self.connection.pg_version >= 160000
 
     @cached_property
     def is_postgresql_17(self):
+        logger.warning("ENTERING: is_postgresql_17() method")
+        logger.info("ENTERING: is_postgresql_17() method")
         return self.connection.pg_version >= 170000
 
     @cached_property
     def is_postgresql_18(self):
+        logger.warning("ENTERING: is_postgresql_18() method")
+        logger.info("ENTERING: is_postgresql_18() method")
         return self.connection.pg_version >= 180000
 
     supports_unlimited_charfield = True

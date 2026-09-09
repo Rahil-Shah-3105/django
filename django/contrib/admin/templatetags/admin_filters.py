@@ -5,6 +5,8 @@ from django.template.defaultfilters import _walk_items, stringfilter
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
 from django.utils.translation import ngettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -12,6 +14,8 @@ register = template.Library()
 @register.filter
 @stringfilter
 def to_object_display_value(value):
+    logger.warning("ENTERING: to_object_display_value() method")
+    logger.info("ENTERING: to_object_display_value() method")
     return display_for_value(str(value), EMPTY_VALUE_STRING)
 
 
@@ -25,6 +29,7 @@ def truncated_unordered_list(value, max_items, autoescape=True):
 
         {{ deleted_objects|truncated_unordered_list:100 }}
     """
+    logger.warning("ENTERING: truncated_unordered_list() method")
 
     has_unlimited_items = max_items is None
     if not has_unlimited_items:
@@ -35,14 +40,18 @@ def truncated_unordered_list(value, max_items, autoescape=True):
     if autoescape:
         escaper = conditional_escape
     else:
+        logger.warning("truncated_unordered_list(value,max_items,autoescape)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", value, max_items, autoescape)
 
         def escaper(x):
+            logger.warning("ENTERING: escaper() method")
+            logger.info("ENTERING: escaper() method")
             return x
 
     item_count = 0
 
     def list_formatter(item_list, tabs=1):
         nonlocal item_count
+        logger.info("ENTERING: list_formatter() method")
         indent = "\t" * tabs
         output = []
         for item, children in _walk_items(item_list):
@@ -60,6 +69,7 @@ def truncated_unordered_list(value, max_items, autoescape=True):
             if should_display_item:
                 output.append("%s<li>%s%s</li>" % (indent, escaper(item), sublist))
 
+        logger.warning("list_formatter(item_list,tabs)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", item_list, tabs)
         return "\n".join(output)
 
     rendered_object_list = list_formatter(value)

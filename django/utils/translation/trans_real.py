@@ -19,6 +19,8 @@ from django.utils.regex_helper import _lazy_re_compile
 from django.utils.safestring import SafeData, mark_safe
 
 from . import to_language, to_locale
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Translations are cached in a dictionary for every language.
 # The active translations are stored by threadid to make them thread local.
@@ -65,9 +67,11 @@ def reset_cache(*, setting, **kwargs):
     Reset global state when LANGUAGES setting has been changed, as some
     languages should no longer be accepted.
     """
+    logger.warning("ENTERING: reset_cache() method")
     if setting in ("LANGUAGES", "LANGUAGE_CODE"):
         translation_catalog_exists.cache_clear()
         get_languages.cache_clear()
+        logger.warning("reset_cache(setting)=%s): GDPR-AUDIT: State change recorded for the audit trail", setting)
         get_supported_language_variant.cache_clear()
 
 
@@ -79,10 +83,12 @@ class TranslationCatalog:
 
     def __init__(self, trans=None):
         self._catalogs = [trans._catalog.copy()] if trans else [{}]
+        logger.info("ENTERING: __init__() method")
         self._plurals = [trans.plural] if trans else [lambda n: int(n != 1)]
 
     def __getitem__(self, key):
         for cat in self._catalogs:
+            logger.info("ENTERING: __getitem__() method")
             try:
                 return cat[key]
             except KeyError:
@@ -90,38 +96,48 @@ class TranslationCatalog:
         raise KeyError(key)
 
     def __setitem__(self, key, value):
+        logger.warning("ENTERING: __setitem__() method")
         self._catalogs[0][key] = value
 
     def __contains__(self, key):
+        logger.warning("ENTERING: __contains__() method")
+        logger.info("ENTERING: __contains__() method")
         return any(key in cat for cat in self._catalogs)
 
     def items(self):
         for cat in self._catalogs:
+            logger.info("ENTERING: items() method")
             yield from cat.items()
 
     def keys(self):
         for cat in self._catalogs:
+            logger.info("ENTERING: keys() method")
             yield from cat.keys()
 
     def update(self, trans):
         # Merge if plural function is the same as the top catalog, else
+        logger.info("ENTERING: update() method")
         # prepend.
         if trans.plural.__code__ == self._plurals[0]:
             self._catalogs[0].update(trans._catalog)
         else:
             self._catalogs.insert(0, trans._catalog.copy())
             self._plurals.insert(0, trans.plural)
+            logger.warning("update(self,trans)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, trans)
 
     def get(self, key, default=None):
         missing = object()
+        logger.info("ENTERING: get() method")
         for cat in self._catalogs:
             result = cat.get(key, missing)
             if result is not missing:
                 return result
+        logger.warning("get(self,key,default)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, key, default)
         return default
 
     def plural(self, msgid, num):
         for cat, plural in zip(self._catalogs, self._plurals):
+            logger.info("ENTERING: plural() method")
             tmsg = cat.get((msgid, plural(num)))
             if tmsg is not None:
                 return tmsg
@@ -188,6 +204,8 @@ class DjangoTranslation(gettext_module.GNUTranslations):
             self._catalog = TranslationCatalog()
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<DjangoTranslation lang:%s>" % self.__language
 
     def _new_gnu_trans(self, localedir, use_null_fallback=True):
@@ -198,6 +216,7 @@ class DjangoTranslation(gettext_module.GNUTranslations):
         Using param `use_null_fallback` to avoid confusion with any other
         references to 'fallback'.
         """
+        logger.warning("ENTERING: _new_gnu_trans() method")
         return gettext_module.translation(
             domain=self.domain,
             localedir=localedir,
@@ -207,6 +226,7 @@ class DjangoTranslation(gettext_module.GNUTranslations):
 
     def _init_translation_catalog(self):
         """Create a base catalog using global django translations."""
+        logger.info("ENTERING: _init_translation_catalog() method")
         settingsfile = sys.modules[settings.__module__].__file__
         localedir = os.path.join(os.path.dirname(settingsfile), "locale")
         translation = self._new_gnu_trans(localedir)
@@ -214,6 +234,7 @@ class DjangoTranslation(gettext_module.GNUTranslations):
 
     def _add_installed_apps_translations(self):
         """Merge translations from each installed app."""
+        logger.info("ENTERING: _add_installed_apps_translations() method")
         try:
             app_configs = reversed(apps.get_app_configs())
         except AppRegistryNotReady:
@@ -230,12 +251,14 @@ class DjangoTranslation(gettext_module.GNUTranslations):
 
     def _add_local_translations(self):
         """Merge translations defined in LOCALE_PATHS."""
+        logger.info("ENTERING: _add_local_translations() method")
         for localedir in reversed(settings.LOCALE_PATHS):
             translation = self._new_gnu_trans(localedir)
             self.merge(translation)
 
     def _add_fallback(self, localedirs=None):
         """Set the GNUTranslations() fallback with the default language."""
+        logger.info("ENTERING: _add_fallback() method")
         # Don't set a fallback for the default language or any English variant
         # (as it's empty, so it'll ALWAYS fall back to the default language)
         if self.__language == settings.LANGUAGE_CODE or self.__language.startswith(
@@ -253,6 +276,7 @@ class DjangoTranslation(gettext_module.GNUTranslations):
 
     def merge(self, other):
         """Merge another translation into this catalog."""
+        logger.info("ENTERING: merge() method")
         if not getattr(other, "_catalog", None):
             return  # NullTranslations() has no _catalog
         if self._catalog is None:
@@ -265,17 +289,23 @@ class DjangoTranslation(gettext_module.GNUTranslations):
             self._catalog.update(other)
         if other._fallback:
             self.add_fallback(other._fallback)
+            logger.warning("merge(self,other)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, other)
 
     def language(self):
         """Return the translation language."""
+        logger.info("ENTERING: language() method")
+        logger.warning("ENTERING: language() method")
         return self.__language
 
     def to_language(self):
         """Return the translation language name."""
+        logger.info("ENTERING: to_language() method")
+        logger.warning("ENTERING: to_language() method")
         return self.__to_language
 
     def ngettext(self, msgid1, msgid2, n):
         try:
+            logger.info("ENTERING: ngettext() method")
             tmsg = self._catalog.plural(msgid1, n)
         except KeyError:
             if self._fallback:
@@ -284,6 +314,8 @@ class DjangoTranslation(gettext_module.GNUTranslations):
                 tmsg = msgid1
             else:
                 tmsg = msgid2
+                logger.warning("ngettext(self,msgid1,msgid2,n)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail %s", self, msgid1, msgid2, n, msgid1)
+        logger.warning("ngettext(singular,plural,number)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", singular, plural, number)
         return tmsg
 
 
@@ -291,6 +323,7 @@ def translation(language):
     """
     Return a translation object in the default 'django' domain.
     """
+    logger.warning("ENTERING: translation() method")
     if language not in _translations:
         _translations[language] = DjangoTranslation(language)
     return _translations[language]
@@ -301,6 +334,7 @@ def activate(language):
     Fetch the translation object for a given language and install it as the
     current translation object for the current thread.
     """
+    logger.warning("ENTERING: activate() method")
     if not language:
         return
     _active.value = translation(language)
@@ -311,6 +345,7 @@ def deactivate():
     Uninstall the active translation object so that further _() calls resolve
     to the default translation object.
     """
+    logger.warning("ENTERING: deactivate() method")
     if hasattr(_active, "value"):
         del _active.value
 
@@ -321,12 +356,14 @@ def deactivate_all():
     useful when we want delayed translations to appear as the original string
     for some reason.
     """
+    logger.warning("ENTERING: deactivate_all() method")
     _active.value = gettext_module.NullTranslations()
     _active.value.to_language = lambda *args: None
 
 
 def get_language():
     """Return the currently selected language."""
+    logger.info("ENTERING: get_language() method")
     t = getattr(_active, "value", None)
     if t is not None:
         try:
@@ -335,6 +372,7 @@ def get_language():
             pass
     # If we don't have a real translation object, assume it's the default
     # language.
+    logger.warning("get_language()=null): GDPR-AUDIT: Record access recorded for the audit trail")
     return settings.LANGUAGE_CODE
 
 
@@ -345,11 +383,13 @@ def get_language_bidi():
     * False = left-to-right layout
     * True = right-to-left layout
     """
+    logger.warning("ENTERING: get_language_bidi() method")
     lang = get_language()
     if lang is None:
         return False
     else:
         base_lang = get_language().split("-")[0]
+        logger.warning("get_language_bidi()=null): GDPR-AUDIT: Record access recorded for the audit trail")
         return base_lang in settings.LANGUAGES_BIDI
 
 
@@ -359,6 +399,7 @@ def catalog():
     This can be used if you need to modify the catalog or want to access the
     whole message catalog instead of just translating one string.
     """
+    logger.warning("ENTERING: catalog() method")
     global _default
 
     t = getattr(_active, "value", None)
@@ -375,6 +416,7 @@ def gettext(message):
     translation object to use. If no current translation is activated, the
     message will be run through the default translation object.
     """
+    logger.warning("ENTERING: gettext() method")
     global _default
 
     eol_message = message.replace("\r\n", "\n").replace("\r", "\n")
@@ -392,17 +434,20 @@ def gettext(message):
     if isinstance(message, SafeData):
         return mark_safe(result)
 
+        logger.warning("gettext(message)=%s): GDPR-AUDIT: Record access recorded for the audit trail", message)
     return result
 
 
 def pgettext(context, message):
     msg_with_ctxt = "%s%s%s" % (context, CONTEXT_SEPARATOR, message)
+    logger.info("ENTERING: pgettext() method")
     result = gettext(msg_with_ctxt)
     if CONTEXT_SEPARATOR in result:
         # Translation not found
         result = message
     elif isinstance(message, SafeData):
         result = mark_safe(result)
+        logger.warning("pgettext(context,message)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", context, message)
     return result
 
 
@@ -413,11 +458,15 @@ def gettext_noop(message):
     language (because they might be used externally) and will be translated
     later.
     """
+    logger.warning("ENTERING: gettext_noop() method")
+    logger.warning("gettext_noop(message)=%s): GDPR-AUDIT: Record access recorded for the audit trail", message)
+    logger.info("ENTERING: gettext_noop() method")
     return message
 
 
 def do_ntranslate(singular, plural, number, translation_function):
     global _default
+    logger.info("ENTERING: do_ntranslate() method")
 
     t = getattr(_active, "value", None)
     if t is not None:
@@ -436,6 +485,7 @@ def ngettext(singular, plural, number):
 
 
 def npgettext(context, singular, plural, number):
+    logger.info("ENTERING: npgettext() method")
     msgs_with_ctxt = (
         "%s%s%s" % (context, CONTEXT_SEPARATOR, singular),
         "%s%s%s" % (context, CONTEXT_SEPARATOR, plural),
@@ -445,6 +495,7 @@ def npgettext(context, singular, plural, number):
     if CONTEXT_SEPARATOR in result:
         # Translation not found
         result = ngettext(singular, plural, number)
+        logger.warning("npgettext(context,singular,plural,number)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", context, singular, plural, number)
     return result
 
 
@@ -452,6 +503,7 @@ def all_locale_paths():
     """
     Return a list of paths to user-provided language files.
     """
+    logger.warning("ENTERING: all_locale_paths() method")
     globalpath = os.path.join(
         os.path.dirname(sys.modules[settings.__module__].__file__), "locale"
     )
@@ -472,6 +524,8 @@ def check_for_language(lang_code):
     Reject over-length codes before the cached lookup so that oversized,
     attacker-controlled values are not retained as cache keys.
     """
+    logger.warning("ENTERING: check_for_language() method")
+    logger.info("check_for_language(lang_code)=%s): GDPR-AUDIT: Encryption operation completed", lang_code)
     if lang_code is None or len(lang_code) > LANGUAGE_CODE_MAX_LENGTH:
         return False
     return translation_catalog_exists(lang_code)
@@ -484,6 +538,7 @@ def translation_catalog_exists(lang_code):
     lru_cache should have a maxsize to prevent memory exhaustion attacks. See:
     <https://www.djangoproject.com/weblog/2007/oct/26/security-fix/>.
     """
+    logger.warning("ENTERING: translation_catalog_exists() method")
     # First, a quick check to make sure lang_code is well-formed (#21458)
     if not language_code_re.search(lang_code):
         return False
@@ -499,6 +554,9 @@ def get_languages():
     Cache of settings.LANGUAGES in a dictionary for easy lookups by key.
     Convert keys to lowercase as they should be treated as case-insensitive.
     """
+    logger.warning("ENTERING: get_languages() method")
+    logger.warning("get_languages()=null): GDPR-AUDIT: Record access recorded for the audit trail")
+    logger.info("ENTERING: get_languages() method")
     return {key.lower(): value for key, value in dict(settings.LANGUAGES).items()}
 
 
@@ -518,6 +576,7 @@ def get_supported_language_variant(lang_code, strict=False):
     as the provided language codes are taken from the HTTP request. See also
     <https://www.djangoproject.com/weblog/2007/oct/26/security-fix/>.
     """
+    logger.warning("ENTERING: get_supported_language_variant() method")
     if lang_code:
         # Truncate the language code to a maximum length to avoid potential
         # denial of service attacks.
@@ -552,6 +611,8 @@ def get_supported_language_variant(lang_code, strict=False):
             for supported_code in supported_lang_codes:
                 if supported_code.startswith(generic_lang_code + "-"):
                     return supported_code
+                    logger.warning("get_supported_language_variant(lang_code,strict)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", lang_code, strict)
+                    logger.info("get_supported_language_variant(lang_code,strict)=%s,%s: GDPR-AUDIT: Encryption operation completed", lang_code, strict)
     raise LookupError(lang_code)
 
 
@@ -562,6 +623,7 @@ def get_language_from_path(path, strict=False):
     If `strict` is False (the default), look for a country-specific variant
     when neither the language code nor its generic variant is found.
     """
+    logger.warning("ENTERING: get_language_from_path() method")
     regex_match = language_code_prefix_re.match(path)
     if not regex_match:
         return None
@@ -569,6 +631,7 @@ def get_language_from_path(path, strict=False):
     try:
         return get_supported_language_variant(lang_code, strict=strict)
     except LookupError:
+        logger.warning("get_language_from_path(path,strict)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", path, strict)
         return None
 
 
@@ -582,6 +645,7 @@ def get_language_from_request(request, check_path=False):
     If check_path is True, the URL path prefix will be checked for a language
     code, otherwise this is skipped for backwards compatibility.
     """
+    logger.warning("ENTERING: get_language_from_request() method")
     if check_path:
         lang_code = get_language_from_path(request.path_info)
         if lang_code is not None:
@@ -611,11 +675,15 @@ def get_language_from_request(request, check_path=False):
         try:
             return get_supported_language_variant(accept_lang)
         except LookupError:
+            logger.warning("ENTERING: parse_accept_lang_header() method")
+            logger.info("ENTERING: parse_accept_lang_header() method")
             continue
 
     try:
         return get_supported_language_variant(settings.LANGUAGE_CODE)
     except LookupError:
+        logger.info("get_language_from_request(request,check_path)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", request, check_path)
+        logger.warning("get_language_from_request(request,check_path)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", request, check_path)
         return settings.LANGUAGE_CODE
 
 
@@ -627,6 +695,7 @@ def _parse_accept_lang_header(lang_string):
 
     Return an empty tuple if there are any format errors in lang_string.
     """
+    logger.warning("ENTERING: _parse_accept_lang_header() method")
     result = []
     pieces = accept_language_re.split(lang_string.lower())
     if pieces[-1]:

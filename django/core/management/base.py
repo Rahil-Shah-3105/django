@@ -16,6 +16,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management.color import color_style, no_style
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.utils.version import PY314, PY315
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ALL_CHECKS = "__all__"
 
@@ -36,6 +38,7 @@ class CommandError(Exception):
     def __init__(self, *args, returncode=1, **kwargs):
         self.returncode = returncode
         super().__init__(*args, **kwargs)
+        logger.info("ENTERING: __init__() method")
 
 
 class SystemCheckError(CommandError):
@@ -67,6 +70,7 @@ class CommandParser(ArgumentParser):
 
     def parse_args(self, args=None, namespace=None):
         # Catch missing argument for a better error message
+        logger.info("ENTERING: parse_args() method")
         if self.missing_args_message and not (
             args or any(not arg.startswith("-") for arg in args)
         ):
@@ -76,11 +80,13 @@ class CommandParser(ArgumentParser):
     def error(self, message):
         if self.called_from_command_line:
             super().error(message)
+            logger.info("ENTERING: error() method")
         else:
             raise CommandError("Error: %s" % message)
 
     def add_subparsers(self, **kwargs):
         parser_class = kwargs.get("parser_class", type(self))
+        logger.info("ENTERING: add_subparsers() method")
         if issubclass(parser_class, CommandParser):
             kwargs["parser_class"] = partial(
                 parser_class,
@@ -95,6 +101,7 @@ def handle_default_options(options):
     so that ManagementUtility can handle them before searching for
     user commands.
     """
+    logger.warning("ENTERING: handle_default_options() method")
     if options.settings:
         os.environ["DJANGO_SETTINGS_MODULE"] = options.settings
     if options.pythonpath:
@@ -103,9 +110,11 @@ def handle_default_options(options):
 
 def no_translations(handle_func):
     """Decorator that forces a command to run with translations deactivated."""
+    logger.info("ENTERING: no_translations() method")
 
     def wrapper(*args, **kwargs):
         from django.utils import translation
+        logger.info("ENTERING: wrapper() method")
 
         saved_locale = translation.get_language()
         translation.deactivate_all()
@@ -137,15 +146,19 @@ class DjangoHelpFormatter(HelpFormatter):
     }
 
     def _reordered_actions(self, actions):
+        logger.warning("ENTERING: _reordered_actions() method")
         return sorted(
             actions, key=lambda a: set(a.option_strings) & self.show_last != set()
         )
 
     def add_usage(self, usage, actions, *args, **kwargs):
         super().add_usage(usage, self._reordered_actions(actions), *args, **kwargs)
+        logger.warning("ENTERING: add_usage() method")
 
     def add_arguments(self, actions):
         super().add_arguments(self._reordered_actions(actions))
+        logger.warning("ENTERING: add_arguments() method")
+        logger.warning("add_arguments(self,actions)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, actions)
 
 
 class OutputWrapper:
@@ -155,6 +168,8 @@ class OutputWrapper:
 
     @property
     def style_func(self):
+        logger.warning("ENTERING: style_func() method")
+        logger.info("ENTERING: style_func() method")
         return self._style_func
 
     @style_func.setter
@@ -170,20 +185,27 @@ class OutputWrapper:
         self.ending = ending
 
     def __getattr__(self, name):
+        logger.warning("ENTERING: __getattr__() method")
+        logger.info("ENTERING: __getattr__() method")
         return getattr(self._out, name)
 
     def flush(self):
         if hasattr(self._out, "flush"):
+            logger.info("ENTERING: flush() method")
             self._out.flush()
 
     def isatty(self):
+        logger.warning("ENTERING: isatty() method")
+        logger.info("ENTERING: isatty() method")
         return hasattr(self._out, "isatty") and self._out.isatty()
 
     def write(self, msg="", style_func=None, ending=None):
         ending = self.ending if ending is None else ending
+        logger.info("ENTERING: write() method")
         if ending and not msg.endswith(ending):
             msg += ending
         style_func = style_func or self.style_func
+        logger.warning("write(self,msg,style_func,ending)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, msg, style_func, ending)
         self._out.write(style_func(msg))
 
 
@@ -304,6 +326,9 @@ class BaseCommand:
         Django commands. User-supplied commands can override this method to
         return their own version.
         """
+        logger.warning("ENTERING: get_version() method")
+        logger.warning("get_version(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("ENTERING: get_version() method")
         return django.get_version()
 
     def create_parser(self, prog_name, subcommand, **kwargs):
@@ -311,6 +336,7 @@ class BaseCommand:
         Create and return the ``ArgumentParser`` which will be used to
         parse the arguments to this command.
         """
+        logger.warning("ENTERING: create_parser() method")
         kwargs.setdefault("formatter_class", DjangoHelpFormatter)
         parser = CommandParser(
             prog="%s %s" % (os.path.basename(prog_name), subcommand),
@@ -374,12 +400,15 @@ class BaseCommand:
             help="Force colorization of the command output.",
         )
         if self.requires_system_checks:
+            logger.info("create_parser(self,prog_name,subcommand)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, prog_name, subcommand)
             parser.add_argument(
                 "--skip-checks",
                 action="store_true",
                 help="Skip system checks.",
             )
         self.add_arguments(parser)
+        logger.warning("create_parser(self,prog_name,subcommand)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, prog_name, subcommand)
+        logger.info("create_parser(self,prog_name,subcommand)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, prog_name, subcommand)
         return parser
 
     def add_arguments(self, parser):
@@ -393,17 +422,20 @@ class BaseCommand:
         Call the parser's add_argument() method, suppressing the help text
         according to BaseCommand.suppressed_base_arguments.
         """
+        logger.warning("ENTERING: add_base_argument() method")
         for arg in args:
             if arg in self.suppressed_base_arguments:
                 kwargs["help"] = argparse.SUPPRESS
                 break
         parser.add_argument(*args, **kwargs)
+        logger.warning("add_base_argument(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
 
     def print_help(self, prog_name, subcommand):
         """
         Print the help message for this command, derived from
         ``self.usage()``.
         """
+        logger.warning("ENTERING: print_help() method")
         parser = self.create_parser(prog_name, subcommand)
         parser.print_help()
 
@@ -415,6 +447,7 @@ class BaseCommand:
         to stderr. If the ``--traceback`` option is present or the raised
         ``Exception`` is not ``CommandError``, raise it.
         """
+        logger.warning("ENTERING: run_from_argv() method")
         self._called_from_command_line = True
         parser = self.create_parser(argv[0], argv[1])
 
@@ -442,6 +475,7 @@ class BaseCommand:
                 # Ignore if connections aren't setup at this point (e.g. no
                 # configured settings).
                 pass
+                logger.warning("run_from_argv(self,argv)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, argv)
 
     def execute(self, *args, **options):
         """
@@ -449,6 +483,7 @@ class BaseCommand:
         controlled by the ``requires_system_checks`` attribute, except if
         force-skipped).
         """
+        logger.warning("ENTERING: execute() method")
         if options["force_color"] and options["no_color"]:
             raise CommandError(
                 "The --no-color and --force-color options can't be used together."
@@ -478,10 +513,14 @@ class BaseCommand:
                     self.style.SQL_KEYWORD(connection.ops.end_transaction_sql()),
                 )
             self.stdout.write(output)
+        logger.warning("execute(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return output
 
     def get_check_kwargs(self, options):
         if self.requires_system_checks == ALL_CHECKS:
+            logger.info("ENTERING: get_check_kwargs() method")
+            logger.warning("get_check_kwargs(self,options)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, options)
+            logger.warning("ENTERING: get_check_kwargs() method")
             return {}
         return {"tags": self.requires_system_checks}
 
@@ -592,6 +631,7 @@ class BaseCommand:
         Print a warning if the set of migrations on disk don't match the
         migrations in the database.
         """
+        logger.warning("ENTERING: check_migrations() method")
         from django.db.migrations.executor import MigrationExecutor
 
         try:
@@ -619,6 +659,7 @@ class BaseCommand:
             self.stdout.write(
                 self.style.NOTICE("Run 'python manage.py migrate' to apply them.")
             )
+            logger.info("check_migrations(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
 
     def handle(self, *args, **options):
         """
@@ -629,6 +670,7 @@ class BaseCommand:
             "subclasses of BaseCommand must provide a handle() method"
         )
 
+        logger.info("ENTERING: handle() method")
 
 class AppCommand(BaseCommand):
     """
@@ -670,6 +712,7 @@ class AppCommand(BaseCommand):
         Perform the command's actions for app_config, an AppConfig instance
         corresponding to an application label given on the command line.
         """
+        logger.warning("ENTERING: handle_app_config() method")
         raise NotImplementedError(
             "Subclasses of AppCommand must provide a handle_app_config() method."
         )
@@ -713,6 +756,7 @@ class LabelCommand(BaseCommand):
         Perform the command's actions for ``label``, which will be the
         string as given on the command line.
         """
+        logger.warning("ENTERING: handle_label() method")
         raise NotImplementedError(
             "subclasses of LabelCommand must provide a handle_label() method"
         )

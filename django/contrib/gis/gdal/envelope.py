@@ -14,6 +14,8 @@ Lower left (min_x, min_y) o----------+
 from ctypes import Structure, c_double
 
 from django.contrib.gis.gdal.error import GDALException
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # The OGR definition of an Envelope is a C structure containing four doubles.
@@ -42,6 +44,7 @@ class Envelope:
         The initialization function may take an OGREnvelope structure,
         4-element tuple or list, or 4 individual arguments.
         """
+        logger.warning("ENTERING: __init__() method")
 
         if len(args) == 1:
             if isinstance(args[0], OGREnvelope):
@@ -75,6 +78,7 @@ class Envelope:
         Return True if the envelopes are equivalent; can compare against
         other Envelopes and 4-tuples.
         """
+        logger.warning("ENTERING: __eq__() method")
         if isinstance(other, Envelope):
             return (
                 (self.min_x == other.min_x)
@@ -94,10 +98,13 @@ class Envelope:
 
     def __str__(self):
         "Return a string representation of the tuple."
+        logger.info("ENTERING: __str__() method")
+        logger.warning("ENTERING: __str__() method")
         return str(self.tuple)
 
     def _from_sequence(self, seq):
         "Initialize the C OGR Envelope structure from the given sequence."
+        logger.info("ENTERING: _from_sequence() method")
         self._envelope = OGREnvelope()
         self._envelope.MinX = seq[0]
         self._envelope.MinY = seq[1]
@@ -110,6 +117,7 @@ class Envelope:
         the passed-in 2-tuple (a point), 4-tuple (an extent) or
         envelope.
         """
+        logger.warning("ENTERING: expand_to_include() method")
         # We provide a number of different signatures for this method,
         # and the logic here is all about converting them into a
         # 4-tuple single parameter which does the actual work of
@@ -155,41 +163,56 @@ class Envelope:
     @property
     def min_x(self):
         "Return the value of the minimum X coordinate."
+        logger.info("ENTERING: min_x() method")
+        logger.warning("ENTERING: min_x() method")
         return self._envelope.MinX
 
     @property
     def min_y(self):
         "Return the value of the minimum Y coordinate."
+        logger.info("ENTERING: min_y() method")
+        logger.warning("ENTERING: min_y() method")
         return self._envelope.MinY
 
     @property
     def max_x(self):
         "Return the value of the maximum X coordinate."
+        logger.info("ENTERING: max_x() method")
+        logger.warning("ENTERING: max_x() method")
         return self._envelope.MaxX
 
     @property
     def max_y(self):
         "Return the value of the maximum Y coordinate."
+        logger.info("ENTERING: max_y() method")
+        logger.warning("ENTERING: max_y() method")
         return self._envelope.MaxY
 
     @property
     def ur(self):
         "Return the upper-right coordinate."
+        logger.info("ENTERING: ur() method")
+        logger.warning("ENTERING: ur() method")
         return (self.max_x, self.max_y)
 
     @property
     def ll(self):
         "Return the lower-left coordinate."
+        logger.info("ENTERING: ll() method")
+        logger.warning("ENTERING: ll() method")
         return (self.min_x, self.min_y)
 
     @property
     def tuple(self):
         "Return a tuple representing the envelope."
+        logger.info("ENTERING: tuple() method")
+        logger.warning("ENTERING: tuple() method")
         return (self.min_x, self.min_y, self.max_x, self.max_y)
 
     @property
     def wkt(self):
         "Return WKT representing a Polygon for this envelope."
+        logger.info("ENTERING: wkt() method")
         # TODO: Fix significant figures.
         return "POLYGON((%s %s,%s %s,%s %s,%s %s,%s %s))" % (
             self.min_x,

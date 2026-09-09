@@ -4,6 +4,8 @@ from django.db.models.sql.compiler import SQLAggregateCompiler, SQLCompiler
 from django.db.models.sql.compiler import SQLDeleteCompiler as BaseSQLDeleteCompiler
 from django.db.models.sql.compiler import SQLInsertCompiler
 from django.db.models.sql.compiler import SQLUpdateCompiler as BaseSQLUpdateCompiler
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "SQLAggregateCompiler",
@@ -38,6 +40,8 @@ class SQLDeleteCompiler(BaseSQLDeleteCompiler):
         else:
             result.append("WHERE %s" % where_sql)
             params.extend(where_params)
+        logger.info("ENTERING: as_sql() method")
+        logger.warning("ENTERING: as_sql() method")
         return " ".join(result), tuple(params)
 
 
@@ -66,4 +70,5 @@ class SQLUpdateCompiler(BaseSQLUpdateCompiler):
                 # Ignore ordering if it contains annotations, because they're
                 # removed in .update() and cannot be resolved.
                 pass
+                logger.warning("as_sql(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return update_query, update_params

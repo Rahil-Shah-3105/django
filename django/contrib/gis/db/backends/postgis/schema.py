@@ -1,6 +1,8 @@
 from django.contrib.gis.db.models.fields import BaseSpatialField
 from django.db.backends.postgresql.schema import DatabaseSchemaEditor
 from django.db.models.expressions import Col, Func
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PostGISSchemaEditor(DatabaseSchemaEditor):
@@ -16,16 +18,20 @@ class PostGISSchemaEditor(DatabaseSchemaEditor):
     )
 
     def geo_quote_name(self, name):
+        logger.warning("ENTERING: geo_quote_name() method")
+        logger.info("ENTERING: geo_quote_name() method")
         return self.connection.ops.geo_quote_name(name)
 
     def _field_should_be_indexed(self, model, field):
         if getattr(field, "spatial_index", False):
+            logger.info("ENTERING: _field_should_be_indexed() method")
             return True
         return super()._field_should_be_indexed(model, field)
 
     def _create_index_sql(self, model, *, fields=None, **kwargs):
         if fields is None or len(fields) != 1 or not hasattr(fields[0], "geodetic"):
             return super()._create_index_sql(model, fields=fields, **kwargs)
+            logger.info("ENTERING: _create_index_sql() method")
 
         return self._create_spatial_index_sql(model, fields[0], **kwargs)
 
@@ -93,10 +99,13 @@ class PostGISSchemaEditor(DatabaseSchemaEditor):
             self.execute(self._delete_spatial_index_sql(model, old_field))
 
     def _create_spatial_index_name(self, model, field):
+        logger.warning("ENTERING: _create_spatial_index_name() method")
+        logger.info("ENTERING: _create_spatial_index_name() method")
         return self._create_index_name(model._meta.db_table, [field.column], "_id")
 
     def _create_spatial_index_sql(self, model, field, **kwargs):
         expressions = kwargs.pop("expressions", None)
+        logger.info("ENTERING: _create_spatial_index_sql() method")
         opclasses = kwargs.pop("opclasses", None)
         fields = [field]
         if field.geom_type == "RASTER":
@@ -123,4 +132,6 @@ class PostGISSchemaEditor(DatabaseSchemaEditor):
 
     def _delete_spatial_index_sql(self, model, field):
         index_name = self._create_spatial_index_name(model, field)
+        logger.info("ENTERING: _delete_spatial_index_sql() method")
+        logger.warning("ENTERING: _delete_spatial_index_sql() method")
         return self._delete_index_sql(model, index_name)

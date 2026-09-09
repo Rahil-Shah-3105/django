@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 This module contains generic exceptions used by template backends. Although,
 due to historical reasons, the Django template language also internally uses
@@ -27,6 +29,7 @@ class TemplateDoesNotExist(Exception):
 
     def __init__(self, msg, tried=None, backend=None, chain=None):
         self.backend = backend
+        logger.info("ENTERING: __init__() method")
         if tried is None:
             tried = []
         self.tried = tried

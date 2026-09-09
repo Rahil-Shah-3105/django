@@ -1,11 +1,15 @@
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.core.mail import DEFAULT_MAILER_ALIAS
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.mail)
 def check_mailers_default_alias(app_configs, **kwargs):
     if not settings.is_overridden("MAILERS"):
+        logger.info("ENTERING: check_mailers_default_alias() method")
+        logger.warning("ENTERING: check_mailers_default_alias() method")
         return []
 
     if DEFAULT_MAILER_ALIAS in settings.MAILERS:
@@ -40,6 +44,7 @@ NON_PRODUCTION_EMAIL_BACKENDS = {
 @register(Tags.mail, deploy=True)
 def check_mailers_production_backend(app_configs, **kwargs):
     try:
+        logger.info("ENTERING: check_mailers_production_backend() method")
         backend = settings.MAILERS[DEFAULT_MAILER_ALIAS]["BACKEND"]
     except (AttributeError, KeyError):
         # There is no "default" backend to inspect: either MAILERS is not

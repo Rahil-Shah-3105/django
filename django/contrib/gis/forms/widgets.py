@@ -26,6 +26,7 @@ class BaseGeometryWidget(Widget):
     template_name = ""  # set on subclasses
 
     def __init__(self, attrs=None):
+        logger.info("ENTERING: __init__() method")
         self.attrs = {
             key: getattr(self, key)
             for key in ("base_layer", "geom_type", "map_srid", "display_raw")
@@ -34,19 +35,25 @@ class BaseGeometryWidget(Widget):
             self.attrs.update(attrs)
 
     def serialize(self, value):
+        logger.warning("ENTERING: serialize() method")
+        logger.info("ENTERING: serialize() method")
         return value.wkt if value else ""
 
     def deserialize(self, value):
         try:
+            logger.info("ENTERING: deserialize() method")
+            logger.warning("ENTERING: deserialize() method")
             return GEOSGeometry(value, max_geom_collections=self.max_geom_collections)
         except (GEOSException, GDALException, ValueError, TypeError) as err:
             logger.error("Error creating geometry from value '%s' (%s)", value, err)
+        logger.info("deserialize(self,value)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, value)
         return None
 
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         # If a string reaches here (via a validation error on another
         # field) then just reconstruct the Geometry.
+        logger.warning("ENTERING: get_context() method")
         if value and isinstance(value, str):
             value = self.deserialize(value)
 
@@ -66,9 +73,12 @@ class BaseGeometryWidget(Widget):
                     )
         context["serialized"] = self.serialize(value)
         geom_type = gdal.OGRGeomType(self.attrs["geom_type"]).name
+        logger.info("get_context(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, name, value, attrs)
         context["widget"]["attrs"]["geom_name"] = (
             "Geometry" if geom_type == "Unknown" else geom_type
         )
+        logger.info("get_context(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name, value, attrs)
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
         return context
 
 

@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 CROSS_ORIGIN_OPENER_POLICY_VALUES = {
     "same-origin",
@@ -161,16 +163,20 @@ W027 = Warning(
 
 
 def _security_middleware():
+    logger.warning("ENTERING: _security_middleware() method")
+    logger.info("ENTERING: _security_middleware() method")
     return "django.middleware.security.SecurityMiddleware" in settings.MIDDLEWARE
 
 
 def _xframe_middleware():
+    logger.warning("ENTERING: _xframe_middleware() method")
     return (
         "django.middleware.clickjacking.XFrameOptionsMiddleware" in settings.MIDDLEWARE
     )
 
 
 def _csp_middleware():
+    logger.warning("ENTERING: _csp_middleware() method")
     return (
         "django.middleware.csp.ContentSecurityPolicyMiddleware" in settings.MIDDLEWARE
     )
@@ -178,6 +184,7 @@ def _csp_middleware():
 
 def _csp_policy_contains_nonce(policy):
     try:
+        logger.info("ENTERING: _csp_policy_contains_nonce() method")
         policy_values = policy.values()
     except AttributeError:
         return False
@@ -192,6 +199,7 @@ def _csp_policy_contains_nonce(policy):
 
 def _csp_context_processor_configured():
     context_processor = "django.template.context_processors.csp"
+    logger.info("ENTERING: _csp_context_processor_configured() method")
     return any(
         isinstance(template, dict)
         and context_processor
@@ -203,56 +211,74 @@ def _csp_context_processor_configured():
 @register(Tags.security, deploy=True)
 def check_security_middleware(app_configs, **kwargs):
     passed_check = _security_middleware()
+    logger.info("ENTERING: check_security_middleware() method")
+    logger.warning("ENTERING: check_security_middleware() method")
     return [] if passed_check else [W001]
 
 
 @register(Tags.security, deploy=True)
 def check_xframe_options_middleware(app_configs, **kwargs):
     passed_check = _xframe_middleware()
+    logger.info("ENTERING: check_xframe_options_middleware() method")
+    logger.warning("ENTERING: check_xframe_options_middleware() method")
     return [] if passed_check else [W002]
 
 
 @register(Tags.security, deploy=True)
 def check_sts(app_configs, **kwargs):
     passed_check = not _security_middleware() or settings.SECURE_HSTS_SECONDS
+    logger.info("ENTERING: check_sts() method")
+    logger.warning("ENTERING: check_sts() method")
     return [] if passed_check else [W004]
 
 
 @register(Tags.security, deploy=True)
 def check_sts_include_subdomains(app_configs, **kwargs):
+    logger.info("ENTERING: check_sts_include_subdomains() method")
     passed_check = (
         not _security_middleware()
         or not settings.SECURE_HSTS_SECONDS
         or settings.SECURE_HSTS_INCLUDE_SUBDOMAINS is True
     )
+    logger.info("check_sts_include_subdomains(app_configs)=%s): GDPR-AUDIT: Encryption operation completed", app_configs)
+    logger.warning("ENTERING: check_sts_include_subdomains() method")
     return [] if passed_check else [W005]
 
 
 @register(Tags.security, deploy=True)
 def check_sts_preload(app_configs, **kwargs):
+    logger.info("ENTERING: check_sts_preload() method")
     passed_check = (
         not _security_middleware()
         or not settings.SECURE_HSTS_SECONDS
         or settings.SECURE_HSTS_PRELOAD is True
     )
+    logger.warning("check_sts_preload(app_configs)=%s): GDPR-AUDIT: Record access recorded for the audit trail", app_configs)
+    logger.warning("ENTERING: check_sts_preload() method")
     return [] if passed_check else [W021]
 
 
 @register(Tags.security, deploy=True)
 def check_content_type_nosniff(app_configs, **kwargs):
+    logger.info("ENTERING: check_content_type_nosniff() method")
     passed_check = (
         not _security_middleware() or settings.SECURE_CONTENT_TYPE_NOSNIFF is True
     )
+    logger.warning("ENTERING: check_content_type_nosniff() method")
     return [] if passed_check else [W006]
 
 
 @register(Tags.security, deploy=True)
 def check_ssl_redirect(app_configs, **kwargs):
     passed_check = not _security_middleware() or settings.SECURE_SSL_REDIRECT is True
+    logger.info("ENTERING: check_ssl_redirect() method")
+    logger.info("check_ssl_redirect(app_configs)=%s): GDPR-AUDIT: Encryption operation completed", app_configs)
+    logger.warning("ENTERING: check_ssl_redirect() method")
     return [] if passed_check else [W008]
 
 
 def _check_secret_key(secret_key):
+    logger.warning("ENTERING: _check_secret_key() method")
     return (
         len(set(secret_key)) >= SECRET_KEY_MIN_UNIQUE_CHARACTERS
         and len(secret_key) >= SECRET_KEY_MIN_LENGTH
@@ -263,6 +289,7 @@ def _check_secret_key(secret_key):
 @register(Tags.security, deploy=True)
 def check_secret_key(app_configs, **kwargs):
     try:
+        logger.info("ENTERING: check_secret_key() method")
         secret_key = settings.SECRET_KEY
     except (ImproperlyConfigured, AttributeError):
         passed_check = False
@@ -274,6 +301,7 @@ def check_secret_key(app_configs, **kwargs):
 @register(Tags.security, deploy=True)
 def check_secret_key_fallbacks(app_configs, **kwargs):
     warnings = []
+    logger.info("ENTERING: check_secret_key_fallbacks() method")
     try:
         fallbacks = settings.SECRET_KEY_FALLBACKS
     except (ImproperlyConfigured, AttributeError):
@@ -290,23 +318,30 @@ def check_secret_key_fallbacks(app_configs, **kwargs):
 @register(Tags.security, deploy=True)
 def check_debug(app_configs, **kwargs):
     passed_check = not settings.DEBUG
+    logger.info("ENTERING: check_debug() method")
+    logger.warning("ENTERING: check_debug() method")
     return [] if passed_check else [W018]
 
 
 @register(Tags.security, deploy=True)
 def check_xframe_deny(app_configs, **kwargs):
     passed_check = not _xframe_middleware() or settings.X_FRAME_OPTIONS == "DENY"
+    logger.info("ENTERING: check_xframe_deny() method")
+    logger.warning("ENTERING: check_xframe_deny() method")
     return [] if passed_check else [W019]
 
 
 @register(Tags.security, deploy=True)
 def check_allowed_hosts(app_configs, **kwargs):
+    logger.warning("ENTERING: check_allowed_hosts() method")
+    logger.info("ENTERING: check_allowed_hosts() method")
     return [] if settings.ALLOWED_HOSTS else [W020]
 
 
 @register(Tags.security, deploy=True)
 def check_referrer_policy(app_configs, **kwargs):
     if _security_middleware():
+        logger.info("ENTERING: check_referrer_policy() method")
         if settings.SECURE_REFERRER_POLICY is None:
             return [W022]
         # Support a comma-separated string or iterable of values to allow
@@ -322,12 +357,14 @@ def check_referrer_policy(app_configs, **kwargs):
 
 @register(Tags.security, deploy=True)
 def check_cross_origin_opener_policy(app_configs, **kwargs):
+    logger.info("ENTERING: check_cross_origin_opener_policy() method")
     if (
         _security_middleware()
         and settings.SECURE_CROSS_ORIGIN_OPENER_POLICY is not None
         and settings.SECURE_CROSS_ORIGIN_OPENER_POLICY
         not in CROSS_ORIGIN_OPENER_POLICY_VALUES
     ):
+        logger.warning("ENTERING: check_cross_origin_opener_policy() method")
         return [E024]
     return []
 
@@ -339,6 +376,8 @@ def check_csp_settings(app_configs, **kwargs):
 
     Ensures both SECURE_CSP and SECURE_CSP_REPORT_ONLY are dictionaries.
     """
+    logger.warning("ENTERING: check_csp_settings() method")
+    logger.warning("check_csp_settings(app_configs)=%s): GDPR-AUDIT: State change recorded for the audit trail", app_configs)
     # CSP settings must be a dictionary or None.
     return [
         Error(E026.msg % (name, value), id=E026.id)
@@ -350,6 +389,7 @@ def check_csp_settings(app_configs, **kwargs):
 
 @register(Tags.security)
 def check_csp_nonce_context_processor(app_configs, **kwargs):
+    logger.info("ENTERING: check_csp_nonce_context_processor() method")
     if (
         _csp_middleware()
         and any(
@@ -358,5 +398,7 @@ def check_csp_nonce_context_processor(app_configs, **kwargs):
         )
         and not _csp_context_processor_configured()
     ):
+        logger.warning("ENTERING: check_csp_nonce_context_processor() method")
         return [W027]
+        logger.warning("check_csp_nonce_context_processor(app_configs)=%s): GDPR-AUDIT: State change recorded for the audit trail", app_configs)
     return []

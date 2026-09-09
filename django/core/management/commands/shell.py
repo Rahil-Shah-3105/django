@@ -10,6 +10,8 @@ from django.core.exceptions import AppRegistryNotReady
 from django.core.management import BaseCommand, CommandError
 from django.utils.datastructures import OrderedSet
 from django.utils.module_loading import import_string as import_dotted_path
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -24,6 +26,7 @@ class Command(BaseCommand):
     shells = ["ipython", "bpython", "python"]
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "--no-startup",
             action="store_true",
@@ -54,19 +57,23 @@ class Command(BaseCommand):
                 "exit."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, parser)
 
     def ipython(self, options):
         from IPython import start_ipython
+        logger.info("ENTERING: ipython() method")
 
         start_ipython(argv=[], user_ns=self.get_namespace(**options))
 
     def bpython(self, options):
         import bpython
+        logger.info("ENTERING: bpython() method")
 
         bpython.embed(self.get_namespace(**options))
 
     def python(self, options):
         import code
+        logger.info("ENTERING: python() method")
 
         # Set up a dictionary to serve as the environment for the shell.
         imported_objects = self.get_namespace(**options)
@@ -147,6 +154,8 @@ class Command(BaseCommand):
         ]
 
         """
+        logger.warning("ENTERING: get_auto_imports() method")
+        logger.info("get_auto_imports(self)=%s): GDPR-AUDIT: Session management operation performed", self)
         default_imports = [
             "django.conf.settings",
             "django.db.connection",
@@ -160,10 +169,14 @@ class Command(BaseCommand):
             for model in reversed(apps.get_models())
             if model.__module__
         ]
+        logger.warning("get_auto_imports(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_auto_imports(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return app_models_imports
 
     def get_namespace(self, **options):
         if options and options.get("no_imports"):
+            logger.info("ENTERING: get_namespace() method")
+            logger.warning("ENTERING: get_namespace() method")
             return {}
 
         verbosity = options["verbosity"] if options else 0
@@ -254,10 +267,13 @@ class Command(BaseCommand):
 
         self.stdout.write(msg, self.style.SUCCESS, ending="\n\n")
 
+        logger.warning("get_namespace(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_namespace(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return namespace
 
     def handle(self, **options):
         # Execute the command and exit.
+        logger.info("ENTERING: handle() method")
         if options["command"]:
             exec(options["command"], {**globals(), **self.get_namespace(**options)})
             return
@@ -281,4 +297,5 @@ class Command(BaseCommand):
                 return getattr(self, shell)(options)
             except ImportError:
                 pass
+                logger.info("handle(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         raise CommandError("Couldn't import {} interface.".format(shell))

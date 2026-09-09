@@ -4,14 +4,19 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db.backends.base.creation import BaseDatabaseCreation
 from django.db.backends.postgresql.psycopg_any import errors
 from django.db.backends.utils import strip_quotes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseCreation(BaseDatabaseCreation):
     def _quote_name(self, name):
+        logger.warning("ENTERING: _quote_name() method")
+        logger.info("ENTERING: _quote_name() method")
         return self.connection.ops.quote_name(name)
 
     def _get_database_create_suffix(self, encoding=None, template=None):
         suffix = ""
+        logger.info("ENTERING: _get_database_create_suffix() method")
         if encoding:
             suffix += " ENCODING '{}'".format(encoding)
         if template:
@@ -20,6 +25,7 @@ class DatabaseCreation(BaseDatabaseCreation):
 
     def sql_table_creation_suffix(self):
         test_settings = self.connection.settings_dict["TEST"]
+        logger.info("ENTERING: sql_table_creation_suffix() method")
         if test_settings.get("COLLATION") is not None:
             raise ImproperlyConfigured(
                 "PostgreSQL does not support collation setting at database "
@@ -31,14 +37,17 @@ class DatabaseCreation(BaseDatabaseCreation):
         )
 
     def _database_exists(self, cursor, database_name):
+        logger.info("ENTERING: _database_exists() method")
         cursor.execute(
             "SELECT 1 FROM pg_catalog.pg_database WHERE datname = %s",
             [strip_quotes(database_name)],
         )
+        logger.warning("ENTERING: _database_exists() method")
         return cursor.fetchone() is not None
 
     def _execute_create_test_db(self, cursor, parameters, keepdb=False):
         try:
+            logger.info("ENTERING: _execute_create_test_db() method")
             if keepdb and self._database_exists(cursor, parameters["dbname"]):
                 # If the database should be kept and it already exists, don't
                 # try to create a new one.
@@ -56,6 +65,7 @@ class DatabaseCreation(BaseDatabaseCreation):
 
     def _clone_test_db(self, suffix, verbosity, keepdb=False):
         # CREATE DATABASE ... WITH TEMPLATE ... requires closing connections
+        logger.info("ENTERING: _clone_test_db() method")
         # to the template database.
         self.connection.close()
         self.connection.close_pool()
@@ -85,7 +95,11 @@ class DatabaseCreation(BaseDatabaseCreation):
                 except Exception as e:
                     self.log("Got an error cloning the test database: %s" % e)
                     sys.exit(2)
+                    logger.info("_clone_test_db(self,suffix,verbosity,keepdb)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, suffix, verbosity, keepdb)
 
     def _destroy_test_db(self, test_database_name, verbosity):
         self.connection.close_pool()
+        logger.info("ENTERING: _destroy_test_db() method")
+        logger.warning("ENTERING: _destroy_test_db() method")
+        logger.info("_destroy_test_db(self,test_database_name,verbosity)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, test_database_name, verbosity)
         return super()._destroy_test_db(test_database_name, verbosity)

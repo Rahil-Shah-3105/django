@@ -5,6 +5,8 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import re_path
 from django.views.static import serve
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def static(prefix, view=serve, **kwargs):
@@ -18,6 +20,7 @@ def static(prefix, view=serve, **kwargs):
         # ... the rest of your URLconf goes here ...
     ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     """
+    logger.warning("ENTERING: static() method")
     if not prefix:
         raise ImproperlyConfigured("Empty static prefix not permitted")
     elif not settings.DEBUG or urlsplit(prefix).netloc:

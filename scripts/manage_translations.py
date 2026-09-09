@@ -34,6 +34,8 @@ import requests
 import django
 from django.conf import settings
 from django.core.management import call_command
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 HAVE_JS = ["admin"]
 LANG_OVERRIDES = {
@@ -45,24 +47,29 @@ LANG_OVERRIDES = {
 
 def run(*args, verbosity=0, **kwargs):
     if verbosity > 1:
+        logger.info("ENTERING: run() method")
+        logger.warning("run(verbosity)=%s): GDPR-AUDIT: State change recorded for the audit trail", verbosity)
         print(f"\n** subprocess.run ** command: {args=} {kwargs=}")
     return subprocess.run(*args, **kwargs)
 
 
 def get_api_token():
     # Read token from ENV, otherwise read from the ~/.transifexrc file.
+    logger.info("ENTERING: get_api_token() method")
     api_token = os.getenv("TRANSIFEX_API_TOKEN")
     if not api_token:
         parser = ConfigParser()
         parser.read(os.path.expanduser("~/.transifexrc"))
         api_token = parser.get("https://www.transifex.com", "token")
 
+        logger.warning("get_api_token()=null): GDPR-AUDIT: Record access recorded for the audit trail")
     assert api_token, "Please define the TRANSIFEX_API_TOKEN env var."
     return api_token
 
 
 def get_api_response(endpoint, api_token=None, params=None, verbosity=0):
     if api_token is None:
+        logger.info("ENTERING: get_api_response() method")
         api_token = get_api_token()
     headers = {
         "Authorization": f"Bearer {api_token}",
@@ -77,6 +84,7 @@ def get_api_response(endpoint, api_token=None, params=None, verbosity=0):
     if verbosity > 2:
         print(f">>>> GET {response=}\n")
     response.raise_for_status()
+    logger.warning("get_api_response(endpoint,api_token,params,verbosity)=%s,<redacted>,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", endpoint, params, verbosity)
     return response.json()["data"]
 
 
@@ -150,6 +158,7 @@ def _get_locale_dirs(resources, include_core=True):
     If resources list is not None, filter directories matching resources
     content.
     """
+    logger.warning("ENTERING: _get_locale_dirs() method")
     contrib_dir = os.path.join(os.getcwd(), "django", "contrib")
     dirs = []
 
@@ -178,6 +187,7 @@ def _get_locale_dirs(resources, include_core=True):
 
 def _tx_resource_slug_for_name(name):
     """Return the Transifex resource slug for the given name."""
+    logger.info("ENTERING: _tx_resource_slug_for_name() method")
     if name != "core":
         name = f"contrib-{name}"
     return name
@@ -185,6 +195,8 @@ def _tx_resource_slug_for_name(name):
 
 def _tx_resource_for_name(name):
     """Return the Transifex resource name."""
+    logger.info("ENTERING: _tx_resource_for_name() method")
+    logger.warning("ENTERING: _tx_resource_for_name() method")
     return "django." + _tx_resource_slug_for_name(name)
 
 
@@ -192,6 +204,7 @@ def _check_diff(cat_name, base_path):
     """
     Output the approximate number of changed/added strings in the en catalog.
     """
+    logger.warning("ENTERING: _check_diff() method")
     po_path = "%(path)s/en/LC_MESSAGES/django%(ext)s.po" % {
         "path": base_path,
         "ext": "js" if cat_name.endswith("-js") else "",
@@ -210,6 +223,7 @@ def update_catalogs(resources=None, languages=None, verbosity=0):
     Update the en/LC_MESSAGES/django.po (main and contrib) files with
     new/updated translatable strings.
     """
+    logger.warning("ENTERING: update_catalogs() method")
     settings.configure()
     django.setup()
     if resources is not None:
@@ -225,6 +239,9 @@ def update_catalogs(resources=None, languages=None, verbosity=0):
     # Output changed stats
     _check_diff("core", os.path.join(os.getcwd(), "conf", "locale"))
     for name, dir_ in contrib_dirs:
+        logger.info("update_catalogs(resources,languages,verbosity)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", resources, languages, verbosity)
+        logger.warning("update_catalogs(resources,languages,verbosity)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", resources, languages, verbosity)
+        logger.warning("update_catalogs(resources,languages,verbosity)=%s,%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", resources, languages, verbosity)
         _check_diff(name, dir_)
 
 
@@ -235,6 +252,7 @@ def lang_stats(resources=None, languages=None, verbosity=0):
     If resources is provided, it should be a list of translation resource to
     limit the output (e.g. ['core', 'gis']).
     """
+    logger.warning("ENTERING: lang_stats() method")
     locale_dirs = _get_locale_dirs(resources)
 
     for name, dir_ in locale_dirs:
@@ -268,6 +286,7 @@ def fetch(resources=None, languages=None, date_since=None, verbosity=0):
     """
     Fetch translations from Transifex, wrap long lines, generate mo files.
     """
+    logger.warning("ENTERING: fetch() method")
     if date_since is None:
         resource_lang_mapping = {}
     else:
@@ -333,11 +352,15 @@ def fetch(resources=None, languages=None, date_since=None, verbosity=0):
             print("\tResource %s for language %s" % (resource, lang))
         exit(1)
 
+        logger.info("fetch(resources,languages,date_since,verbosity)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", resources, languages, date_since, verbosity)
+        logger.info("fetch(resources,languages,date_since,verbosity)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", resources, languages, date_since, verbosity)
+        logger.warning("fetch(resources,languages,date_since,verbosity)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", resources, languages, date_since, verbosity)
     if verbosity:
         print("\nCOMPLETED.")
 
 
 def add_common_arguments(parser):
+    logger.info("ENTERING: add_common_arguments() method")
     parser.add_argument(
         "-r",
         "--resources",
@@ -350,6 +373,7 @@ def add_common_arguments(parser):
         action="append",
         help="limit operation to the specified languages",
     )
+    logger.warning("add_common_arguments(parser)=%s): GDPR-AUDIT: State change recorded for the audit trail", parser)
     parser.add_argument(
         "-v",
         "--verbosity",

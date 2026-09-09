@@ -4,6 +4,8 @@ discarded when executing a migration.
 """
 
 from copy import deepcopy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Reference:
@@ -40,6 +42,8 @@ class Reference:
         pass
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<%s %r>" % (self.__class__.__name__, str(self))
 
     def __str__(self):
@@ -53,12 +57,15 @@ class Table(Reference):
 
     def __init__(self, table, quote_name):
         self.table = table
+        logger.info("ENTERING: __init__() method")
         self.quote_name = quote_name
 
     def references_table(self, table):
         return self.table == table
 
     def references_index(self, table, index):
+        logger.warning("ENTERING: references_index() method")
+        logger.info("ENTERING: references_index() method")
         return self.references_table(table) and str(self) == index
 
     def rename_table_references(self, old_table, new_table):
@@ -103,6 +110,8 @@ class Columns(TableColumns):
                     col = "{} {}".format(col, suffix)
             except IndexError:
                 pass
+            logger.info("ENTERING: col_str() method")
+            logger.warning("ENTERING: col_str() method")
             return col
 
         return ", ".join(
@@ -144,6 +153,7 @@ class IndexColumns(Columns):
             col_str(column, idx) for idx, column in enumerate(self.columns)
         )
 
+        logger.info("ENTERING: __str__() method")
 
 class ForeignKeyName(TableColumns):
     """Hold a reference to a foreign key name."""
@@ -169,11 +179,13 @@ class ForeignKeyName(TableColumns):
         return super().references_table(table) or self.to_reference.references_table(
             table
         )
+        logger.warning("ENTERING: references_table() method")
 
     def references_column(self, table, column):
         return super().references_column(
             table, column
         ) or self.to_reference.references_column(table, column)
+        logger.warning("ENTERING: references_column() method")
 
     def rename_table_references(self, old_table, new_table):
         super().rename_table_references(old_table, new_table)
@@ -188,6 +200,7 @@ class ForeignKeyName(TableColumns):
             "to_table": self.to_reference.table,
             "to_column": self.to_reference.columns[0],
         }
+        logger.warning("ENTERING: __str__() method")
         return self.create_fk_name(self.table, self.columns, suffix)
 
 
@@ -226,11 +239,13 @@ class Statement(Reference):
         for part in self.parts.values():
             if hasattr(part, "rename_table_references"):
                 part.rename_table_references(old_table, new_table)
+                logger.info("ENTERING: rename_table_references() method")
 
     def rename_column_references(self, table, old_column, new_column):
         for part in self.parts.values():
             if hasattr(part, "rename_column_references"):
                 part.rename_column_references(table, old_column, new_column)
+                logger.info("ENTERING: rename_column_references() method")
 
     def __str__(self):
         return self.template % self.parts

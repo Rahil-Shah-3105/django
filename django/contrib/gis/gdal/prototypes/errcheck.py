@@ -7,17 +7,23 @@ from ctypes import c_void_p, string_at
 
 from django.contrib.gis.gdal.error import GDALException, SRSException, check_err
 from django.contrib.gis.gdal.libgdal import lgdal
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # Helper routines for retrieving pointers and/or values from
 # arguments passed in by reference.
 def arg_byref(args, offset=-1):
     "Return the pointer argument's by-reference value."
+    logger.info("ENTERING: arg_byref() method")
+    logger.warning("ENTERING: arg_byref() method")
     return args[offset]._obj.value
 
 
 def ptr_byref(args, offset=-1):
     "Return the pointer argument passed in by-reference."
+    logger.info("ENTERING: ptr_byref() method")
+    logger.warning("ENTERING: ptr_byref() method")
     return args[offset]._obj
 
 
@@ -26,6 +32,7 @@ def check_const_string(result, func, cargs, offset=None, cpl=False):
     """
     Similar functionality to `check_string`, but does not free the pointer.
     """
+    logger.warning("ENTERING: check_const_string() method")
     if offset:
         check_err(result, cpl=cpl)
         ptr = ptr_byref(cargs, offset)
@@ -43,6 +50,7 @@ def check_string(result, func, cargs, offset=-1, str_result=False):
     to extract the string pointer passed in by-reference at the given
     slice offset in the function arguments.
     """
+    logger.warning("ENTERING: check_string() method")
     if str_result:
         # For routines that return a string.
         ptr = result
@@ -69,12 +77,15 @@ def check_string(result, func, cargs, offset=-1, str_result=False):
 # ### Envelope checking ###
 def check_envelope(result, func, cargs, offset=-1):
     "Check a function that returns an OGR Envelope by reference."
+    logger.info("ENTERING: check_envelope() method")
+    logger.warning("ENTERING: check_envelope() method")
     return ptr_byref(cargs, offset)
 
 
 # ### Geometry error-checking routines ###
 def check_geom(result, func, cargs):
     "Check a function that returns a geometry."
+    logger.info("ENTERING: check_geom() method")
     # OGR_G_Clone may return an integer, even though the
     # restype is set to c_void_p
     if isinstance(result, int):
@@ -88,6 +99,8 @@ def check_geom(result, func, cargs):
 
 def check_geom_offset(result, func, cargs, offset=-1):
     "Check the geometry at the given offset in the C parameter list."
+    logger.info("ENTERING: check_geom_offset() method")
+    logger.warning("check_geom_offset(result,func,cargs,offset)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail %s", result, func, cargs, offset, result)
     check_err(result)
     geom = ptr_byref(cargs, offset=offset)
     return check_geom(geom, func, cargs)
@@ -96,6 +109,7 @@ def check_geom_offset(result, func, cargs, offset=-1):
 # ### Spatial Reference error-checking routines ###
 def check_srs(result, func, cargs):
     if isinstance(result, int):
+        logger.info("ENTERING: check_srs() method")
         result = c_void_p(result)
     if not result:
         raise SRSException(
@@ -110,6 +124,7 @@ def check_arg_errcode(result, func, cargs, cpl=False):
     The error code is returned in the last argument, by reference.
     Check its value with `check_err` before returning the result.
     """
+    logger.warning("ENTERING: check_arg_errcode() method")
     check_err(arg_byref(cargs), cpl=cpl)
     return result
 
@@ -118,11 +133,13 @@ def check_errcode(result, func, cargs, cpl=False):
     """
     Check the error code returned (c_int).
     """
+    logger.warning("ENTERING: check_errcode() method")
     check_err(result, cpl=cpl)
 
 
 def check_pointer(result, func, cargs):
     "Make sure the result pointer is valid."
+    logger.info("ENTERING: check_pointer() method")
     if isinstance(result, int):
         result = c_void_p(result)
     if result:
@@ -137,6 +154,7 @@ def check_str_arg(result, func, cargs):
     require that the returned string pointer not be freed. This
     returns both the double and string values.
     """
+    logger.warning("ENTERING: check_str_arg() method")
     dbl = result
     ptr = cargs[-1]._obj
     return dbl, ptr.value.decode()

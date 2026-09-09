@@ -16,6 +16,8 @@ from django.utils.translation import (
     pgettext,
     round_away_from_one,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -26,6 +28,7 @@ def ordinal(value):
     Convert an integer to its ordinal as a string. 1 is '1st', 2 is '2nd',
     3 is '3rd', etc. Works for any non-negative integer.
     """
+    logger.warning("ENTERING: ordinal() method")
     try:
         value = int(value)
     except (TypeError, ValueError):
@@ -76,6 +79,7 @@ def intcomma(value, use_l10n=True):
     string containing commas every three digits. Format localization is
     respected. For example, 3000 becomes '3,000' and 45000 becomes '45,000'.
     """
+    logger.warning("ENTERING: intcomma() method")
     if use_l10n:
         try:
             if not isinstance(value, (float, Decimal)):
@@ -134,6 +138,7 @@ def intword(value):
     for numbers over 1 million. For example, 1000000 becomes '1.0 million',
     1200000 becomes '1.2 million' and '1200000000' becomes '1.2 billion'.
     """
+    logger.warning("ENTERING: intword() method")
     try:
         value = int(value)
     except (TypeError, ValueError):
@@ -160,6 +165,7 @@ def apnumber(value):
     For numbers 1-9, return the number spelled out. Otherwise, return the
     number. This follows Associated Press style.
     """
+    logger.warning("ENTERING: apnumber() method")
     try:
         value = int(value)
     except (TypeError, ValueError):
@@ -188,6 +194,7 @@ def naturalday(value, arg=None):
     present day return representing string. Otherwise, return a string
     formatted according to settings.DATE_FORMAT.
     """
+    logger.warning("ENTERING: naturalday() method")
     tzinfo = getattr(value, "tzinfo", None)
     try:
         value = date(value.year, value.month, value.day)
@@ -213,6 +220,8 @@ def naturaltime(value):
     For date and time values show how many seconds, minutes, or hours ago
     compared to current timestamp return representing string.
     """
+    logger.warning("ENTERING: naturaltime() method")
+    logger.info("ENTERING: naturaltime() method")
     return NaturalTimeFormatter.string_for(value)
 
 
@@ -305,6 +314,8 @@ class NaturalTimeFormatter:
     @classmethod
     def string_for(cls, value):
         if not isinstance(value, date):  # datetime is a subclass of date
+            logger.info("ENTERING: string_for() method")
+            logger.warning("ENTERING: string_for() method")
             return value
 
         now = datetime.now(UTC if is_aware(value) else None)

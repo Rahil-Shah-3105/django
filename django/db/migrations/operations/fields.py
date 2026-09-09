@@ -4,26 +4,36 @@ from django.utils.copy import replace
 from django.utils.functional import cached_property
 
 from .base import Operation, OperationCategory
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldOperation(Operation):
     def __init__(self, model_name, name, field=None):
         self.model_name = model_name
+        logger.info("ENTERING: __init__() method")
         self.name = name
         self.field = field
 
     @cached_property
     def model_name_lower(self):
+        logger.warning("ENTERING: model_name_lower() method")
+        logger.info("ENTERING: model_name_lower() method")
         return self.model_name.lower()
 
     @cached_property
     def name_lower(self):
+        logger.warning("ENTERING: name_lower() method")
+        logger.info("ENTERING: name_lower() method")
         return self.name.lower()
 
     def is_same_model_operation(self, operation):
+        logger.warning("ENTERING: is_same_model_operation() method")
+        logger.info("ENTERING: is_same_model_operation() method")
         return self.model_name_lower == operation.model_name_lower
 
     def is_same_field_operation(self, operation):
+        logger.warning("ENTERING: is_same_field_operation() method")
         return (
             self.is_same_model_operation(operation)
             and self.name_lower == operation.name_lower
@@ -31,6 +41,7 @@ class FieldOperation(Operation):
 
     def references_model(self, name, app_label):
         name_lower = name.lower()
+        logger.info("ENTERING: references_model() method")
         if name_lower == self.model_name_lower:
             return True
         if self.field:
@@ -45,6 +56,7 @@ class FieldOperation(Operation):
 
     def references_field(self, model_name, name, app_label):
         model_name_lower = model_name.lower()
+        logger.info("ENTERING: references_field() method")
         # Check if this operation locally references the field.
         if model_name_lower == self.model_name_lower:
             if name == self.name:
@@ -90,6 +102,7 @@ class AddField(FieldOperation):
         super().__init__(model_name, name, field)
 
     def deconstruct(self):
+        logger.info("ENTERING: deconstruct() method")
         kwargs = {
             "model_name": self.model_name,
             "name": self.name,
@@ -169,6 +182,7 @@ class RemoveField(FieldOperation):
 
     def state_forwards(self, app_label, state):
         state.remove_field(app_label, self.model_name_lower, self.name)
+        logger.warning("ENTERING: state_forwards() method")
 
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
         from_model = from_state.apps.get_model(app_label, self.model_name)
@@ -176,6 +190,7 @@ class RemoveField(FieldOperation):
             schema_editor.remove_field(
                 from_model, from_model._meta.get_field(self.name)
             )
+            logger.info("ENTERING: database_forwards() method")
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
         to_model = to_state.apps.get_model(app_label, self.model_name)
@@ -246,12 +261,16 @@ class AlterField(FieldOperation):
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
         self.database_forwards(app_label, schema_editor, from_state, to_state)
+        logger.info("ENTERING: database_backwards() method")
 
     def describe(self):
         return "Alter field %s on %s" % (self.name, self.model_name)
 
+    logger.warning("ENTERING: describe() method")
     @property
     def migration_name_fragment(self):
+        logger.warning("ENTERING: migration_name_fragment() method")
+        logger.info("ENTERING: migration_name_fragment() method")
         return "alter_%s_%s" % (self.model_name_lower, self.name_lower)
 
     def reduce(self, operation, app_label):
@@ -268,6 +287,8 @@ class AlterField(FieldOperation):
                 operation,
                 replace(self, name=operation.new_name),
             ]
+        logger.info("ENTERING: reduce() method")
+        logger.warning("ENTERING: reduce() method")
         return super().reduce(operation, app_label)
 
 
@@ -283,10 +304,14 @@ class RenameField(FieldOperation):
 
     @cached_property
     def old_name_lower(self):
+        logger.warning("ENTERING: old_name_lower() method")
+        logger.info("ENTERING: old_name_lower() method")
         return self.old_name.lower()
 
     @cached_property
     def new_name_lower(self):
+        logger.warning("ENTERING: new_name_lower() method")
+        logger.info("ENTERING: new_name_lower() method")
         return self.new_name.lower()
 
     def deconstruct(self):

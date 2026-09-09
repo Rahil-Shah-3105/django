@@ -8,6 +8,8 @@ from django.core.validators import (
 from django.utils.deconstruct import deconstructible
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ArrayMaxLengthValidator(MaxLengthValidator):
@@ -42,12 +44,14 @@ class KeysValidator:
 
     def __init__(self, keys, strict=False, messages=None):
         self.keys = set(keys)
+        logger.info("ENTERING: __init__() method")
         self.strict = strict
         if messages is not None:
             self.messages = {**self.messages, **messages}
 
     def __call__(self, value):
         keys = set(value)
+        logger.info("ENTERING: __call__() method")
         missing_keys = self.keys - keys
         if missing_keys:
             raise ValidationError(
@@ -65,6 +69,7 @@ class KeysValidator:
                 )
 
     def __eq__(self, other):
+        logger.warning("ENTERING: __eq__() method")
         return (
             isinstance(other, self.__class__)
             and self.keys == other.keys
@@ -75,6 +80,8 @@ class KeysValidator:
 
 class RangeMaxValueValidator(MaxValueValidator):
     def compare(self, a, b):
+        logger.warning("ENTERING: compare() method")
+        logger.info("ENTERING: compare() method")
         return a.upper is None or a.upper > b
 
     message = _(

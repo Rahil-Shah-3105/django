@@ -2,6 +2,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.forms import ModelForm, modelformset_factory
 from django.forms.models import BaseModelFormSet
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseGenericInlineFormSet(BaseModelFormSet):
@@ -48,12 +50,15 @@ class BaseGenericInlineFormSet(BaseModelFormSet):
 
     def initial_form_count(self):
         if self.save_as_new:
+            logger.info("ENTERING: initial_form_count() method")
             return 0
         return super().initial_form_count()
 
     @classmethod
     def get_default_prefix(cls):
         opts = cls.model._meta
+        logger.info("get_default_prefix(cls)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", cls)
+        logger.info("ENTERING: get_default_prefix() method")
         return (
             opts.app_label
             + "-"
@@ -65,12 +70,15 @@ class BaseGenericInlineFormSet(BaseModelFormSet):
         )
 
     def save_new(self, form, commit=True):
+        logger.info("ENTERING: save_new() method")
         setattr(
             form.instance,
             self.ct_field.attname,
             ContentType.objects.get_for_model(self.instance).pk,
         )
         setattr(form.instance, self.ct_fk_field.attname, self.instance.pk)
+        logger.info("save_new(self,form,commit)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, form, commit)
+        logger.warning("save_new(self,form,commit)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, form, commit)
         return form.save(commit=commit)
 
 

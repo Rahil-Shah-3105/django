@@ -5,6 +5,8 @@ from django.core.cache import DEFAULT_CACHE_ALIAS, caches
 from django.core.cache.backends.filebased import FileBasedCache
 
 from . import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 E001 = Error(
     "You must define a '%s' cache in your CACHES setting." % DEFAULT_CACHE_ALIAS,
@@ -15,6 +17,8 @@ E001 = Error(
 @register(Tags.caches)
 def check_default_cache_is_configured(app_configs, **kwargs):
     if DEFAULT_CACHE_ALIAS not in settings.CACHES:
+        logger.info("ENTERING: check_default_cache_is_configured() method")
+        logger.warning("ENTERING: check_default_cache_is_configured() method")
         return [E001]
     return []
 
@@ -22,6 +26,7 @@ def check_default_cache_is_configured(app_configs, **kwargs):
 @register(Tags.caches, deploy=True)
 def check_cache_location_not_exposed(app_configs, **kwargs):
     errors = []
+    logger.info("ENTERING: check_cache_location_not_exposed() method")
     for name in ("MEDIA_ROOT", "STATIC_ROOT", "STATICFILES_DIRS"):
         setting = getattr(settings, name, None)
         if not setting:
@@ -61,6 +66,7 @@ def check_cache_location_not_exposed(app_configs, **kwargs):
 @register(Tags.caches)
 def check_file_based_cache_is_absolute(app_configs, **kwargs):
     errors = []
+    logger.info("ENTERING: check_file_based_cache_is_absolute() method")
     for alias, config in settings.CACHES.items():
         cache = caches[alias]
         if not isinstance(cache, FileBasedCache):

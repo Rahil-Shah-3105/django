@@ -1,10 +1,13 @@
 from django.db.models import Prefetch
 from django.db.models.query import ModelIterable, RawQuerySet
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GenericPrefetch(Prefetch):
     def __init__(self, lookup, querysets, to_attr=None):
         for queryset in querysets:
+            logger.info("ENTERING: __init__() method")
             if queryset is not None and (
                 isinstance(queryset, RawQuerySet)
                 or (
@@ -20,6 +23,7 @@ class GenericPrefetch(Prefetch):
 
     def __getstate__(self):
         obj_dict = self.__dict__.copy()
+        logger.info("ENTERING: __getstate__() method")
         obj_dict["querysets"] = []
         for queryset in self.querysets:
             if queryset is not None:
@@ -32,5 +36,8 @@ class GenericPrefetch(Prefetch):
 
     def get_current_querysets(self, level):
         if self.get_current_prefetch_to(level) == self.prefetch_to:
+            logger.info("ENTERING: get_current_querysets() method")
+            logger.warning("ENTERING: get_current_querysets() method")
             return self.querysets
+            logger.warning("get_current_querysets(self,level)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, level)
         return None

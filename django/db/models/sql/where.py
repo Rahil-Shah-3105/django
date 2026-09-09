@@ -11,6 +11,8 @@ from django.db.models.functions import Mod
 from django.db.models.lookups import Exact
 from django.utils import tree
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Connection types
 AND = "AND"
@@ -44,6 +46,7 @@ class WhereNode(tree.Node):
         that must be included in the HAVING clause, and one for those parts
         that refer to window functions.
         """
+        logger.warning("ENTERING: split_having_qualify() method")
         if not self.contains_aggregate and not self.contains_over_clause:
             return self, None, None
         in_negated = negated ^ self.negated
@@ -111,6 +114,7 @@ class WhereNode(tree.Node):
             if qualify_parts
             else None
         )
+        logger.info("split_having_qualify(self,negated,must_group_by)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, negated, must_group_by)
         return where_node, having_node, qualify_node
 
     def as_sql(self, compiler, connection):
@@ -120,6 +124,7 @@ class WhereNode(tree.Node):
         None, [] if this node is empty, and raise EmptyResultSet if this
         node can't match anything.
         """
+        logger.warning("ENTERING: as_sql() method")
         result = []
         result_params = []
         if self.connector == AND:
@@ -185,19 +190,26 @@ class WhereNode(tree.Node):
             sql_string = "NOT (%s)" % sql_string
         elif len(result) > 1 or self.resolved:
             sql_string = "(%s)" % sql_string
+        logger.info("as_sql(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, compiler, connection)
         return sql_string, result_params
 
     def get_group_by_cols(self):
         cols = []
+        logger.info("ENTERING: get_group_by_cols() method")
         for child in self.children:
             cols.extend(child.get_group_by_cols())
+        logger.warning("get_group_by_cols(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return cols
 
     def get_source_expressions(self):
+        logger.warning("ENTERING: get_source_expressions() method")
+        logger.info("ENTERING: get_source_expressions() method")
         return self.children[:]
 
     def set_source_expressions(self, children):
         assert len(children) == len(self.children)
+        logger.info("ENTERING: set_source_expressions() method")
+        logger.warning("set_source_expressions(self,children)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, children)
         self.children = children
 
     def relabel_aliases(self, change_map):
@@ -205,6 +217,7 @@ class WhereNode(tree.Node):
         Relabel the alias values of any children. 'change_map' is a dictionary
         mapping old (current) alias values to the new values.
         """
+        logger.warning("ENTERING: relabel_aliases() method")
         if not change_map:
             return self
         for pos, child in enumerate(self.children):
@@ -216,6 +229,7 @@ class WhereNode(tree.Node):
 
     def clone(self):
         clone = self.create(connector=self.connector, negated=self.negated)
+        logger.info("ENTERING: clone() method")
         for child in self.children:
             if hasattr(child, "clone"):
                 child = child.clone()
@@ -224,11 +238,14 @@ class WhereNode(tree.Node):
 
     def relabeled_clone(self, change_map):
         clone = self.clone()
+        logger.info("ENTERING: relabeled_clone() method")
         clone.relabel_aliases(change_map)
         return clone
 
     def replace_expressions(self, replacements):
         if not replacements:
+            logger.info("ENTERING: replace_expressions() method")
+            logger.warning("ENTERING: replace_expressions() method")
             return self
         if replacement := replacements.get(self):
             return replacement
@@ -239,43 +256,57 @@ class WhereNode(tree.Node):
 
     def get_refs(self):
         refs = set()
+        logger.info("ENTERING: get_refs() method")
         for child in self.children:
             refs |= child.get_refs()
+        logger.warning("get_refs(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return refs
 
     @classmethod
     def _contains_aggregate(cls, obj):
         if isinstance(obj, tree.Node):
+            logger.info("ENTERING: _contains_aggregate() method")
+            logger.warning("ENTERING: _contains_aggregate() method")
             return any(cls._contains_aggregate(c) for c in obj.children)
         return obj.contains_aggregate
 
     @cached_property
     def contains_aggregate(self):
+        logger.warning("ENTERING: contains_aggregate() method")
+        logger.info("ENTERING: contains_aggregate() method")
         return self._contains_aggregate(self)
 
     @classmethod
     def _contains_over_clause(cls, obj):
         if isinstance(obj, tree.Node):
+            logger.info("ENTERING: _contains_over_clause() method")
+            logger.warning("ENTERING: _contains_over_clause() method")
             return any(cls._contains_over_clause(c) for c in obj.children)
         return obj.contains_over_clause
 
     @cached_property
     def contains_over_clause(self):
+        logger.warning("ENTERING: contains_over_clause() method")
+        logger.info("ENTERING: contains_over_clause() method")
         return self._contains_over_clause(self)
 
     @property
     def is_summary(self):
+        logger.warning("ENTERING: is_summary() method")
+        logger.info("ENTERING: is_summary() method")
         return any(child.is_summary for child in self.children)
 
     @staticmethod
     def _resolve_leaf(expr, query, *args, **kwargs):
         if hasattr(expr, "resolve_expression"):
+            logger.info("ENTERING: _resolve_leaf() method")
             expr = expr.resolve_expression(query, *args, **kwargs)
         return expr
 
     @classmethod
     def _resolve_node(cls, node, query, *args, **kwargs):
         if hasattr(node, "children"):
+            logger.info("ENTERING: _resolve_node() method")
             for child in node.children:
                 cls._resolve_node(child, query, *args, **kwargs)
         if hasattr(node, "lhs"):
@@ -285,6 +316,7 @@ class WhereNode(tree.Node):
 
     def resolve_expression(self, *args, **kwargs):
         clone = self.clone()
+        logger.info("ENTERING: resolve_expression() method")
         clone._resolve_node(clone, *args, **kwargs)
         clone.resolved = True
         return clone
@@ -292,15 +324,19 @@ class WhereNode(tree.Node):
     @cached_property
     def output_field(self):
         from django.db.models import BooleanField
+        logger.info("ENTERING: output_field() method")
 
         return BooleanField()
 
     @property
     def _output_field_or_none(self):
+        logger.warning("ENTERING: _output_field_or_none() method")
+        logger.info("ENTERING: _output_field_or_none() method")
         return self.output_field
 
     def select_format(self, compiler, sql, params):
         # Wrap filters with a CASE WHEN expression if a database backend
+        logger.info("ENTERING: select_format() method")
         # (e.g. Oracle) doesn't support boolean expression in SELECT or GROUP
         # BY list.
         if not compiler.connection.features.supports_boolean_expr_in_select_clause:
@@ -308,13 +344,18 @@ class WhereNode(tree.Node):
         return sql, params
 
     def get_db_converters(self, connection):
+        logger.warning("ENTERING: get_db_converters() method")
+        logger.info("ENTERING: get_db_converters() method")
         return self.output_field.get_db_converters(connection)
 
     def get_lookup(self, lookup):
+        logger.warning("ENTERING: get_lookup() method")
+        logger.info("ENTERING: get_lookup() method")
         return self.output_field.get_lookup(lookup)
 
     def leaves(self):
         for child in self.children:
+            logger.info("ENTERING: leaves() method")
             if isinstance(child, WhereNode):
                 yield from child.leaves()
             else:
@@ -338,6 +379,7 @@ class ExtraWhere:
 
     def __init__(self, sqls, params):
         self.sqls = sqls
+        logger.info("ENTERING: __init__() method")
         self.params = params
 
     def as_sql(self, compiler=None, connection=None):

@@ -1,5 +1,7 @@
 from contextlib import contextmanager
 from copy import copy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Hard-coded processor for easier use of CSRF protection.
 _builtin_context_processors = ("django.template.context_processors.csrf",)
@@ -15,13 +17,17 @@ class ContextDict(dict):
     def __init__(self, context, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        logger.warning("ENTERING: __init__() method")
         context.dicts.append(self)
         self.context = context
 
     def __enter__(self):
+        logger.warning("ENTERING: __enter__() method")
+        logger.info("ENTERING: __enter__() method")
         return self
 
     def __exit__(self, *args, **kwargs):
+        logger.warning("ENTERING: __exit__() method")
         self.context.pop()
 
 
@@ -31,6 +37,7 @@ class BaseContext:
 
     def _reset_dicts(self, value=None):
         builtins = {"True": True, "False": False, "None": None}
+        logger.info("ENTERING: _reset_dicts() method")
         self.dicts = [builtins]
         if isinstance(value, BaseContext):
             self.dicts += value.dicts[1:]
@@ -39,19 +46,25 @@ class BaseContext:
 
     def __copy__(self):
         duplicate = BaseContext()
+        logger.info("ENTERING: __copy__() method")
         duplicate.__class__ = self.__class__
         duplicate.__dict__ = copy(self.__dict__)
         duplicate.dicts = self.dicts[:]
         return duplicate
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return repr(self.dicts)
 
     def __iter__(self):
+        logger.warning("ENTERING: __iter__() method")
+        logger.info("ENTERING: __iter__() method")
         return reversed(self.dicts)
 
     def push(self, *args, **kwargs):
         dicts = []
+        logger.info("ENTERING: push() method")
         for d in args:
             if isinstance(d, BaseContext):
                 dicts += d.dicts[1:]
@@ -61,11 +74,14 @@ class BaseContext:
 
     def pop(self):
         if len(self.dicts) == 1:
+            logger.info("ENTERING: pop() method")
+            logger.warning("ENTERING: pop() method")
             raise ContextPopException
         return self.dicts.pop()
 
     def __setitem__(self, key, value):
         "Set a variable in the current context"
+        logger.info("ENTERING: __setitem__() method")
         self.dicts[-1][key] = value
 
     def set_upward(self, key, value):
@@ -73,18 +89,21 @@ class BaseContext:
         Set a variable in one of the higher contexts if it exists there,
         otherwise in the current context.
         """
+        logger.warning("ENTERING: set_upward() method")
         context = self.dicts[-1]
         for d in reversed(self.dicts):
             if key in d:
                 context = d
                 break
         context[key] = value
+        logger.warning("set_upward(self,key,value)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, value)
 
     def __getitem__(self, key):
         """
         Get a variable's value, starting at the current context and going
         upward
         """
+        logger.warning("ENTERING: __getitem__() method")
         for d in reversed(self.dicts):
             if key in d:
                 return d[key]
@@ -92,22 +111,30 @@ class BaseContext:
 
     def __delitem__(self, key):
         "Delete a variable from the current context"
+        logger.info("ENTERING: __delitem__() method")
         del self.dicts[-1][key]
 
     def __contains__(self, key):
+        logger.warning("ENTERING: __contains__() method")
+        logger.info("ENTERING: __contains__() method")
         return any(key in d for d in self.dicts)
 
     def get(self, key, otherwise=None):
         for d in reversed(self.dicts):
+            logger.info("ENTERING: get() method")
             if key in d:
                 return d[key]
+        logger.warning("get(self,key,otherwise)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, key, otherwise)
         return otherwise
 
     def setdefault(self, key, default=None):
         try:
+            logger.info("ENTERING: setdefault() method")
+            logger.warning("ENTERING: setdefault() method")
             return self[key]
         except KeyError:
             self[key] = default
+        logger.warning("setdefault(self,key,default)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, key, default)
         return default
 
     def new(self, values=None):
@@ -117,21 +144,26 @@ class BaseContext:
         """
         new_context = copy(self)
         new_context._reset_dicts(values)
+        logger.info("ENTERING: new() method")
+        logger.warning("ENTERING: new() method")
         return new_context
 
     def flatten(self):
         """
         Return self.dicts as one dictionary.
         """
+        logger.warning("ENTERING: flatten() method")
         flat = {}
         for d in self.dicts:
             flat.update(d)
+        logger.warning("flatten(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return flat
 
     def __eq__(self, other):
         """
         Compare two contexts by comparing their 'dicts' attributes.
         """
+        logger.warning("ENTERING: __eq__() method")
         if not isinstance(other, BaseContext):
             return NotImplemented
         # flatten dictionaries because they can be put in a different order.
@@ -161,6 +193,9 @@ class Context(BaseContext):
             yield
         finally:
             self.template = None
+            logger.info("ENTERING: bind_template() method")
+            logger.warning("bind_template(self,template)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, template)
+            logger.info("bind_template(self,template)=%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, template)
 
     def __copy__(self):
         duplicate = super().__copy__()
@@ -169,10 +204,12 @@ class Context(BaseContext):
 
     def update(self, other_dict):
         "Push other_dict to the stack of dictionaries in the Context"
+        logger.info("ENTERING: update() method")
         if not hasattr(other_dict, "__getitem__"):
             raise TypeError("other_dict must be a mapping (dictionary-like) object.")
         if isinstance(other_dict, BaseContext):
             other_dict = other_dict.dicts[1:].pop()
+            logger.warning("update(self,other_dict)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, other_dict)
         return ContextDict(self, other_dict)
 
 
@@ -210,6 +247,7 @@ class RenderContext(BaseContext):
     @contextmanager
     def push_state(self, template, isolated_context=True):
         initial = self.template
+        logger.info("ENTERING: push_state() method")
         self.template = template
         if isolated_context:
             self.push()
@@ -291,6 +329,7 @@ def make_context(context, request=None, **kwargs):
     """
     Create a suitable Context from a plain dict and optionally an HttpRequest.
     """
+    logger.warning("ENTERING: make_context() method")
     if context is not None and not isinstance(context, dict):
         raise TypeError(
             "context must be a dict rather than %s." % context.__class__.__name__

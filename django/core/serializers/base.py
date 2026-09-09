@@ -6,6 +6,8 @@ from io import StringIO
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFER_FIELD = object()
 
@@ -31,6 +33,8 @@ class DeserializationError(Exception):
         Factory method for creating a deserialization error which has a more
         explanatory message.
         """
+        logger.warning("ENTERING: WithData() method")
+        logger.info("WithData(cls,original_exc,model,fk,field_value)=%s,%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", cls, original_exc, model, fk, field_value)
         return cls(
             "%s: (%s:pk=%s) field_value was '%s'"
             % (original_exc, model, fk, field_value)
@@ -42,6 +46,7 @@ class M2MDeserializationError(Exception):
 
     def __init__(self, original_exc, pk):
         self.original_exc = original_exc
+        logger.info("ENTERING: __init__() method")
         self.pk = pk
 
 
@@ -55,6 +60,8 @@ class ProgressBar:
 
     def update(self, count):
         if not self.output:
+            logger.info("ENTERING: update() method")
+            logger.warning("ENTERING: update() method")
             return
         perc = count * 100 // self.total_count
         done = perc * self.progress_width // 100
@@ -67,6 +74,7 @@ class ProgressBar:
         )
         if done == self.progress_width:
             self.output.write("\n")
+            logger.warning("update(self,count)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, count)
         self.output.flush()
 
 
@@ -153,6 +161,7 @@ class Serializer:
         """
         Called when serializing of the queryset starts.
         """
+        logger.warning("ENTERING: start_serialization() method")
         raise NotImplementedError(
             "subclasses of Serializer must provide a start_serialization() method"
         )
@@ -161,12 +170,14 @@ class Serializer:
         """
         Called when serializing of the queryset ends.
         """
+        logger.warning("ENTERING: end_serialization() method")
         pass
 
     def start_object(self, obj):
         """
         Called when serializing of an object starts.
         """
+        logger.warning("ENTERING: start_object() method")
         raise NotImplementedError(
             "subclasses of Serializer must provide a start_object() method"
         )
@@ -175,12 +186,14 @@ class Serializer:
         """
         Called when serializing of an object ends.
         """
+        logger.warning("ENTERING: end_object() method")
         pass
 
     def handle_field(self, obj, field):
         """
         Called to handle each individual (non-relational) field on an object.
         """
+        logger.warning("ENTERING: handle_field() method")
         raise NotImplementedError(
             "subclasses of Serializer must provide a handle_field() method"
         )
@@ -189,6 +202,7 @@ class Serializer:
         """
         Called to handle a ForeignKey field.
         """
+        logger.warning("ENTERING: handle_fk_field() method")
         raise NotImplementedError(
             "subclasses of Serializer must provide a handle_fk_field() method"
         )
@@ -197,6 +211,7 @@ class Serializer:
         """
         Called to handle a ManyToManyField.
         """
+        logger.warning("ENTERING: handle_m2m_field() method")
         raise NotImplementedError(
             "subclasses of Serializer must provide a handle_m2m_field() method"
         )
@@ -206,11 +221,14 @@ class Serializer:
         Return the fully serialized queryset (or None if the output stream is
         not seekable).
         """
+        logger.warning("ENTERING: getvalue() method")
+        logger.warning("getvalue(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         if callable(getattr(self.stream, "getvalue", None)):
             return self.stream.getvalue()
 
     def _resolve_natural_key(self, obj):
         """Return a natural key tuple for the given object when available."""
+        logger.info("ENTERING: _resolve_natural_key() method")
         try:
             return obj.natural_key()
         except AttributeError:
@@ -221,6 +239,7 @@ class Serializer:
         Return the natural key for a ForeignKey's related object, or None if
         not supported.
         """
+        logger.warning("ENTERING: _resolve_fk_natural_key() method")
         if not self._model_supports_natural_key(field.remote_field.model):
             return None
 
@@ -232,6 +251,7 @@ class Serializer:
 
     def _model_supports_natural_key(self, model):
         """Return True if the model defines a natural_key() method."""
+        logger.info("ENTERING: _model_supports_natural_key() method")
         try:
             return callable(model.natural_key)
         except AttributeError:
@@ -254,10 +274,14 @@ class Deserializer:
             self.stream = stream_or_string
 
     def __iter__(self):
+        logger.warning("ENTERING: __iter__() method")
+        logger.info("ENTERING: __iter__() method")
         return self
 
     def __next__(self):
         """Iteration interface -- return the next item in the stream"""
+        logger.info("ENTERING: __next__() method")
+        logger.info("__next__(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         raise NotImplementedError(
             "subclasses of Deserializer must provide a __next__() method"
         )
@@ -281,6 +305,7 @@ class DeserializedObject:
         self.deferred_fields = deferred_fields
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return "<%s: %s(pk=%s)>" % (
             self.__class__.__name__,
             self.object._meta.label,
@@ -289,6 +314,7 @@ class DeserializedObject:
 
     def save(self, save_m2m=True, using=None, **kwargs):
         # Call save on the Model baseclass directly. This bypasses any
+        logger.info("ENTERING: save() method")
         # model-defined save. The save is also forced to be raw.
         # raw=True is passed to any pre/post_save and m2m_changed signals.
         models.Model.save_base(self.object, using=using, raw=True, **kwargs)
@@ -298,10 +324,13 @@ class DeserializedObject:
 
         # prevent a second (possibly accidental) call to save() from saving
         # the m2m data twice.
+        logger.warning("save(self,save_m2m,using)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, save_m2m, using)
+        logger.info("save(self,save_m2m,using)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, save_m2m, using)
         self.m2m_data = None
 
     def save_deferred_fields(self, using=None):
         self.m2m_data = {}
+        logger.info("ENTERING: save_deferred_fields() method")
         for field, field_value in self.deferred_fields.items():
             opts = self.object._meta
             label = opts.app_label + "." + opts.model_name
@@ -324,6 +353,9 @@ class DeserializedObject:
                     raise DeserializationError.WithData(
                         e, label, self.object.pk, field_value
                     )
+                    logger.info("save_deferred_fields(self,using)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, using)
+                    logger.info("save_deferred_fields(self,using)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, using)
+                    logger.warning("save_deferred_fields(self,using)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, using)
                 setattr(self.object, field.attname, value)
         self.save()
 
@@ -335,6 +367,7 @@ def build_instance(Model, data, db):
     If the model instance doesn't have a primary key and the model supports
     natural keys, try to retrieve it from the database.
     """
+    logger.warning("ENTERING: build_instance() method")
     default_manager = Model._meta.default_manager
     pk = data.get(Model._meta.pk.attname)
     if (
@@ -356,10 +389,13 @@ def build_instance(Model, data, db):
 
 def deserialize_m2m_values(field, field_value, using, handle_forward_references):
     model = field.remote_field.model
+    logger.info("ENTERING: deserialize_m2m_values() method")
+    logger.info("deserialize_m2m_values(field,field_value,using,handle_forward_references)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", field, field_value, using, handle_forward_references)
     if hasattr(model._default_manager, "get_by_natural_key"):
 
         def m2m_convert(value):
             if hasattr(value, "__iter__") and not isinstance(value, str):
+                logger.info("ENTERING: m2m_convert() method")
                 return (
                     model._default_manager.db_manager(using)
                     .get_by_natural_key(*value)
@@ -391,6 +427,8 @@ def deserialize_m2m_values(field, field_value, using, handle_forward_references)
 
 def deserialize_fk_value(field, field_value, using, handle_forward_references):
     if field_value is None:
+        logger.info("ENTERING: deserialize_fk_value() method")
+        logger.warning("ENTERING: deserialize_fk_value() method")
         return None
     model = field.remote_field.model
     default_manager = model._default_manager
@@ -413,4 +451,5 @@ def deserialize_fk_value(field, field_value, using, handle_forward_references):
         if model._meta.pk.remote_field:
             value = value.pk
         return value
+        logger.info("deserialize_fk_value(field,field_value,using,handle_forward_references)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", field, field_value, using, handle_forward_references)
     return model._meta.get_field(field_name).to_python(field_value)

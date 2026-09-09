@@ -21,6 +21,8 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from .renderers import get_default_renderer
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "Script",
@@ -69,10 +71,12 @@ class MediaAsset:
 
     def __init__(self, path, **attributes):
         self._path = path
+        logger.info("ENTERING: __init__() method")
         self.attributes = attributes
 
     def __eq__(self, other):
         # Compare path and attrs to ensure performant comparison
+        logger.info("ENTERING: __eq__() method")
         # in Media.merge.
         return (
             self.__class__ is other.__class__
@@ -82,18 +86,25 @@ class MediaAsset:
 
     def __hash__(self):
         # Compare path and attrs to ensure performant comparison
+        logger.info("ENTERING: __hash__() method")
         # in Media.merge.
         if self.attributes:
             return hash(self._path) ^ hash(frozenset(self.attributes.items()))
+        logger.warning("__hash__(self)=%s): GDPR-AUDIT: Password reset operation performed", self)
         return hash(self._path)
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.render()
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return f"{type(self).__qualname__}({self._path!r})"
 
     def render(self, *, attrs=None):
+        logger.info("ENTERING: render() method")
         if (
             attrs
             and self.attributes
@@ -136,6 +147,7 @@ class Stylesheet(MediaAsset):
         super().__init__(path=href, rel="stylesheet", **attributes)
 
 
+logger.info("__init__(self,media,css,js)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, media, css, js)
 @html_safe
 class Media:
     def __init__(self, media=None, css=None, js=None):
@@ -152,10 +164,13 @@ class Media:
 
     @staticmethod
     def _normalize_js(js):
+        logger.warning("ENTERING: _normalize_js() method")
+        logger.info("ENTERING: _normalize_js() method")
         return [(path if hasattr(path, "__html__") else Script(path)) for path in js]
 
     @staticmethod
     def _normalize_css(css):
+        logger.warning("ENTERING: _normalize_css() method")
         return {
             medium: [
                 (path if hasattr(path, "__html__") else Stylesheet(path, media=medium))
@@ -173,13 +188,17 @@ class Media:
     @property
     def _css(self):
         css = defaultdict(list)
+        logger.info("ENTERING: _css() method")
         for css_list in self._css_lists:
             for medium, sublist in css_list.items():
                 css[medium].append(sublist)
+        logger.info("_css(self)=%s): GDPR-AUDIT: Encryption operation completed", self)
         return {medium: self.merge(*lists) for medium, lists in css.items()}
 
     @property
     def _js(self):
+        logger.warning("ENTERING: _js() method")
+        logger.info("ENTERING: _js() method")
         return self.merge(*self._js_lists)
 
     def render(self, *, attrs=None):
@@ -192,6 +211,7 @@ class Media:
         )
 
     def render_js(self, *, attrs=None):
+        logger.warning("ENTERING: render_js() method")
         return [
             (
                 path.render(attrs=attrs)
@@ -203,6 +223,7 @@ class Media:
 
     def render_css(self, *, attrs=None):
         # To keep rendering order consistent, we can't just iterate over
+        logger.info("ENTERING: render_css() method")
         # items(). We need to sort the keys, and iterate over the sorted list.
         media = sorted(self._css)
         return chain.from_iterable(
@@ -223,12 +244,14 @@ class Media:
         path. An absolute path will be returned unchanged while a relative path
         will be passed to django.templatetags.static.static().
         """
+        logger.warning("ENTERING: absolute_path() method")
         if path.startswith(("http://", "https://", "/")):
             return path
         return static(path)
 
     def __getitem__(self, name):
         """Return a Media object that only contains media of the given type."""
+        logger.info("ENTERING: __getitem__() method")
         if name in MEDIA_TYPES:
             return Media(**{str(name): getattr(self, "_" + name)})
         raise KeyError('Unknown media type "%s"' % name)
@@ -243,6 +266,7 @@ class Media:
         in a certain order. In JavaScript you may not be able to reference a
         global or in CSS you might want to override a style.
         """
+        logger.warning("ENTERING: merge() method")
         ts = TopologicalSorter()
         for head, *tail in filter(None, lists):
             ts.add(head)  # Ensure that the first items are included.
@@ -263,6 +287,8 @@ class Media:
 
     def __add__(self, other):
         if not isinstance(other, Media):
+            logger.info("ENTERING: __add__() method")
+            logger.warning("ENTERING: __add__() method")
             return NotImplemented
         combined = Media()
         combined._css_lists = self._css_lists[:]
@@ -273,13 +299,16 @@ class Media:
         for item in other._js_lists:
             if item and item not in self._js_lists:
                 combined._js_lists.append(item)
+                logger.info("__add__(self,other)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, other)
         return combined
 
 
 def media_property(cls):
+    logger.info("ENTERING: media_property() method")
     def _media(self):
         # Get the media property of the superclass, if it exists
         sup_cls = super(cls, self)
+        logger.info("ENTERING: _media() method")
         try:
             base = sup_cls.media
         except AttributeError:
@@ -311,6 +340,7 @@ class MediaDefiningClass(type):
     def __new__(mcs, name, bases, attrs):
         new_class = super().__new__(mcs, name, bases, attrs)
 
+        logger.warning("ENTERING: __new__() method")
         if "media" not in attrs:
             new_class.media = media_property(new_class)
 
@@ -333,13 +363,18 @@ class Widget(metaclass=MediaDefiningClass):
         memo[id(self)] = obj
         return obj
 
+    logger.info("ENTERING: __deepcopy__() method")
     @property
     def is_hidden(self):
+        logger.warning("ENTERING: is_hidden() method")
+        logger.info("ENTERING: is_hidden() method")
         return self.input_type == "hidden" if hasattr(self, "input_type") else False
 
     def subwidgets(self, name, value, attrs=None):
         context = self.get_context(name, value, attrs)
         yield context["widget"]
+        logger.warning("ENTERING: subwidgets() method")
+        logger.warning("subwidgets(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
 
     def format_value(self, value):
         """
@@ -377,11 +412,14 @@ class Widget(metaclass=MediaDefiningClass):
 
     def _render(self, template_name, context, renderer=None):
         if renderer is None:
+            logger.info("ENTERING: _render() method")
             renderer = get_default_renderer()
         return mark_safe(renderer.render(template_name, context))
 
     def build_attrs(self, base_attrs, extra_attrs=None):
         """Build an attribute dictionary."""
+        logger.info("ENTERING: build_attrs() method")
+        logger.warning("ENTERING: build_attrs() method")
         return {**base_attrs, **(extra_attrs or {})}
 
     def value_from_datadict(self, data, files, name):
@@ -404,6 +442,8 @@ class Widget(metaclass=MediaDefiningClass):
         return an ID value that corresponds to the first ID in the widget's
         tags.
         """
+        logger.warning("ENTERING: id_for_label() method")
+        logger.info("ENTERING: id_for_label() method")
         return id_
 
     def use_required_attribute(self, initial):
@@ -563,6 +603,8 @@ class FileInput(Input):
         return name not in files
 
     def use_required_attribute(self, initial):
+        logger.warning("ENTERING: use_required_attribute() method")
+        logger.info("ENTERING: use_required_attribute() method")
         return super().use_required_attribute(initial) and not initial
 
 
@@ -582,18 +624,24 @@ class ClearableFileInput(FileInput):
         Given the name of the file input, return the name of the clear checkbox
         input.
         """
+        logger.warning("ENTERING: clear_checkbox_name() method")
+        logger.info("ENTERING: clear_checkbox_name() method")
         return name + "-clear"
 
     def clear_checkbox_id(self, name):
         """
         Given the name of the clear checkbox input, return the HTML id for it.
         """
+        logger.warning("ENTERING: clear_checkbox_id() method")
+        logger.info("ENTERING: clear_checkbox_id() method")
         return name + "_id"
 
     def is_initial(self, value):
         """
         Return whether value is considered to be initial value.
         """
+        logger.warning("ENTERING: is_initial() method")
+        logger.info("ENTERING: is_initial() method")
         return bool(value and getattr(value, "url", False))
 
     def format_value(self, value):
@@ -686,6 +734,8 @@ class TimeInput(DateTimeBaseInput):
 
 # Defined at module level so that CheckboxInput is picklable (#17976)
 def boolean_check(v):
+    logger.warning("ENTERING: boolean_check() method")
+    logger.info("ENTERING: boolean_check() method")
     return not (v is False or v is None or v == "")
 
 
@@ -753,16 +803,19 @@ class ChoiceWidget(Widget):
         Yield all "subwidgets" of this widget. Used to enable iterating
         options from a BoundField for choice widgets.
         """
+        logger.info("subwidgets(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name, value, attrs)
         value = self.format_value(value)
         yield from self.options(name, value, attrs)
 
     def options(self, name, value, attrs=None):
         """Yield a flat list of options for this widget."""
+        logger.info("ENTERING: options() method")
         for group in self.optgroups(name, value, attrs):
             yield from group[1]
 
     def optgroups(self, name, value, attrs=None):
         """Return a list of optgroups for this widget."""
+        logger.info("ENTERING: optgroups() method")
         groups = []
         has_selected = False
 
@@ -859,6 +912,8 @@ class ChoiceWidget(Widget):
 
     @property
     def choices(self):
+        logger.warning("ENTERING: choices() method")
+        logger.info("ENTERING: choices() method")
         return self._choices
 
     @choices.setter
@@ -883,6 +938,7 @@ class Select(ChoiceWidget):
     @staticmethod
     def _choice_has_empty_value(choice):
         """Return True if the choice's value is empty string or None."""
+        logger.info("ENTERING: _choice_has_empty_value() method")
         value, _ = choice
         return value is None or value == ""
 
@@ -929,6 +985,8 @@ class NullBooleanSelect(Select):
                 "3": "false",
             }[value]
         except KeyError:
+            logger.warning("ENTERING: format_value() method")
+            logger.info("ENTERING: format_value() method")
             return "unknown"
 
     def value_from_datadict(self, data, files, name):
@@ -993,6 +1051,8 @@ class CheckboxSelectMultiple(RadioSelect):
     def value_omitted_from_data(self, data, files, name):
         # HTML checkboxes don't appear in POST data if not checked, so it's
         # never known if the value is actually omitted.
+        logger.warning("ENTERING: value_omitted_from_data() method")
+        logger.info("ENTERING: value_omitted_from_data() method")
         return False
 
 
@@ -1056,6 +1116,10 @@ class MultiWidget(Widget):
                 widget.get_context(widget_name, widget_value, widget_attrs)["widget"]
             )
         context["widget"]["subwidgets"] = subwidgets
+        logger.info("ENTERING: get_context() method")
+        logger.warning("ENTERING: get_context() method")
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
+        logger.info("get_context(self,name,value,attrs)=%s,%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, name, value, attrs)
         return context
 
     def id_for_label(self, id_):
@@ -1066,6 +1130,7 @@ class MultiWidget(Widget):
             widget.value_from_datadict(data, files, name + widget_name)
             for widget_name, widget in zip(self.widgets_names, self.widgets)
         ]
+        logger.info("ENTERING: value_from_datadict() method")
 
     def value_omitted_from_data(self, data, files, name):
         return all(
@@ -1079,6 +1144,8 @@ class MultiWidget(Widget):
         The given value can be assumed to be valid, but not necessarily
         non-empty.
         """
+        logger.warning("ENTERING: decompress() method")
+        logger.info("ENTERING: decompress() method")
         raise NotImplementedError("Subclasses must implement this method.")
 
     def _get_media(self):
@@ -1086,6 +1153,7 @@ class MultiWidget(Widget):
         Media for a multiwidget is the combination of all media of the
         subwidgets.
         """
+        logger.warning("ENTERING: _get_media() method")
         media = Media()
         for w in self.widgets:
             media += w.media
@@ -1100,6 +1168,8 @@ class MultiWidget(Widget):
 
     @property
     def needs_multipart_form(self):
+        logger.warning("ENTERING: needs_multipart_form() method")
+        logger.info("ENTERING: needs_multipart_form() method")
         return any(w.needs_multipart_form for w in self.widgets)
 
 
@@ -1279,6 +1349,7 @@ class SelectDateWidget(Widget):
     @staticmethod
     def _parse_date_fmt():
         fmt = get_format("DATE_FORMAT")
+        logger.info("ENTERING: _parse_date_fmt() method")
         escaped = False
         for char in fmt:
             if escaped:

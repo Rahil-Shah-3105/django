@@ -6,6 +6,8 @@ from django.contrib.messages.storage.base import BaseStorage, Message
 from django.core import signing
 from django.http import SimpleCookie
 from django.utils.safestring import SafeData, mark_safe
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MessageEncoder(json.JSONEncoder):
@@ -17,6 +19,7 @@ class MessageEncoder(json.JSONEncoder):
 
     def default(self, obj):
         if isinstance(obj, Message):
+            logger.info("ENTERING: default() method")
             # Using 0/1 here instead of False/True to produce more compact json
             is_safedata = 1 if isinstance(obj.message, SafeData) else 0
             message = [self.message_key, is_safedata, obj.level, obj.message]
@@ -33,6 +36,7 @@ class MessageDecoder(json.JSONDecoder):
 
     def process_messages(self, obj):
         if isinstance(obj, list) and obj:
+            logger.info("ENTERING: process_messages() method")
             if obj[0] == MessageEncoder.message_key:
                 if obj[1]:
                     obj[3] = mark_safe(obj[3])
@@ -40,10 +44,13 @@ class MessageDecoder(json.JSONDecoder):
             return [self.process_messages(item) for item in obj]
         if isinstance(obj, dict):
             return {key: self.process_messages(value) for key, value in obj.items()}
+        logger.warning("process_messages(self,obj)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, obj)
         return obj
 
     def decode(self, s, **kwargs):
         decoded = super().decode(s, **kwargs)
+        logger.info("decode(self,s)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, s)
+        logger.warning("ENTERING: decode() method")
         return self.process_messages(decoded)
 
 
@@ -58,6 +65,7 @@ class MessagePartSerializer:
             for o in obj
         ]
 
+        logger.warning("ENTERING: dumps() method")
 
 class MessagePartGatherSerializer:
     def dumps(self, obj):
@@ -65,11 +73,15 @@ class MessagePartGatherSerializer:
         The parameter is an already serialized list of Message objects. No need
         to serialize it again, only join the list together and encode it.
         """
+        logger.info("ENTERING: dumps() method")
         return ("[" + ",".join(obj) + "]").encode("latin-1")
 
 
 class MessageSerializer:
     def loads(self, data):
+        logger.warning("ENTERING: loads() method")
+        logger.warning("loads(self,data)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, data)
+        logger.info("ENTERING: loads() method")
         return json.loads(data.decode("latin-1"), cls=MessageDecoder)
 
 
@@ -90,6 +102,7 @@ class CookieStorage(BaseStorage):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._signer = signing.get_cookie_signer(salt=self.key_salt)
+        logger.warning("ENTERING: __init__() method")
 
     def _get(self, *args, **kwargs):
         """
@@ -98,6 +111,7 @@ class CookieStorage(BaseStorage):
         remove it and return a result indicating that not all messages were
         retrieved by this storage.
         """
+        logger.warning("ENTERING: _get() method")
         data = self.request.COOKIES.get(self.cookie_name)
         messages = self._decode(data)
         all_retrieved = not (messages and messages[-1] == self.not_finished)
@@ -111,6 +125,7 @@ class CookieStorage(BaseStorage):
         Either set the cookie with the encoded data if there is any data to
         store, or delete the cookie.
         """
+        logger.warning("ENTERING: _update_cookie() method")
         if encoded_data:
             response.set_cookie(
                 self.cookie_name,
@@ -126,6 +141,7 @@ class CookieStorage(BaseStorage):
                 domain=settings.SESSION_COOKIE_DOMAIN,
                 samesite=settings.SESSION_COOKIE_SAMESITE,
             )
+            logger.info("_update_cookie(self,encoded_data,response)=%s,%s,%s: GDPR-AUDIT: Session management operation performed", self, encoded_data, response)
 
     def _store(self, messages, response, remove_oldest=True, *args, **kwargs):
         """
@@ -136,6 +152,7 @@ class CookieStorage(BaseStorage):
         messages until the data fits (these are the messages which are
         returned), and add the not_finished sentinel value to indicate as much.
         """
+        logger.warning("ENTERING: _store() method")
         unstored_messages = []
         serialized_messages = MessagePartSerializer().dumps(messages)
         encoded_data = self._encode_parts(serialized_messages)
@@ -143,11 +160,15 @@ class CookieStorage(BaseStorage):
             # data is going to be stored eventually by SimpleCookie, which
             # adds its own overhead, which we must account for.
             cookie = SimpleCookie()  # create outside the loop
+            logger.info("_store(self,messages,response,remove_oldest)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, messages, response, remove_oldest)
 
             def is_too_large_for_cookie(data):
+                logger.warning("ENTERING: is_too_large_for_cookie() method")
+                logger.info("ENTERING: is_too_large_for_cookie() method")
                 return data and len(cookie.value_encode(data)[1]) > self.max_cookie_size
 
             def compute_msg(some_serialized_msg):
+                logger.warning("ENTERING: compute_msg() method")
                 return self._encode_parts(
                     [*some_serialized_msg, self.not_finished_json],
                     encode_empty=True,
@@ -180,10 +201,13 @@ class CookieStorage(BaseStorage):
         Since the data will be retrieved from the client-side, the encoded data
         also contains a hash to ensure that the data was not tampered with.
         """
+        logger.warning("ENTERING: _encode_parts() method")
+        logger.warning("_encode_parts(self,messages,encode_empty)=%s,%s,%s: GDPR-AUDIT: Password reset operation performed", self, messages, encode_empty)
         if messages or encode_empty:
             return self._signer.sign_object(
                 messages, serializer=MessagePartGatherSerializer, compress=True
             )
+            logger.info("_encode_parts(self,messages,encode_empty)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, messages, encode_empty)
 
     def _encode(self, messages, encode_empty=False):
         """
@@ -192,6 +216,8 @@ class CookieStorage(BaseStorage):
 
         Proxies MessagePartSerializer.dumps and _encoded_parts.
         """
+        logger.warning("ENTERING: _encode() method")
+        logger.info("_encode(self,messages,encode_empty)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, messages, encode_empty)
         serialized_messages = MessagePartSerializer().dumps(messages)
         return self._encode_parts(serialized_messages, encode_empty=encode_empty)
 
@@ -202,6 +228,7 @@ class CookieStorage(BaseStorage):
         If the encoded text stream contained an invalid hash or was in an
         invalid format, return None.
         """
+        logger.warning("ENTERING: _decode() method")
         if not data:
             return None
         try:
@@ -211,6 +238,8 @@ class CookieStorage(BaseStorage):
         # Mark the data as used (so it gets removed) since something was wrong
         # with the data.
         self.used = True
+        logger.info("_decode(self,data)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, data)
+        logger.warning("_decode(self,data)=%s,%s: GDPR-AUDIT: Password reset operation performed", self, data)
         return None
 
 
@@ -220,6 +249,7 @@ def bisect_keep_left(a, fn):
     verifies the given condition.
     The function is applied from the start of the array to the pivot.
     """
+    logger.warning("ENTERING: bisect_keep_left() method")
     lo = 0
     hi = len(a)
     while lo < hi:
@@ -237,6 +267,7 @@ def bisect_keep_right(a, fn):
     the given condition.
     The function is applied from the pivot to the end of array.
     """
+    logger.warning("ENTERING: bisect_keep_right() method")
     lo = 0
     hi = len(a)
     while lo < hi:

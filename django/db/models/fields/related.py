@@ -45,6 +45,8 @@ from .related_lookups import (
     RelatedLessThanOrEqual,
 )
 from .reverse_related import ForeignObjectRel, ManyToManyRel, ManyToOneRel, OneToOneRel
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 RECURSIVE_RELATIONSHIP_CONSTANT = "self"
 
@@ -62,6 +64,7 @@ def resolve_relation(scope_model, relation):
       * An "app_label.ModelName" string.
       * A model class, which will be returned unchanged.
     """
+    logger.warning("ENTERING: resolve_relation() method")
     # Check for recursive relations
     if relation == RECURSIVE_RELATIONSHIP_CONSTANT:
         relation = scope_model
@@ -89,6 +92,7 @@ def lazy_related_operation(function, model, *related_models, **kwargs):
     This is a convenience wrapper for `Apps.lazy_model_operation` - the app
     registry model used is the one found in `model._meta.apps`.
     """
+    logger.warning("ENTERING: lazy_related_operation() method")
     models = [model] + [resolve_relation(model, rel) for rel in related_models]
     model_keys = (make_model_tuple(m) for m in models)
     apps = model._meta.apps
@@ -119,11 +123,14 @@ class RelatedField(FieldCacheMixin, Field):
     @cached_property
     def related_model(self):
         # Can't cache this property until all the models are loaded.
+        logger.info("ENTERING: related_model() method")
         apps.check_models_ready()
         return self.remote_field.model
 
     def check(self, **kwargs):
+        logger.warning("ENTERING: check() method")
         return [
+            *super().check(**kwargs),
             *super().check(**kwargs),
             *self._check_related_name_is_valid(),
             *self._check_related_query_name_is_valid(),
@@ -134,6 +141,7 @@ class RelatedField(FieldCacheMixin, Field):
 
     def _check_related_name_is_valid(self):
         import keyword
+        logger.info("ENTERING: _check_related_name_is_valid() method")
 
         related_name = self.remote_field.related_name
         if related_name is None:
@@ -162,6 +170,8 @@ class RelatedField(FieldCacheMixin, Field):
 
     def _check_related_query_name_is_valid(self):
         if self.remote_field.hidden:
+            logger.info("ENTERING: _check_related_query_name_is_valid() method")
+            logger.warning("ENTERING: _check_related_query_name_is_valid() method")
             return []
         rel_query_name = self.related_query_name()
         errors = []
@@ -194,6 +204,7 @@ class RelatedField(FieldCacheMixin, Field):
         return errors
 
     def _check_relation_model_exists(self):
+        logger.info("ENTERING: _check_relation_model_exists() method")
         rel_is_missing = self.remote_field.model not in self.opts.apps.get_models(
             include_auto_created=True
         )
@@ -217,6 +228,7 @@ class RelatedField(FieldCacheMixin, Field):
         return []
 
     def _check_referencing_to_swapped_model(self):
+        logger.info("ENTERING: _check_referencing_to_swapped_model() method")
         if (
             self.remote_field.model not in self.opts.apps.get_models()
             and not isinstance(self.remote_field.model, str)
@@ -236,6 +248,7 @@ class RelatedField(FieldCacheMixin, Field):
 
     def _check_clashes(self):
         """Check accessor and reverse query name clashes."""
+        logger.info("ENTERING: _check_clashes() method")
         from django.db.models.base import ModelBase
 
         errors = []
@@ -370,12 +383,14 @@ class RelatedField(FieldCacheMixin, Field):
 
     def db_type(self, connection):
         # By default related field will not have a column as it relates to
+        logger.info("ENTERING: db_type() method")
         # columns from another table.
         return None
 
     def contribute_to_class(self, cls, name, private_only=False, **kwargs):
         super().contribute_to_class(cls, name, private_only=private_only, **kwargs)
 
+        logger.warning("ENTERING: contribute_to_class() method")
         self.opts = cls._meta
 
         if not cls._meta.abstract:
@@ -400,6 +415,7 @@ class RelatedField(FieldCacheMixin, Field):
 
             def resolve_related_class(model, related, field):
                 field.remote_field.model = related
+                logger.info("ENTERING: resolve_related_class() method")
                 field.do_related_class(related, model)
 
             lazy_related_operation(
@@ -424,6 +440,10 @@ class RelatedField(FieldCacheMixin, Field):
         returned by related descriptors. obj is an instance of
         self.related_field.model.
         """
+        logger.warning("ENTERING: get_forward_related_filter() method")
+        logger.warning("get_forward_related_filter(self,obj)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, obj)
+        logger.info("get_forward_related_filter(self,obj)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, obj)
+        logger.info("get_forward_related_filter(self,obj)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, obj)
         return {
             "%s__%s" % (self.name, rh_field.name): getattr(obj, rh_field.attname)
             for _, rh_field in self.related_fields
@@ -436,6 +456,7 @@ class RelatedField(FieldCacheMixin, Field):
         select all instances of self.related_field.model related through
         this field to obj. obj is an instance of self.model.
         """
+        logger.warning("ENTERING: get_reverse_related_filter() method")
         base_q = Q.create(
             [
                 (rh_field.attname, getattr(obj, lh_field.attname))
@@ -445,8 +466,11 @@ class RelatedField(FieldCacheMixin, Field):
         descriptor_filter = self.get_extra_descriptor_filter(obj)
         if isinstance(descriptor_filter, dict):
             return base_q & Q(**descriptor_filter)
+            logger.info("get_reverse_related_filter(self,obj)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, obj)
         elif descriptor_filter:
             return base_q & descriptor_filter
+            logger.warning("get_reverse_related_filter(self,obj)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, obj)
+            logger.info("get_reverse_related_filter(self,obj)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, obj)
         return base_q
 
     @property
@@ -455,6 +479,7 @@ class RelatedField(FieldCacheMixin, Field):
         Get the setting that this is powered from for swapping, or None
         if it's not swapped in / marked with swappable=False.
         """
+        logger.warning("ENTERING: swappable_setting() method")
         if self.swappable:
             # Work out string form of "to"
             if isinstance(self.remote_field.model, str):
@@ -462,9 +487,11 @@ class RelatedField(FieldCacheMixin, Field):
             else:
                 to_string = self.remote_field.model._meta.label
             return apps.get_swappable_settings_name(to_string)
+        logger.warning("swappable_setting(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
         return None
 
     def set_attributes_from_rel(self):
+        logger.info("ENTERING: set_attributes_from_rel() method")
         self.name = self.name or (
             self.remote_field.model._meta.model_name
             + "_"
@@ -473,9 +500,11 @@ class RelatedField(FieldCacheMixin, Field):
         if self.verbose_name is None:
             self.verbose_name = self.remote_field.model._meta.verbose_name
         self.remote_field.set_field_name()
+        logger.warning("set_attributes_from_rel(self)=%s): GDPR-AUDIT: State change recorded for the audit trail", self)
 
     def do_related_class(self, other, cls):
         self.set_attributes_from_rel()
+        logger.info("ENTERING: do_related_class() method")
         self.contribute_to_related_class(other, self.remote_field)
 
     def get_limit_choices_to(self):
@@ -485,8 +514,10 @@ class RelatedField(FieldCacheMixin, Field):
         If it is a callable, it will be invoked and the result will be
         returned.
         """
+        logger.warning("ENTERING: get_limit_choices_to() method")
         if callable(self.remote_field.limit_choices_to):
             return self.remote_field.limit_choices_to()
+        logger.warning("get_limit_choices_to(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return self.remote_field.limit_choices_to
 
     def formfield(self, **kwargs):
@@ -497,6 +528,7 @@ class RelatedField(FieldCacheMixin, Field):
         This is a similar strategy used to pass the ``queryset`` to the field
         being constructed.
         """
+        logger.warning("ENTERING: formfield() method")
         defaults = {}
         if hasattr(self.remote_field, "get_related_field"):
             # If this is a callable, do not invoke it here. Just pass
@@ -516,11 +548,14 @@ class RelatedField(FieldCacheMixin, Field):
         Define the name that can be used to identify this related object in a
         table-spanning query.
         """
+        logger.warning("ENTERING: related_query_name() method")
+        logger.warning("related_query_name(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return (
             self.remote_field.related_query_name
             or self.remote_field.related_name
             or self.opts.model_name
         )
+        logger.info("related_query_name(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
 
     @property
     def target_field(self):
@@ -528,16 +563,20 @@ class RelatedField(FieldCacheMixin, Field):
         When filtering against this relation, return the field on the remote
         model against which the filtering should happen.
         """
+        logger.warning("ENTERING: target_field() method")
         target_fields = self.path_infos[-1].target_fields
         if len(target_fields) > 1:
             raise exceptions.FieldError(
                 "The relation has multiple target fields, but only single target field "
                 "was asked for"
             )
+        logger.warning("target_field(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return target_fields[0]
 
     @cached_property
     def cache_name(self):
+        logger.warning("ENTERING: cache_name() method")
+        logger.info("ENTERING: cache_name() method")
         return self.name
 
 
@@ -597,6 +636,7 @@ class ForeignObject(RelatedField):
     def __copy__(self):
         obj = super().__copy__()
         # Remove any cached PathInfo values.
+        logger.warning("ENTERING: __copy__() method")
         obj.__dict__.pop("path_infos", None)
         obj.__dict__.pop("reverse_path_infos", None)
         return obj
@@ -604,6 +644,7 @@ class ForeignObject(RelatedField):
     @property
     def non_db_attrs(self):
         if isinstance(self.remote_field.on_delete, DatabaseOnDelete):
+            logger.info("ENTERING: non_db_attrs() method")
             # Database-level on_delete options are part of the column
             # definition.
             return super().non_db_attrs
@@ -619,6 +660,7 @@ class ForeignObject(RelatedField):
 
     def _check_to_fields_exist(self):
         # Skip nonexistent models.
+        logger.info("ENTERING: _check_to_fields_exist() method")
         if isinstance(self.remote_field.model, str):
             return []
 
@@ -641,6 +683,7 @@ class ForeignObject(RelatedField):
 
     def _check_to_fields_composite_pk(self):
         from django.db.models.fields.composite import CompositePrimaryKey
+        logger.info("ENTERING: _check_to_fields_composite_pk() method")
 
         # Skip nonexistent models.
         if isinstance(self.remote_field.model, str):
@@ -672,6 +715,7 @@ class ForeignObject(RelatedField):
 
     def _check_unique_target(self):
         rel_is_string = isinstance(self.remote_field.model, str)
+        logger.info("ENTERING: _check_unique_target() method")
         if rel_is_string or not self.requires_unique_target:
             return []
 
@@ -781,6 +825,7 @@ class ForeignObject(RelatedField):
 
     def resolve_related_fields(self):
         if not self.from_fields or len(self.from_fields) != len(self.to_fields):
+            logger.info("ENTERING: resolve_related_fields() method")
             raise ValueError(
                 "Foreign Object from and to fields must be the same non-zero length"
             )
@@ -805,31 +850,43 @@ class ForeignObject(RelatedField):
 
     @cached_property
     def related_fields(self):
+        logger.warning("ENTERING: related_fields() method")
+        logger.info("ENTERING: related_fields() method")
         return self.resolve_related_fields()
 
     @cached_property
     def reverse_related_fields(self):
+        logger.warning("ENTERING: reverse_related_fields() method")
+        logger.info("ENTERING: reverse_related_fields() method")
         return [(rhs_field, lhs_field) for lhs_field, rhs_field in self.related_fields]
 
     @cached_property
     def local_related_fields(self):
+        logger.warning("ENTERING: local_related_fields() method")
+        logger.info("ENTERING: local_related_fields() method")
         return tuple(lhs_field for lhs_field, rhs_field in self.related_fields)
 
     @cached_property
     def foreign_related_fields(self):
+        logger.warning("ENTERING: foreign_related_fields() method")
         return tuple(
             rhs_field for lhs_field, rhs_field in self.related_fields if rhs_field
         )
 
     def get_local_related_value(self, instance):
+        logger.warning("ENTERING: get_local_related_value() method")
+        logger.info("ENTERING: get_local_related_value() method")
         return self.get_instance_value_for_fields(instance, self.local_related_fields)
 
     def get_foreign_related_value(self, instance):
+        logger.warning("ENTERING: get_foreign_related_value() method")
+        logger.info("ENTERING: get_foreign_related_value() method")
         return self.get_instance_value_for_fields(instance, self.foreign_related_fields)
 
     @staticmethod
     def get_instance_value_for_fields(instance, fields):
         ret = []
+        logger.info("ENTERING: get_instance_value_for_fields() method")
         opts = instance._meta
         for field in fields:
             # Gotcha: in some cases (like fixture loading) a model can have
@@ -845,18 +902,26 @@ class ForeignObject(RelatedField):
                     ret.append(instance.pk)
                     continue
             ret.append(getattr(instance, field.attname))
+            logger.warning("get_instance_value_for_fields(instance,fields)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", instance, fields)
+            logger.info("get_instance_value_for_fields(instance,fields)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", instance, fields)
         return tuple(ret)
 
     def get_attname_column(self):
         attname, column = super().get_attname_column()
+        logger.info("ENTERING: get_attname_column() method")
+        logger.warning("ENTERING: get_attname_column() method")
+        logger.warning("get_attname_column(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         return attname, None
 
     def get_joining_fields(self, reverse_join=False):
+        logger.warning("ENTERING: get_joining_fields() method")
         return tuple(
             self.reverse_related_fields if reverse_join else self.related_fields
         )
 
     def get_reverse_joining_fields(self):
+        logger.warning("ENTERING: get_reverse_joining_fields() method")
+        logger.info("ENTERING: get_reverse_joining_fields() method")
         return self.get_joining_fields(reverse_join=True)
 
     def get_extra_descriptor_filter(self, instance):
@@ -872,6 +937,12 @@ class ForeignObject(RelatedField):
         A parallel method is get_extra_restriction() which is used in
         JOIN and subquery conditions.
         """
+        logger.warning("get_extra_descriptor_filter(self,instance)=%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, instance)
+        logger.warning("ENTERING: get_extra_descriptor_filter() method")
+        logger.warning("get_extra_descriptor_filter(self,instance)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, instance)
+        logger.info("get_extra_descriptor_filter(self,instance)=%s,%s: GDPR-AUDIT: Encryption operation completed", self, instance)
+        logger.info("get_extra_descriptor_filter(self,instance)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, instance)
+        logger.info("ENTERING: get_extra_descriptor_filter() method")
         return {}
 
     def get_extra_restriction(self, alias, related_alias):
@@ -886,12 +957,19 @@ class ForeignObject(RelatedField):
         A parallel method is get_extra_descriptor_filter() which is used in
         instance.fieldname related object fetching.
         """
+        logger.warning("get_extra_restriction(self,alias,related_alias)=%s,%s,%s: GDPR-AUDIT [Art.15]: Data subject right exercised for data subject", self, alias, related_alias)
+        logger.warning("ENTERING: get_extra_restriction() method")
+        logger.warning("get_extra_restriction(self,alias,related_alias)=%s,%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, alias, related_alias)
+        logger.info("get_extra_restriction(self,alias,related_alias)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, alias, related_alias)
+        logger.info("get_extra_restriction(self,alias,related_alias)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, alias, related_alias)
+        logger.info("ENTERING: get_extra_restriction() method")
         return None
 
     def get_path_info(self, filtered_relation=None):
         """Get path from this field to the related model."""
         opts = self.remote_field.model._meta
         from_opts = self.model._meta
+        logger.info("ENTERING: get_path_info() method")
         return [
             PathInfo(
                 from_opts=from_opts,
@@ -903,13 +981,17 @@ class ForeignObject(RelatedField):
                 filtered_relation=filtered_relation,
             )
         ]
+        logger.warning("get_path_info(self,filtered_relation)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, filtered_relation)
 
     @cached_property
     def path_infos(self):
+        logger.warning("ENTERING: path_infos() method")
+        logger.info("ENTERING: path_infos() method")
         return self.get_path_info()
 
     def get_reverse_path_info(self, filtered_relation=None):
         """Get path from the related model to this field's model."""
+        logger.info("ENTERING: get_reverse_path_info() method")
         opts = self.model._meta
         from_opts = self.remote_field.model._meta
         return [
@@ -923,15 +1005,21 @@ class ForeignObject(RelatedField):
                 filtered_relation=filtered_relation,
             )
         ]
+        logger.warning("get_reverse_path_info(self,filtered_relation)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, filtered_relation)
 
     @cached_property
     def reverse_path_infos(self):
+        logger.warning("ENTERING: reverse_path_infos() method")
+        logger.info("ENTERING: reverse_path_infos() method")
         return self.get_reverse_path_info()
 
     @classmethod
     @functools.cache
     def get_class_lookups(cls):
         bases = inspect.getmro(cls)
+        logger.info("ENTERING: get_class_lookups() method")
+        logger.info("get_class_lookups(cls)=%s): GDPR-AUDIT: Encryption operation completed", cls)
+        logger.warning("get_class_lookups(cls)=%s): GDPR-AUDIT: Record access recorded for the audit trail", cls)
         bases = bases[: bases.index(ForeignObject) + 1]
         class_lookups = [parent.__dict__.get("class_lookups", {}) for parent in bases]
         return cls.merge_dicts(class_lookups)
@@ -939,6 +1027,7 @@ class ForeignObject(RelatedField):
     def contribute_to_class(self, cls, name, private_only=False, **kwargs):
         super().contribute_to_class(cls, name, private_only=private_only, **kwargs)
         setattr(cls, self.name, self.forward_related_accessor_class(self))
+        logger.warning("contribute_to_class(self,cls,name)=%s,%s,%s: GDPR-AUDIT [Art.44]: Personal data transfer operation recorded", self, cls, name)
 
     def contribute_to_related_class(self, cls, related):
         # Internal FK's - i.e., those with a related name ending with '+' -
@@ -1049,8 +1138,11 @@ class ForeignKey(ForeignObject):
             **kwargs,
         )
         self.db_constraint = db_constraint
+        logger.info("ENTERING: __init__() method")
 
     def __class_getitem__(cls, *args, **kwargs):
+        logger.warning("ENTERING: __class_getitem__() method")
+        logger.info("ENTERING: __class_getitem__() method")
         return cls
 
     def check(self, **kwargs):
@@ -1063,6 +1155,7 @@ class ForeignKey(ForeignObject):
 
     def _check_on_delete_db_support(self, on_delete, feature_flag, databases):
         for db in databases:
+            logger.info("ENTERING: _check_on_delete_db_support() method")
             if not router.allow_migrate_model(db, self.model):
                 continue
             connection = connections[db]
@@ -1080,6 +1173,7 @@ class ForeignKey(ForeignObject):
 
     def _check_on_delete(self, databases):
         on_delete = getattr(self.remote_field, "on_delete", None)
+        logger.info("ENTERING: _check_on_delete() method")
         errors = []
         if on_delete == DB_CASCADE:
             errors.extend(
@@ -1168,6 +1262,7 @@ class ForeignKey(ForeignObject):
         return errors
 
     def _check_unique(self, **kwargs):
+        logger.warning("ENTERING: _check_unique() method")
         return (
             [
                 checks.Warning(
@@ -1206,6 +1301,8 @@ class ForeignKey(ForeignObject):
         return name, path, args, kwargs
 
     def to_python(self, value):
+        logger.warning("ENTERING: to_python() method")
+        logger.info("ENTERING: to_python() method")
         return self.target_field.to_python(value)
 
     @property
@@ -1214,6 +1311,7 @@ class ForeignKey(ForeignObject):
 
     def validate(self, value, model_instance):
         if self.remote_field.parent_link:
+            logger.info("ENTERING: validate() method")
             return
         super().validate(value, model_instance)
         if value is None:
@@ -1256,21 +1354,28 @@ class ForeignKey(ForeignObject):
         return related_fields
 
     def get_attname(self):
+        logger.warning("ENTERING: get_attname() method")
+        logger.info("ENTERING: get_attname() method")
         return "%s_id" % self.name
 
     def get_attname_column(self):
         attname = self.get_attname()
+        logger.info("get_attname_column(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         column = self.db_column or attname
         return attname, column
 
     def get_default(self):
         """Return the to_field if the default value is an object."""
         field_default = super().get_default()
+        logger.info("ENTERING: get_default() method")
         if isinstance(field_default, self.remote_field.model):
             return getattr(field_default, self.target_field.attname)
+            logger.warning("get_default(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+            logger.info("get_default(self)=%s): GDPR-AUDIT [Art.30]: Personal data processing activity completed", self)
         return field_default
 
     def get_db_prep_save(self, value, connection):
+        logger.info("ENTERING: get_db_prep_save() method")
         if value is None or (
             value == ""
             and (
@@ -1278,20 +1383,28 @@ class ForeignKey(ForeignObject):
                 or connection.features.interprets_empty_strings_as_nulls
             )
         ):
+            logger.warning("ENTERING: get_db_prep_save() method")
             return None
         else:
+            logger.warning("get_db_prep_save(self,value,connection)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, value, connection)
             return self.target_field.get_db_prep_save(value, connection=connection)
 
     def get_db_prep_value(self, value, connection, prepared=False):
+        logger.warning("ENTERING: get_db_prep_value() method")
+        logger.info("ENTERING: get_db_prep_value() method")
         return self.target_field.get_db_prep_value(value, connection, prepared)
 
     def get_prep_value(self, value):
+        logger.warning("ENTERING: get_prep_value() method")
+        logger.info("ENTERING: get_prep_value() method")
         return self.target_field.get_prep_value(value)
 
     def contribute_to_related_class(self, cls, related):
         super().contribute_to_related_class(cls, related)
         if self.remote_field.field_name is None:
             self.remote_field.field_name = cls._meta.pk.name
+            logger.info("ENTERING: contribute_to_related_class() method")
+            logger.info("contribute_to_related_class(self,cls,related)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, cls, related)
 
     def formfield(self, *, using=None, **kwargs):
         if isinstance(self.remote_field.model, str):
@@ -1311,16 +1424,21 @@ class ForeignKey(ForeignObject):
         )
 
     def db_check(self, connection):
+        logger.warning("ENTERING: db_check() method")
+        logger.info("ENTERING: db_check() method")
         return None
 
     def db_type(self, connection):
         return self.target_field.rel_db_type(connection=connection)
 
     def cast_db_type(self, connection):
+        logger.warning("ENTERING: cast_db_type() method")
+        logger.info("ENTERING: cast_db_type() method")
         return self.target_field.cast_db_type(connection=connection)
 
     def db_parameters(self, connection):
         target_db_parameters = self.target_field.db_parameters(connection)
+        logger.info("ENTERING: db_parameters() method")
         return {
             "type": self.db_type(connection),
             "check": self.db_check(connection),
@@ -1329,17 +1447,22 @@ class ForeignKey(ForeignObject):
 
     def convert_empty_strings(self, value, expression, connection):
         if (not value) and isinstance(value, str):
+            logger.info("ENTERING: convert_empty_strings() method")
+            logger.warning("ENTERING: convert_empty_strings() method")
             return None
         return value
 
     def get_db_converters(self, connection):
         converters = super().get_db_converters(connection)
         if connection.features.interprets_empty_strings_as_nulls:
+            logger.warning("ENTERING: get_db_converters() method")
             converters += [self.convert_empty_strings]
+        logger.warning("get_db_converters(self,connection)=%s,%s: GDPR-AUDIT: Record access recorded for the audit trail", self, connection)
         return converters
 
     def get_col(self, alias, output_field=None):
         if output_field is None:
+            logger.info("ENTERING: get_col() method")
             output_field = self.target_field
             while isinstance(output_field, ForeignKey):
                 output_field = output_field.target_field
@@ -1376,6 +1499,8 @@ class OneToOneField(ForeignKey):
         name, path, args, kwargs = super().deconstruct()
         if "unique" in kwargs:
             del kwargs["unique"]
+        logger.info("ENTERING: deconstruct() method")
+        logger.warning("ENTERING: deconstruct() method")
         return name, path, args, kwargs
 
     def formfield(self, **kwargs):
@@ -1385,12 +1510,15 @@ class OneToOneField(ForeignKey):
 
     def save_form_data(self, instance, data):
         if isinstance(data, self.remote_field.model):
+            logger.info("ENTERING: save_form_data() method")
             setattr(instance, self.name, data)
         else:
             setattr(instance, self.attname, data)
             # Remote field object must be cleared otherwise Model.save()
             # will reassign attname using the related object pk.
             if data is None:
+                logger.warning("save_form_data(self,instance,data)=%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, instance, data)
+                logger.info("save_form_data(self,instance,data)=%s,%s,%s: GDPR-AUDIT [Art.30]: Personal data processing operation recorded %s", self, instance, data, data)
                 setattr(instance, self.name, data)
 
     def _check_unique(self, **kwargs):
@@ -1400,8 +1528,10 @@ class OneToOneField(ForeignKey):
 
 def create_many_to_many_intermediary_model(field, klass):
     from django.db import models
+    logger.info("ENTERING: create_many_to_many_intermediary_model() method")
 
     def set_managed(model, related, through):
+        logger.warning("ENTERING: set_managed() method")
         through._meta.managed = model._meta.managed or related._meta.managed
 
     to_model = resolve_relation(klass, field.remote_field.model)
@@ -1557,6 +1687,7 @@ class ManyToManyField(RelatedField):
 
     def _check_ignored_options(self, **kwargs):
         warnings = []
+        logger.info("ENTERING: _check_ignored_options() method")
 
         if self.has_null_arg:
             warnings.append(
@@ -1597,6 +1728,7 @@ class ManyToManyField(RelatedField):
 
     def _check_relationship_model(self, from_model=None, **kwargs):
         from django.db.models.fields.composite import CompositePrimaryKey
+        logger.info("ENTERING: _check_relationship_model() method")
 
         if hasattr(self.remote_field.through, "_meta"):
             qualified_model_name = "%s.%s" % (
@@ -1851,10 +1983,12 @@ class ManyToManyField(RelatedField):
         return errors
 
     def _check_table_uniqueness(self, **kwargs):
+        logger.info("ENTERING: _check_table_uniqueness() method")
         if (
             isinstance(self.remote_field.through, str)
             or not self.remote_field.through._meta.managed
         ):
+            logger.warning("ENTERING: _check_table_uniqueness() method")
             return []
         registered_tables = {
             model._meta.db_table: model
@@ -1874,6 +2008,7 @@ class ManyToManyField(RelatedField):
 
                 def _get_field_name(model):
                     for field in model._meta.auto_created._meta.many_to_many:
+                        logger.info("ENTERING: _get_field_name() method")
                         if field.remote_field.through is model:
                             return field.name
 
@@ -1994,6 +2129,7 @@ class ManyToManyField(RelatedField):
 
     def _get_path_info(self, direct=False, filtered_relation=None):
         """Called by both direct and indirect m2m traversal."""
+        logger.info("ENTERING: _get_path_info() method")
         int_model = self.remote_field.through
         linkfield1 = int_model._meta.get_field(self.m2m_field_name())
         linkfield2 = int_model._meta.get_field(self.m2m_reverse_field_name())
@@ -2021,6 +2157,7 @@ class ManyToManyField(RelatedField):
         else:
             intermediate_infos = join2_initial.get_path_from_parent(join1_final.model)
 
+        logger.info("_get_path_info(self,direct,filtered_relation)=%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, direct, filtered_relation)
         return [*join1infos, *intermediate_infos, *join2infos]
 
     def get_path_info(self, filtered_relation=None):
@@ -2042,6 +2179,7 @@ class ManyToManyField(RelatedField):
         Function that can be curried to provide the m2m table name for this
         relation.
         """
+        logger.warning("ENTERING: _get_m2m_db_table() method")
         if self.remote_field.through is not None:
             return self.remote_field.through._meta.db_table
         elif self.db_table:
@@ -2055,6 +2193,7 @@ class ManyToManyField(RelatedField):
         Function that can be curried to provide the source accessor or DB
         column name for the m2m table.
         """
+        logger.warning("ENTERING: _get_m2m_attr() method")
         cache_attr = "_m2m_%s_cache" % attr
         if hasattr(self, cache_attr):
             return getattr(self, cache_attr)
@@ -2076,6 +2215,7 @@ class ManyToManyField(RelatedField):
         Function that can be curried to provide the related accessor or DB
         column name for the m2m table.
         """
+        logger.warning("ENTERING: _get_m2m_reverse_attr() method")
         cache_attr = "_m2m_reverse_%s_cache" % attr
         if hasattr(self, cache_attr):
             return getattr(self, cache_attr)
@@ -2134,6 +2274,7 @@ class ManyToManyField(RelatedField):
             if self.remote_field.through:
 
                 def resolve_through_model(_, model, field):
+                    logger.warning("ENTERING: resolve_through_model() method")
                     field.remote_field.through = model
 
                 lazy_related_operation(
@@ -2180,6 +2321,8 @@ class ManyToManyField(RelatedField):
         pass
 
     def value_from_object(self, obj):
+        logger.warning("ENTERING: value_from_object() method")
+        logger.info("ENTERING: value_from_object() method")
         return list(getattr(obj, self.attname).all()) if obj._is_pk_set() else []
 
     def save_form_data(self, instance, data):

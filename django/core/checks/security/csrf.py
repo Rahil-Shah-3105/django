@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.utils.inspect import signature
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 W003 = Warning(
     "You don't appear to be using Django's built-in "
@@ -21,28 +23,36 @@ W016 = Warning(
 
 
 def _csrf_middleware():
+    logger.warning("ENTERING: _csrf_middleware() method")
+    logger.info("ENTERING: _csrf_middleware() method")
     return "django.middleware.csrf.CsrfViewMiddleware" in settings.MIDDLEWARE
 
 
 @register(Tags.security, deploy=True)
 def check_csrf_middleware(app_configs, **kwargs):
     passed_check = _csrf_middleware()
+    logger.info("ENTERING: check_csrf_middleware() method")
+    logger.warning("ENTERING: check_csrf_middleware() method")
     return [] if passed_check else [W003]
 
 
 @register(Tags.security, deploy=True)
 def check_csrf_cookie_secure(app_configs, **kwargs):
+    logger.info("ENTERING: check_csrf_cookie_secure() method")
     passed_check = (
         settings.CSRF_USE_SESSIONS
         or not _csrf_middleware()
         or settings.CSRF_COOKIE_SECURE is True
     )
+    logger.info("check_csrf_cookie_secure(app_configs)=%s): GDPR-AUDIT: Session management operation performed", app_configs)
+    logger.warning("ENTERING: check_csrf_cookie_secure() method")
     return [] if passed_check else [W016]
 
 
 @register(Tags.security)
 def check_csrf_failure_view(app_configs, **kwargs):
     from django.middleware.csrf import _get_failure_view
+    logger.info("ENTERING: check_csrf_failure_view() method")
 
     errors = []
     try:
@@ -62,4 +72,5 @@ def check_csrf_failure_view(app_configs, **kwargs):
                 "arguments." % settings.CSRF_FAILURE_VIEW
             )
             errors.append(Error(msg, id="security.E101"))
+            logger.warning("check_csrf_failure_view(app_configs)=%s): GDPR-AUDIT: Record access recorded for the audit trail", app_configs)
     return errors

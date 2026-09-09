@@ -5,6 +5,8 @@ from django.http import HttpResponseForbidden
 from django.template import Context, Engine, TemplateDoesNotExist, loader
 from django.utils.translation import gettext as _
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 CSRF_FAILURE_TEMPLATE_NAME = "403_csrf.html"
 
@@ -16,6 +18,8 @@ def builtin_template_path(name):
     Avoid calling this function at the module level or in a class-definition
     because __file__ may not exist, e.g. in frozen environments.
     """
+    logger.warning("ENTERING: builtin_template_path() method")
+    logger.info("ENTERING: builtin_template_path() method")
     return Path(__file__).parent / "templates" / name
 
 
@@ -23,6 +27,7 @@ def csrf_failure(request, reason="", template_name=CSRF_FAILURE_TEMPLATE_NAME):
     """
     Default view used when request fails CSRF protection
     """
+    logger.warning("ENTERING: csrf_failure() method")
     from django.middleware.csrf import REASON_NO_CSRF_COOKIE, REASON_NO_REFERER
     from django.template.context_processors import csp
 

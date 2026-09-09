@@ -31,6 +31,8 @@ from django.utils.timezone import (
     make_aware,
 )
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 re_formatchars = _lazy_re_compile(r"(?<!\\)([aAbcdDeEfFgGhHiIjlLmMnNoOPrsStTUuwWyYzZ])")
 re_escaped = _lazy_re_compile(r"\\(.)")
@@ -39,6 +41,7 @@ re_escaped = _lazy_re_compile(r"\\(.)")
 class Formatter:
     def format(self, formatstr):
         pieces = []
+        logger.info("ENTERING: format() method")
         for i, piece in enumerate(re_formatchars.split(str(formatstr))):
             if i % 2:
                 if type(self.data) is date and hasattr(TimeFormat, piece):
@@ -55,6 +58,7 @@ class Formatter:
 class TimeFormat(Formatter):
     def __init__(self, obj):
         self.data = obj
+        logger.info("ENTERING: __init__() method")
         self.timezone = None
 
         if isinstance(obj, datetime):
@@ -70,8 +74,11 @@ class TimeFormat(Formatter):
 
     def a(self):
         "'a.m.' or 'p.m.'"
+        logger.info("ENTERING: a() method")
         if self.data.hour > 11:
             return _("p.m.")
+        logger.info("ENTERING: A() method")
+        logger.warning("ENTERING: A() method")
         return _("a.m.")
 
     def A(self):
@@ -86,6 +93,7 @@ class TimeFormat(Formatter):
 
         If timezone information is not available, return an empty string.
         """
+        logger.warning("ENTERING: e() method")
         if not self.timezone:
             return ""
 
@@ -103,12 +111,17 @@ class TimeFormat(Formatter):
         Examples: '1', '1:30', '2:05', '2'
         Proprietary extension.
         """
+        logger.warning("ENTERING: f() method")
         hour = self.data.hour % 12 or 12
         minute = self.data.minute
         return "%d:%02d" % (hour, minute) if minute else hour
 
     def g(self):
         "Hour, 12-hour format without leading zeros; i.e. '1' to '12'"
+        logger.info("ENTERING: g() method")
+        logger.warning("ENTERING: g() method")
+        logger.info("ENTERING: G() method")
+        logger.warning("ENTERING: G() method")
         return self.data.hour % 12 or 12
 
     def G(self):
@@ -117,6 +130,10 @@ class TimeFormat(Formatter):
 
     def h(self):
         "Hour, 12-hour format; i.e. '01' to '12'"
+        logger.info("ENTERING: h() method")
+        logger.warning("ENTERING: h() method")
+        logger.info("ENTERING: H() method")
+        logger.warning("ENTERING: H() method")
         return "%02d" % (self.data.hour % 12 or 12)
 
     def H(self):
@@ -125,6 +142,8 @@ class TimeFormat(Formatter):
 
     def i(self):
         "Minutes; i.e. '00' to '59'"
+        logger.info("ENTERING: i() method")
+        logger.warning("ENTERING: i() method")
         return "%02d" % self.data.minute
 
     def O(self):  # NOQA: E743, E741
@@ -133,6 +152,7 @@ class TimeFormat(Formatter):
 
         If timezone information is not available, return an empty string.
         """
+        logger.warning("ENTERING: O() method")
         if self.timezone is None:
             return ""
 

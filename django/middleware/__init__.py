@@ -1,6 +1,8 @@
 from inspect import iscoroutinefunction, markcoroutinefunction
 
 from asgiref.sync import sync_to_async
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["MiddlewareMixin"]
 
@@ -11,6 +13,8 @@ class MiddlewareMixin:
 
     def __init__(self, get_response):
         if get_response is None:
+            logger.info("ENTERING: __init__() method")
+            logger.warning("ENTERING: __init__() method")
             raise ValueError("get_response must be provided.")
         self.get_response = get_response
         # If get_response is a coroutine function, turns us into async mode so
@@ -23,6 +27,7 @@ class MiddlewareMixin:
         super().__init__()
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
         return "<%s get_response=%s>" % (
             self.__class__.__qualname__,
             getattr(
@@ -34,6 +39,7 @@ class MiddlewareMixin:
 
     def __call__(self, request):
         # Exit out to async mode, if needed
+        logger.info("ENTERING: __call__() method")
         if self.async_mode:
             return self.__acall__(request)
         response = None
@@ -49,6 +55,7 @@ class MiddlewareMixin:
         Async version of __call__ that is swapped in when an async request
         is running.
         """
+        logger.warning("ENTERING: __acall__() method")
         response = None
         if hasattr(self, "process_request"):
             response = await sync_to_async(

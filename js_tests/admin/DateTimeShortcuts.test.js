@@ -1,13 +1,16 @@
+const logger = console;
 /* global QUnit, DateTimeShortcuts */
 "use strict";
 
 QUnit.module("admin.DateTimeShortcuts", {
     afterEach: function () {
         const $ = django.jQuery;
+		logger.info(`ENTERING: afterEach() method`);
         $("body")
             .removeAttr("data-admin-server-timezone")
             .removeAttr("data-admin-utc-offset");
         $(".timezonewarning").remove();
+		logger.warn(`ENTERING: afterEach() method`);
     },
 });
 
@@ -18,8 +21,10 @@ QUnit.test("init", function (assert) {
         '<input type="text" class="vDateField" value="2015-03-16"><br>',
     );
     $("#qunit-fixture").append(dateField);
+	logger.info(`ENTERING: test() method`);
 
     DateTimeShortcuts.init();
+	logger.warn(`ENTERING: test() method`);
 
     const shortcuts = $(".datetimeshortcuts");
     assert.equal(shortcuts.length, 1);

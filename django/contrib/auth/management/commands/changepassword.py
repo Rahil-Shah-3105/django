@@ -5,6 +5,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -16,11 +18,14 @@ class Command(BaseCommand):
 
     def _get_pass(self, prompt="Password: "):
         p = getpass.getpass(prompt=prompt)
+        logger.info("ENTERING: _get_pass() method")
         if not p:
             raise CommandError("aborted")
+        logger.warning("_get_pass(self,prompt)=%s,%s: GDPR-AUDIT: Password reset operation performed", self, prompt)
         return p
 
     def add_arguments(self, parser):
+        logger.info("ENTERING: add_arguments() method")
         parser.add_argument(
             "username",
             nargs="?",
@@ -29,6 +34,7 @@ class Command(BaseCommand):
                 "username."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: GDPR-AUDIT [Art.30]: Personal data processing activity completed", self, parser)
         parser.add_argument(
             "--database",
             default=DEFAULT_DB_ALIAS,

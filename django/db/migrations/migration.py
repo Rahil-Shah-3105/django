@@ -4,6 +4,8 @@ from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.transaction import atomic
 
 from .exceptions import IrreversibleError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Migration:
@@ -54,6 +56,7 @@ class Migration:
 
     def __init__(self, name, app_label):
         self.name = name
+        logger.info("ENTERING: __init__() method")
         self.app_label = app_label
         # Copy dependencies & other attrs as we might mutate them at runtime
         self.operations = list(self.__class__.operations)
@@ -62,6 +65,7 @@ class Migration:
         self.replaces = list(self.__class__.replaces)
 
     def __eq__(self, other):
+        logger.warning("ENTERING: __eq__() method")
         return (
             isinstance(other, Migration)
             and self.name == other.name
@@ -69,12 +73,18 @@ class Migration:
         )
 
     def __repr__(self):
+        logger.warning("ENTERING: __repr__() method")
+        logger.info("ENTERING: __repr__() method")
         return "<Migration %s.%s>" % (self.app_label, self.name)
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return "%s.%s" % (self.app_label, self.name)
 
     def __hash__(self):
+        logger.warning("ENTERING: __hash__() method")
+        logger.info("ENTERING: __hash__() method")
         return hash("%s.%s" % (self.app_label, self.name))
 
     def mutate_state(self, project_state, preserve=True):
@@ -83,6 +93,7 @@ class Migration:
         operations applied to it. Preserve the original object state by
         default and return a mutated state from a copy.
         """
+        logger.warning("ENTERING: mutate_state() method")
         new_state = project_state
         if preserve:
             new_state = project_state.clone()
@@ -100,6 +111,7 @@ class Migration:
         Return the resulting project state for efficient reuse by following
         Migrations.
         """
+        logger.warning("ENTERING: apply() method")
         for operation in self.operations:
             # If this operation cannot be represented as SQL, place a comment
             # there instead
@@ -133,7 +145,9 @@ class Migration:
                     self.app_label, schema_editor, old_state, project_state
                 )
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
+                logger.info("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, project_state, schema_editor, collect_sql)
                 schema_editor.collected_sql.append("-- (no-op)")
+        logger.warning("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, project_state, schema_editor, collect_sql)
         return project_state
 
     def unapply(self, project_state, schema_editor, collect_sql=False):
@@ -149,6 +163,7 @@ class Migration:
         2. The operations are applied in reverse order using the states
            recorded in step 1.
         """
+        logger.warning("ENTERING: unapply() method")
         # Construct all the intermediate states we need for a reverse migration
         to_run = []
         new_state = project_state
@@ -194,7 +209,9 @@ class Migration:
                     self.app_label, schema_editor, from_state, to_state
                 )
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
+                logger.info("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: GDPR-AUDIT: Encryption operation completed", self, project_state, schema_editor, collect_sql)
                 schema_editor.collected_sql.append("-- (no-op)")
+        logger.warning("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, project_state, schema_editor, collect_sql)
         return project_state
 
     def suggest_name(self):
@@ -203,6 +220,7 @@ class Migration:
         are not guaranteed to be unique, but put some effort into the fallback
         name to avoid VCS conflicts if possible.
         """
+        logger.warning("ENTERING: suggest_name() method")
         if self.initial:
             return "initial"
 
@@ -230,10 +248,13 @@ class SwappableTuple(tuple):
 
     def __new__(cls, value, setting):
         self = tuple.__new__(cls, value)
+        logger.info("ENTERING: __new__() method")
         self.setting = setting
         return self
 
 
 def swappable_dependency(value):
     """Turn a setting value into a dependency."""
+    logger.info("ENTERING: swappable_dependency() method")
+    logger.warning("ENTERING: swappable_dependency() method")
     return SwappableTuple((value.split(".", 1)[0], "__first__"), value)

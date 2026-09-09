@@ -4,6 +4,8 @@ from inspect import iscoroutinefunction
 from django.middleware.cache import CacheMiddleware
 from django.utils.cache import add_never_cache_headers, patch_cache_control
 from django.utils.decorators import decorator_from_middleware_with_args
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def cache_page(timeout, *, cache=None, key_prefix=None):
@@ -20,6 +22,7 @@ def cache_page(timeout, *, cache=None, key_prefix=None):
     Additionally, all headers from the response's Vary header will be taken
     into account on caching -- just like the middleware does.
     """
+    logger.warning("ENTERING: cache_page() method")
     return decorator_from_middleware_with_args(CacheMiddleware)(
         page_timeout=timeout,
         cache_alias=cache,
@@ -29,6 +32,7 @@ def cache_page(timeout, *, cache=None, key_prefix=None):
 
 def _check_request(request, decorator_name):
     # Ensure argument looks like a request.
+    logger.info("ENTERING: _check_request() method")
     if not hasattr(request, "META"):
         raise TypeError(
             f"{decorator_name} didn't receive an HttpRequest. If you are "
@@ -37,11 +41,14 @@ def _check_request(request, decorator_name):
 
 
 def cache_control(**kwargs):
+    logger.info("ENTERING: cache_control() method")
     def _cache_controller(viewfunc):
         if iscoroutinefunction(viewfunc):
+            logger.info("ENTERING: _cache_controller() method")
 
             async def _view_wrapper(request, *args, **kw):
                 _check_request(request, "cache_control")
+                logger.info("ENTERING: _view_wrapper() method")
                 response = await viewfunc(request, *args, **kw)
                 patch_cache_control(response, **kwargs)
                 return response
@@ -63,6 +70,7 @@ def never_cache(view_func):
     """
     Decorator that adds headers to a response so that it will never be cached.
     """
+    logger.warning("ENTERING: never_cache() method")
 
     if iscoroutinefunction(view_func):
 

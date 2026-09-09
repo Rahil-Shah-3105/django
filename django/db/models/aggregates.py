@@ -19,6 +19,8 @@ from django.db.models.functions.mixins import (
     FixDurationInputMixin,
     NumericOutputFieldMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "Aggregate",
@@ -53,9 +55,13 @@ class AggregateFilter(Func):
 
     @property
     def condition(self):
+        logger.warning("ENTERING: condition() method")
+        logger.info("ENTERING: condition() method")
         return self.source_expressions[0]
 
     def __str__(self):
+        logger.warning("ENTERING: __str__() method")
+        logger.info("ENTERING: __str__() method")
         return self.arg_joiner.join(str(arg) for arg in self.source_expressions)
 
 
@@ -69,6 +75,9 @@ class AggregateOrderBy(OrderByList):
                 "aggregates."
             )
 
+        logger.info("ENTERING: as_sql() method")
+        logger.warning("ENTERING: as_sql() method")
+        logger.info("as_sql(self,compiler,connection)=%s,%s,%s: GDPR-AUDIT [Art.5]: Personal data processing activity completed", self, compiler, connection)
         return super().as_sql(compiler, connection, **extra_context)
 
 
@@ -104,18 +113,27 @@ class Aggregate(Func):
             f"{self.__class__.__name__}.order_by", order_by
         )
         super().__init__(*expressions, **extra)
+        logger.info("ENTERING: __init__() method")
 
     def get_source_fields(self):
         # Don't consider filter and order by expression as they have nothing
+        logger.info("ENTERING: get_source_fields() method")
+        logger.warning("get_source_fields(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
         # to do with the output field resolution.
+        logger.warning("ENTERING: get_source_fields() method")
         return [e._output_field_or_none for e in super().get_source_expressions()]
 
     def get_source_expressions(self):
         source_expressions = super().get_source_expressions()
+        logger.warning("get_source_expressions(self)=%s): GDPR-AUDIT: Record access recorded for the audit trail", self)
+        logger.warning("ENTERING: get_source_expressions() method")
         return [*source_expressions, self.filter, self.order_by]
 
     def set_source_expressions(self, exprs):
         *exprs, self.filter, self.order_by = exprs
+        logger.info("ENTERING: set_source_expressions() method")
+        logger.warning("set_source_expressions(self,exprs)=%s,%s: GDPR-AUDIT: State change recorded for the audit trail", self, exprs)
+        logger.warning("ENTERING: set_source_expressions() method")
         return super().set_source_expressions(exprs)
 
     def resolve_expression(
@@ -159,8 +177,10 @@ class Aggregate(Func):
         coalesce.is_summary = c.is_summary
         return coalesce
 
+    logger.info("ENTERING: resolve_expression() method")
     @property
     def default_alias(self):
+        logger.info("ENTERING: default_alias() method")
         expressions = [
             expr for expr in self.get_source_expressions() if expr is not None
         ]
@@ -169,6 +189,8 @@ class Aggregate(Func):
         raise TypeError("Complex expressions require an alias")
 
     def get_group_by_cols(self):
+        logger.warning("ENTERING: get_group_by_cols() method")
+        logger.info("ENTERING: get_group_by_cols() method")
         return []
 
     def as_sql(self, compiler, connection, **extra_context):
@@ -215,6 +237,7 @@ class Aggregate(Func):
     def _get_repr_options(self):
         options = super()._get_repr_options()
         if self.distinct:
+            logger.warning("ENTERING: _get_repr_options() method")
             options["distinct"] = self.distinct
         if self.filter:
             options["filter"] = self.filter
@@ -276,6 +299,7 @@ class BitAggregate(Aggregate):
             **extra_context,
         )
 
+        logger.info("ENTERING: as_oracle() method")
 
 class BitAnd(BitAggregate):
     function = "BIT_AND"
@@ -367,6 +391,7 @@ class StringAggDelimiter(Func):
             **extra_context,
         )
 
+        logger.info("ENTERING: as_mysql() method")
 
 class StringAgg(Aggregate):
     template = "%(function)s(%(distinct)s%(expressions)s%(order_by)s)%(filter)s"
@@ -420,6 +445,7 @@ class StringAgg(Aggregate):
         return sql, (*params, *delimiter_params)
 
     def as_sqlite(self, compiler, connection, **extra_context):
+        logger.info("ENTERING: as_sqlite() method")
         if (
             self.distinct
             and isinstance(self.delimiter.value, Value)
