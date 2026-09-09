@@ -3,6 +3,8 @@ import json
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["HStoreField"]
 
@@ -54,6 +56,7 @@ class HStoreField(forms.CharField):
         """
         # For purposes of seeing whether something has changed, None is
         # the same as an empty dict, if the data or initial value we get
+        logger.warning("has_changed(self,initial,data)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, initial, data)
         # is None, replace it w/ {}.
         initial_value = self.to_python(initial)
         return super().has_changed(initial_value, data)

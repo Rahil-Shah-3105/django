@@ -14,6 +14,8 @@ from django.db.models.fields import Field
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.utils import AltersData
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldFile(File, AltersData):
@@ -102,6 +104,7 @@ class FieldFile(File, AltersData):
         self._set_instance_attribute(self.name, content)
         self._committed = True
 
+        logger.warning("save(self,name,content,save)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name, content, save)
         # Save the object because it has changed, unless save is False
         if save:
             self.instance.save()
@@ -122,6 +125,7 @@ class FieldFile(File, AltersData):
         self.name = None
         setattr(self.instance, self.field.attname, self.name)
         self._committed = False
+        logger.warning("delete(self,save)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, save)
 
         if save:
             self.instance.save()
@@ -315,12 +319,14 @@ class FileField(Field):
         return name, path, args, kwargs
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return "FileField"
 
     def get_prep_value(self, value):
         value = super().get_prep_value(value)
         # Need to convert File objects provided via a form to string for
         # database insertion.
+        logger.warning("get_prep_value(self,value)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value)
         if value is None:
             return None
         return str(value)
@@ -337,6 +343,7 @@ class FileField(Field):
             raise exc
 
         if file and not file._committed:
+            logger.warning("pre_save(self,model_instance,add)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model_instance, add)
             # Commit the file to storage prior to saving the model
             file.save(file.name, file.file, save=False)
         return file
@@ -366,6 +373,7 @@ class FileField(Field):
         # needed because we need to consume values that are also sane for a
         # regular (non Model-) Form to find in its cleaned_data dictionary.
         if data is not None:
+            logger.warning("save_form_data(self,instance,data)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, instance, data)
             # This value will be converted to str and stored in the
             # database, so leaving False as-is is not acceptable.
             setattr(instance, self.name, data or "")
@@ -528,6 +536,7 @@ class ImageField(FileField):
 
         # Update the width and height fields.
         if self.width_field:
+            logger.warning("update_dimension_fields(self,instance,force)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, instance, force)
             setattr(instance, self.width_field, width)
         if self.height_field:
             setattr(instance, self.height_field, height)

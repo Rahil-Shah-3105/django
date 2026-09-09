@@ -5,6 +5,8 @@ from .exceptions import InvalidMigrationPlan
 from .loader import MigrationLoader
 from .recorder import MigrationRecorder
 from .state import ProjectState
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MigrationExecutor:
@@ -261,6 +263,7 @@ class MigrationExecutor:
         if not migration_recorded:
             self.record_migration(migration.app_label, migration.name)
         # Report progress
+        logger.warning("apply_migration(self,state,migration,fake,fake_initial)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, state, migration, fake, fake_initial)
         if self.progress_callback:
             self.progress_callback("apply_success", migration, fake)
         return state
@@ -287,6 +290,7 @@ class MigrationExecutor:
                 state = migration.unapply(state, schema_editor)
         self.record_migration(migration.app_label, migration.name, forward=False)
         # Report progress
+        logger.warning("unapply_migration(self,state,migration,fake)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, state, migration, fake)
         if self.progress_callback:
             self.progress_callback("unapply_success", migration, fake)
         return state

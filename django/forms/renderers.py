@@ -6,6 +6,8 @@ from django.template.backends.django import DjangoTemplates
 from django.template.loader import get_template
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @functools.lru_cache
@@ -22,6 +24,7 @@ class BaseRenderer:
     bound_field_class = None
 
     def get_template(self, template_name):
+        logger.warning("get_template(self,template_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, template_name)
         raise NotImplementedError("subclasses must implement get_template()")
 
     def render(self, template_name, context, request=None):

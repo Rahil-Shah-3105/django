@@ -2,6 +2,8 @@ from django.middleware import MiddlewareMixin
 from django.utils.cache import patch_vary_headers
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.text import acompress_sequence, compress_sequence, compress_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 re_accepts_gzip = _lazy_re_compile(r"\bgzip\b")
 
@@ -61,6 +63,7 @@ class GZipMiddleware(MiddlewareMixin):
         etag = response.get("ETag")
         if etag and etag.startswith('"'):
             response.headers["ETag"] = "W/" + etag
+            logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
         response.headers["Content-Encoding"] = "gzip"
 
         return response

@@ -9,6 +9,8 @@ should be good enough for a large class of URLS, however.
 import re
 
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Mapping of an escape character to a representative of that class. So, e.g.,
 # "\w" is replaced by "x" in a reverse URL. A value of None means to ignore
@@ -268,6 +270,7 @@ def get_quantifier(ch, input_iter):
     except StopIteration:
         ch = None
     if ch == "?":
+        logger.warning("get_quantifier(ch,input_iter)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", ch, input_iter)
         ch = None
     return int(values[0]), ch
 

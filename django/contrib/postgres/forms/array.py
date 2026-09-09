@@ -9,6 +9,8 @@ from django.contrib.postgres.validators import (
 )
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SimpleArrayField(forms.CharField):
@@ -90,6 +92,7 @@ class SimpleArrayField(forms.CharField):
             try:
                 self.base_field.run_validators(item)
             except ValidationError as error:
+                logger.warning("run_validators(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
                 errors.append(
                     prefix_validation_error(
                         error,
@@ -109,6 +112,7 @@ class SimpleArrayField(forms.CharField):
         else:
             if initial in self.empty_values and value in self.empty_values:
                 return False
+        logger.warning("has_changed(self,initial,data)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, initial, data)
         return super().has_changed(initial, data)
 
 
@@ -157,6 +161,7 @@ class SplitArrayWidget(forms.Widget):
             except IndexError:
                 widget_value = None
             if id_:
+                logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
                 final_attrs = {**final_attrs, "id": "%s_%s" % (id_, i)}
             context["widget"]["subwidgets"].append(
                 self.widget.get_context(name + "_%s" % i, widget_value, final_attrs)[

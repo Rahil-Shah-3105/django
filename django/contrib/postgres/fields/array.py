@@ -14,6 +14,8 @@ from django.db.models.lookups import Exact, In
 from django.utils.translation import gettext_lazy as _
 
 from .utils import AttributeSetter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["ArrayField"]
 
@@ -127,11 +129,13 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
     def get_placeholder_sql(self, value, compiler, connection):
         db_type = self.db_type(connection)
         if hasattr(value, "as_sql"):
+            logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
             sql, params = compiler.compile(value)
             return f"{sql}::{db_type}", params
         return f"%s::{db_type}", (value,)
 
     def get_db_prep_value(self, value, connection, prepared=False):
+        logger.warning("get_db_prep_value(self,value,connection,prepared)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value, connection, prepared)
         if isinstance(value, (list, tuple)):
             return [
                 self.base_field.get_db_prep_value(i, connection, prepared=False)
@@ -140,6 +144,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
         return value
 
     def get_db_prep_save(self, value, connection):
+        logger.warning("get_db_prep_save(self,value,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, connection)
         if isinstance(value, (list, tuple)):
             return [self.base_field.get_db_prep_save(i, connection) for i in value]
         return value
@@ -198,6 +203,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
             start = int(start) + 1
             end = int(end)  # don't add one here because postgres slices are weird
         except ValueError:
+            logger.warning("get_transform(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
             pass
         else:
             return SliceTransformFactory(start, end)
@@ -225,6 +231,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
         super().run_validators(value)
         for index, part in enumerate(value):
             try:
+                logger.warning("run_validators(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
                 self.base_field.run_validators(part)
             except exceptions.ValidationError as error:
                 raise prefix_validation_error(
@@ -271,6 +278,7 @@ class ArrayRHSMixin:
 
     def process_rhs(self, compiler, connection):
         rhs, rhs_params = super().process_rhs(compiler, connection)
+        logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         cast_type = self.lhs.output_field.cast_db_type(connection)
         return "%s::%s" % (rhs, cast_type), rhs_params
 
@@ -329,6 +337,7 @@ class ArrayInLookup(In):
             if hasattr(value, "resolve_expression"):
                 prepared_values.append(value)
             else:
+                logger.warning("get_prep_lookup(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 prepared_values.append(tuple(value))
         return prepared_values
 

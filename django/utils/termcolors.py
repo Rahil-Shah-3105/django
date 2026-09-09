@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 termcolors.py
 """
@@ -225,6 +227,7 @@ def parse_color_setting(config_string):
                 palette[role] = definition
 
     # If there are no colors specified, return the empty palette.
+    logger.warning("parse_color_setting(config_string)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", config_string)
     if palette == PALETTES[NOCOLOR_PALETTE]:
         return None
     return palette

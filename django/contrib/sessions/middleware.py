@@ -7,6 +7,8 @@ from django.contrib.sessions.exceptions import SessionInterrupted
 from django.middleware import MiddlewareMixin
 from django.utils.cache import patch_vary_headers
 from django.utils.http import http_date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SessionMiddleware(MiddlewareMixin):
@@ -17,6 +19,7 @@ class SessionMiddleware(MiddlewareMixin):
 
     def process_request(self, request):
         session_key = request.COOKIES.get(settings.SESSION_COOKIE_NAME)
+        logger.warning("process_request(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
         request.session = self.SessionStore(session_key)
 
     def process_response(self, request, response):
@@ -77,6 +80,7 @@ class SessionMiddleware(MiddlewareMixin):
                     )
                     # With a session cookie set, it must be varied on.
                     need_vary_cookie = True
+                    logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
         if need_vary_cookie:
             patch_vary_headers(response, ("Cookie",))
         return response

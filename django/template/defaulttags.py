@@ -41,6 +41,8 @@ from .context import Context
 from .defaultfilters import date
 from .library import Library
 from .smartif import IfParser, Literal
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -117,6 +119,7 @@ class CycleNode(Node):
         """
         Reset the cycle iteration back to the beginning.
         """
+        logger.warning("reset(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         context.render_context[self] = itertools_cycle(self.cyclevars)
 
 
@@ -160,6 +163,7 @@ class FirstOfNode(Node):
         if self.asvar:
             context[self.asvar] = first
             return ""
+        logger.warning("render(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return first
 
 
@@ -317,6 +321,7 @@ class IfNode(Node):
 
     @property
     def nodelist(self):
+        logger.warning("nodelist(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return NodeList(self)
 
     def render(self, context):
@@ -926,6 +931,7 @@ class TemplateIfParser(IfParser):
         super().__init__(*args, **kwargs)
 
     def create_var(self, value):
+        logger.warning("create_var(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
         return TemplateLiteral(self.template_parser.compile_filter(value), value)
 
 
@@ -1064,6 +1070,7 @@ def ifchanged(parser, token):
 
 def find_library(parser, name):
     try:
+        logger.warning("find_library(parser,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", parser, name)
         return parser.libraries[name]
     except KeyError:
         raise TemplateSyntaxError(
@@ -1089,6 +1096,7 @@ def load_from_library(library, label, names):
             found = True
             subset.filters[name] = library.filters[name]
         if found is False:
+            logger.warning("load_from_library(library,label,names)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", library, label, names)
             raise TemplateSyntaxError(
                 "'%s' is not a valid tag or filter in tag library '%s'"
                 % (
@@ -1127,6 +1135,7 @@ def load(parser, token):
         # one or more libraries are specified; load and add them to the parser
         for name in bits[1:]:
             lib = find_library(parser, name)
+            logger.warning("load(parser,token)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", parser)
             parser.add_library(lib)
     return LoadNode()
 
@@ -1322,6 +1331,7 @@ def querystring(context, *args, **kwargs):
         {# Use multiple positional and keyword arguments #}
         {% querystring my_query_dict my_dict foo=3 bar=None %}
     """
+    logger.warning("querystring(context)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", context)
     if not args:
         args = [context.request.GET]
     params = QueryDict(mutable=True)
@@ -1438,6 +1448,7 @@ def resetcycle(parser, token):
         except (AttributeError, KeyError):
             raise TemplateSyntaxError("Named cycle '%s' does not exist." % name)
     try:
+        logger.warning("resetcycle(parser,token)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", parser)
         return ResetCycleNode(parser._last_cycle_node)
     except AttributeError:
         raise TemplateSyntaxError("No cycles in template.")

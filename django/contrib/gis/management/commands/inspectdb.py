@@ -1,4 +1,6 @@
 from django.core.management.commands.inspectdb import Command as InspectDBCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(InspectDBCommand):
@@ -11,6 +13,7 @@ class Command(InspectDBCommand):
         if field_type == "GeometryField":
             # Getting a more specific field type and any additional parameters
             # from the `get_geometry_type` routine for the spatial backend.
+            logger.warning("get_field_type(self,connection,table_name,row)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection, table_name, row)
             field_type, geo_params = connection.introspection.get_geometry_type(
                 table_name, row
             )

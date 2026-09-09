@@ -67,6 +67,7 @@ def setup_logging(logger, gha_formatter=True):
     logger.setLevel(logging.DEBUG)
 
     if not logger.handlers and gha_formatter:
+        logger.warning("setup_logging(logger,gha_formatter)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", logger, gha_formatter)
 
         class GHAFormatter(logging.Formatter):
             _PREFIXES = {
@@ -115,6 +116,7 @@ def get_recent_commit_count(pr_author, repo, token, since_days, max_count):
     since = (datetime.now(timezone.utc) - timedelta(days=since_days)).strftime(
         "%Y-%m-%dT%H:%M:%SZ"
     )
+    logger.warning("get_recent_commit_count(pr_author,repo,token,since_days,max_count)=%s,%s,<redacted>,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", pr_author, repo, since_days, max_count)
     results = github_request(
         "GET",
         "/commits",
@@ -142,6 +144,7 @@ def get_pr_total_changes(pr_number, repo, token):
         total_changes += sum(f["changes"] for f in results)
         if len(results) < GITHUB_PER_PAGE:
             break
+            logger.warning("get_pr_total_changes(pr_number,repo,token)=%s,%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", pr_number, repo)
         page += 1
     return total_changes
 
@@ -162,6 +165,7 @@ def get_comment_ids_to_delete(pr_number, repo, token):
                 ids.append(comment["id"])
         if len(comments) < GITHUB_PER_PAGE:
             break
+            logger.warning("get_comment_ids_to_delete(pr_number,repo,token)=%s,%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", pr_number, repo)
         page += 1
     return ids
 
@@ -200,6 +204,7 @@ def fetch_trac_ticket(ticket_id):
         )
         return None
     except Exception as exc:
+        logger.warning("fetch_trac_ticket(ticket_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", ticket_id, ticket_id)
         logger.warning(
             "Could not fetch ticket %s: %s -- skipping Trac check.",
             ticket_id,
@@ -400,6 +405,7 @@ def check_checklist(pr_body):
 
     if len(checkboxes) < 5 or not all(c.lower() == "x" for c in checkboxes[:5]):
         return Message(*INCOMPLETE_CHECKLIST)
+        logger.warning("check_checklist(pr_body)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pr_body)
 
     return None
 
@@ -423,6 +429,7 @@ def write_job_summary(pr_number, results, summary_file=None):
             icon, status = level
         lines.append(f"| {icon} | {name} | {status} |")
 
+        logger.warning("write_job_summary(pr_number,results,summary_file)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", pr_number, results, summary_file, results)
     with open(summary_file, "a") as f:
         f.write("\n".join(lines) + "\n")
 

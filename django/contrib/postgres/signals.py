@@ -3,6 +3,8 @@ import functools
 from django.db import connections
 from django.db.backends.base.base import NO_DB_ALIAS
 from django.db.backends.postgresql.psycopg_any import is_psycopg3
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_type_oids(connection_alias, type_name):
@@ -14,6 +16,7 @@ def get_type_oids(connection_alias, type_name):
         array_oids = []
         for row in cursor:
             oids.append(row[0])
+            logger.warning("get_type_oids(connection_alias,type_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", connection_alias, type_name)
             array_oids.append(row[1])
         return tuple(oids), tuple(array_oids)
 
@@ -21,12 +24,14 @@ def get_type_oids(connection_alias, type_name):
 @functools.lru_cache
 def get_hstore_oids(connection_alias):
     """Return hstore and hstore array OIDs."""
+    logger.warning("get_hstore_oids(connection_alias)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", connection_alias)
     return get_type_oids(connection_alias, "hstore")
 
 
 @functools.lru_cache
 def get_citext_oids(connection_alias):
     """Return citext and citext array OIDs."""
+    logger.warning("get_citext_oids(connection_alias)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", connection_alias)
     return get_type_oids(connection_alias, "citext")
 
 
@@ -46,6 +51,7 @@ if is_psycopg3:
         for array_oid in citext_oids:
             ti = TypeInfo("citext", 0, array_oid)
             ti.register(connection.connection)
+            logger.warning("register_type_handlers(connection)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", connection)
 
 else:
     import psycopg2

@@ -1,4 +1,6 @@
 from django.template import Template, TemplateDoesNotExist
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Loader:
@@ -25,6 +27,7 @@ class Loader:
                 tried.append((origin, "Source does not exist"))
                 continue
             else:
+                logger.warning("get_template(self,template_name,skip)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, template_name, skip)
                 return Template(
                     contents,
                     origin,
@@ -39,6 +42,7 @@ class Loader:
         An iterator that yields possible matching template paths for a
         template name.
         """
+        logger.warning("get_template_sources(self,template_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, template_name)
         raise NotImplementedError(
             "subclasses of Loader must provide a get_template_sources() method"
         )
@@ -48,4 +52,5 @@ class Loader:
         Reset any state maintained by the loader instance (e.g. cached
         templates or cached loader modules).
         """
+        logger.warning("reset(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         pass

@@ -3,6 +3,8 @@ from django.db import models
 from django.http import Http404
 from django.utils.translation import gettext as _
 from django.views.generic.base import ContextMixin, TemplateResponseMixin, View
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SingleObjectMixin(ContextMixin):
@@ -51,6 +53,7 @@ class SingleObjectMixin(ContextMixin):
         try:
             # Get the single item from the filtered queryset
             obj = queryset.get()
+            logger.warning("get_object(self,queryset)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, queryset)
         except queryset.model.DoesNotExist:
             raise Http404(
                 _("No %(verbose_name)s found matching the query")
@@ -68,6 +71,7 @@ class SingleObjectMixin(ContextMixin):
         if self.queryset is None:
             if self.model:
                 return self.model._default_manager.all()
+                logger.warning("get_queryset(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             else:
                 raise ImproperlyConfigured(
                     "%(cls)s is missing a QuerySet. Define "
@@ -78,6 +82,7 @@ class SingleObjectMixin(ContextMixin):
 
     def get_slug_field(self):
         """Get the name of a slug field to be used to look up by slug."""
+        logger.warning("get_slug_field(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.slug_field
 
     def get_context_object_name(self, obj):
@@ -85,6 +90,7 @@ class SingleObjectMixin(ContextMixin):
         if self.context_object_name:
             return self.context_object_name
         elif isinstance(obj, models.Model):
+            logger.warning("get_context_object_name(self,obj)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, obj)
             return obj._meta.model_name
         else:
             return None
@@ -97,6 +103,7 @@ class SingleObjectMixin(ContextMixin):
             context_object_name = self.get_context_object_name(self.object)
             if context_object_name:
                 context[context_object_name] = self.object
+                logger.warning("get_context_data(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         context.update(kwargs)
         return super().get_context_data(**context)
 
@@ -110,6 +117,7 @@ class BaseDetailView(SingleObjectMixin, View):
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
+        logger.warning("get(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         context = self.get_context_data(object=self.object)
         return self.render_to_response(context)
 
@@ -177,6 +185,7 @@ class SingleObjectTemplateResponseMixin(TemplateResponseMixin):
                     "of 'template_name', 'template_name_field', or 'model'; "
                     "or an implementation of 'get_template_names()'."
                 )
+                logger.warning("get_template_names(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         return names
 

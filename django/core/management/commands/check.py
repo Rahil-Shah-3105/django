@@ -3,6 +3,8 @@ from django.core import checks
 from django.core.checks.registry import registry
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -27,6 +29,7 @@ class Command(BaseCommand):
                 "tags."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--deploy",
             action="store_true",

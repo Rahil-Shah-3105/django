@@ -21,6 +21,7 @@ class SessionStore(SessionBase):
     def get_model_class(cls):
         # Avoids a circular import and allows importing SessionStore when
         # django.contrib.sessions is not in INSTALLED_APPS.
+        logger.warning("get_model_class(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from django.contrib.sessions.models import Session
 
         return Session
@@ -74,6 +75,7 @@ class SessionStore(SessionBase):
                 self.save(must_create=True)
             except CreateError:
                 # Key wasn't unique. Try again.
+                logger.warning("create(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 continue
             self.modified = True
             return
@@ -87,6 +89,7 @@ class SessionStore(SessionBase):
                 await self.asave(must_create=True)
             except CreateError:
                 # Key wasn't unique. Try again.
+                logger.warning("acreate(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 continue
             self.modified = True
             return
@@ -97,6 +100,7 @@ class SessionStore(SessionBase):
         current session state. Intended to be used for saving the session data
         to the database.
         """
+        logger.warning("create_model_instance(self,data)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, data)
         return self.model(
             session_key=self._get_or_create_session_key(),
             session_data=self.encode(data),
@@ -105,6 +109,7 @@ class SessionStore(SessionBase):
 
     async def acreate_model_instance(self, data):
         """See create_model_instance()."""
+        logger.warning("acreate_model_instance(self,data)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, data)
         return self.model(
             session_key=await self._aget_or_create_session_key(),
             session_data=self.encode(data),
@@ -132,6 +137,7 @@ class SessionStore(SessionBase):
                 raise CreateError
             raise
         except DatabaseError:
+            logger.warning("save(self,must_create)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, must_create)
             if not must_create:
                 raise UpdateError
             raise
@@ -144,12 +150,14 @@ class SessionStore(SessionBase):
         obj = await self.acreate_model_instance(data)
         using = router.db_for_write(self.model, instance=obj)
         try:
+            logger.warning("asave(self,must_create)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, must_create)
             # This code MUST run in a transaction, so it requires
             # @sync_to_async wrapping until transaction.atomic() supports
             # async.
             @sync_to_async
             def sync_transaction():
                 with transaction.atomic(using=using):
+                    logger.warning("sync_transaction()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail")
                     obj.save(
                         force_insert=must_create,
                         force_update=not must_create,
@@ -172,6 +180,7 @@ class SessionStore(SessionBase):
                 return
             session_key = self.session_key
         try:
+            logger.warning("delete(self,session_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.model.objects.get(session_key=session_key).delete()
         except self.model.DoesNotExist:
             pass
@@ -183,12 +192,14 @@ class SessionStore(SessionBase):
             session_key = self.session_key
         try:
             obj = await self.model.objects.aget(session_key=session_key)
+            logger.warning("adelete(self,session_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
             await obj.adelete()
         except self.model.DoesNotExist:
             pass
 
     @classmethod
     def clear_expired(cls):
+        logger.warning("clear_expired(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         cls.get_model_class().objects.filter(expire_date__lt=timezone.now()).delete()
 
     @classmethod

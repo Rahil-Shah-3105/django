@@ -1,6 +1,8 @@
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import connection
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -15,6 +17,7 @@ class Command(BaseCommand):
             nargs="*",
             help="Path(s) to fixtures to load before running the server.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--noinput",
             "--no-input",

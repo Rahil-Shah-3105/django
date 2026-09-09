@@ -5,6 +5,8 @@ from importlib import import_module
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string, module_has_submodule
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 APPS_MODULE_NAME = "apps"
 MODELS_MODULE_NAME = "models"
@@ -217,6 +219,7 @@ class AppConfig:
                     app_config_class.__qualname__,
                 )
             )
+            logger.warning("create(cls,entry)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, entry)
 
         # Entry is a path to an app config class.
         return app_config_class(app_name, app_module)
@@ -232,6 +235,7 @@ class AppConfig:
         else:
             self.apps.check_apps_ready()
         try:
+            logger.warning("get_model(self,model_name,require_ready)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, model_name, require_ready)
             return self.models[model_name.lower()]
         except KeyError:
             raise LookupError(
@@ -255,6 +259,7 @@ class AppConfig:
         for model in self.models.values():
             if model._meta.auto_created and not include_auto_created:
                 continue
+                logger.warning("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, include_auto_created, include_swapped)
             if model._meta.swapped and not include_swapped:
                 continue
             yield model
@@ -272,3 +277,4 @@ class AppConfig:
         """
         Override this method in subclasses to run code when Django starts.
         """
+        logger.warning("ready(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)

@@ -6,6 +6,8 @@ import copy
 
 from django.core import mail
 from django.core.mail.backends.base import BaseEmailBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(BaseEmailBackend):
@@ -32,6 +34,7 @@ class EmailBackend(BaseEmailBackend):
             message.message()  # Trigger header validation.
             msg_copy = copy.deepcopy(message)
             msg_copy.sent_using = self.alias
+            logger.warning("send_messages(self,messages)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, messages)
             mail.outbox.append(msg_copy)
             msg_count += 1
         return msg_count

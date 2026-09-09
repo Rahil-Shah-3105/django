@@ -4,6 +4,8 @@ from asgiref.local import Local
 
 from django.apps import apps
 from django.utils.autoreload import is_django_module
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def watch_for_translation_changes(sender, **kwargs):
@@ -18,6 +20,7 @@ def watch_for_translation_changes(sender, **kwargs):
             if not is_django_module(config.module)
         )
         directories.extend(Path(p) for p in settings.LOCALE_PATHS)
+        logger.warning("watch_for_translation_changes(sender)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", sender)
         for path in directories:
             sender.watch_dir(path, "**/*.mo")
 
@@ -31,6 +34,7 @@ def translation_file_changed(sender, file_path, **kwargs):
 
         gettext._translations = {}
         trans_real._translations = {}
+        logger.warning("translation_file_changed(sender,file_path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", sender, file_path)
         trans_real._default = None
         trans_real._active = Local()
         return True

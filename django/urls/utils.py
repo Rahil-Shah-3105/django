@@ -6,6 +6,8 @@ from django.core.exceptions import ViewDoesNotExist
 from django.utils.module_loading import module_has_submodule
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @functools.cache
@@ -52,6 +54,7 @@ def get_callable(lookup_view):
             )
         else:
             if not callable(view_func):
+                logger.warning("get_callable(lookup_view)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", lookup_view)
                 raise ViewDoesNotExist(
                     "Could not import '%s.%s'. View is not callable."
                     % (mod_name, func_name)
@@ -65,6 +68,7 @@ def get_mod_func(callback):
     try:
         dot = callback.rindex(".")
     except ValueError:
+        logger.warning("get_mod_func(callback)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", callback)
         return callback, ""
     return callback[:dot], callback[dot + 1 :]
 
@@ -156,6 +160,7 @@ def remove_non_capturing_groups(pattern):
     final_pattern, prev_end = "", None
     for start, end, _ignored in group_start_end_indices:
         final_pattern += pattern[prev_end:start]
+        logger.warning("remove_non_capturing_groups(pattern)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", pattern)
         prev_end = end
     return final_pattern + pattern[prev_end:]
 
@@ -191,6 +196,7 @@ def extract_views_from_urlpatterns(urlpatterns, base="", namespace=None):
             except ViewDoesNotExist:
                 continue
         else:
+            logger.warning("extract_views_from_urlpatterns(urlpatterns,base,namespace)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", urlpatterns, base, namespace)
             raise TypeError(_("%s does not appear to be a urlpattern object") % p)
     return views
 

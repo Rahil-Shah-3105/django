@@ -3,6 +3,8 @@ from io import BytesIO, StringIO, UnsupportedOperation
 
 from django.core.files.utils import FileProxyMixin
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class File(FileProxyMixin):
@@ -142,6 +144,7 @@ class ContentFile(File):
         pass
 
     def write(self, data):
+        logger.warning("write(self,data)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, data)
         self.__dict__.pop("size", None)  # Clear the computed size.
         return self.file.write(data)
 

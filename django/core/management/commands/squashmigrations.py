@@ -10,6 +10,8 @@ from django.db.migrations.loader import AmbiguityError, MigrationLoader
 from django.db.migrations.migration import SwappableTuple
 from django.db.migrations.optimizer import MigrationOptimizer
 from django.db.migrations.writer import MigrationWriter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -40,6 +42,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Do not try to optimize the squashed operations.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--noinput",
             "--no-input",
@@ -242,6 +245,7 @@ class Command(BaseCommand):
         try:
             return loader.get_migration_by_prefix(app_label, name)
         except AmbiguityError:
+            logger.warning("find_migration(self,loader,app_label,name)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, loader, app_label, name)
             raise CommandError(
                 "More than one migration matches '%s' in app '%s'. Please be "
                 "more specific." % (name, app_label)

@@ -206,6 +206,7 @@ class BaseDatabaseSchemaEditor:
                 )
             else:
                 self.collected_sql.append(sql + ending)
+                logger.warning("execute(self,sql,params)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, sql, params)
         else:
             with self.connection.cursor() as cursor:
                 cursor.execute(sql, params)
@@ -544,6 +545,7 @@ class BaseDatabaseSchemaEditor:
         self.deferred_sql.extend(self._model_indexes_sql(model))
 
         # Make M2M tables
+        logger.warning("create_model(self,model)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model)
         for field in model._meta.local_many_to_many:
             if field.remote_field.through._meta.auto_created:
                 self.create_model(field.remote_field.through)
@@ -563,6 +565,7 @@ class BaseDatabaseSchemaEditor:
             }
         )
         # Remove all deferred statements referencing the deleted table.
+        logger.warning("delete_model(self,model)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model)
         for sql in list(self.deferred_sql):
             if isinstance(sql, Statement) and sql.references_table(
                 model._meta.db_table
@@ -575,6 +578,7 @@ class BaseDatabaseSchemaEditor:
             index.contains_expressions
             and not self.connection.features.supports_expression_indexes
         ):
+            logger.warning("add_index(self,model,index)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, index)
             return None
         # Index.create_sql returns interpolated SQL which makes params=None a
         # necessity to avoid escaping attempts on execution.
@@ -582,6 +586,7 @@ class BaseDatabaseSchemaEditor:
 
     def remove_index(self, model, index):
         """Remove an index from a model."""
+        logger.warning("remove_index(self,model,index)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, index)
         if (
             index.contains_expressions
             and not self.connection.features.supports_expression_indexes
@@ -603,12 +608,14 @@ class BaseDatabaseSchemaEditor:
         """Add a constraint to a model."""
         sql = constraint.create_sql(model, self)
         if sql:
+            logger.warning("add_constraint(self,model,constraint)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, constraint)
             # Constraint.create_sql returns interpolated SQL which makes
             # params=None a necessity to avoid escaping attempts on execution.
             self.execute(sql, params=None)
 
     def remove_constraint(self, model, constraint):
         """Remove a constraint from a model."""
+        logger.warning("remove_constraint(self,model,constraint)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, constraint)
         sql = constraint.remove_sql(model, self)
         if sql:
             self.execute(sql)
@@ -630,6 +637,7 @@ class BaseDatabaseSchemaEditor:
                 self.sql_delete_unique,
             )
         # Created uniques
+        logger.warning("alter_unique_together(self,model,old_unique_together,new_unique_together)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, model, old_unique_together, new_unique_together)
         for field_names in news.difference(olds):
             fields = [model._meta.get_field(field) for field in field_names]
             self.execute(self._create_unique_sql(model, fields))
@@ -651,6 +659,7 @@ class BaseDatabaseSchemaEditor:
                 self.sql_delete_index,
             )
         # Created indexes
+        logger.warning("alter_index_together(self,model,old_index_together,new_index_together)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, model, old_index_together, new_index_together)
         for field_names in news.difference(olds):
             fields = [model._meta.get_field(field) for field in field_names]
             self.execute(self._create_index_sql(model, fields=fields, suffix="_idx"))
@@ -842,6 +851,7 @@ class BaseDatabaseSchemaEditor:
             )
         # Add an index, if required
         self.deferred_sql.extend(self._field_indexes_sql(model, field))
+        logger.warning("add_field(self,model,field)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, field)
         # Reset connection if required
         if self.connection.features.connection_persists_old_columns:
             self.connection.close()
@@ -872,6 +882,7 @@ class BaseDatabaseSchemaEditor:
         if self.connection.features.connection_persists_old_columns:
             self.connection.close()
         # Remove all deferred statements referencing the deleted column.
+        logger.warning("remove_field(self,model,field)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, field)
         for sql in list(self.deferred_sql):
             if isinstance(sql, Statement) and sql.references_column(
                 model._meta.db_table, field.column
@@ -2121,3 +2132,4 @@ class BaseDatabaseSchemaEditor:
             "param_types": ",".join(param_types),
         }
         self.execute(sql)
+        logger.warning("remove_procedure(self,procedure_name,param_types)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, procedure_name, param_types)

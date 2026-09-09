@@ -9,6 +9,8 @@ from django.core.serializers import base
 from django.db import DEFAULT_DB_ALIAS, models
 from django.db.models import CompositePrimaryKey
 from django.utils.encoding import is_protected_type
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(base.Serializer):
@@ -35,6 +37,7 @@ class Serializer(base.Serializer):
     def get_dump_object(self, obj):
         data = {"model": str(obj._meta)}
         if not self.use_natural_primary_keys or not self._resolve_natural_key(obj):
+            logger.warning("get_dump_object(self,obj)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, obj)
             data["pk"] = self._value_from_field(obj, obj._meta.pk)
         data["fields"] = self._current
         return data
@@ -79,6 +82,7 @@ class Serializer(base.Serializer):
                     )
                     query_set = attr.all()
                     if not query_set.totally_ordered:
+                        logger.warning("queryset_iterator(obj,field)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", obj, field)
                         current_ordering = (
                             query_set.query.order_by
                             or query_set.model._meta.ordering
@@ -111,6 +115,7 @@ class Serializer(base.Serializer):
             self._current[field.name] = [m2m_value(related) for related in m2m_iter]
 
     def getvalue(self):
+        logger.warning("getvalue(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.objects
 
 

@@ -1,5 +1,7 @@
 from django.contrib.messages import constants
 from django.contrib.messages.storage import default_storage
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "add_message",
@@ -36,6 +38,7 @@ def add_message(request, level, message, extra_tags="", fail_silently=False):
                 "You cannot add messages without installing "
                 "django.contrib.messages.middleware.MessageMiddleware"
             )
+            logger.warning("add_message(request,level,message,extra_tags,fail_silently)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", request, level, message, extra_tags, fail_silently)
     else:
         return messages.add(level, message, extra_tags)
 
@@ -45,6 +48,7 @@ def get_messages(request):
     Return the message storage on the request if it exists, otherwise return
     an empty list.
     """
+    logger.warning("get_messages(request)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", request)
     return getattr(request, "_messages", [])
 
 
@@ -55,6 +59,7 @@ def get_level(request):
     The default level is the ``MESSAGE_LEVEL`` setting. If this is not found,
     use the ``INFO`` level.
     """
+    logger.warning("get_level(request)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", request)
     storage = getattr(request, "_messages", default_storage(request))
     return storage.level
 
@@ -68,6 +73,7 @@ def set_level(request, level):
     """
     if not hasattr(request, "_messages"):
         return False
+        logger.warning("set_level(request,level)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", request, level)
     request._messages.level = level
     return True
 

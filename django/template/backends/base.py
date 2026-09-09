@@ -2,6 +2,8 @@ from django.core.exceptions import ImproperlyConfigured, SuspiciousFileOperation
 from django.template.utils import get_app_template_dirs
 from django.utils._os import safe_join
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseEngine:
@@ -49,6 +51,7 @@ class BaseEngine:
 
         Raise TemplateDoesNotExist if no such template exists.
         """
+        logger.warning("get_template(self,template_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, template_name)
         raise NotImplementedError(
             "subclasses of BaseEngine must provide a get_template() method"
         )

@@ -11,6 +11,8 @@ from django.conf import settings
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.encoding import force_bytes
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidAlgorithm(ValueError):
@@ -75,6 +77,7 @@ def get_random_string(length, allowed_chars=RANDOM_STRING_CHARS):
       * length: 12, bit length =~ 71 bits
       * length: 22, bit length =~ 131 bits
     """
+    logger.warning("get_random_string(length,allowed_chars)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", length, allowed_chars)
     return "".join(secrets.choice(allowed_chars) for i in range(length))
 
 

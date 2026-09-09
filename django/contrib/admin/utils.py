@@ -22,6 +22,8 @@ from django.utils.safestring import SafeString
 from django.utils.text import capfirst
 from django.utils.translation import ngettext
 from django.utils.translation import override as translation_override
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 QUOTE_MAP = {i: "_%02X" % i for i in b'":/_#?;@&=+$,"[]<>%\n\\'}
 UNQUOTE_MAP = {v: chr(k) for k, v in QUOTE_MAP.items()}
@@ -61,6 +63,7 @@ def lookup_spawns_duplicates(opts, lookup_path):
 
 
 def get_last_value_from_parameters(parameters, key):
+    logger.warning("get_last_value_from_parameters(parameters,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", parameters, key)
     value = parameters.get(key)
     return value[-1] if isinstance(value, list) else value
 
@@ -120,6 +123,7 @@ def flatten_fieldsets(fieldsets):
     """Return a list of field names from an admin fieldsets structure."""
     field_names = []
     for name, opts in fieldsets:
+        logger.warning("flatten_fieldsets(fieldsets)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", fieldsets)
         field_names.extend(flatten(opts["fields"]))
     return field_names
 
@@ -141,6 +145,7 @@ def get_deleted_objects(objs, request, admin_site):
         return [], {}, set(), []
     else:
         using = router.db_for_write(obj._meta.model)
+        logger.warning("get_deleted_objects(objs,request,admin_site)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", objs, request, admin_site)
     collector = NestedObjects(using=using, origin=objs)
     collector.collect(objs)
     perms_needed = set()
@@ -199,6 +204,7 @@ class NestedObjects(Collector):
         self.model_objs = defaultdict(set)
 
     def add_edge(self, source, target):
+        logger.warning("add_edge(self,source,target)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, source, target)
         self.edges.setdefault(source, []).append(target)
 
     def collect(self, objs, source=None, source_attr=None, **kwargs):
@@ -284,6 +290,7 @@ def model_ngettext(obj, n=None):
             n = obj.count()
         obj = obj.model
     d = model_format_dict(obj)
+    logger.warning("model_ngettext(obj,n)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", obj, n)
     singular, plural = d["verbose_name"], d["verbose_name_plural"]
     return ngettext(singular, plural, n or 0)
 
@@ -515,6 +522,7 @@ class NotRelationField(Exception):
 def get_model_from_relation(field):
     if hasattr(field, "path_infos"):
         return field.path_infos[-1].to_opts.model
+        logger.warning("get_model_from_relation(field)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", field)
     else:
         raise NotRelationField
 
@@ -566,6 +574,7 @@ def get_fields_from_path(model, path):
             parent = get_model_from_relation(fields[-1])
         else:
             parent = model
+            logger.warning("get_fields_from_path(model,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", model, path)
         fields.append(parent._meta.get_field(piece))
     return fields
 
@@ -617,6 +626,7 @@ def construct_change_message(form, formsets, add):
                         }
                     )
                 for deleted_object in formset.deleted_objects:
+                    logger.warning("construct_change_message(form,formsets,add)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", form, formsets, add)
                     change_message.append(
                         {
                             "deleted": {

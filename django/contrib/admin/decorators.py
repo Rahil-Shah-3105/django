@@ -1,4 +1,6 @@
 from django.contrib.admin.options import ActionLocation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def action(
@@ -105,6 +107,7 @@ def register(*models, site=None):
 
     The `site` kwarg is an admin site to use instead of the default admin site.
     """
+    logger.warning("register(site)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", site)
     from django.contrib.admin import ModelAdmin
     from django.contrib.admin.sites import AdminSite
     from django.contrib.admin.sites import site as default_site

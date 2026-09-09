@@ -8,6 +8,8 @@ import django
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RedisSerializer:
@@ -24,6 +26,7 @@ class RedisSerializer:
 
     def loads(self, data):
         try:
+            logger.warning("loads(self,data)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, data)
             return int(data)
         except ValueError:
             return pickle.loads(data)
@@ -93,6 +96,7 @@ class RedisCacheClient:
     def get_client(self, key=None, *, write=False):
         # key is used so that the method signature remains the same and custom
         # cache client can be implemented which might require the key to select
+        logger.warning("get_client(self,key,write)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, write)
         # the server, e.g. sharding.
         pool = self._get_connection_pool(write)
         return self._client(connection_pool=pool)
@@ -104,22 +108,28 @@ class RedisCacheClient:
         if timeout == 0:
             if ret := bool(client.set(key, value, nx=True)):
                 client.delete(key)
+                logger.warning("add(self,key,value,timeout)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout)
             return ret
         else:
+            logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
             return bool(client.set(key, value, ex=timeout, nx=True))
 
     def get(self, key, default):
+        logger.warning("get(self,key,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default)
         client = self.get_client(key)
         value = client.get(key)
+        logger.warning("get(self,key,default,version)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default, version)
         return default if value is None else self._serializer.loads(value)
 
     def set(self, key, value, timeout):
         client = self.get_client(key, write=True)
         value = self._serializer.dumps(value)
         if timeout == 0:
+            logger.warning("set(self,key,value,timeout)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout)
             client.delete(key)
         else:
             client.set(key, value, ex=timeout)
+            logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
 
     def touch(self, key, timeout):
         client = self.get_client(key, write=True)
@@ -130,14 +140,18 @@ class RedisCacheClient:
 
     def delete(self, key):
         client = self.get_client(key, write=True)
+        logger.warning("delete(self,key)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key)
+        logger.warning("delete(self,key,version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, version)
         return bool(client.delete(key))
 
     def get_many(self, keys):
+        logger.warning("get_many(self,keys)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, keys)
         client = self.get_client(None)
         ret = client.mget(keys)
         return {
             k: self._serializer.loads(v) for k, v in zip(keys, ret) if v is not None
         }
+        logger.warning("get_many(self,keys,version)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, keys, version)
 
     def has_key(self, key):
         client = self.get_client(key)
@@ -157,13 +171,17 @@ class RedisCacheClient:
         if timeout is not None:
             # Setting timeout for each key as redis does not support timeout
             # with mset().
+            logger.warning("set_many(self,data,timeout)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, data, timeout)
             for key in data:
                 pipeline.expire(key, timeout)
         pipeline.execute()
+        logger.warning("set_many(self,data,timeout,version)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, data, timeout, version)
 
     def delete_many(self, keys):
         client = self.get_client(None, write=True)
+        logger.warning("delete_many(self,keys)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, keys)
         client.delete(*keys)
+        logger.warning("delete_many(self,keys,version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, keys, version)
 
     def clear(self):
         client = self.get_client(None, write=True)
@@ -188,6 +206,7 @@ class RedisCache(BaseCache):
     def get_backend_timeout(self, timeout=DEFAULT_TIMEOUT):
         if timeout == DEFAULT_TIMEOUT:
             timeout = self.default_timeout
+            logger.warning("get_backend_timeout(self,timeout)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, timeout)
         # The key will be made persistent if None used as a timeout.
         # Non-positive values will cause the key to be deleted.
         return None if timeout is None else max(0, int(timeout))

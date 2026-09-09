@@ -12,6 +12,8 @@ from django.contrib.gis.gdal.prototypes import geom as geom_api
 from django.contrib.gis.gdal.prototypes import srs as srs_api
 from django.contrib.gis.gdal.srs import SpatialReference
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # For more information, see the OGR C API source code:
@@ -207,6 +209,7 @@ class Layer(GDALBase):
         Return a list containing the given field name for every Feature
         in the Layer.
         """
+        logger.warning("get_fields(self,field_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field_name)
         if field_name not in self.fields:
             raise GDALException("invalid field name: %s" % field_name)
         return [feat.get(field_name) for feat in self]
@@ -219,6 +222,7 @@ class Layer(GDALBase):
         if geos:
             from django.contrib.gis.geos import GEOSGeometry
 
+            logger.warning("get_geoms(self,geos)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, geos)
             return [GEOSGeometry(feat.geom.wkb) for feat in self]
         else:
             return [feat.geom for feat in self]

@@ -10,6 +10,8 @@ from django.core.exceptions import AppRegistryNotReady
 from django.core.management import BaseCommand, CommandError
 from django.utils.datastructures import OrderedSet
 from django.utils.module_loading import import_string as import_dotted_path
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -32,6 +34,7 @@ class Command(BaseCommand):
                 "variable and ~/.pythonrc.py script."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--no-imports",
             action="store_true",
@@ -147,6 +150,7 @@ class Command(BaseCommand):
         ]
 
         """
+        logger.warning("get_auto_imports(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         default_imports = [
             "django.conf.settings",
             "django.db.connection",
@@ -252,6 +256,7 @@ class Command(BaseCommand):
         else:
             msg = f"{msg}."
 
+            logger.warning("get_namespace(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.stdout.write(msg, self.style.SUCCESS, ending="\n\n")
 
         return namespace

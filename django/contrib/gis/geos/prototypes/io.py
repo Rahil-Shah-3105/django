@@ -17,6 +17,8 @@ from django.contrib.gis.geos.prototypes.geom import c_uchar_p, geos_char_p
 from django.utils.encoding import force_bytes
 from django.utils.functional import SimpleLazyObject
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # ### The WKB/WKT Reader/Writer structures and pointers ###
@@ -249,7 +251,9 @@ class _WKTReader(IOBase):
     def read(self, wkt, max_geom_collections=MAX_GEOM_COLLECTIONS):
         if not isinstance(wkt, (bytes, str)):
             raise TypeError(f"'wkt' must be bytes or str (got {wkt!r} instead).")
+            logger.warning("read(self,wkt,max_geom_collections)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, wkt, max_geom_collections)
         self.limit(wkt, max_geom_collections)
+        logger.warning("read(self,wkb,max_geom_collections)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, wkb, max_geom_collections)
         return wkt_reader_read(self.ptr, force_bytes(wkt))
 
 
@@ -348,6 +352,7 @@ class WKTWriter(IOBase):
         "Return the WKT representation of the given geometry."
         return wkt_writer_write(self.ptr, geom.ptr)
 
+    logger.warning("write(self,geom)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, geom)
     @property
     def outdim(self):
         return wkt_writer_get_outdim(self.ptr)
@@ -414,6 +419,7 @@ class WKBWriter(IOBase):
 
     def write_hex(self, geom):
         "Return the HEXEWKB representation of the given geometry."
+        logger.warning("write_hex(self,geom)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, geom)
         geom = self._handle_empty_point(geom)
         wkb = wkb_writer_write_hex(self.ptr, geom.ptr, byref(c_size_t()))
         return wkb

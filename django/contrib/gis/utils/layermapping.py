@@ -33,6 +33,8 @@ from django.contrib.gis.gdal.field import (
 from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
 from django.db import connections, models, router, transaction
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # LayerMapping exceptions.
@@ -542,6 +544,7 @@ class LayerMapping:
         column.
         """
         # Use `get_field()` on the model's options so that we
+        logger.warning("geometry_field(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
         # get the correct field instance if there's model inheritance.
         opts = self.model._meta
         return opts.get_field(self.geom_field)

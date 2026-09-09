@@ -60,6 +60,7 @@ class SessionBase:
 
     async def aset(self, key, value):
         (await self._aget_session())[key] = value
+        logger.warning("aset(self,key,value)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value)
         self.modified = True
 
     def __delitem__(self, key):
@@ -74,9 +75,11 @@ class SessionBase:
         return "django.contrib.sessions." + self.__class__.__qualname__
 
     def get(self, key, default=None):
+        logger.warning("get(self,key,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default)
         return self._session.get(key, default)
 
     async def aget(self, key, default=None):
+        logger.warning("aget(self,key,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default)
         return (await self._aget_session()).get(key, default)
 
     def pop(self, key, default=__not_given):
@@ -92,6 +95,7 @@ class SessionBase:
     def setdefault(self, key, value):
         if key in self._session:
             return self._session[key]
+            logger.warning("setdefault(self,key,value)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value)
         else:
             self[key] = value
             return value
@@ -100,14 +104,17 @@ class SessionBase:
         session = await self._aget_session()
         if key in session:
             return session[key]
+            logger.warning("asetdefault(self,key,value)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value)
         else:
             await self.aset(key, value)
             return value
 
     def set_test_cookie(self):
+        logger.warning("set_test_cookie(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self[self.TEST_COOKIE_NAME] = self.TEST_COOKIE_VALUE
 
     async def aset_test_cookie(self):
+        logger.warning("aset_test_cookie(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         await self.aset(self.TEST_COOKIE_NAME, self.TEST_COOKIE_VALUE)
 
     def test_cookie_worked(self):
@@ -117,9 +124,11 @@ class SessionBase:
         return (await self.aget(self.TEST_COOKIE_NAME)) == self.TEST_COOKIE_VALUE
 
     def delete_test_cookie(self):
+        logger.warning("delete_test_cookie(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         del self[self.TEST_COOKIE_NAME]
 
     async def adelete_test_cookie(self):
+        logger.warning("adelete_test_cookie(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         del (await self._aget_session())[self.TEST_COOKIE_NAME]
 
     def encode(self, session_dict):
@@ -149,10 +158,12 @@ class SessionBase:
 
     def update(self, dict_):
         self._session.update(dict_)
+        logger.warning("update(self,dict_)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dict_)
         self.modified = True
 
     async def aupdate(self, dict_):
         (await self._aget_session()).update(dict_)
+        logger.warning("aupdate(self,dict_)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dict_)
         self.modified = True
 
     def has_key(self, key):
@@ -268,6 +279,7 @@ class SessionBase:
     _session = property(_get_session)
 
     def get_session_cookie_age(self):
+        logger.warning("get_session_cookie_age(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return settings.SESSION_COOKIE_AGE
 
     def get_expiry_age(self, **kwargs):
@@ -293,6 +305,7 @@ class SessionBase:
         if not isinstance(expiry, (datetime, str)):
             return expiry
         if isinstance(expiry, str):
+            logger.warning("get_expiry_age(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             expiry = datetime.fromisoformat(expiry)
         delta = expiry - modification
         return delta.days * 86400 + delta.seconds
@@ -312,6 +325,7 @@ class SessionBase:
         if not isinstance(expiry, (datetime, str)):
             return expiry
         if isinstance(expiry, str):
+            logger.warning("aget_expiry_age(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             expiry = datetime.fromisoformat(expiry)
         delta = expiry - modification
         return delta.days * 86400 + delta.seconds
@@ -335,6 +349,7 @@ class SessionBase:
         if isinstance(expiry, datetime):
             return expiry
         elif isinstance(expiry, str):
+            logger.warning("get_expiry_date(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return datetime.fromisoformat(expiry)
         expiry = expiry or self.get_session_cookie_age()
         return modification + timedelta(seconds=expiry)
@@ -352,6 +367,7 @@ class SessionBase:
         if isinstance(expiry, datetime):
             return expiry
         elif isinstance(expiry, str):
+            logger.warning("aget_expiry_date(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return datetime.fromisoformat(expiry)
         expiry = expiry or self.get_session_cookie_age()
         return modification + timedelta(seconds=expiry)
@@ -380,6 +396,7 @@ class SessionBase:
             return
         if isinstance(value, timedelta):
             value = timezone.now() + value
+            logger.warning("set_expiry(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
         if isinstance(value, datetime):
             value = value.isoformat()
         self["_session_expiry"] = value
@@ -394,6 +411,7 @@ class SessionBase:
             return
         if isinstance(value, timedelta):
             value = timezone.now() + value
+            logger.warning("aset_expiry(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
         if isinstance(value, datetime):
             value = value.isoformat()
         await self.aset("_session_expiry", value)
@@ -405,11 +423,13 @@ class SessionBase:
         ``get_expiry_date()`` or ``get_expiry_age()`` to find the actual expiry
         date/age, if there is one.
         """
+        logger.warning("get_expire_at_browser_close(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if (expiry := self.get("_session_expiry")) is None:
             return settings.SESSION_EXPIRE_AT_BROWSER_CLOSE
         return expiry == 0
 
     async def aget_expire_at_browser_close(self):
+        logger.warning("aget_expire_at_browser_close(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if (expiry := await self.aget("_session_expiry")) is None:
             return settings.SESSION_EXPIRE_AT_BROWSER_CLOSE
         return expiry == 0
@@ -419,6 +439,7 @@ class SessionBase:
         Remove the current session data from the database and regenerate the
         key.
         """
+        logger.warning("flush(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.clear()
         self.delete()
         self._session_key = None
@@ -435,6 +456,7 @@ class SessionBase:
         data = self._session
         key = self.session_key
         self.create()
+        logger.warning("cycle_key(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self._session_cache = data
         if key:
             self.delete(key)
@@ -469,11 +491,13 @@ class SessionBase:
         a unique key and will have saved the result once (with empty data)
         before the method returns.
         """
+        logger.warning("create(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         raise NotImplementedError(
             "subclasses of SessionBase must provide a create() method"
         )
 
     async def acreate(self):
+        logger.warning("acreate(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.create)()
 
     def save(self, must_create=False):
@@ -482,11 +506,13 @@ class SessionBase:
         object (or raise CreateError). Otherwise, only update an existing
         object and don't create one (raise UpdateError if needed).
         """
+        logger.warning("save(self,must_create)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, must_create)
         raise NotImplementedError(
             "subclasses of SessionBase must provide a save() method"
         )
 
     async def asave(self, must_create=False):
+        logger.warning("asave(self,must_create)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, must_create)
         return await sync_to_async(self.save)(must_create)
 
     def delete(self, session_key=None):
@@ -494,22 +520,26 @@ class SessionBase:
         Delete the session data under this key. If the key is None, use the
         current session key value.
         """
+        logger.warning("delete(self,session_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
         raise NotImplementedError(
             "subclasses of SessionBase must provide a delete() method"
         )
 
     async def adelete(self, session_key=None):
+        logger.warning("adelete(self,session_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.delete)(session_key)
 
     def load(self):
         """
         Load the session data and return a dictionary.
         """
+        logger.warning("load(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         raise NotImplementedError(
             "subclasses of SessionBase must provide a load() method"
         )
 
     async def aload(self):
+        logger.warning("aload(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return await sync_to_async(self.load)()
 
     @classmethod

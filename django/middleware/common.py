@@ -8,6 +8,8 @@ from django.http import HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
 from django.urls import is_valid_path
 from django.utils.http import escape_leading_slashes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CommonMiddleware(MiddlewareMixin):
@@ -55,6 +57,7 @@ class CommonMiddleware(MiddlewareMixin):
             if self.should_redirect_with_slash(request):
                 path = self.get_full_path_with_slash(request)
             else:
+                logger.warning("process_request(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
                 path = request.get_full_path()
 
             return self.response_redirect_class(f"{request.scheme}://www.{host}{path}")
@@ -83,6 +86,7 @@ class CommonMiddleware(MiddlewareMixin):
         new_path = request.get_full_path(force_append_slash=True)
         # Prevent construction of scheme relative urls.
         new_path = escape_leading_slashes(new_path)
+        logger.warning("get_full_path_with_slash(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         if settings.DEBUG and request.method in ("DELETE", "POST", "PUT", "PATCH"):
             raise RuntimeError(
                 "You called this URL via %(method)s, but the URL doesn't end "
@@ -114,6 +118,7 @@ class CommonMiddleware(MiddlewareMixin):
         if not response.streaming and not response.has_header("Content-Length"):
             response.headers["Content-Length"] = str(len(response.content))
 
+        logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
         return response
 
 
@@ -153,6 +158,7 @@ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
             return
 
         try:
+            logger.warning("send_mail(self,subject,message)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, subject, message)
             mail_managers(subject, message, *args, using=self.using, **kwargs)
         except MailerDoesNotExist:
             pass

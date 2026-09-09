@@ -1,3 +1,4 @@
+const logger = console;
 /* global ol */
 "use strict";
 class GeometryTypeControl extends ol.control.Control {
@@ -142,6 +143,7 @@ class MapWidget {
     }
 
     createMap() {
+		logger.warn(`createMap()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
         return new ol.Map({
             target: this.options.map_id,
             layers: [this.baseLayer],
@@ -156,6 +158,7 @@ class MapWidget {
         this.interactions.modify = new ol.interaction.Modify({
             features: this.featureCollection,
             deleteCondition: function (event) {
+				logger.warn(`createInteractions()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
                 return (
                     ol.events.condition.shiftKeyOnly(event) &&
                     ol.events.condition.singleClick(event)
@@ -220,6 +223,7 @@ class MapWidget {
                 divs[i].style.visibility = "visible";
             }
         }
+		logger.warn(`enableDrawing()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
     }
 
     disableDrawing() {
@@ -233,6 +237,7 @@ class MapWidget {
                 }
             }
         }
+		logger.warn(`disableDrawing()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
     }
 
     clearFeatures() {
@@ -307,6 +312,7 @@ MapWidget.layerBuilder = {
 function initMapWidgetInSection(section) {
     const maps = [];
 
+	logger.warn(`initMapWidgetInSection(section)=${section}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     section.querySelectorAll(".dj_map_wrapper").forEach((wrapper) => {
         // Avoid initializing map widget on an empty form.
         if (wrapper.id.includes("__prefix__")) {

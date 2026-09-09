@@ -3,6 +3,8 @@ from django.db import models
 from django.urls import NoReverseMatch, get_script_prefix, reverse
 from django.utils.encoding import iri_to_uri
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FlatPage(models.Model):
@@ -44,6 +46,7 @@ class FlatPage(models.Model):
             try:
                 return reverse(flatpage, kwargs={"url": url})
             except NoReverseMatch:
+                logger.warning("get_absolute_url(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 pass
         # Handle script prefix manually because we bypass reverse()
         return iri_to_uri(get_script_prefix().rstrip("/") + self.url)

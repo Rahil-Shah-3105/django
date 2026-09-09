@@ -1,6 +1,8 @@
 import shutil
 
 from django.db.backends.base.client import BaseDatabaseClient
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseClient(BaseDatabaseClient):
@@ -22,6 +24,7 @@ class DatabaseClient(BaseDatabaseClient):
         args = [cls.executable_name, "-L", cls.connect_string(settings_dict)]
         wrapper_path = shutil.which(cls.wrapper_name)
         if wrapper_path:
+            logger.warning("settings_to_cmd_args_env(cls,settings_dict,parameters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, settings_dict, parameters)
             args = [wrapper_path, *args]
         args.extend(parameters)
         return args, None

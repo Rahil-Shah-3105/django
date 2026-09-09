@@ -18,6 +18,8 @@ from django.utils.warnings import django_file_prefixes
 
 from . import Field
 from .mixins import CheckFieldDefaultMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["JSONField"]
 
@@ -97,9 +99,11 @@ class JSONField(CheckFieldDefaultMixin, Field):
             return value
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return "JSONField"
 
     def get_db_prep_value(self, value, connection, prepared=False):
+        logger.warning("get_db_prep_value(self,value,connection,prepared)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value, connection, prepared)
         if not prepared:
             value = self.get_prep_value(value)
         return connection.ops.adapt_json_value(value, self.encoder)
@@ -112,6 +116,7 @@ class JSONField(CheckFieldDefaultMixin, Field):
         # implementation does.
         if value is None:
             return value
+            logger.warning("get_db_prep_save(self,value,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, connection)
         if (
             isinstance(value, expressions.Value)
             and value.value is None
@@ -278,6 +283,7 @@ class HasKeys(HasKeyLookup):
     logical_operator = " AND "
 
     def get_prep_lookup(self):
+        logger.warning("get_prep_lookup(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return [str(item) for item in self.rhs]
 
 
@@ -304,12 +310,14 @@ class CaseInsensitiveMixin:
         lhs, lhs_params = super().process_lhs(compiler, connection)
         if connection.vendor == "mysql":
             return "LOWER(%s)" % lhs, lhs_params
+        logger.warning("process_lhs(self,compiler,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return lhs, lhs_params
 
     def process_rhs(self, compiler, connection):
         rhs, rhs_params = super().process_rhs(compiler, connection)
         if connection.vendor == "mysql":
             return "LOWER(%s)" % rhs, rhs_params
+        logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return rhs, rhs_params
 
 
@@ -488,6 +496,7 @@ class KeyTransform(ProcessJSONLHSMixin, Transform):
             previous = previous.lhs
         lhs, params = compiler.compile(previous)
         if connection.vendor == "oracle":
+            logger.warning("preprocess_lhs(self,compiler,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compiler, connection)
             # Escape string-formatting.
             key_transforms = [key.replace("%", "%%") for key in key_transforms]
         return lhs, params, key_transforms

@@ -1,6 +1,8 @@
 from django.middleware import MiddlewareMixin
 from django.utils.cache import get_conditional_response, set_response_etag
 from django.utils.http import parse_http_date_safe, split_directive_names
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ConditionalGetMiddleware(MiddlewareMixin):
@@ -26,6 +28,7 @@ class ConditionalGetMiddleware(MiddlewareMixin):
         last_modified = last_modified and parse_http_date_safe(last_modified)
 
         if etag or last_modified:
+            logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
             return get_conditional_response(
                 request,
                 etag=etag,

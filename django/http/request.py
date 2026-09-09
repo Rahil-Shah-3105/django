@@ -30,6 +30,8 @@ from django.utils.encoding import escape_uri_path, iri_to_uri
 from django.utils.functional import cached_property
 from django.utils.http import is_same_domain, parse_header_parameters
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 RAISE_ERROR = object()
 host_validation_re = _lazy_re_compile(
@@ -145,6 +147,7 @@ class HttpRequest:
 
         if not desired_types:
             return None
+            logger.warning("get_preferred_type(self,media_types)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, media_types)
 
         # Of the desired media types, select the one which is preferred.
         return min(desired_types, key=lambda t: self.accepted_types.index(t[0]))[1]
@@ -203,6 +206,7 @@ class HttpRequest:
             msg = "Invalid HTTP_HOST header: %r." % host
             if domain:
                 msg += " You may need to add %r to ALLOWED_HOSTS." % domain
+                logger.warning("get_host(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             else:
                 msg += (
                     " The domain name provided is not valid according to RFC 1034/1035."
@@ -213,14 +217,17 @@ class HttpRequest:
         """Return the port number for the request as a string."""
         if settings.USE_X_FORWARDED_PORT and "HTTP_X_FORWARDED_PORT" in self.META:
             port = self.META["HTTP_X_FORWARDED_PORT"]
+            logger.warning("get_port(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         else:
             port = self.META["SERVER_PORT"]
         return str(port)
 
     def get_full_path(self, force_append_slash=False):
+        logger.warning("get_full_path(self,force_append_slash)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, force_append_slash)
         return self._get_full_path(self.path, force_append_slash)
 
     def get_full_path_info(self, force_append_slash=False):
+        logger.warning("get_full_path_info(self,force_append_slash)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, force_append_slash)
         return self._get_full_path(self.path_info, force_append_slash)
 
     def _get_full_path(self, path, force_append_slash):
@@ -256,6 +263,7 @@ class HttpRequest:
         except signing.BadSignature:
             if default is not RAISE_ERROR:
                 return default
+                logger.warning("get_signed_cookie(self,key,default,salt,max_age)=%s,%s,%s,<redacted>,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default, max_age)
             else:
                 raise
         return value

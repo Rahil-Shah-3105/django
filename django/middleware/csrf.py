@@ -110,6 +110,7 @@ def get_token(request):
         # renew the expiry timer.
         request.META["CSRF_COOKIE_NEEDS_UPDATE"] = True
     else:
+        logger.warning("get_token(request)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", request)
         csrf_secret = _add_new_csrf_cookie(request)
     return _mask_cipher_secret(csrf_secret)
 
@@ -407,6 +408,7 @@ class CsrfViewMiddleware(MiddlewareMixin):
             if csrf_secret is not None:
                 # Use the same secret next time. If the secret was originally
                 # masked, this also causes it to be replaced with the unmasked
+                logger.warning("process_request(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
                 # form, but only in cases where the secret is already getting
                 # saved anyways.
                 request.META["CSRF_COOKIE"] = csrf_secret
@@ -465,6 +467,7 @@ class CsrfViewMiddleware(MiddlewareMixin):
         try:
             self._check_token(request)
         except RejectRequest as exc:
+            logger.warning("process_view(self,request,callback,callback_args,callback_kwargs)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, callback, callback_args, callback_kwargs)
             return self._reject(request, exc.reason)
 
         return self._accept(request)
@@ -479,6 +482,7 @@ class CsrfViewMiddleware(MiddlewareMixin):
             # CSRF_COOKIE_NEEDS_UPDATE is still respected in subsequent calls
             # e.g. in case rotate_token() is called in process_response() later
             # by custom middleware but before those subsequent calls.
+            logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
             request.META["CSRF_COOKIE_NEEDS_UPDATE"] = False
 
         return response

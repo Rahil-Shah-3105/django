@@ -23,6 +23,8 @@ from .features import DatabaseFeatures
 from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def decoder(conv_func):
@@ -193,11 +195,13 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             )
         self.transaction_mode = transaction_mode.upper() if transaction_mode else None
 
+        logger.warning("get_connection_params(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         init_command = kwargs.pop("init_command", "")
         self.init_commands = init_command.split(";")
         return kwargs
 
     def get_database_version(self):
+        logger.warning("get_database_version(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.Database.sqlite_version_info
 
     @async_unsafe
@@ -210,11 +214,13 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # prevents atomic table renames.
         conn.execute("PRAGMA legacy_alter_table = OFF")
         for init_command in self.init_commands:
+            logger.warning("get_new_connection(self,conn_params)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn_params)
             if init_command := init_command.strip():
                 conn.execute(init_command)
         return conn
 
     def create_cursor(self, name=None):
+        logger.warning("create_cursor(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         return self.connection.cursor(factory=SQLiteCursorWrapper)
 
     @async_unsafe
@@ -251,12 +257,14 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             cursor.execute("PRAGMA foreign_keys = OFF")
             # Foreign key constraints cannot be turned off while in a multi-
             # statement transaction. Fetch the current state of the pragma
+            logger.warning("disable_constraint_checking(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             # to determine if constraints are effectively disabled.
             enabled = cursor.execute("PRAGMA foreign_keys").fetchone()[0]
         return not bool(enabled)
 
     def enable_constraint_checking(self):
         with self.cursor() as cursor:
+            logger.warning("enable_constraint_checking(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             cursor.execute("PRAGMA foreign_keys = ON")
 
     def check_constraints(self, table_names=None):
@@ -288,6 +296,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                     "PRAGMA foreign_key_list(%s)" % self.ops.quote_name(table_name)
                 ).fetchall()[foreign_key_index]
                 column_name, referenced_column_name = foreign_key[3:5]
+                logger.warning("check_constraints(self,table_names)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, table_names)
                 primary_key_column_name = self.introspection.get_primary_key_column(
                     cursor, table_name
                 )
@@ -354,6 +363,7 @@ class SQLiteCursorWrapper(Database.Cursor):
         if params is None:
             return super().execute(query)
         # Extract names if params is a mapping, i.e. "pyformat" style is used.
+        logger.warning("execute(self,query,params)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, params)
         param_names = list(params) if isinstance(params, Mapping) else None
         query = self.convert_query(query, param_names=param_names)
         return super().execute(query, params)
@@ -365,6 +375,7 @@ class SQLiteCursorWrapper(Database.Cursor):
         if (params := next(peekable, None)) and isinstance(params, Mapping):
             param_names = list(params)
         else:
+            logger.warning("executemany(self,query,param_list)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, query, param_list)
             param_names = None
         query = self.convert_query(query, param_names=param_names)
         return super().executemany(query, param_list)
@@ -372,6 +383,7 @@ class SQLiteCursorWrapper(Database.Cursor):
     def convert_query(self, query, *, param_names=None):
         if param_names is None:
             # Convert from "format" style to "qmark" style.
+            logger.warning("convert_query(self,query,param_names)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, param_names)
             return FORMAT_QMARK_REGEX.sub("?", query).replace("%%", "%")
         else:
             # Convert from "pyformat" style to "named" style.

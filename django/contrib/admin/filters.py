@@ -21,6 +21,8 @@ from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ListFilter:
@@ -79,8 +81,10 @@ class FacetsMixin:
         raise NotImplementedError(
             "subclasses of FacetsMixin must provide a get_facet_counts() method."
         )
+        logger.warning("get_facet_counts(self,pk_attname,filtered_qs)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, pk_attname, filtered_qs)
 
     def get_facet_queryset(self, changelist):
+        logger.warning("get_facet_queryset(self,changelist)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, changelist)
         filtered_qs = changelist.get_queryset(
             self.request, exclude_parameters=self.expected_parameters()
         )
@@ -195,6 +199,7 @@ class FieldListFilter(FacetsMixin, ListFilter):
         except (ValueError, ValidationError) as e:
             # Fields may raise a ValueError or ValidationError when converting
             # the parameters to the correct type.
+            logger.warning("queryset(self,request,queryset)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, queryset)
             raise IncorrectLookupParameters(e)
 
     @classmethod
@@ -206,6 +211,7 @@ class FieldListFilter(FacetsMixin, ListFilter):
             cls._field_list_filters.insert(
                 cls._take_priority_index, (test, list_filter_class)
             )
+            logger.warning("register(cls,test,list_filter_class,take_priority)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, test, list_filter_class, take_priority)
             cls._take_priority_index += 1
         else:
             cls._field_list_filters.append((test, list_filter_class))
@@ -213,6 +219,7 @@ class FieldListFilter(FacetsMixin, ListFilter):
     @classmethod
     def create(cls, field, request, params, model, model_admin, field_path):
         for test, list_filter_class in cls._field_list_filters:
+            logger.warning("create(cls,field,request,params,model,model_admin,field_path)=%s,%s,%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, field, request, params, model, model_admin, field_path)
             if test(field):
                 return list_filter_class(
                     field, request, params, model, model_admin, field_path=field_path
@@ -670,6 +677,7 @@ class EmptyFieldListFilter(FieldListFilter):
         lookup_conditions = []
         if self.field.empty_strings_allowed:
             lookup_conditions.append((self.field_path, ""))
+            logger.warning("get_lookup_condition(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.field.null:
             lookup_conditions.append((f"{self.field_path}__isnull", True))
         return models.Q.create(lookup_conditions, connector=models.Q.OR)

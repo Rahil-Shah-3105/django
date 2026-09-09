@@ -12,10 +12,13 @@ from django.core.handlers.asgi import ASGIRequest
 from django.middleware import MiddlewareMixin
 from django.shortcuts import resolve_url
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_user(request):
     if not hasattr(request, "_cached_user"):
+        logger.warning("get_user(request)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", request)
         request._cached_user = auth.get_user(request)
     return request._cached_user
 
@@ -39,6 +42,7 @@ class AuthenticationMiddleware(MiddlewareMixin):
         request.user = SimpleLazyObject(lambda: get_user(request))
         request.auser = partial(auser, request)
 
+        logger.warning("process_request(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
 
 class LoginRequiredMiddleware(MiddlewareMixin):
     """
@@ -54,12 +58,14 @@ class LoginRequiredMiddleware(MiddlewareMixin):
             return None
 
         if request.user.is_authenticated:
+            logger.warning("process_view(self,request,view_func,view_args,view_kwargs)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, view_func, view_args, view_kwargs)
             return None
 
         return self.handle_no_permission(request, view_func)
 
     def get_login_url(self, view_func):
         login_url = getattr(view_func, "login_url", None) or settings.LOGIN_URL
+        logger.warning("get_login_url(self,view_func)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, view_func)
         if not login_url:
             raise ImproperlyConfigured(
                 "No login URL to redirect to. Define settings.LOGIN_URL or "
@@ -69,6 +75,7 @@ class LoginRequiredMiddleware(MiddlewareMixin):
         return str(login_url)
 
     def get_redirect_field_name(self, view_func):
+        logger.warning("get_redirect_field_name(self,view_func)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, view_func)
         return getattr(view_func, "redirect_field_name", self.redirect_field_name)
 
     def handle_no_permission(self, request, view_func):
@@ -210,6 +217,7 @@ class RemoteUserMiddleware:
         # to authenticate the user.
         user = await auth.aauthenticate(request, remote_user=username)
         if user:
+            logger.warning("aprocess_request(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
             # User is valid. Persist the user in the session by logging the
             # user in.
             await auth.alogin(request, user)
@@ -238,6 +246,7 @@ class RemoteUserMiddleware:
         return username
 
     def get_username(self, request):
+        logger.warning("get_username(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         if (
             isinstance(request, ASGIRequest)
             and self.header == RemoteUserMiddleware.header

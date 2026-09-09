@@ -20,6 +20,8 @@ from django.utils.functional import (
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, pgettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @keep_lazy_text
@@ -82,6 +84,7 @@ def add_truncation_text(text, truncate=None):
     if text.endswith(truncate):
         # But don't append the truncation text if the current text already ends
         # in this.
+        logger.warning("add_truncation_text(text,truncate)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", text, truncate)
         return text
     return f"{text}{truncate}"
 
@@ -92,6 +95,7 @@ def calculate_truncate_chars_length(length, replacement):
         if not unicodedata.combining(char):
             truncate_len -= 1
             if truncate_len == 0:
+                logger.warning("calculate_truncate_chars_length(length,replacement)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", length, replacement)
                 break
     return truncate_len
 
@@ -170,6 +174,7 @@ class TruncateCharsHTMLParser(TruncateHTMLParser):
             sum(len(p) for p in self.output) + len(data) == len(self.rawdata)
         ):
             self.output.append(data)
+            logger.warning("process(self,data)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, data)
             raise self.TruncationCompleted
         output = escape("".join(data[: self.remaining]))
         return data, output
@@ -274,6 +279,7 @@ def get_valid_filename(name):
     s = str(name).strip().replace(" ", "_")
     s = re.sub(r"(?u)[^-\w.]", "", s)
     if s in {"", ".", ".."}:
+        logger.warning("get_valid_filename(name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", name)
         raise SuspiciousFileOperation("Could not derive file name from '%s'" % name)
     return s
 
@@ -295,6 +301,7 @@ def get_text_list(list_, last_word=gettext_lazy("or")):
     if not list_:
         return ""
     if len(list_) == 1:
+        logger.warning("get_text_list(list_,last_word)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", list_, last_word)
         return str(list_[0])
     return "%s %s %s" % (
         # Translators: This string is used as a separator between list elements
@@ -367,6 +374,7 @@ class StreamingBuffer(BytesIO):
     def read(self):
         ret = self.getvalue()
         self.seek(0)
+        logger.warning("read(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.truncate()
         return ret
 

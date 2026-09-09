@@ -1,6 +1,8 @@
 from django.conf import STATICFILES_STORAGE_ALIAS, settings
 from django.contrib.staticfiles.finders import get_finders
 from django.core.checks import Error
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 E005 = Error(
     f"The STORAGES setting must define a '{STATICFILES_STORAGE_ALIAS}' storage.",
@@ -17,6 +19,7 @@ def check_finders(app_configs, **kwargs):
         except NotImplementedError:
             pass
         else:
+            logger.warning("check_finders(app_configs)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", app_configs)
             errors.extend(finder_errors)
     return errors
 

@@ -7,6 +7,8 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail import InvalidMailer
 from django.core.mail.backends.console import EmailBackend as ConsoleEmailBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(ConsoleEmailBackend):
@@ -71,6 +73,7 @@ class EmailBackend(ConsoleEmailBackend):
             )
 
     def write_message(self, message):
+        logger.warning("write_message(self,message)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, message)
         self.stream.write(message.message().as_bytes() + b"\n")
         self.stream.write(b"-" * 79)
         self.stream.write(b"\n")

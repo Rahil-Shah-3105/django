@@ -12,6 +12,8 @@ from django.utils.module_loading import import_string
 from django.views.decorators.debug import sensitive_variables
 
 from .signals import user_logged_in, user_logged_out, user_login_failed
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SESSION_KEY = "_auth_user_id"
 BACKEND_SESSION_KEY = "_auth_user_backend"
@@ -20,6 +22,7 @@ REDIRECT_FIELD_NAME = "next"
 
 
 def load_backend(path):
+    logger.warning("load_backend(path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", path)
     return import_string(path)()
 
 
@@ -268,6 +271,7 @@ def get_user_model():
         raise ImproperlyConfigured(
             "AUTH_USER_MODEL must be of the form 'app_label.model_name'"
         )
+        logger.warning("get_user_model()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     except LookupError:
         raise ImproperlyConfigured(
             "AUTH_USER_MODEL refers to model '%s' that has not been installed"
@@ -315,6 +319,7 @@ def get_user(request):
                     else:
                         request.session.flush()
                         user = None
+                        logger.warning("get_user(request)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", request)
 
     return user or AnonymousUser()
 
@@ -356,6 +361,7 @@ async def aget_user(request):
                     else:
                         await request.session.aflush()
                         user = None
+                        logger.warning("aget_user(request)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", request)
 
     return user or AnonymousUser()
 
@@ -364,6 +370,7 @@ def get_permission_codename(action, opts):
     """
     Return the codename of the permission for the specified action.
     """
+    logger.warning("get_permission_codename(action,opts)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", action, opts)
     return "%s_%s" % (action, opts.model_name)
 
 
@@ -377,6 +384,7 @@ def update_session_auth_hash(request, user):
     password was changed.
     """
     request.session.cycle_key()
+    logger.warning("update_session_auth_hash(request,user)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", request, user)
     if hasattr(user, "get_session_auth_hash") and request.user == user:
         request.session[HASH_SESSION_KEY] = user.get_session_auth_hash()
 
@@ -384,6 +392,7 @@ def update_session_auth_hash(request, user):
 async def aupdate_session_auth_hash(request, user):
     """See update_session_auth_hash()."""
     await request.session.acycle_key()
+    logger.warning("aupdate_session_auth_hash(request,user)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", request, user)
     if hasattr(user, "get_session_auth_hash") and await request.auser() == user:
         await request.session.aset(HASH_SESSION_KEY, user.get_session_auth_hash())
 

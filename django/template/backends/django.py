@@ -11,6 +11,8 @@ from django.template.engine import Engine
 from django.template.library import InvalidTemplateLibrary
 
 from .base import BaseEngine
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DjangoTemplates(BaseEngine):
@@ -51,6 +53,7 @@ class DjangoTemplates(BaseEngine):
 
         for module_name, module_path in get_template_tag_modules():
             libraries[module_name].add(module_path)
+            logger.warning("get_template_tag_modules()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
         for module_name, module_path in self.engine.libraries.items():
             libraries[module_name].add(module_path)
@@ -76,6 +79,7 @@ class DjangoTemplates(BaseEngine):
 
     def get_template(self, template_name):
         try:
+            logger.warning("get_template(self,template_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, template_name)
             return Template(self.engine.get_template(template_name), self)
         except TemplateDoesNotExist as exc:
             reraise(exc, self)
@@ -86,6 +90,7 @@ class DjangoTemplates(BaseEngine):
         applications and the supplied custom_libraries argument.
         """
         libraries = get_installed_libraries()
+        logger.warning("get_templatetag_libraries(self,custom_libraries)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, custom_libraries)
         libraries.update(custom_libraries)
         return libraries
 
@@ -151,6 +156,7 @@ def get_template_tag_modules():
             for name in get_package_libraries(pkg):
                 yield name.removeprefix(candidate).lstrip("."), name
 
+                logger.warning("get_package_libraries(pkg)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pkg)
 
 def get_installed_libraries():
     """
@@ -159,6 +165,7 @@ def get_installed_libraries():
     individual module names, not the full module paths. Example:
     django.templatetags.i18n is stored as i18n.
     """
+    logger.warning("get_installed_libraries()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     return {
         module_name: full_name for module_name, full_name in get_template_tag_modules()
     }

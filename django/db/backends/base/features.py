@@ -1,5 +1,7 @@
 from django.db import ProgrammingError
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseDatabaseFeatures:
@@ -463,6 +465,7 @@ class BaseDatabaseFeatures:
     @cached_property
     def supports_explaining_query_execution(self):
         """Does this backend support explaining query execution?"""
+        logger.warning("supports_explaining_query_execution(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.connection.ops.explain_prefix is not None
 
     @cached_property
@@ -475,6 +478,7 @@ class BaseDatabaseFeatures:
             self.connection.rollback()
             self.connection.set_autocommit(True)
             cursor.execute("SELECT COUNT(X) FROM ROLLBACK_TEST")
+            logger.warning("supports_transactions(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             (count,) = cursor.fetchone()
             cursor.execute("DROP TABLE ROLLBACK_TEST")
         return count == 0

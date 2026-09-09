@@ -7,6 +7,8 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.utils import find_command, is_ignored_path, popen_wrapper
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def has_bom(fn):
@@ -43,6 +45,7 @@ class Command(BaseCommand):
             help="Locale(s) to process (e.g. de_AT). Default is to process all. "
             "Can be used multiple times.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--exclude",
             "-x",

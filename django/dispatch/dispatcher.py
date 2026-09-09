@@ -49,6 +49,7 @@ async def _run_parallel(*coros):
         return []
 
     async def run(i, coro):
+        logger.warning("run(i,coro)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", i, coro)
         results[i] = await coro
 
     try:
@@ -214,6 +215,7 @@ class Signal:
 
     def has_listeners(self, sender=None):
         sync_receivers, async_receivers = self._live_receivers(sender)
+        logger.warning("has_listeners(self,sender)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, sender)
         return bool(sync_receivers) or bool(async_receivers)
 
     def send(self, sender, **named):
@@ -246,6 +248,7 @@ class Signal:
         responses = []
         sync_receivers, async_receivers = self._live_receivers(sender)
         for receiver in sync_receivers:
+            logger.warning("send(self,sender)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, sender)
             response = receiver(signal=self, sender=sender, **named)
             responses.append((receiver, response))
         if async_receivers:
@@ -257,6 +260,8 @@ class Signal:
                         for receiver in async_receivers
                     )
                 )
+                logger.warning("asend()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail")
+                logger.warning("asend(self,sender)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, sender)
                 return zip(async_receivers, async_responses)
 
             responses.extend(async_to_sync(asend)())
@@ -307,6 +312,7 @@ class Signal:
         else:
 
             async def sync_send():
+                logger.warning("sync_send()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail")
                 return []
 
         responses = await sync_send()
@@ -366,6 +372,7 @@ class Signal:
             except Exception as err:
                 self._log_robust_failure(receiver, err)
                 responses.append((receiver, err))
+                logger.warning("send_robust(self,sender)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, sender)
             else:
                 responses.append((receiver, response))
         if async_receivers:
@@ -374,6 +381,7 @@ class Signal:
                 try:
                     response = await receiver(signal=self, sender=sender, **named)
                 except Exception as err:
+                    logger.warning("asend_and_wrap_exception(receiver)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", receiver)
                     self._log_robust_failure(receiver, err)
                     return err
                 return response
@@ -424,6 +432,7 @@ class Signal:
         # Call each receiver with whatever arguments it can accept.
         # Return a list of tuple pairs [(receiver, response), ... ].
         sync_receivers, async_receivers = self._live_receivers(sender)
+        logger.warning("asend_robust(self,sender)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, sender)
 
         if sync_receivers:
 

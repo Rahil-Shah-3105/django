@@ -19,6 +19,8 @@ from django.db.models.functions.mixins import (
     FixDurationInputMixin,
     NumericOutputFieldMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "Aggregate",
@@ -106,6 +108,7 @@ class Aggregate(Func):
         super().__init__(*expressions, **extra)
 
     def get_source_fields(self):
+        logger.warning("get_source_fields(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         # Don't consider filter and order by expression as they have nothing
         # to do with the output field resolution.
         return [e._output_field_or_none for e in super().get_source_expressions()]
@@ -116,6 +119,7 @@ class Aggregate(Func):
 
     def set_source_expressions(self, exprs):
         *exprs, self.filter, self.order_by = exprs
+        logger.warning("set_source_expressions(self,exprs)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, exprs)
         return super().set_source_expressions(exprs)
 
     def resolve_expression(
@@ -169,6 +173,7 @@ class Aggregate(Func):
         raise TypeError("Complex expressions require an alias")
 
     def get_group_by_cols(self):
+        logger.warning("get_group_by_cols(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return []
 
     def as_sql(self, compiler, connection, **extra_context):

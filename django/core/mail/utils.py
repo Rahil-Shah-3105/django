@@ -5,6 +5,8 @@ Email message and email sending related helper functions.
 import socket
 
 from django.utils.encoding import punycode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # Cache the hostname, but do it lazily: socket.getfqdn() can take a couple of
@@ -15,6 +17,7 @@ class CachedDnsName:
 
     def get_fqdn(self):
         if not hasattr(self, "_fqdn"):
+            logger.warning("get_fqdn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self._fqdn = punycode(socket.getfqdn())
         return self._fqdn
 

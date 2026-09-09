@@ -3,9 +3,12 @@
 # settings.USE_I18N = False can use this module rather than trans_real.py.
 
 from django.conf import settings
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def gettext(message):
+    logger.warning("gettext(message)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", message)
     return message
 
 
@@ -14,6 +17,7 @@ gettext_noop = gettext_lazy = _ = gettext
 
 def ngettext(singular, plural, number):
     if number == 1:
+        logger.warning("ngettext(singular,plural,number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", singular, plural, number)
         return singular
     return plural
 
@@ -22,10 +26,12 @@ ngettext_lazy = ngettext
 
 
 def pgettext(context, message):
+    logger.warning("pgettext(context,message)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", context, message)
     return gettext(message)
 
 
 def npgettext(context, singular, plural, number):
+    logger.warning("npgettext(context,singular,plural,number)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", context, singular, plural, number)
     return ngettext(singular, plural, number)
 
 
@@ -53,15 +59,18 @@ def check_for_language(x):
 
 
 def get_language_from_request(request, check_path=False):
+    logger.warning("get_language_from_request(request,check_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", request, check_path)
     return settings.LANGUAGE_CODE
 
 
 def get_language_from_path(request):
+    logger.warning("get_language_from_path(request)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", request)
     return None
 
 
 def get_supported_language_variant(lang_code, strict=False):
     if lang_code and lang_code.lower() == settings.LANGUAGE_CODE.lower():
+        logger.warning("get_supported_language_variant(lang_code,strict)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", lang_code, strict)
         return lang_code
     else:
         raise LookupError(lang_code)

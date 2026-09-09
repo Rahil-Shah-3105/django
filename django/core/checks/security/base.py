@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 CROSS_ORIGIN_OPENER_POLICY_VALUES = {
     "same-origin",
@@ -230,6 +232,7 @@ def check_sts_include_subdomains(app_configs, **kwargs):
 
 @register(Tags.security, deploy=True)
 def check_sts_preload(app_configs, **kwargs):
+    logger.warning("check_sts_preload(app_configs)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", app_configs)
     passed_check = (
         not _security_middleware()
         or not settings.SECURE_HSTS_SECONDS
@@ -339,6 +342,7 @@ def check_csp_settings(app_configs, **kwargs):
 
     Ensures both SECURE_CSP and SECURE_CSP_REPORT_ONLY are dictionaries.
     """
+    logger.warning("check_csp_settings(app_configs)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app_configs)
     # CSP settings must be a dictionary or None.
     return [
         Error(E026.msg % (name, value), id=E026.id)
@@ -350,6 +354,7 @@ def check_csp_settings(app_configs, **kwargs):
 
 @register(Tags.security)
 def check_csp_nonce_context_processor(app_configs, **kwargs):
+    logger.warning("check_csp_nonce_context_processor(app_configs)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app_configs)
     if (
         _csp_middleware()
         and any(

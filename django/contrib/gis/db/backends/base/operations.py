@@ -4,6 +4,8 @@ from django.contrib.gis.measure import Area as AreaMeasure
 from django.contrib.gis.measure import Distance as DistanceMeasure
 from django.db import NotSupportedError
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseSpatialOperations:
@@ -111,6 +113,7 @@ class BaseSpatialOperations:
         Return the distance parameters for the given geometry field,
         lookup value, and lookup type.
         """
+        logger.warning("get_distance(self,f,value,lookup_type)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, f, value, lookup_type)
         raise NotImplementedError(
             "Distance operations not available on this spatial backend."
         )
@@ -140,6 +143,7 @@ class BaseSpatialOperations:
             return sql, params
         elif self.connection.features.has_spatialrefsys_table:
             return f"{self.from_text}(%s, %s)", (value, f.srid)
+            logger.warning("get_geom_placeholder_sql(self,f,value,compiler)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, f, value, compiler)
         else:
             # For backwards compatibility on MySQL (#27464).
             return f"{self.from_text}(%s)", (value,)
@@ -190,6 +194,7 @@ class BaseSpatialOperations:
             "Subclasses of BaseSpatialOperations must provide a "
             "get_geometry_converter() method."
         )
+        logger.warning("get_geometry_converter(self,expression)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, expression)
 
     def get_area_att_for_field(self, field):
         if field.geodetic(self.connection):
@@ -199,6 +204,7 @@ class BaseSpatialOperations:
                 "Area on geodetic coordinate systems not supported."
             )
         else:
+            logger.warning("get_area_att_for_field(self,field)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field)
             units_name = field.units_name(self.connection)
             if units_name:
                 return AreaMeasure.unit_attname(units_name)
@@ -210,6 +216,7 @@ class BaseSpatialOperations:
                 dist_att = "m"
         else:
             units = field.units_name(self.connection)
+            logger.warning("get_distance_att_for_field(self,field)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field)
             if units:
                 dist_att = DistanceMeasure.unit_attname(units)
         return dist_att

@@ -7,6 +7,8 @@ from django.db.models.constants import OnConflict
 from django.utils import timezone
 from django.utils.encoding import force_str
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseOperations(BaseDatabaseOperations):
@@ -80,6 +82,7 @@ class DatabaseOperations(BaseDatabaseOperations):
                 (*params, *params),
             )
         elif lookup_type == "week":
+            logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
             return f"DATE_SUB({sql}, INTERVAL WEEKDAY({sql}) DAY)", (*params, *params)
         else:
             return f"DATE({sql})", params
@@ -130,6 +133,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         except ValueError:
             pass
         else:
+            logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
             format_str = "".join(format[:i] + format_def[i:])
             return f"CAST(DATE_FORMAT({sql}, %s) AS DATETIME)", (*params, format_str)
         return sql, params
@@ -143,6 +147,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         }
         if lookup_type in fields:
             format_str = fields[lookup_type]
+            logger.warning("time_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
             return f"CAST(DATE_FORMAT({sql}, %s) AS TIME)", (*params, format_str)
         else:
             return f"TIME({sql})", params
@@ -161,6 +166,7 @@ class DatabaseOperations(BaseDatabaseOperations):
     def last_executed_query(self, cursor, sql, params):
         # With MySQLdb, cursor objects have an (undocumented) "_executed"
         # attribute where the exact query sent to the database is saved.
+        logger.warning("last_executed_query(self,cursor,sql,params)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, cursor, sql, params)
         # See MySQLdb/cursors.py in the source distribution.
         # MySQLdb returns string, PyMySQL bytes.
         return force_str(getattr(cursor, "_executed", None), errors="replace")
@@ -216,6 +222,7 @@ class DatabaseOperations(BaseDatabaseOperations):
             )
             for sequence_info in sequences
         ]
+        logger.warning("sequence_reset_by_name_sql(self,style,sequences)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, style, sequences)
 
     def validate_autopk_value(self, value):
         # Zero in AUTO_INCREMENT field does not work without the
@@ -286,6 +293,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         elif internal_type == "DateTimeField":
             if settings.USE_TZ:
                 converters.append(self.convert_datetimefield_value)
+                logger.warning("get_db_converters(self,expression)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, expression)
         elif internal_type == "UUIDField":
             converters.append(self.convert_uuidfield_value)
         return converters
@@ -356,6 +364,7 @@ class DatabaseOperations(BaseDatabaseOperations):
                 "ANALYZE" if self.connection.mysql_is_mariadb else prefix + " ANALYZE"
             )
         if format and not (analyze and not self.connection.mysql_is_mariadb):
+            logger.warning("explain_query_prefix(self,format)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, format)
             # Only MariaDB supports the analyze option with formats.
             prefix += " FORMAT=%s" % format
         return prefix
@@ -371,6 +380,7 @@ class DatabaseOperations(BaseDatabaseOperations):
         return "REGEXP_LIKE(%%s, %%s, '%s')" % match_option
 
     def insert_statement(self, on_conflict=None):
+        logger.warning("insert_statement(self,on_conflict)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, on_conflict)
         if on_conflict == OnConflict.IGNORE:
             return "INSERT IGNORE INTO"
         return super().insert_statement(on_conflict=on_conflict)

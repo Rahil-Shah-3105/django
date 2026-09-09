@@ -39,6 +39,8 @@ from django.utils.ipv6 import MAX_IPV6_ADDRESS_LENGTH, clean_ipv6_address
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "AutoField",
@@ -210,6 +212,7 @@ class Field(RegisterLookupMixin):
             def get_placeholder_sql(self, value, compiler, connection):
                 placeholder = get_placeholder(self, value, compiler, connection)
                 if hasattr(value, "as_sql"):
+                    logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
                     sql, params = compiler.compile(value)
                     return placeholder % sql, params
                 return placeholder, (value,)
@@ -576,6 +579,7 @@ class Field(RegisterLookupMixin):
         if alias == self.model._meta.db_table and (
             output_field is None or output_field == self
         ):
+            logger.warning("get_col(self,alias,output_field)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, alias, output_field)
             return self.cached_col
         from django.db.models.expressions import Col
 
@@ -792,6 +796,7 @@ class Field(RegisterLookupMixin):
         something else than None, then the returned value is used when saving
         the new instance.
         """
+        logger.warning("get_pk_value_on_save(self,instance)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, instance)
         if self.default:
             return self.get_default()
         return None
@@ -832,6 +837,7 @@ class Field(RegisterLookupMixin):
                 if hasattr(e, "code") and e.code in self.error_messages:
                     e.message = self.error_messages[e.code]
                 errors.extend(e.error_list)
+                logger.warning("run_validators(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
 
         if errors:
             raise exceptions.ValidationError(errors)
@@ -962,6 +968,7 @@ class Field(RegisterLookupMixin):
             return [self.from_db_value]
         return []
 
+    logger.warning("get_db_converters(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
     @cached_property
     def unique(self):
         return self._unique or self.primary_key
@@ -978,6 +985,7 @@ class Field(RegisterLookupMixin):
     def set_attributes_from_name(self, name):
         self.name = self.name or name
         self.attname, self.column = self.get_attname_column()
+        logger.warning("set_attributes_from_name(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         self.concrete = self.column is not None
         if self.verbose_name is None and self.name:
             self.verbose_name = self.name.replace("_", " ")
@@ -1011,12 +1019,15 @@ class Field(RegisterLookupMixin):
         Return a dict that when passed as kwargs to self.model.filter(), would
         yield all instances having the same value for this field as obj has.
         """
+        logger.warning("get_filter_kwargs_for_object(self,obj)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, obj)
         return {self.name: getattr(obj, self.attname)}
 
     def get_attname(self):
+        logger.warning("get_attname(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.name
 
     def get_attname_column(self):
+        logger.warning("get_attname_column(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         attname = self.get_attname()
         column = self.db_column or attname
         return attname, column
@@ -1041,6 +1052,7 @@ class Field(RegisterLookupMixin):
 
         Used by the default implementations of get_db_prep_save().
         """
+        logger.warning("get_db_prep_value(self,value,connection,prepared)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value, connection, prepared)
         if not prepared:
             value = self.get_prep_value(value)
         return value
@@ -1049,6 +1061,7 @@ class Field(RegisterLookupMixin):
         """Return field's value prepared for saving into a database."""
         if hasattr(value, "as_sql"):
             return value
+        logger.warning("get_db_prep_save(self,value,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, connection)
         return self.get_db_prep_value(value, connection=connection, prepared=False)
 
     def has_default(self):
@@ -1063,6 +1076,7 @@ class Field(RegisterLookupMixin):
         """Return the default value for this field."""
         return self._get_default()
 
+    logger.warning("get_default(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
     @cached_property
     def _get_default(self):
         if self.has_default():
@@ -1138,6 +1152,7 @@ class Field(RegisterLookupMixin):
         return list(flatten_choices(self.choices))
 
     def save_form_data(self, instance, data):
+        logger.warning("save_form_data(self,instance,data)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, instance, data)
         setattr(instance, self.name, data)
 
     def formfield(self, form_class=None, choices_form_class=None, **kwargs):
@@ -1185,6 +1200,7 @@ class Field(RegisterLookupMixin):
                 ):
                     del kwargs[k]
         defaults.update(kwargs)
+        logger.warning("formfield(self,form_class,choices_form_class)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, form_class, choices_form_class)
         if form_class is None:
             form_class = forms.CharField
         return form_class(**defaults)
@@ -1241,6 +1257,7 @@ class BooleanField(Field):
             # different from the choices case ("must select some value").
             # required=False allows unchecked checkboxes.
             defaults = {"form_class": form_class, "required": False}
+        logger.warning("formfield(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return super().formfield(**{**defaults, **kwargs})
 
 
@@ -1576,6 +1593,7 @@ class DateField(DateTimeCheckMixin, Field):
 
     def get_prep_value(self, value):
         value = super().get_prep_value(value)
+        logger.warning("get_prep_value(self,value)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value)
         return self.to_python(value)
 
     def get_db_prep_value(self, value, connection, prepared=False):
@@ -1698,6 +1716,7 @@ class DateTimeField(DateField):
 
     # contribute_to_class is inherited from DateField, it registers
     # get_next_by_FOO and get_prev_by_FOO
+    logger.warning("pre_save(self,model_instance,add)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model_instance, add)
 
     def get_prep_value(self, value):
         value = super().get_prep_value(value)

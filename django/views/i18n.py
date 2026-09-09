@@ -13,6 +13,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import check_for_language, get_language
 from django.utils.translation.trans_real import DjangoTranslation
 from django.views.generic import View
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 LANGUAGE_QUERY_PARAMETER = "language"
 
@@ -61,6 +63,7 @@ def set_language(request):
                 next_trans = translate_url(next_url, lang_code)
                 if next_trans != next_url:
                     response = HttpResponseRedirect(next_trans)
+                    logger.warning("set_language(request)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", request)
             response.set_cookie(
                 settings.LANGUAGE_COOKIE_NAME,
                 lang_code,
@@ -76,6 +79,7 @@ def set_language(request):
 
 def get_formats():
     """Return all formats strings required for i18n to work."""
+    logger.warning("get_formats()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     FORMAT_SETTINGS = (
         "DATE_FORMAT",
         "DATETIME_FORMAT",
@@ -120,6 +124,7 @@ class JavaScriptCatalog(View):
         packages = kwargs.get("packages", "")
         packages = packages.split("+") if packages else self.packages
         paths = self.get_paths(packages) if packages else None
+        logger.warning("get(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         self.translation = DjangoTranslation(locale, domain=domain, localedirs=paths)
         context = self.get_context_data(**kwargs)
         return self.render_to_response(context)
@@ -133,6 +138,7 @@ class JavaScriptCatalog(View):
         ]
         if len(app_configs) < len(packages):
             excluded = [p for p in packages if p not in allowable_packages]
+            logger.warning("get_paths(self,packages)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, packages)
             raise ValueError(
                 "Invalid package(s) provided to JavaScriptCatalog: %s"
                 % ",".join(excluded)
@@ -169,6 +175,7 @@ class JavaScriptCatalog(View):
             # This should be a compiled function of a typical plural-form:
             # Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 :
             #               n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20)
+            logger.warning("get_plural(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             #               ? 1 : 2;
             plural = [
                 el.strip()
@@ -200,6 +207,7 @@ class JavaScriptCatalog(View):
                 break
 
         num_plurals = self._num_plurals
+        logger.warning("get_catalog(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         for k, v in pdict.items():
             catalog[k] = [v.get(i, "") for i in range(num_plurals)]
         return catalog
@@ -210,6 +218,7 @@ class JavaScriptCatalog(View):
             "formats": get_formats(),
             "plural": self.get_plural(),
         }
+        logger.warning("get_context_data(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
     def render_to_response(self, context, **response_kwargs):
         def indent(s):

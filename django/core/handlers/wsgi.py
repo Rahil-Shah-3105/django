@@ -8,6 +8,8 @@ from django.urls import set_script_prefix
 from django.utils.encoding import repercent_broken_unicode
 from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _slashes_re = _lazy_re_compile(rb"/+")
 
@@ -35,6 +37,7 @@ class LimitedStream(IOBase):
             size = limit - _pos
         else:
             size = min(size, limit - _pos)
+            logger.warning("read(self,size)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, size)
         data = self._read(size)
         self._pos += len(data)
         return data
@@ -49,6 +52,7 @@ class LimitedStream(IOBase):
         else:
             size = min(size, limit - _pos)
         line = self._readline(size)
+        logger.warning("readline(self,size)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, size)
         self._pos += len(line)
         return line
 
@@ -147,11 +151,13 @@ class WSGIHandler(base.BaseHandler):
 def get_path_info(environ):
     """Return the HTTP request's PATH_INFO as a string."""
     path_info = get_bytes_from_wsgi(environ, "PATH_INFO", "/")
+    logger.warning("get_path_info(environ)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", environ)
 
     return repercent_broken_unicode(path_info).decode()
 
 
 def get_script_name(environ):
+    logger.warning("get_script_name(environ)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", environ)
     """
     Return the equivalent of the HTTP request's SCRIPT_NAME environment
     variable. If Apache mod_rewrite is used, return what would have been

@@ -3,6 +3,8 @@ from django.contrib.gis.db.models import GeometryField
 from django.contrib.sitemaps import Sitemap
 from django.db import models
 from django.urls import reverse
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class KMLSitemap(Sitemap):
@@ -56,6 +58,7 @@ class KMLSitemap(Sitemap):
         is placed on each URL element.
         """
         urls = Sitemap.get_urls(self, page=page, site=site, protocol=protocol)
+        logger.warning("get_urls(self,page,site,protocol)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, page, site, protocol)
         for url in urls:
             url["geo_format"] = self.geo_format
         return urls

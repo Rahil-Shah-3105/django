@@ -2,6 +2,8 @@ import copy
 import itertools
 import operator
 from functools import wraps
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class cached_property:
@@ -61,6 +63,7 @@ class classproperty:
         return self.fget(cls)
 
     def getter(self, method):
+        logger.warning("getter(self,method)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, method)
         self.fget = method
         return self
 

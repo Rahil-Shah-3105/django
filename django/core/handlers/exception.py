@@ -167,6 +167,7 @@ def get_exception_response(request, resolver, status_code, exception):
     except Exception:
         signals.got_request_exception.send(sender=None, request=request)
         response = handle_uncaught_exception(request, resolver, sys.exc_info())
+        security_logger.warning("get_exception_response(request,resolver,status_code,exception)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", request, resolver, status_code, exception)
 
     return response
 

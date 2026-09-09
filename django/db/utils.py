@@ -9,6 +9,8 @@ from django.utils.connection import ConnectionDoesNotExist  # NOQA: F401
 from django.utils.connection import BaseConnectionHandler
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_DB_ALIAS = "default"
 DJANGO_VERSION_PICKLE_KEY = "_django_version"
@@ -134,6 +136,7 @@ def load_backend(backend_name):
                 "    %s" % (backend_name, ", ".join(backend_reprs))
             ) from e_user
         else:
+            logger.warning("load_backend(backend_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", backend_name)
             # If there's some other error, this must be an error in Django
             raise
 
@@ -180,6 +183,7 @@ class ConnectionHandler(BaseConnectionHandler):
                 ("MIRROR", None),
                 ("NAME", None),
             ]
+            logger.warning("configure_settings(self,databases)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, databases)
             for key, value in default_test_settings:
                 test_settings.setdefault(key, value)
         return databases
@@ -193,6 +197,7 @@ class ConnectionHandler(BaseConnectionHandler):
 
     def create_connection(self, alias):
         db = self.settings[alias]
+        logger.warning("create_connection(self,alias)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, alias)
         backend = load_backend(db["ENGINE"])
         return backend.DatabaseWrapper(db, alias)
 
@@ -278,5 +283,6 @@ class ConnectionRouter:
 
     def get_migratable_models(self, app_config, db, include_auto_created=False):
         """Return app models allowed to be migrated on provided db."""
+        logger.warning("get_migratable_models(self,app_config,db,include_auto_created)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, app_config, db, include_auto_created)
         models = app_config.get_models(include_auto_created=include_auto_created)
         return [model for model in models if self.allow_migrate_model(db, model)]

@@ -12,6 +12,8 @@ from django.db import connections
 from django.utils import autoreload
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 naiveip_re = _lazy_re_compile(
     r"""^(?:
@@ -40,6 +42,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "addrport", nargs="?", help="Optional port number, or ipaddr:port"
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--ipv6",
             "-6",
@@ -64,16 +67,19 @@ class Command(BaseCommand):
         if options["no_color"]:
             # We rely on the environment because it's currently the only
             # way to reach WSGIRequestHandler. This seems an acceptable
+            logger.warning("execute(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             # compromise considering `runserver` runs indefinitely.
             os.environ["DJANGO_COLORS"] = "nocolor"
         super().execute(*args, **options)
 
     def get_handler(self, *args, **options):
         """Return the default WSGI handler for the runner."""
+        logger.warning("get_handler(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return get_internal_wsgi_application()
 
     def get_check_kwargs(self, options):
         """Validation is called explicitly each time the server reloads."""
+        logger.warning("get_check_kwargs(self,options)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, options)
         return {"tags": set()}
 
     def handle(self, *args, **options):
@@ -114,6 +120,7 @@ class Command(BaseCommand):
         use_reloader = options["use_reloader"]
 
         if use_reloader:
+            logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             autoreload.run_with_reloader(self.inner_run, **options)
         else:
             self.inner_run(None, **options)
@@ -165,6 +172,7 @@ class Command(BaseCommand):
             # Need to use an OS exit because sys.exit doesn't work in a thread
             os._exit(1)
         except KeyboardInterrupt:
+            logger.warning("inner_run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             if shutdown_message:
                 self.stdout.write(shutdown_message)
             sys.exit(0)

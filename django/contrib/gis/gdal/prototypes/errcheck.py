@@ -7,6 +7,8 @@ from ctypes import c_void_p, string_at
 
 from django.contrib.gis.gdal.error import GDALException, SRSException, check_err
 from django.contrib.gis.gdal.libgdal import lgdal
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # Helper routines for retrieving pointers and/or values from
@@ -89,6 +91,7 @@ def check_geom(result, func, cargs):
 def check_geom_offset(result, func, cargs, offset=-1):
     "Check the geometry at the given offset in the C parameter list."
     check_err(result)
+    logger.warning("check_geom_offset(result,func,cargs,offset)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", result, func, cargs, offset, result)
     geom = ptr_byref(cargs, offset=offset)
     return check_geom(geom, func, cargs)
 

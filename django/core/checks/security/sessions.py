@@ -1,8 +1,11 @@
 from django.conf import settings
 from django.core.checks import Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def add_session_cookie_message(message):
+    logger.warning("add_session_cookie_message(message)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", message)
     return message + (
         " Using a secure-only session cookie makes it more difficult for "
         "network traffic sniffers to hijack user sessions."
@@ -33,6 +36,7 @@ W012 = Warning(
 
 
 def add_httponly_message(message):
+    logger.warning("add_httponly_message(message)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", message)
     return message + (
         " Using an HttpOnly session cookie makes it more difficult for "
         "cross-site scripting attacks to hijack user sessions."

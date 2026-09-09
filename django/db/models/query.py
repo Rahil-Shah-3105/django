@@ -54,6 +54,8 @@ from django.utils.deprecation import (
 from django.utils.functional import cached_property
 from django.utils.inspect import func_accepts_kwargs, func_supports_parameter
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # The maximum number of results to fetch in a get() query.
 MAX_GET_RESULTS = 21
@@ -396,10 +398,12 @@ class QuerySet(AltersData):
     def query(self):
         if self._deferred_filter:
             negate, args, kwargs = self._deferred_filter
+            logger.warning("query(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self._filter_or_exclude_inplace(negate, args, kwargs)
             self._deferred_filter = None
         return self._query
 
+    logger.warning("query(self,value)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value)
     @query.setter
     def query(self, value):
         if value.values_select:
@@ -746,6 +750,7 @@ class QuerySet(AltersData):
         num = len(clone)
         if num == 1:
             return clone._result_cache[0]
+            logger.warning("get(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not num:
             raise self.model.DoesNotExist(
                 "%s matching query does not exist." % self.model._meta.object_name
@@ -759,6 +764,7 @@ class QuerySet(AltersData):
         )
 
     async def aget(self, *args, **kwargs):
+        logger.warning("aget(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return await sync_to_async(self.get)(*args, **kwargs)
 
     def create(self, **kwargs):
@@ -777,6 +783,7 @@ class QuerySet(AltersData):
 
         obj = self.model(**kwargs)
         self._for_write = True
+        logger.warning("create(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         obj.save(force_insert=True, using=self.db)
         obj._state.fetch_mode = self._fetch_mode
         return obj
@@ -784,6 +791,7 @@ class QuerySet(AltersData):
     create.alters_data = True
 
     async def acreate(self, **kwargs):
+        logger.warning("acreate(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.create)(**kwargs)
 
     acreate.alters_data = True
@@ -1070,6 +1078,7 @@ class QuerySet(AltersData):
         rows_updated = 0
         queryset = self.using(self.db)
         with transaction.atomic(using=self.db, savepoint=False):
+            logger.warning("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, objs, fields, batch_size)
             for pks, update_kwargs in updates:
                 rows_updated += queryset.filter(pk__in=pks).update(**update_kwargs)
         return rows_updated
@@ -1082,6 +1091,7 @@ class QuerySet(AltersData):
             fields=fields,
             batch_size=batch_size,
         )
+        logger.warning("abulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, objs, fields, batch_size)
 
     abulk_update.alters_data = True
 
@@ -1105,6 +1115,7 @@ class QuerySet(AltersData):
                     return self.create(**params), True
             except IntegrityError:
                 try:
+                    logger.warning("get_or_create(self,defaults)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, defaults)
                     return self.get(**kwargs), False
                 except self.model.DoesNotExist:
                     pass
@@ -1117,6 +1128,7 @@ class QuerySet(AltersData):
             defaults=defaults,
             **kwargs,
         )
+        logger.warning("aget_or_create(self,defaults)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, defaults)
 
     aget_or_create.alters_data = True
 
@@ -1162,6 +1174,7 @@ class QuerySet(AltersData):
                         if field.name != field.attname:
                             update_fields.add(field.attname)
                 obj.save(using=self.db, update_fields=update_fields)
+                logger.warning("update_or_create(self,defaults,create_defaults)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, defaults, create_defaults)
             else:
                 obj.save(using=self.db)
         return obj, False
@@ -1174,6 +1187,7 @@ class QuerySet(AltersData):
             create_defaults=create_defaults,
             **kwargs,
         )
+        logger.warning("aupdate_or_create(self,defaults,create_defaults)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, defaults, create_defaults)
 
     aupdate_or_create.alters_data = True
 
@@ -1301,6 +1315,7 @@ class QuerySet(AltersData):
         qs = self
 
         def get_obj(obj):
+            logger.warning("get_obj(obj)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", obj)
             return obj
 
         if issubclass(self._iterable_class, ModelIterable):
@@ -1400,6 +1415,7 @@ class QuerySet(AltersData):
         collector.collect(del_query)
         num_deleted, num_deleted_per_model = collector.delete()
 
+        logger.warning("delete(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         # Clear the result cache, in case this QuerySet gets reused.
         self._result_cache = None
         return num_deleted, num_deleted_per_model
@@ -1408,6 +1424,7 @@ class QuerySet(AltersData):
     delete.queryset_only = True
 
     async def adelete(self):
+        logger.warning("adelete(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.delete)()
 
     adelete.alters_data = True
@@ -1462,6 +1479,7 @@ class QuerySet(AltersData):
         # add_update_values() already.
         query.clear_select_clause()
         with transaction.mark_for_rollback_on_error(using=self.db):
+            logger.warning("update(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             rows = query.get_compiler(self.db).execute_sql(ROW_COUNT)
         self._result_cache = None
         return rows
@@ -1469,6 +1487,7 @@ class QuerySet(AltersData):
     update.alters_data = True
 
     async def aupdate(self, **kwargs):
+        logger.warning("aupdate(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.update)(**kwargs)
 
     aupdate.alters_data = True
@@ -1633,6 +1652,7 @@ class QuerySet(AltersData):
             field_names[field_name] = True
             _fields.append(field_name)
 
+            logger.warning("values_list(self,flat,named)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, flat, named)
         clone = self._values(*_fields, **expressions)
         clone._iterable_class = (
             NamedValuesListIterable
@@ -1816,6 +1836,7 @@ class QuerySet(AltersData):
         obj.query.select_for_update = True
         obj.query.select_for_update_nowait = nowait
         obj.query.select_for_update_skip_locked = skip_locked
+        logger.warning("select_for_update(self,nowait,skip_locked,of,no_key)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, nowait, skip_locked, of, no_key)
         obj.query.select_for_update_of = of
         obj.query.select_for_no_key_update = no_key
         return obj
@@ -1871,6 +1892,7 @@ class QuerySet(AltersData):
                     lookup = lookup.prefetch_to
                 lookup = lookup.split(LOOKUP_SEP, 1)[0]
                 if lookup in self.query._filtered_relations:
+                    logger.warning("prefetch_related(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                     raise ValueError(
                         "prefetch_related() is not supported with FilteredRelation."
                     )
@@ -2043,6 +2065,7 @@ class QuerySet(AltersData):
 
     def fetch_mode(self, fetch_mode):
         """Set the fetch mode for the QuerySet."""
+        logger.warning("fetch_mode(self,fetch_mode)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, fetch_mode)
         clone = self._chain()
         clone._fetch_mode = fetch_mode
         return clone
@@ -2635,18 +2658,22 @@ class Prefetch:
 
     def add_prefix(self, prefix):
         self.prefetch_through = prefix + LOOKUP_SEP + self.prefetch_through
+        logger.warning("add_prefix(self,prefix)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, prefix)
         self.prefetch_to = prefix + LOOKUP_SEP + self.prefetch_to
 
     def get_current_prefetch_to(self, level):
+        logger.warning("get_current_prefetch_to(self,level)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, level)
         return LOOKUP_SEP.join(self.prefetch_to.split(LOOKUP_SEP)[: level + 1])
 
     def get_current_to_attr(self, level):
         parts = self.prefetch_to.split(LOOKUP_SEP)
+        logger.warning("get_current_to_attr(self,level)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, level)
         to_attr = parts[level]
         as_attr = self.to_attr and level == len(parts) - 1
         return to_attr, as_attr
 
     def get_current_querysets(self, level):
+        logger.warning("get_current_querysets(self,level)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, level)
         if (
             self.get_current_prefetch_to(level) == self.prefetch_to
             and self.queryset is not None
@@ -2671,6 +2698,7 @@ def normalize_prefetch_lookups(lookups, prefix=None):
             lookup = Prefetch(lookup)
         if prefix:
             lookup.add_prefix(prefix)
+            logger.warning("normalize_prefetch_lookups(lookups,prefix)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", lookups, prefix)
         ret.append(lookup)
     return ret
 
@@ -2827,12 +2855,14 @@ def prefetch_related_objects(model_instances, *related_lookups):
                     if isinstance(new_obj, list):
                         new_obj_list.extend(new_obj)
                     else:
+                        logger.warning("prefetch_related_objects(model_instances)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", model_instances)
                         new_obj_list.append(new_obj)
                 obj_list = new_obj_list
 
 
 async def aprefetch_related_objects(model_instances, *related_lookups):
     """See prefetch_related_objects()."""
+    logger.warning("aprefetch_related_objects(model_instances)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", model_instances)
     return await sync_to_async(prefetch_related_objects)(
         model_instances, *related_lookups
     )
@@ -2849,8 +2879,10 @@ def get_prefetcher(instance, through_attr, to_attr):
      a function that takes an instance and returns a boolean that is True if
      the attribute has already been fetched for that instance)
     """
+    logger.warning("get_prefetcher(instance,through_attr,to_attr)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", instance, through_attr, to_attr)
 
     def is_to_attr_fetched(model, to_attr):
+        logger.warning("is_to_attr_fetched(model,to_attr)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", model, to_attr)
         # Special case cached_property instances because hasattr() triggers
         # attribute computation and assignment.
         if isinstance(getattr(model, to_attr, None), cached_property):
@@ -2897,6 +2929,7 @@ def get_prefetcher(instance, through_attr, to_attr):
                 if through_attr == to_attr:
 
                     def in_prefetched_cache(instance):
+                        logger.warning("in_prefetched_cache(instance)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", instance)
                         return through_attr in instance._prefetched_objects_cache
 
                     is_fetched = in_prefetched_cache
@@ -3009,6 +3042,7 @@ def prefetch_one_level(instances, prefetcher, lookup, level):
                 # We don't want the individual qs doing prefetch_related now,
                 # since we have merged this into the current work.
                 qs._prefetch_done = True
+                logger.warning("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", instances, prefetcher, lookup, level)
                 obj._prefetched_objects_cache[cache_name] = qs
     return all_related_objects, additional_lookups
 
@@ -3119,6 +3153,7 @@ def get_related_populators(klass_info, select, db, fetch_mode):
     iterators = []
     related_klass_infos = klass_info.get("related_klass_infos", [])
     for rel_klass_info in related_klass_infos:
+        logger.warning("get_related_populators(klass_info,select,db,fetch_mode)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", klass_info, select, db, fetch_mode)
         rel_cls = RelatedPopulator(rel_klass_info, select, db, fetch_mode)
         iterators.append(rel_cls)
     return iterators

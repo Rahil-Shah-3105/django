@@ -5,12 +5,15 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.management import BaseCommand
 from django.db import DEFAULT_DB_ALIAS, connections, router
 from django.db.models.deletion import Collector
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
     help = "Deletes stale content types in the database."
 
     def add_arguments(self, parser):
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--noinput",
             "--no-input",
@@ -102,6 +105,7 @@ class Command(BaseCommand):
                                 % (ct.app_label, ct.model)
                             )
                         ct.delete()
+                        logger.warning("handle(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 else:
                     if verbosity >= 2:
                         self.stdout.write("Stale content types remain.")

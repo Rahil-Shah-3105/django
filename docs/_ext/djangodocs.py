@@ -61,11 +61,13 @@ def setup(app):
     )
     app.add_directive("console", ConsoleDirective)
     app.connect("html-page-context", html_page_context_hook)
+    logger.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     app.add_role("default-role-error", default_role_error)
     return {"parallel_read_safe": True}
 
 
 def set_django_html_translator(app):
+    logger.warning("set_django_html_translator(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     if app.builder.format == "html":
         app.set_translator(app.builder.name, DjangoHTMLTranslator, override=True)
 
@@ -97,6 +99,7 @@ class VersionDirective(Directive):
         node["type"] = self.name
         if self.content:
             self.state.nested_parse(self.content, self.content_offset, node)
+            logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         env.get_domain("changeset").note_changeset(node)
         return ret
 
@@ -135,11 +138,13 @@ class DjangoHTMLTranslator(HTMLTranslator):
         else:
             self.is_first_param = True
             self.params_left_at_level = 0
+            logger.warning("visit_desc_parameterlist(self,node)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, node)
             self.param_group_index = 0
             self.list_is_required_param = required_params
             self.multi_line_parameter_list = False
 
     def depart_desc_parameterlist(self, node):
+        logger.warning("depart_desc_parameterlist(self,node)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, node)
         self.body.append(")")
 
     #

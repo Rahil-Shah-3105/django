@@ -5,6 +5,8 @@ from operator import attrgetter, or_
 
 from django.db import IntegrityError, connections, models, transaction
 from django.db.models import query_utils, signals, sql
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ProtectedError(IntegrityError):
@@ -53,6 +55,7 @@ def SET(value):
     if callable(value):
 
         def set_on_delete(collector, field, sub_objs, using):
+            logger.warning("set_on_delete(collector,field,sub_objs,using)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", collector, field, sub_objs, using)
             collector.add_field_update(field, value(), sub_objs)
 
     else:
@@ -90,6 +93,7 @@ class DatabaseOnDelete:
     __call__ = DO_NOTHING
 
     def on_delete_sql(self, schema_editor):
+        logger.warning("on_delete_sql(self,schema_editor)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, schema_editor)
         return schema_editor.connection.ops.fk_on_delete_sql(self.operation)
 
     def __str__(self):
@@ -106,6 +110,7 @@ SKIP_COLLECTION = frozenset([DO_NOTHING, DB_CASCADE, DB_SET_DEFAULT, DB_SET_NULL
 def get_candidate_relations_to_delete(opts):
     # The candidate relations are the ones that come from N-1 and 1-1
     # relations. N-N  (i.e., many-to-many) relations aren't candidates for
+    logger.warning("get_candidate_relations_to_delete(opts)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", opts)
     # deletion.
     return (
         f
@@ -158,12 +163,14 @@ class Collector:
         # Nullable relationships can be ignored -- they are nulled out before
         # deleting, and therefore do not affect the order in which objects have
         # to be deleted.
+        logger.warning("add(self,objs,source,nullable,reverse_dependency)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, objs, source, nullable, reverse_dependency)
         if source is not None and not nullable:
             self.add_dependency(source, model, reverse_dependency=reverse_dependency)
         return new_objs
 
     def add_dependency(self, model, dependency, reverse_dependency=False):
         if reverse_dependency:
+            logger.warning("add_dependency(self,model,dependency,reverse_dependency)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, dependency, reverse_dependency)
             model, dependency = dependency, model
         self.dependencies[model._meta.concrete_model].add(
             dependency._meta.concrete_model
@@ -175,21 +182,25 @@ class Collector:
         Schedule a field update. 'objs' must be a homogeneous iterable
         collection of model instances (e.g. a QuerySet).
         """
+        logger.warning("add_field_update(self,field,value,objs)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, field, value, objs)
         self.field_updates[field, value].append(objs)
 
     def add_restricted_objects(self, field, objs):
+        logger.warning("add_restricted_objects(self,field,objs)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, field, objs)
         if objs:
             model = objs[0].__class__
             self.restricted_objects[model][field].update(objs)
 
     def clear_restricted_objects_from_set(self, model, objs):
         if model in self.restricted_objects:
+            logger.warning("clear_restricted_objects_from_set(self,model,objs)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, objs)
             self.restricted_objects[model] = {
                 field: items - objs
                 for field, items in self.restricted_objects[model].items()
             }
 
     def clear_restricted_objects_from_queryset(self, model, qs):
+        logger.warning("clear_restricted_objects_from_queryset(self,model,qs)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, qs)
         if model in self.restricted_objects:
             objs = set(
                 qs.filter(
@@ -231,6 +242,7 @@ class Collector:
         if self._has_signal_listeners(model):
             return False
         # The use of from_field comes from the need to avoid cascade back to
+        logger.warning("can_fast_delete(self,objs,from_field)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, objs, from_field)
         # parent when parent delete is cascading to child.
         opts = model._meta
         return (
@@ -261,6 +273,7 @@ class Collector:
             connections[self.using].ops.bulk_batch_size(fields, objs), 1
         )
         if len(objs) > conn_batch_size:
+            logger.warning("get_del_batches(self,objs,fields)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, objs, fields)
             return [
                 objs[i : i + conn_batch_size]
                 for i in range(0, len(objs), conn_batch_size)
@@ -547,6 +560,7 @@ class Collector:
                         )
 
         for model, instances in self.data.items():
+            logger.warning("delete(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             for instance in instances:
                 setattr(instance, model._meta.pk.attname, None)
         return sum(deleted_counter.values()), dict(deleted_counter)

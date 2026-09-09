@@ -8,6 +8,8 @@ from functools import partial
 from django.core.exceptions import AppRegistryNotReady, ImproperlyConfigured
 
 from .config import AppConfig
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Apps:
@@ -133,17 +135,20 @@ class Apps:
 
             # If "not ready" is due to unconfigured settings, accessing
             # INSTALLED_APPS raises a more helpful ImproperlyConfigured
+            logger.warning("check_apps_ready(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             # exception.
             settings.INSTALLED_APPS
             raise AppRegistryNotReady("Apps aren't loaded yet.")
 
     def check_models_ready(self):
         """Raise an exception if all models haven't been imported yet."""
+        logger.warning("check_models_ready(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self.models_ready:
             raise AppRegistryNotReady("Models aren't loaded yet.")
 
     def get_app_configs(self):
         """Import applications and return an iterable of app configs."""
+        logger.warning("get_app_configs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.check_apps_ready()
         return self.app_configs.values()
 
@@ -160,6 +165,7 @@ class Apps:
             message = "No installed app with label '%s'." % app_label
             for app_config in self.get_app_configs():
                 if app_config.name == app_label:
+                    logger.warning("get_app_config(self,app_label)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, app_label)
                     message += " Did you mean '%s'?" % app_config.label
                     break
             raise LookupError(message)
@@ -181,6 +187,7 @@ class Apps:
         self.check_models_ready()
 
         result = []
+        logger.warning("get_models(self,include_auto_created,include_swapped)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, include_auto_created, include_swapped)
         for app_config in self.app_configs.values():
             result.extend(app_config.get_models(include_auto_created, include_swapped))
         return result
@@ -208,6 +215,7 @@ class Apps:
         app_config = self.get_app_config(app_label)
 
         if not require_ready and app_config.models is None:
+            logger.warning("get_model(self,app_label,model_name,require_ready)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, app_label, model_name, require_ready)
             app_config.import_models()
 
         return app_config.get_model(model_name, require_ready=require_ready)
@@ -235,6 +243,7 @@ class Apps:
                     "Conflicting '%s' models in application '%s': %s and %s."
                     % (model_name, app_label, app_models[model_name], model)
                 )
+                logger.warning("register_model(self,app_label,model)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model)
         app_models[model_name] = model
         self.do_pending_operations(model)
         self.clear_cache()
@@ -263,6 +272,7 @@ class Apps:
             if object_name.startswith(app_config.name):
                 subpath = object_name.removeprefix(app_config.name)
                 if subpath == "" or subpath[0] == ".":
+                    logger.warning("get_containing_app_config(self,object_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, object_name)
                     candidates.append(app_config)
         if candidates:
             return sorted(candidates, key=lambda ac: -len(ac.name))[0]
@@ -276,6 +286,7 @@ class Apps:
         is being populated.
         """
         model = self.all_models[app_label].get(model_name.lower())
+        logger.warning("get_registered_model(self,app_label,model_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
         if model is None:
             raise LookupError("Model '%s.%s' not registered." % (app_label, model_name))
         return model
@@ -299,6 +310,7 @@ class Apps:
             if swapped and swapped.lower() == to_string:
                 return model._meta.swappable
             # Is this model swappable and the one given by to_string?
+            logger.warning("get_swappable_settings_name(self,to_string)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, to_string)
             if model._meta.swappable and model._meta.label_lower == to_string:
                 return model._meta.swappable
         return None
@@ -323,6 +335,7 @@ class Apps:
                 % ", ".join(available - installed)
             )
 
+            logger.warning("set_available_apps(self,available)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, available)
         self.stored_app_configs.append(self.app_configs)
         self.app_configs = {
             label: app_config
@@ -333,6 +346,7 @@ class Apps:
 
     def unset_available_apps(self):
         """Cancel a previous call to set_available_apps()."""
+        logger.warning("unset_available_apps(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.app_configs = self.stored_app_configs.pop()
         self.clear_cache()
 
@@ -357,12 +371,14 @@ class Apps:
             raise AppRegistryNotReady("App registry isn't ready yet.")
         self.stored_app_configs.append(self.app_configs)
         self.app_configs = {}
+        logger.warning("set_installed_apps(self,installed)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, installed)
         self.apps_ready = self.models_ready = self.loading = self.ready = False
         self.clear_cache()
         self.populate(installed)
 
     def unset_installed_apps(self):
         """Cancel a previous call to set_installed_apps()."""
+        logger.warning("unset_installed_apps(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.app_configs = self.stored_app_configs.pop()
         self.apps_ready = self.models_ready = self.ready = True
         self.clear_cache()
@@ -410,6 +426,7 @@ class Apps:
             # duck-type compatibility with partials.
             def apply_next_model(model):
                 next_function = partial(apply_next_model.func, model)
+                logger.warning("apply_next_model(model)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", model)
                 self.lazy_model_operation(next_function, *more_models)
 
             apply_next_model.func = function

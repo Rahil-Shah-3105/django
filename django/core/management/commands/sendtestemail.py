@@ -3,6 +3,8 @@ import socket
 from django.core.mail import mail_admins, mail_managers, send_mail
 from django.core.management.base import BaseCommand
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -18,6 +20,7 @@ class Command(BaseCommand):
             nargs="*",
             help="One or more email addresses to send a test email to.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--managers",
             action="store_true",

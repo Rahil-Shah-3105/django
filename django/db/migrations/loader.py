@@ -14,6 +14,8 @@ from .exceptions import (
     InconsistentMigrationHistory,
     NodeNotFoundError,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 MIGRATIONS_MODULE_NAME = "migrations"
 
@@ -126,6 +128,7 @@ class MigrationLoader:
                             ".pyc file." % migration_path
                         ) from e
                     else:
+                        logger.warning("load_disk(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                         raise
                 if not hasattr(migration_module, "Migration"):
                     raise BadMigrationError(
@@ -141,6 +144,7 @@ class MigrationLoader:
 
     def get_migration(self, app_label, name_prefix):
         """Return the named migration or raise NodeNotFoundError."""
+        logger.warning("get_migration(self,app_label,name_prefix)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, app_label, name_prefix)
         return self.graph.nodes[app_label, name_prefix]
 
     def get_migration_by_prefix(self, app_label, name_prefix):
@@ -161,6 +165,7 @@ class MigrationLoader:
                 % (app_label, name_prefix)
             )
         elif not results:
+            logger.warning("get_migration_by_prefix(self,app_label,name_prefix)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, app_label, name_prefix)
             raise KeyError(
                 f"There is no migration for '{app_label}' with the prefix "
                 f"'{name_prefix}'"
@@ -204,6 +209,7 @@ class MigrationLoader:
         dependencies find the correct root node.
         """
         for parent in migration.dependencies:
+            logger.warning("add_internal_dependencies(self,key,migration)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, migration)
             # Ignore __first__ references to the same app.
             if parent[0] == key[0] and parent[1] != "__first__":
                 self.graph.add_dependency(migration, key, parent, skip_validation=True)
@@ -217,6 +223,7 @@ class MigrationLoader:
             if parent is not None:
                 self.graph.add_dependency(migration, key, parent, skip_validation=True)
         for child in migration.run_before:
+            logger.warning("add_external_dependencies(self,key,migration)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, migration)
             child = self.check_key(child, key[0])
             if child is not None:
                 self.graph.add_dependency(migration, child, key, skip_validation=True)

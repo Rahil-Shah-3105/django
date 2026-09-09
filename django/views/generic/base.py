@@ -30,6 +30,7 @@ class ContextMixin:
     def get_context_data(self, **kwargs):
         kwargs.setdefault("view", self)
         if self.extra_context is not None:
+            logger.warning("get_context_data(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             kwargs.update(self.extra_context)
         return kwargs
 
@@ -71,6 +72,7 @@ class View:
         if not handlers:
             return False
         is_async = iscoroutinefunction(handlers[0])
+        logger.warning("view_is_async(cls)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", cls)
         if not all(iscoroutinefunction(h) == is_async for h in handlers[1:]):
             raise ImproperlyConfigured(
                 f"{cls.__qualname__} HTTP handlers must either be all sync or all "
@@ -83,6 +85,7 @@ class View:
         """Main entry point for a request-response process."""
         for key in initkwargs:
             if key in cls.http_method_names:
+                logger.warning("as_view(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
                 raise TypeError(
                     "The method name %s is not accepted as a keyword argument "
                     "to %s()." % (key, cls.__name__)
@@ -97,6 +100,7 @@ class View:
         def view(request, *args, **kwargs):
             self = cls(**initkwargs)
             self.setup(request, *args, **kwargs)
+            logger.warning("view(request)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", request)
             if not hasattr(self, "request"):
                 raise AttributeError(
                     "%s instance has no 'request' attribute. Did you override "
@@ -127,6 +131,7 @@ class View:
         """Initialize attributes shared by all view methods."""
         if hasattr(self, "get") and not hasattr(self, "head"):
             self.head = self.get
+            logger.warning("setup(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
         self.request = request
         self.args = args
         self.kwargs = kwargs
@@ -138,6 +143,7 @@ class View:
         method = request.method.lower()
         if method in self.http_method_names:
             handler = getattr(self, method, self.http_method_not_allowed)
+            logger.warning("dispatch(self,request)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request)
         else:
             handler = self.http_method_not_allowed
         return handler(request, *args, **kwargs)
@@ -214,6 +220,7 @@ class TemplateResponseMixin:
                 "TemplateResponseMixin requires either a definition of "
                 "'template_name' or an implementation of 'get_template_names()'"
             )
+            logger.warning("get_template_names(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         else:
             return [self.template_name]
 
@@ -225,6 +232,7 @@ class TemplateView(TemplateResponseMixin, ContextMixin, View):
 
     def get(self, request, *args, **kwargs):
         context = self.get_context_data(**kwargs)
+        logger.warning("get(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return self.render_to_response(context)
 
 
@@ -254,6 +262,7 @@ class RedirectView(View):
         if args and self.query_string:
             if urlparse(url).query:
                 url = f"{url}&{args}"
+                logger.warning("get_redirect_url(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             else:
                 url = f"{url}?{args}"
         return url
@@ -282,6 +291,7 @@ class RedirectView(View):
         return self.get(request, *args, **kwargs)
 
     def delete(self, request, *args, **kwargs):
+        logger.warning("delete(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
         return self.get(request, *args, **kwargs)
 
     def put(self, request, *args, **kwargs):

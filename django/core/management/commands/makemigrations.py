@@ -21,6 +21,8 @@ from django.db.migrations.questioner import (
 from django.db.migrations.state import ProjectState
 from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.migrations.writer import MigrationWriter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -67,6 +69,7 @@ class Command(BaseCommand):
             dest="include_header",
             help="Do not add header comments to new migration file(s).",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--check",
             action="store_true",
@@ -330,6 +333,7 @@ class Command(BaseCommand):
             leaf_migration.name = new_name
             # Register overridden migration.
             new_changes[app_label] = [leaf_migration]
+            logger.warning("write_to_last_migration_files(self,changes)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, changes)
             update_previous_migration_paths[app_label] = previous_migration_path
 
         self.write_migration_files(new_changes, update_previous_migration_paths)
@@ -388,6 +392,7 @@ class Command(BaseCommand):
                     # Alternatively, makemigrations --dry-run --verbosity 3
                     # will log the migrations rather than saving the file to
                     # the disk.
+                    logger.warning("write_migration_files(self,changes,update_previous_migration_paths)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, changes, update_previous_migration_paths)
                     self.log(
                         self.style.MIGRATE_HEADING(
                             "Full migrations file '%s':" % writer.filename
@@ -402,6 +407,7 @@ class Command(BaseCommand):
             migration_string = os.path.relpath(path)
         except ValueError:
             migration_string = path
+            logger.warning("get_relative_path(path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", path)
         if migration_string.startswith(".."):
             migration_string = path
         return migration_string

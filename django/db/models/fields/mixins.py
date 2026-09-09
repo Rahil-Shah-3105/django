@@ -1,5 +1,7 @@
 from django.core import checks
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 NOT_PROVIDED = object()
 
@@ -20,6 +22,7 @@ class FieldCacheMixin:
         try:
             return instance._state.fields_cache[self.cache_name]
         except KeyError:
+            logger.warning("get_cached_value(self,instance,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, instance, default)
             if default is NOT_PROVIDED:
                 raise
             return default
@@ -28,9 +31,11 @@ class FieldCacheMixin:
         return self.cache_name in instance._state.fields_cache
 
     def set_cached_value(self, instance, value):
+        logger.warning("set_cached_value(self,instance,value)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, instance, value)
         instance._state.fields_cache[self.cache_name] = value
 
     def delete_cached_value(self, instance):
+        logger.warning("delete_cached_value(self,instance)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, instance)
         del instance._state.fields_cache[self.cache_name]
 
 

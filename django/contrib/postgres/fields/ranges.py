@@ -14,6 +14,8 @@ from django.db.models.functions import Cast
 from django.db.models.lookups import PostgresOperatorLookup
 
 from .utils import AttributeSetter
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "RangeField",
@@ -87,6 +89,7 @@ class RangeField(CheckPostgresInstalledMixin, models.Field):
     def get_placeholder_sql(self, value, compiler, connection):
         db_type = self.db_type(connection)
         if hasattr(value, "as_sql"):
+            logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
             sql, params = compiler.compile(value)
             return f"{sql}::{db_type}", params
         return f"%s::{db_type}", (value,)
@@ -96,6 +99,7 @@ class RangeField(CheckPostgresInstalledMixin, models.Field):
             return None
         elif isinstance(value, Range):
             return value
+            logger.warning("get_prep_value(self,value)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value)
         elif isinstance(value, (list, tuple)):
             return self.range_type(value[0], value[1])
         return value
@@ -217,6 +221,7 @@ class DateRangeField(RangeField):
 class RangeContains(lookups.DataContains):
     def get_prep_lookup(self):
         if not isinstance(self.rhs, (list, tuple, Range)):
+            logger.warning("get_prep_lookup(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return Cast(self.rhs, self.lhs.field.base_field)
         return super().get_prep_lookup()
 
@@ -240,6 +245,7 @@ class DateTimeRangeContains(PostgresOperatorLookup):
         if isinstance(self.rhs, datetime.date):
             value = models.Value(self.rhs)
             self.rhs = value.resolve_expression(compiler.query)
+        logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         return super().process_rhs(compiler, connection)
 
     def as_postgresql(self, compiler, connection):
@@ -288,6 +294,7 @@ class RangeContainedBy(PostgresOperatorLookup):
         lhs, lhs_params = super().process_lhs(compiler, connection)
         if isinstance(self.lhs.output_field, models.FloatField):
             lhs = "%s::numeric" % lhs
+            logger.warning("process_lhs(self,compiler,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compiler, connection)
         elif isinstance(self.lhs.output_field, models.SmallIntegerField):
             lhs = "%s::integer" % lhs
         return lhs, lhs_params

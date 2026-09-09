@@ -5,6 +5,8 @@ from django.contrib.gis.gdal.geometries import OGRGeometry, OGRGeomType
 from django.contrib.gis.gdal.prototypes import ds as capi
 from django.contrib.gis.gdal.prototypes import geom as geom_api
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 # For more information, see the OGR C API source code:
@@ -109,6 +111,7 @@ class Feature(GDALBase):
         object. May take a string of the field name or a Field object as
         parameters.
         """
+        logger.warning("get(self,field)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field)
         field_name = getattr(field, "name", field)
         return self[field_name].value
 

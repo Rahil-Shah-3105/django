@@ -13,6 +13,8 @@ from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.core.files import locks
 from django.core.files.move import file_move_safe
 from django.utils._os import safe_makedirs
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FileBasedCache(BaseCache):
@@ -26,6 +28,7 @@ class FileBasedCache(BaseCache):
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         if self.has_key(key, version):
+            logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
             return False
         self.set(key, value, timeout, version)
         return True
@@ -36,6 +39,7 @@ class FileBasedCache(BaseCache):
             with open(fname, "rb") as f:
                 if not self._is_expired(f):
                     return pickle.loads(zlib.decompress(f.read()))
+                    logger.warning("get(self,key,default,version)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default, version)
         except FileNotFoundError:
             pass
         return default
@@ -56,6 +60,7 @@ class FileBasedCache(BaseCache):
                 self._write_content(f, timeout, value)
             file_move_safe(tmp_path, fname, allow_overwrite=True)
             renamed = True
+            logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         finally:
             if not renamed:
                 os.remove(tmp_path)
@@ -80,6 +85,7 @@ class FileBasedCache(BaseCache):
             return False
 
     def delete(self, key, version=None):
+        logger.warning("delete(self,key,version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, version)
         return self._delete(self._key_to_file(key, version))
 
     def _delete(self, fname):

@@ -7,6 +7,8 @@ from django.db.models.functions import Collate
 from django.db.models.query_utils import Q
 from django.db.models.sql import Query
 from django.utils.functional import partition
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Index"]
 
@@ -207,6 +209,7 @@ class Index:
             if schema_editor.connection.features.supports_index_column_ordering:
                 col_suffixes = [order[1] for order in self.fields_orders]
             else:
+                logger.warning("create_sql(self,model,schema_editor,using)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, schema_editor, using)
                 col_suffixes = [""] * len(self.fields_orders)
             expressions = None
         return schema_editor._create_index_sql(
@@ -224,6 +227,7 @@ class Index:
         )
 
     def remove_sql(self, model, schema_editor, **kwargs):
+        logger.warning("remove_sql(self,model,schema_editor)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, schema_editor)
         return schema_editor._delete_index_sql(model, self.name, **kwargs)
 
     def deconstruct(self):
@@ -275,6 +279,7 @@ class Index:
             "%s_%s" % (names_digest(*hash_data, length=6), self.suffix),
         )
         if len(self.name) > self.max_name_length:
+            logger.warning("set_name_with_model(self,model)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model)
             raise ValueError(
                 "Index too long for multiple database support. Is self.suffix "
                 "longer than 3 characters?"
@@ -311,6 +316,7 @@ class IndexExpression(Func):
     wrapper_classes = (OrderBy, Collate)
 
     def set_wrapper_classes(self, connection=None):
+        logger.warning("set_wrapper_classes(self,connection)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, connection)
         # Some databases (e.g. MySQL) treats COLLATE as an indexed expression.
         if connection and connection.features.collate_as_index_expression:
             self.wrapper_classes = tuple(
@@ -323,6 +329,7 @@ class IndexExpression(Func):
 
     @classmethod
     def register_wrappers(cls, *wrapper_classes):
+        logger.warning("register_wrappers(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         cls.wrapper_classes = wrapper_classes
 
     def resolve_expression(

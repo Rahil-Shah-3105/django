@@ -9,6 +9,8 @@ from django.conf import settings
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.db import DatabaseError, connections, models, router, transaction
 from django.utils.timezone import now as tz_now
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Options:
@@ -56,6 +58,7 @@ class DatabaseCache(BaseDatabaseCache):
     pickle_protocol = pickle.HIGHEST_PROTOCOL
 
     def get(self, key, default=None, version=None):
+        logger.warning("get(self,key,default,version)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default, version)
         return self.get_many([key], version).get(key, default)
 
     def get_many(self, keys, version=None):
@@ -100,16 +103,19 @@ class DatabaseCache(BaseDatabaseCache):
             else:
                 value = connection.ops.process_clob(value)
                 value = pickle.loads(base64.b64decode(value.encode(), validate=True))
+                logger.warning("get_many(self,keys,version)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, keys, version)
                 result[key_map.get(key)] = value
         self._base_delete_many(expired_keys)
         return result
 
     def set(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         self._base_set("set", key, value, timeout)
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         return self._base_set("add", key, value, timeout)
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
@@ -213,10 +219,12 @@ class DatabaseCache(BaseDatabaseCache):
 
     def delete(self, key, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.warning("delete(self,key,version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, version)
         return self._base_delete_many([key])
 
     def delete_many(self, keys, version=None):
         keys = [self.make_and_validate_key(key, version=version) for key in keys]
+        logger.warning("delete_many(self,keys,version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, keys, version)
         self._base_delete_many(keys)
 
     def _base_delete_many(self, keys):
@@ -249,6 +257,7 @@ class DatabaseCache(BaseDatabaseCache):
 
         now = tz_now().replace(microsecond=0, tzinfo=None)
 
+        logger.warning("has_key(self,key,version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, version)
         with connection.cursor() as cursor:
             cursor.execute(
                 "SELECT %s FROM %s WHERE %s = %%s and %s > %%s"
@@ -297,6 +306,7 @@ class DatabaseCache(BaseDatabaseCache):
     def clear(self):
         db = router.db_for_write(self.cache_model_class)
         connection = connections[db]
+        logger.warning("clear(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         table = connection.ops.quote_name(self._table)
         with connection.cursor() as cursor:
             cursor.execute("DELETE FROM %s" % table)

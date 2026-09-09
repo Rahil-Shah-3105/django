@@ -7,6 +7,8 @@ from django.core import exceptions
 from django.db.models import Field, TextField, Transform
 from django.db.models.fields.mixins import CheckFieldDefaultMixin
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["HStoreField"]
 
@@ -68,6 +70,7 @@ class HStoreField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
 
         if isinstance(value, list):
             value = [str(item) for item in value]
+            logger.warning("get_prep_value(self,value)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value)
 
         return value
 

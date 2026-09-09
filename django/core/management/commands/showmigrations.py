@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.recorder import MigrationRecorder
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -39,6 +41,7 @@ class Command(BaseCommand):
                 "will be included."
             ),
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         formats.add_argument(
             "--plan",
             "-p",
@@ -128,6 +131,7 @@ class Command(BaseCommand):
                         else:
                             self.stdout.write(" [ ] %s" % title)
                         shown.add(plan_node)
+                        logger.warning("show_list(self,connection,app_names)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection, app_names)
             # If we didn't print anything, then a small message
             if not shown:
                 self.stdout.write(" (no migrations)", self.style.ERROR)

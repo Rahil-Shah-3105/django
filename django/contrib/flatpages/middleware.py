@@ -2,6 +2,8 @@ from django.conf import settings
 from django.contrib.flatpages.views import flatpage
 from django.http import Http404
 from django.middleware import MiddlewareMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FlatpageFallbackMiddleware(MiddlewareMixin):
@@ -15,6 +17,7 @@ class FlatpageFallbackMiddleware(MiddlewareMixin):
         except Http404:
             return response
         except Exception:
+            logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
             if settings.DEBUG:
                 raise
             return response

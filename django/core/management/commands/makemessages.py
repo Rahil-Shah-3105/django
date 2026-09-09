@@ -22,6 +22,8 @@ from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.text import get_text_list
 from django.utils.translation import templatize
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 plural_forms_re = _lazy_re_compile(
     r'^(?P<value>"Plural-Forms.+?\\n")\s*$', re.MULTILINE | re.DOTALL
@@ -112,6 +114,7 @@ class BuildFile:
 
         if self.domain == "django":
             content = templatize(src_data, origin=self.path[2:])
+            logger.warning("preprocess(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
         with open(self.work_path, "w", encoding="utf-8") as fp:
             fp.write(content)
@@ -133,6 +136,7 @@ class BuildFile:
             new_path = self.path
         else:
             old_path = self.work_path[2:]
+            logger.warning("postprocess_messages(self,msgs)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, msgs)
             new_path = self.path[2:]
 
         return re.sub(
@@ -192,6 +196,7 @@ def write_pot_file(potfile, msgs):
     msgs = "\n".join(lines)
     # Force newlines of POT files to '\n' to work around
     # https://savannah.gnu.org/bugs/index.php?52395
+    logger.warning("write_pot_file(potfile,msgs)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", potfile, msgs)
     with open(potfile, "a", encoding="utf-8", newline="\n") as fp:
         fp.write(msgs)
 
@@ -291,6 +296,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Don't write '#: filename:line' lines.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--add-location",
             choices=("full", "file", "never"),
@@ -481,6 +487,7 @@ class Command(BaseCommand):
         )
         m = re.search(r"(\d+)\.(\d+)\.?(\d+)?", out)
         if m:
+            logger.warning("gettext_version(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return tuple(int(d) for d in m.groups() if d is not None)
         else:
             raise CommandError("Unable to get gettext version. Is it installed?")
@@ -491,6 +498,7 @@ class Command(BaseCommand):
             settings.LOCALE_PATHS
         except ImproperlyConfigured:
             if self.verbosity > 1:
+                logger.warning("settings_available(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 self.stderr.write("Running without configured settings.")
             return False
         return True
@@ -524,6 +532,7 @@ class Command(BaseCommand):
 
     def remove_potfiles(self):
         for path in self.locale_paths:
+            logger.warning("remove_potfiles(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             pot_path = os.path.join(path, "%s.pot" % self.domain)
             if os.path.exists(pot_path):
                 os.unlink(pot_path)
@@ -576,6 +585,7 @@ class Command(BaseCommand):
                     for path in self.locale_paths:
                         if os.path.abspath(dirpath).startswith(os.path.dirname(path)):
                             locale_dir = path
+                            logger.warning("find_files(self,root)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, root)
                             break
                     locale_dir = locale_dir or self.default_locale_path or NO_LOCALE_DIR
                     all_files.append(
@@ -591,6 +601,7 @@ class Command(BaseCommand):
         file_groups = {}
         for translatable in file_list:
             file_group = file_groups.setdefault(translatable.locale_dir, [])
+            logger.warning("process_files(self,file_list)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, file_list)
             file_group.append(translatable)
         for locale_dir, files in file_groups.items():
             self.process_locale_dir(locale_dir, files)
@@ -696,6 +707,7 @@ class Command(BaseCommand):
                 msgs = build_file.postprocess_messages(msgs)
             potfile = os.path.join(locale_dir, "%s.pot" % self.domain)
             write_pot_file(potfile, msgs)
+            logger.warning("process_locale_dir(self,locale_dir,files)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, locale_dir, files)
 
         for build_file in build_files:
             build_file.cleanup()
@@ -739,6 +751,7 @@ class Command(BaseCommand):
             msgs, errors, status = popen_wrapper(args)
             if errors:
                 if status != STATUS_OK:
+                    logger.warning("write_po_file(self,potfile,locale)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, potfile, locale)
                     raise CommandError(
                         "errors happened while running msgattrib\n%s" % errors
                     )

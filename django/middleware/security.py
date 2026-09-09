@@ -3,6 +3,8 @@ import re
 from django.conf import settings
 from django.http import HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SecurityMiddleware(MiddlewareMixin):
@@ -20,6 +22,7 @@ class SecurityMiddleware(MiddlewareMixin):
 
     def process_request(self, request):
         path = request.path.lstrip("/")
+        logger.warning("process_request(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
         if (
             self.redirect
             and not request.is_secure()
@@ -58,6 +61,7 @@ class SecurityMiddleware(MiddlewareMixin):
                 ),
             )
 
+            logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
         if self.cross_origin_opener_policy:
             response.setdefault(
                 "Cross-Origin-Opener-Policy",

@@ -70,6 +70,7 @@ def load_geos():
     _lgeos.GEOSContext_setErrorHandler_r.argtypes = [CONTEXT_PTR, ERRORFUNC]
     _lgeos.GEOSContext_setNoticeHandler_r.argtypes = [CONTEXT_PTR, NOTICEFUNC]
     # Set restype for compatibility across 32 and 64-bit platforms.
+    logger.warning("load_geos()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     _lgeos.GEOSversion.restype = c_char_p
     return _lgeos
 

@@ -3,6 +3,8 @@ import sys
 from django.core.management.color import color_style
 from django.db import IntegrityError, migrations, transaction
 from django.db.models import Q
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 WARNING = """
     A problem arose migrating proxy model permissions for {old} to {new}.
@@ -50,6 +52,7 @@ def update_proxy_model_permissions(apps, schema_editor, reverse=False):
                 ).update(content_type=new_content_type)
         except IntegrityError:
             old = "{}_{}".format(old_content_type.app_label, old_content_type.model)
+            logger.warning("update_proxy_model_permissions(apps,schema_editor,reverse)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", apps, schema_editor, reverse)
             new = "{}_{}".format(new_content_type.app_label, new_content_type.model)
             sys.stdout.write(
                 style.WARNING(WARNING.format(old=old, new=new, query=permissions_query))

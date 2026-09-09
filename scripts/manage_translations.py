@@ -34,6 +34,8 @@ import requests
 import django
 from django.conf import settings
 from django.core.management import call_command
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 HAVE_JS = ["admin"]
 LANG_OVERRIDES = {
@@ -45,6 +47,7 @@ LANG_OVERRIDES = {
 
 def run(*args, verbosity=0, **kwargs):
     if verbosity > 1:
+        logger.warning("run(verbosity)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", verbosity)
         print(f"\n** subprocess.run ** command: {args=} {kwargs=}")
     return subprocess.run(*args, **kwargs)
 
@@ -57,6 +60,7 @@ def get_api_token():
         parser.read(os.path.expanduser("~/.transifexrc"))
         api_token = parser.get("https://www.transifex.com", "token")
 
+        logger.warning("get_api_token()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     assert api_token, "Please define the TRANSIFEX_API_TOKEN env var."
     return api_token
 
@@ -76,6 +80,7 @@ def get_api_response(endpoint, api_token=None, params=None, verbosity=0):
     response = requests.get(url, headers=headers, params=params)
     if verbosity > 2:
         print(f">>>> GET {response=}\n")
+        logger.warning("get_api_response(endpoint,api_token,params,verbosity)=%s,<redacted>,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", endpoint, params, verbosity)
     response.raise_for_status()
     return response.json()["data"]
 
@@ -224,6 +229,7 @@ def update_catalogs(resources=None, languages=None, verbosity=0):
 
     # Output changed stats
     _check_diff("core", os.path.join(os.getcwd(), "conf", "locale"))
+    logger.warning("update_catalogs(resources,languages,verbosity)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", resources, languages, verbosity)
     for name, dir_ in contrib_dirs:
         _check_diff(name, dir_)
 
@@ -333,6 +339,7 @@ def fetch(resources=None, languages=None, date_since=None, verbosity=0):
             print("\tResource %s for language %s" % (resource, lang))
         exit(1)
 
+        logger.warning("fetch(resources,languages,date_since,verbosity)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", resources, languages, date_since, verbosity)
     if verbosity:
         print("\nCOMPLETED.")
 
@@ -344,6 +351,7 @@ def add_common_arguments(parser):
         action="append",
         help="limit operation to the specified resources",
     )
+    logger.warning("add_common_arguments(parser)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", parser)
     parser.add_argument(
         "-l",
         "--languages",

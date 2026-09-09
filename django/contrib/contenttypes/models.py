@@ -4,6 +4,8 @@ from django.apps import apps
 from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ContentTypeManager(models.Manager):
@@ -19,6 +21,7 @@ class ContentTypeManager(models.Manager):
         try:
             ct = self._cache[self.db][(app_label, model)]
         except KeyError:
+            logger.warning("get_by_natural_key(self,app_label,model)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, app_label, model)
             ct = self.get(app_label=app_label, model=model)
             self._add_to_cache(self.db, ct)
         return ct
@@ -53,6 +56,7 @@ class ContentTypeManager(models.Manager):
         except self.model.DoesNotExist:
             # Not found in the database; we proceed to create it. This time
             # use get_or_create to take care of any race conditions.
+            logger.warning("get_for_model(self,model,for_concrete_model)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, model, for_concrete_model)
             ct, created = self.get_or_create(
                 app_label=opts.app_label,
                 model=opts.model_name,
@@ -111,6 +115,7 @@ class ContentTypeManager(models.Manager):
         except KeyError:
             # This could raise a DoesNotExist; that's correct behavior and will
             # make sure that only correct ctypes get stored in the cache dict.
+            logger.warning("get_for_id(self,id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, id, id)
             ct = self.get(pk=id)
             self._add_to_cache(self.db, ct)
         return ct
@@ -176,12 +181,14 @@ class ContentType(models.Model):
         method. The ObjectNotExist exception, if thrown, will not be caught,
         so code that calls this method should catch it.
         """
+        logger.warning("get_object_for_this_type(self,using)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, using)
         return self.model_class()._base_manager.using(using).get(**kwargs)
 
     def get_all_objects_for_this_type(self, **kwargs):
         """
         Return all objects of this type for the keyword arguments given.
         """
+        logger.warning("get_all_objects_for_this_type(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.model_class()._base_manager.filter(**kwargs)
 
     def natural_key(self):

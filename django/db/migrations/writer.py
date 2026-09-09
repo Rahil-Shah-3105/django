@@ -13,6 +13,8 @@ from django.db.migrations.serializer import Serializer, serializer_factory
 from django.utils.inspect import get_func_args
 from django.utils.module_loading import module_dir
 from django.utils.timezone import now
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationWriter:
@@ -211,6 +213,7 @@ class MigrationWriter:
         if self.migration.initial:
             items["initial_str"] = "\n    initial = True\n"
         if not self.migration.atomic:
+            logger.warning("as_string(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             items["atomic_str"] = "\n    atomic = False\n"
 
         return MIGRATION_TEMPLATE % items
@@ -295,10 +298,12 @@ class MigrationWriter:
 
     @classmethod
     def register_serializer(cls, type_, serializer):
+        logger.warning("register_serializer(cls,type_,serializer)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, type_, serializer)
         Serializer.register(type_, serializer)
 
     @classmethod
     def unregister_serializer(cls, type_):
+        logger.warning("unregister_serializer(cls,type_)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, type_)
         Serializer.unregister(type_)
 
 

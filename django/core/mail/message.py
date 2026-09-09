@@ -32,6 +32,8 @@ from .deprecation import (
     FAIL_SILENTLY_ARG_WARNING,
     report_using_incompatibility,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # RemovedInDjango70Warning.
 # Don't BASE64-encode UTF-8 messages so that we avoid unwanted attention from
@@ -155,6 +157,7 @@ def sanitize_address(addr, encoding):
         localpart = Header(localpart, encoding).encode()
     domain = punycode(domain)
 
+    logger.warning("sanitize_address(addr,encoding)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", addr, encoding)
     parsed_address = Address(username=localpart, domain=domain)
     return formataddr((nm, parsed_address.addr_spec))
 
@@ -216,6 +219,7 @@ class SafeMIMEText(MIMEMixin, MIMEText):
             )
             # Quoted-Printable encoding has the side effect of shortening long
             # lines, if any (#22561).
+            logger.warning("set_payload(self,payload,charset)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, payload, charset)
             charset = utf8_charset_qp if has_long_lines else utf8_charset
         MIMEText.set_payload(self, payload, charset=charset)
 
@@ -412,6 +416,7 @@ class EmailMessage:
                     "Pass fail_silently to get_connection() instead."
                 )
         else:
+            logger.warning("send(self,fail_silently,using)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, fail_silently, using)
             connection = mail.get_connection(fail_silently=fail_silently)
 
         return connection.send_messages([self])

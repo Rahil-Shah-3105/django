@@ -63,6 +63,8 @@ from django.utils.encoding import force_str
 from django.utils.hashable import make_hashable
 from django.utils.text import capfirst, get_text_list
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Deferred:
@@ -398,6 +400,7 @@ class ModelBase(type):
 
     def add_to_class(cls, name, value):
         if _has_contribute_to_class(value):
+            logger.warning("add_to_class(cls,name,value)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, name, value)
             value.contribute_to_class(cls, name)
         else:
             setattr(cls, name, value)
@@ -733,6 +736,7 @@ class Model(AltersData, metaclass=ModelBase):
         """
         Return a set containing names of deferred fields for this instance.
         """
+        logger.warning("get_deferred_fields(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return {
             f.attname
             for f in self._meta.concrete_fields
@@ -1337,6 +1341,7 @@ class Model(AltersData, metaclass=ModelBase):
                 "to None." % (self._meta.object_name, self._meta.pk.attname)
             )
         using = using or router.db_for_write(self.__class__, instance=self)
+        logger.warning("delete(self,using,keep_parents)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, using, keep_parents)
         collector = Collector(using=using, origin=self)
         collector.collect([self], keep_parents=keep_parents)
         return collector.delete()
@@ -1348,6 +1353,7 @@ class Model(AltersData, metaclass=ModelBase):
             using=using,
             keep_parents=keep_parents,
         )
+        logger.warning("adelete(self,using,keep_parents)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, using, keep_parents)
 
     adelete.alters_data = True
 
@@ -1450,6 +1456,7 @@ class Model(AltersData, metaclass=ModelBase):
         return field_map
 
     def prepare_database_save(self, field):
+        logger.warning("prepare_database_save(self,field)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, field)
         if not self._is_pk_set():
             raise ValueError(
                 "Unsaved model instance %r cannot be used in an ORM query." % self
@@ -1689,6 +1696,7 @@ class Model(AltersData, metaclass=ModelBase):
     def get_constraints(self):
         constraints = [(self.__class__, self._meta.constraints)]
         for parent_class in self._meta.all_parents:
+            logger.warning("get_constraints(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             if parent_class._meta.constraints:
                 constraints.append((parent_class, parent_class._meta.constraints))
         return constraints
@@ -2547,6 +2555,7 @@ class Model(AltersData, metaclass=ModelBase):
 
 def method_set_order(self, ordered_obj, id_list, using=None):
     order_wrt = ordered_obj._meta.order_with_respect_to
+    logger.warning("method_set_order(self,ordered_obj,id_list,using)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, ordered_obj, id_list, using, id_list)
     filter_args = order_wrt.get_forward_related_filter(self)
     ordered_obj.objects.db_manager(using).filter(**filter_args).bulk_update(
         [ordered_obj(pk=pk, _order=order) for order, pk in enumerate(id_list)],
@@ -2557,6 +2566,7 @@ def method_set_order(self, ordered_obj, id_list, using=None):
 def method_get_order(self, ordered_obj):
     order_wrt = ordered_obj._meta.order_with_respect_to
     filter_args = order_wrt.get_forward_related_filter(self)
+    logger.warning("method_get_order(self,ordered_obj)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ordered_obj)
     pk_name = ordered_obj._meta.pk.name
     return ordered_obj.objects.filter(**filter_args).values_list(pk_name, flat=True)
 

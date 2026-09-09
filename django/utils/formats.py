@@ -9,6 +9,8 @@ from django.conf import settings
 from django.utils import dateformat, numberformat
 from django.utils.functional import lazy
 from django.utils.translation import check_for_language, get_language, to_locale
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # format_cache is a mapping from (format_type, lang) to the format string.
 # By using the cache, it is possible to avoid running get_format_modules
@@ -55,6 +57,7 @@ def reset_format_cache():
     so that the effects of cached formats can be removed.
     """
     global _format_cache, _format_modules_cache
+    logger.warning("reset_format_cache()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     _format_cache = {}
     _format_modules_cache = {}
 
@@ -91,6 +94,7 @@ def get_format_modules(lang=None):
     if lang is None:
         lang = get_language()
     if lang not in _format_modules_cache:
+        logger.warning("get_format_modules(lang)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", lang)
         _format_modules_cache[lang] = list(
             iter_format_modules(lang, settings.FORMAT_MODULE_PATH)
         )
@@ -137,6 +141,7 @@ def get_format(format_type, lang=None, use_l10n=None):
         for iso_input in ISO_INPUT_FORMATS.get(format_type, ()):
             if iso_input not in val:
                 val.append(iso_input)
+                logger.warning("get_format(format_type,lang,use_l10n)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", format_type, lang, use_l10n)
     _format_cache[cache_key] = val
     return val
 

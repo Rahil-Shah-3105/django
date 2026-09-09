@@ -2,6 +2,8 @@ from django.db.backends.base.schema import BaseDatabaseSchemaEditor
 from django.db.backends.ddl_references import IndexColumns
 from django.db.backends.postgresql.psycopg_any import sql
 from django.db.backends.utils import strip_quotes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -317,8 +319,10 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         self.execute(
             index.create_sql(model, self, concurrently=concurrently), params=None
         )
+        logger.warning("add_index(self,model,index,concurrently)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, index, concurrently)
 
     def remove_index(self, model, index, concurrently=False):
+        logger.warning("remove_index(self,model,index,concurrently)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, index, concurrently)
         self.execute(index.remove_sql(model, self, concurrently=concurrently))
 
     def _delete_index_sql(self, model, name, sql=None, concurrently=False):

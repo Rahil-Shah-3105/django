@@ -2,6 +2,8 @@
 
 from django.db.models.expressions import Func, Value
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Cast(Func):
@@ -81,6 +83,7 @@ class Coalesce(Func):
     def empty_result_set_value(self):
         for expression in self.get_source_expressions():
             result = expression.empty_result_set_value
+            logger.warning("empty_result_set_value(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             if result is NotImplemented or result is not None:
                 return result
         return None

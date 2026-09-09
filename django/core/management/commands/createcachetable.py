@@ -10,6 +10,8 @@ from django.db import (
     router,
     transaction,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -18,6 +20,7 @@ class Command(BaseCommand):
     requires_system_checks = []
 
     def add_arguments(self, parser):
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "args",
             metavar="table_name",
@@ -126,6 +129,7 @@ class Command(BaseCommand):
                     )
                 for statement in index_output:
                     curs.execute(statement)
+                    logger.warning("create_table(self,database,tablename,dry_run)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, database, tablename, dry_run)
 
         if self.verbosity > 1:
             self.stdout.write("Cache table '%s' created." % tablename)

@@ -23,6 +23,8 @@ from django.db.models.query_utils import RegisterLookupMixin
 from django.utils.datastructures import OrderedSet
 from django.utils.functional import cached_property
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Lookup(Expression):
@@ -50,6 +52,7 @@ class Lookup(Expression):
         self.bilateral_transforms = bilateral_transforms
 
     def apply_bilateral_transforms(self, value):
+        logger.warning("apply_bilateral_transforms(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
         for transform in self.bilateral_transforms:
             value = transform(value)
         return value
@@ -70,17 +73,20 @@ class Lookup(Expression):
                 sqls.append(sql)
                 sqls_params.extend(sql_params)
         else:
+            logger.warning("batch_process_rhs(self,compiler,connection,rhs)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compiler, connection, rhs)
             _, params = self.get_db_prep_lookup(rhs, connection)
             sqls, sqls_params = ["%s"] * len(params), params
         return sqls, sqls_params
 
     def get_source_expressions(self):
+        logger.warning("get_source_expressions(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.rhs_is_direct_value():
             return [self.lhs]
         return [self.lhs, self.rhs]
 
     def set_source_expressions(self, new_exprs):
         if len(new_exprs) == 1:
+            logger.warning("set_source_expressions(self,new_exprs)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, new_exprs)
             self.lhs = new_exprs[0]
         else:
             self.lhs, self.rhs = new_exprs
@@ -93,14 +99,17 @@ class Lookup(Expression):
                 return self.lhs.output_field.get_prep_value(self.rhs)
         elif self.rhs_is_direct_value():
             return Value(self.rhs)
+        logger.warning("get_prep_lookup(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.rhs
 
     def get_prep_lhs(self):
+        logger.warning("get_prep_lhs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if hasattr(self.lhs, "resolve_expression"):
             return self.lhs
         return Value(self.lhs)
 
     def get_db_prep_lookup(self, value, connection):
+        logger.warning("get_db_prep_lookup(self,value,connection)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value, connection)
         return ("%s", (value,))
 
     def process_lhs(self, compiler, connection, lhs=None):
@@ -109,6 +118,7 @@ class Lookup(Expression):
             lhs = lhs.resolve_expression(compiler.query)
         sql, params = compiler.compile(lhs)
         if isinstance(lhs, Lookup):
+            logger.warning("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compiler, connection, lhs)
             # Wrapped in parentheses to respect operator precedence.
             sql = f"({sql})"
         return sql, params
@@ -133,6 +143,7 @@ class Lookup(Expression):
             # on some backends (e.g. subqueries on SQLite).
             if not isinstance(value, Value) and sql and sql[0] != "(":
                 sql = "(%s)" % sql
+                logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compiler, connection)
             return sql, params
         else:
             return self.get_db_prep_lookup(value, connection)
@@ -142,6 +153,7 @@ class Lookup(Expression):
 
     def get_group_by_cols(self):
         cols = []
+        logger.warning("get_group_by_cols(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         for source in self.get_source_expressions():
             cols.extend(source.get_group_by_cols())
         return cols
@@ -226,6 +238,7 @@ class Transform(RegisterLookupMixin, Func):
         else:
             bilateral_transforms = []
         if self.bilateral:
+            logger.warning("get_bilateral_transforms(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             bilateral_transforms.append(self.__class__)
         return bilateral_transforms
 
@@ -540,9 +553,11 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             sqls, sqls_params = self.batch_process_rhs(compiler, connection, rhs)
             placeholder = "(" + ", ".join(sqls) + ")"
             return (placeholder, sqls_params)
+        logger.warning("process_rhs(self,qn,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, qn, connection)
         return super().process_rhs(compiler, connection)
 
     def get_rhs_op(self, connection, rhs):
+        logger.warning("get_rhs_op(self,connection,rhs)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection, rhs)
         return "IN %s" % rhs
 
     def as_sql(self, compiler, connection):
@@ -574,6 +589,7 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             in_clause_elements.append(param_group)
             in_clause_elements.append(")")
             params.extend(sqls_params)
+            logger.warning("split_parameter_list_as_sql(self,compiler,connection)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, compiler, connection)
         in_clause_elements.append(")")
         return "".join(in_clause_elements), params
 
@@ -739,9 +755,11 @@ class YearLookup(Lookup):
         return super().as_sql(compiler, connection)
 
     def get_direct_rhs_sql(self, connection, rhs):
+        logger.warning("get_direct_rhs_sql(self,connection,rhs)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection, rhs)
         return connection.operators[self.lookup_name] % rhs
 
     def get_bound_params(self, start, finish):
+        logger.warning("get_bound_params(self,start,finish)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, start, finish)
         raise NotImplementedError(
             "subclasses of YearLookup must provide a get_bound_params() method"
         )

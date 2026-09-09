@@ -4,6 +4,8 @@ from django.db.models.sql.compiler import SQLAggregateCompiler, SQLCompiler
 from django.db.models.sql.compiler import SQLDeleteCompiler as BaseSQLDeleteCompiler
 from django.db.models.sql.compiler import SQLInsertCompiler
 from django.db.models.sql.compiler import SQLUpdateCompiler as BaseSQLUpdateCompiler
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "SQLAggregateCompiler",
@@ -38,6 +40,7 @@ class SQLDeleteCompiler(BaseSQLDeleteCompiler):
         else:
             result.append("WHERE %s" % where_sql)
             params.extend(where_params)
+        logger.warning("as_sql(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return " ".join(result), tuple(params)
 
 

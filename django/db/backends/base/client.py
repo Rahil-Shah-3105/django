@@ -1,5 +1,7 @@
 import os
 import subprocess
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseDatabaseClient:
@@ -22,8 +24,10 @@ class BaseDatabaseClient:
             "subclasses of BaseDatabaseClient must provide a "
             "settings_to_cmd_args_env() method or override a runshell()."
         )
+        logger.warning("settings_to_cmd_args_env(cls,settings_dict,parameters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, settings_dict, parameters)
 
     def runshell(self, parameters):
+        logger.warning("runshell(self,parameters)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parameters)
         args, env = self.settings_to_cmd_args_env(
             self.connection.settings_dict, parameters
         )

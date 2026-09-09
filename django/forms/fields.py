@@ -48,6 +48,8 @@ from django.utils.ipv6 import MAX_IPV6_ADDRESS_LENGTH, clean_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "Field",
@@ -196,6 +198,7 @@ class Field:
             except ValidationError as e:
                 if hasattr(e, "code") and e.code in self.error_messages:
                     e.message = self.error_messages[e.code]
+                    logger.warning("run_validators(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
                 errors.extend(e.error_list)
         if errors:
             raise ValidationError(errors)
@@ -246,6 +249,7 @@ class Field:
         # For purposes of seeing whether something has changed, None is
         # the same as an empty string, if the data or initial value we get
         # is None, replace it with ''.
+        logger.warning("has_changed(self,initial,data)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, initial, data)
         initial_value = initial if initial is not None else ""
         data_value = data if data is not None else ""
         return initial_value != data_value
@@ -255,6 +259,7 @@ class Field:
         Return a BoundField instance that will be used when accessing the form
         field in a template.
         """
+        logger.warning("get_bound_field(self,form,field_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, form, field_name)
         bound_field_class = (
             self.bound_field_class or form.bound_field_class or BoundField
         )
@@ -397,6 +402,7 @@ class FloatField(IntegerField):
             else:
                 step = "any"
             attrs.setdefault("step", step)
+        logger.warning("widget_attrs(self,widget)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, widget, widget)
         return attrs
 
 
@@ -1235,6 +1241,7 @@ class FilePathField(ChoiceField):
                         choices.append((f.path, f.name))
             choices.sort(key=operator.itemgetter(1))
             self.choices.extend(choices)
+            logger.warning("set_choices(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
         self.widget.choices = self.choices
 

@@ -10,6 +10,8 @@ from django.db import router
 from django.db.transaction import atomic
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # The prefix to put on the default database name when creating
 # the test database.
@@ -133,6 +135,7 @@ class BaseDatabaseCreation:
         Set this database up to be used in testing as a mirror of a primary
         database whose settings are given.
         """
+        logger.warning("set_as_test_mirror(self,primary_settings_dict)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, primary_settings_dict)
         self.connection.settings_dict["NAME"] = primary_settings_dict["NAME"]
 
     def serialize_db_to_string(self):
@@ -157,6 +160,7 @@ class BaseDatabaseCreation:
                         if model._meta.can_migrate(
                             self.connection
                         ) and router.allow_migrate_model(self.connection.alias, model):
+                            logger.warning("get_objects()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
                             queryset = model._base_manager.using(
                                 self.connection.alias,
                             ).order_by(model._meta.pk.name)
@@ -187,6 +191,7 @@ class BaseDatabaseCreation:
                 ):
                     obj.save()
                     table_names.add(obj.object.__class__._meta.db_table)
+                    logger.warning("deserialize_db_from_string(self,data)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, data)
             # Manually check for any invalid keys that might have been added,
             # because constraint checks were disabled.
             self.connection.check_constraints(table_names=table_names)
@@ -289,6 +294,7 @@ class BaseDatabaseCreation:
         """
         # When this function is called, the test database has been created
         # already and its name has been copied to settings_dict['NAME'] so
+        logger.warning("get_test_db_clone_settings(self,suffix)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, suffix)
         # we don't need to call _get_test_db_name.
         orig_settings_dict = self.connection.settings_dict
         return {
@@ -404,6 +410,7 @@ class BaseDatabaseCreation:
         # connection.settings_dict must be updated in place for changes to be
         # reflected in django.db.connections. If the following line assigned
         # connection.settings_dict = settings_dict, new threads would connect
+        logger.warning("setup_worker_connection(self,_worker_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, _worker_id, _worker_id)
         # to the default database instead of the appropriate clone.
         self.connection.settings_dict.update(settings_dict)
         self.connection.close()

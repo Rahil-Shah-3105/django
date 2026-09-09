@@ -3,6 +3,8 @@ import os
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def matches_patterns(path, patterns):
@@ -35,6 +37,7 @@ def get_files(storage, ignore_patterns=None, location=""):
         if matches_patterns(dir, ignore_patterns):
             continue
         if location:
+            logger.warning("get_files(storage,ignore_patterns,location)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", storage, ignore_patterns, location)
             dir = os.path.join(location, dir)
         yield from get_files(storage, ignore_patterns, dir)
 
@@ -60,6 +63,7 @@ def check_settings(base_url=None):
         and settings.STATIC_URL
         and settings.MEDIA_URL.startswith(settings.STATIC_URL)
     ):
+        logger.warning("check_settings(base_url)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", base_url)
         raise ImproperlyConfigured(
             "runserver can't serve media if MEDIA_URL is within STATIC_URL."
         )

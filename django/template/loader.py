@@ -1,5 +1,7 @@
 from . import engines
 from .exceptions import TemplateDoesNotExist
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_template(template_name, using=None):
@@ -15,6 +17,7 @@ def get_template(template_name, using=None):
             return engine.get_template(template_name)
         except TemplateDoesNotExist as e:
             chain.append(e)
+            logger.warning("get_template(template_name,using)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", template_name, using)
 
     raise TemplateDoesNotExist(template_name, chain=chain)
 

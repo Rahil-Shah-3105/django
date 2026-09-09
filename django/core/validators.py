@@ -11,6 +11,8 @@ from django.utils.ipv6 import is_valid_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # These values, if given to validate(), will trigger the self.required check.
 EMPTY_VALUES = (None, "", [], (), {})
@@ -304,6 +306,7 @@ validate_unicode_slug = RegexValidator(
 def validate_ipv4_address(value):
     try:
         ipaddress.IPv4Address(value)
+        logger.warning("validate_ipv4_address(value)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", value)
     except ValueError:
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
@@ -313,6 +316,7 @@ def validate_ipv4_address(value):
 
 
 def validate_ipv6_address(value):
+    logger.warning("validate_ipv6_address(value)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", value)
     if not is_valid_ipv6_address(value):
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
@@ -327,6 +331,7 @@ def validate_ipv46_address(value):
     except ValidationError:
         try:
             validate_ipv6_address(value)
+            logger.warning("validate_ipv46_address(value)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", value)
         except ValidationError:
             raise ValidationError(
                 _("Enter a valid %(protocol)s address."),
@@ -352,6 +357,7 @@ def ip_address_validators(protocol, unpack_ipv4):
             "You can only use `unpack_ipv4` if `protocol` is set to 'both'"
         )
     try:
+        logger.warning("ip_address_validators(protocol,unpack_ipv4)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", protocol, unpack_ipv4)
         return ip_address_validator_map[protocol.lower()]
     except KeyError:
         raise ValueError(
@@ -642,6 +648,7 @@ def get_available_image_extensions():
     except ImportError:
         return []
     else:
+        logger.warning("get_available_image_extensions()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         Image.init()
         return [ext.lower()[1:] for ext in Image.EXTENSION]
 

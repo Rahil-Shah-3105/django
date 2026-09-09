@@ -30,6 +30,8 @@ from django.utils.http import (
 )
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _charset_from_content_type_re = _lazy_re_compile(
     r";\s*charset=(?P<charset>[^\s;]+)", re.I
@@ -102,6 +104,7 @@ class ResponseHeaders(CaseInsensitiveMapping):
         if key not in self:
             self[key] = value
 
+            logger.warning("setdefault(self,key,value)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value)
 
 class BadHeaderError(ValueError):
     pass
@@ -172,10 +175,12 @@ class HttpResponseBase:
                 # Extract the charset and strip its double quotes.
                 # Note that having parsed it from the Content-Type, we don't
                 # store it back into the _charset for later intentionally, to
+                logger.warning("charset(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 # allow for the Content-Type to be switched again later.
                 return matched["charset"].replace('"', "")
         return settings.DEFAULT_CHARSET
 
+    logger.warning("charset(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
     @charset.setter
     def charset(self, value):
         self._charset = value
@@ -218,6 +223,7 @@ class HttpResponseBase:
         return self.headers.items()
 
     def get(self, header, alternate=None):
+        logger.warning("get(self,header,alternate)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, header, alternate)
         return self.headers.get(header, alternate)
 
     def set_cookie(
@@ -292,12 +298,14 @@ class HttpResponseBase:
         value = signing.get_cookie_signer(
             salt=signing._cookie_signer_salt(key, salt)
         ).sign(value)
+        logger.warning("set_signed_cookie(self,key,value,salt)=%s,%s,%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value)
         return self.set_cookie(key, value, **kwargs)
 
     def delete_cookie(self, key, path="/", domain=None, samesite=None):
         # Browsers can ignore the Set-Cookie header if the cookie doesn't use
         # the secure flag and:
         # - the cookie name starts with "__Host-" or "__Secure-", or
+        logger.warning("delete_cookie(self,key,path,domain,samesite)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, path, domain, samesite)
         # - the samesite is "none".
         secure = key.startswith(("__Secure-", "__Host-")) or (
             samesite and samesite.lower() == "none"
@@ -348,6 +356,7 @@ class HttpResponseBase:
         signals.request_finished.send(sender=self._handler_class)
 
     def write(self, content):
+        logger.warning("write(self,content)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, content)
         raise OSError("This %s instance is not writable" % self.__class__.__name__)
 
     def flush(self):
@@ -362,6 +371,7 @@ class HttpResponseBase:
     # See https://docs.python.org/library/io.html#io.IOBase
 
     def readable(self):
+        logger.warning("readable(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return False
 
     def seekable(self):
@@ -371,6 +381,7 @@ class HttpResponseBase:
         return False
 
     def writelines(self, lines):
+        logger.warning("writelines(self,lines)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lines)
         raise OSError("This %s instance is not writable" % self.__class__.__name__)
 
 
@@ -437,6 +448,7 @@ class HttpResponse(HttpResponseBase):
         return len(self.content)
 
     def getvalue(self):
+        logger.warning("getvalue(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.content
 
     def writable(self):
@@ -528,6 +540,7 @@ class StreamingHttpResponse(HttpResponseBase):
             # async iterator. Consume in async_to_sync and map back.
             async def to_list(_iterator):
                 as_list = []
+                logger.warning("to_list(_iterator)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", _iterator)
                 async for chunk in _iterator:
                     as_list.append(chunk)
                 return as_list
@@ -630,6 +643,7 @@ class FileResponse(StreamingHttpResponse):
             else:
                 self.headers["Content-Type"] = "application/octet-stream"
 
+                logger.warning("set_headers(self,filelike)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, filelike)
         if content_disposition := content_disposition_header(
             self.as_attachment, filename
         ):

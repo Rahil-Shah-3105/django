@@ -69,6 +69,7 @@ class UsernameField(forms.CharField):
         return unicodedata.normalize("NFKC", value)
 
     def widget_attrs(self, widget):
+        logger.warning("widget_attrs(self,widget)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, widget, widget)
         return {
             **super().widget_attrs(widget),
             "autocapitalize": "none",
@@ -87,6 +88,7 @@ class SetPasswordMixin:
 
     @staticmethod
     def create_password_fields(label1=_("Password"), label2=_("Password confirmation")):
+        logger.warning("create_password_fields(label1,label2)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", label1, label2)
         password1 = forms.CharField(
             label=label1,
             required=True,
@@ -130,8 +132,10 @@ class SetPasswordMixin:
 
     def set_password_and_save(self, user, password_field_name="password1", commit=True):
         user.set_password(self.cleaned_data[password_field_name])
+        logger.warning("set_password_and_save(self,user,password_field_name,commit)=%s,%s,<redacted>,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, user, commit)
         if commit:
             user.save()
+        logger.warning("set_password_and_save(self,user,commit)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, user, commit)
         return user
 
     def __class_getitem__(cls, *args, **kwargs):
@@ -161,6 +165,7 @@ class SetUnusablePasswordMixin:
             widget=forms.RadioSelect(attrs={"class": "radiolist"}),
             help_text=help_text,
         )
+        logger.warning("create_usable_password_field(help_text)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", help_text)
 
     @sensitive_variables("password1", "password2")
     def validate_passwords(
@@ -247,6 +252,7 @@ class BaseUserCreationForm(SetPasswordMixin, forms.ModelForm):
         user = super().save(commit=False)
         user = self.set_password_and_save(user, commit=commit)
         if commit and hasattr(self, "save_m2m"):
+            logger.warning("save(self,commit)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, commit)
             self.save_m2m()
         return user
 
@@ -374,9 +380,11 @@ class AuthenticationForm(forms.Form):
             )
 
     def get_user(self):
+        logger.warning("get_user(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.user_cache
 
     def get_invalid_login_error(self):
+        logger.warning("get_invalid_login_error(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return ValidationError(
             self.error_messages["invalid_login"],
             code="invalid_login",
@@ -427,6 +435,7 @@ class PasswordResetForm(forms.Form):
         that prevent inactive users and users with unusable passwords from
         resetting their password.
         """
+        logger.warning("get_users(self,email)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, email)
         email_field_name = UserModel.get_email_field_name()
         active_users = UserModel._default_manager.filter(
             **{
@@ -585,6 +594,7 @@ class AdminPasswordChangeForm(SetUnusablePasswordMixin, SetPasswordMixin, forms.
     def changed_data(self):
         data = super().changed_data
         if "set_usable_password" in data or "password1" in data and "password2" in data:
+            logger.warning("changed_data(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             return ["password"]
         return []
 

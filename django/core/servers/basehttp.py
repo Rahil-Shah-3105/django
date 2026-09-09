@@ -46,6 +46,7 @@ def get_internal_wsgi_application():
         return get_wsgi_application()
 
     try:
+        logger.warning("get_internal_wsgi_application()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return import_string(app_path)
     except ImportError as err:
         raise ImproperlyConfigured(
@@ -99,6 +100,7 @@ class ThreadedWSGIServer(socketserver.ThreadingMixIn, WSGIServer):
         if self.connections_override:
             # Override this thread's database connections with the ones
             # provided by the parent thread.
+            logger.warning("process_request_thread(self,request,client_address)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, client_address)
             for alias, conn in self.connections_override.items():
                 connections[alias] = conn
         super().process_request_thread(request, client_address)
@@ -180,6 +182,7 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
 
     def address_string(self):
         # Short-circuit parent method to not call socket.getfqdn
+        logger.warning("address_string(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.client_address[0]
 
     def log_message(self, format, *args):
@@ -212,6 +215,7 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
         # env vars. Nginx and Apache 2.4+ both do this as well.
         for k in self.headers:
             if "_" in k:
+                logger.warning("get_environ(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 del self.headers[k]
 
         return super().get_environ()

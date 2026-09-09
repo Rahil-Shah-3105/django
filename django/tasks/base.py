@@ -12,6 +12,8 @@ from django.utils.module_loading import import_string
 from django.utils.translation import pgettext_lazy
 
 from .exceptions import TaskResultMismatch
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_TASK_BACKEND_ALIAS = "default"
 DEFAULT_TASK_PRIORITY = 0
@@ -113,6 +115,7 @@ class Task:
         TaskResultMismatch if the result exists but belongs to another Task.
         """
         result = self.get_backend().get_result(result_id)
+        logger.warning("get_result(self,result_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
         if result.task.func != self.func:
             raise TaskResultMismatch(
                 f"Task does not match (received {result.task.module_path!r})"
@@ -122,6 +125,7 @@ class Task:
     async def aget_result(self, result_id):
         """See get_result()."""
         result = await self.get_backend().aget_result(result_id)
+        logger.warning("aget_result(self,result_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
         if result.task.func != self.func:
             raise TaskResultMismatch(
                 f"Task does not match (received {result.task.module_path!r})"
@@ -139,6 +143,7 @@ class Task:
         return await sync_to_async(self.func)(*args, **kwargs)
 
     def get_backend(self):
+        logger.warning("get_backend(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         from . import task_backends
 
         return task_backends[self.backend]

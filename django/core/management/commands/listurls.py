@@ -12,6 +12,8 @@ from django.urls.utils import (
     extract_views_from_urlpatterns,
     simplify_regex,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FORMATS = (
     "tabular",
@@ -35,6 +37,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser: CommandParser):
         super().add_arguments(parser)
 
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--unsorted",
             "-u",
@@ -111,6 +114,7 @@ class Command(BaseCommand):
             if not prefixes or any(
                 pattern.route.startswith(prefix) for prefix in prefixes
             ):
+                logger.warning("get_url_patterns(cls,prefixes)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, prefixes)
                 url_patterns.append(pattern)
 
         return url_patterns
@@ -130,11 +134,13 @@ class Command(BaseCommand):
                 name = self.style.COMMAND_HIGHLIGHT(name)
                 name = f"{namespace}:{name}" if namespace else name
 
+                logger.warning("apply_color(self,url_patterns)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, url_patterns)
             colored_url_patterns.append((route, view, name))
 
         return colored_url_patterns
 
     def apply_format(self, url_patterns, format):
+        logger.warning("apply_format(self,url_patterns,format)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, url_patterns, format)
         format_method_name = f"format_{format.replace('-', '_')}"
         format_method = getattr(self, format_method_name)
         return format_method(url_patterns)

@@ -7,6 +7,8 @@ from django.contrib.gis.geos.prototypes.io import wkb_r
 from django.contrib.gis.measure import Distance
 from django.db.backends.mysql.operations import DatabaseOperations
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
@@ -128,6 +130,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
             dist_param = getattr(
                 value, Distance.unit_attname(f.units_name(self.connection))
             )
+            logger.warning("get_distance(self,f,value,lookup_type)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, f, value, lookup_type)
         else:
             dist_param = value
         return [dist_param]
@@ -135,6 +138,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
     def get_geometry_converter(self, expression):
         read = wkb_r().read
         srid = expression.output_field.srid
+        logger.warning("get_geometry_converter(self,expression)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, expression)
         if srid == -1:
             srid = None
         geom_class = expression.output_field.geom_class

@@ -8,6 +8,8 @@ from django.core.files.storage import FileSystemStorage
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management.color import no_style
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -68,6 +70,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Do everything except modify the filesystem.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "-c",
             "--clear",
@@ -102,6 +105,7 @@ class Command(BaseCommand):
         self.dry_run = options["dry_run"]
         ignore_patterns = options["ignore_patterns"]
         if options["use_default_ignore_patterns"]:
+            logger.warning("set_options(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             ignore_patterns += apps.get_app_config("staticfiles").ignore_patterns
         self.ignore_patterns = list({os.path.normpath(p) for p in ignore_patterns})
         self.post_process = options["post_process"]
@@ -291,6 +295,7 @@ class Command(BaseCommand):
                         # Delete broken symlinks
                         os.unlink(full_path)
                     else:
+                        logger.warning("clear_dir(self,path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path)
                         self.storage.delete(fpath)
         for d in dirs:
             self.clear_dir(os.path.join(path, d))
@@ -342,6 +347,7 @@ class Command(BaseCommand):
             if self.dry_run:
                 self.log("Pretending to delete '%s'" % path)
             else:
+                logger.warning("delete_file(self,path,prefixed_path,source_storage)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path, prefixed_path, source_storage)
                 self.log("Deleting '%s'" % path)
                 self.storage.delete(prefixed_path)
         return True

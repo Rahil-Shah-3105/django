@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.utils.inspect import signature
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 W003 = Warning(
     "You don't appear to be using Django's built-in "
@@ -57,6 +59,7 @@ def check_csrf_failure_view(app_configs, **kwargs):
         try:
             signature(view).bind(None, reason=None)
         except TypeError:
+            logger.warning("check_csrf_failure_view(app_configs)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", app_configs)
             msg = (
                 "The CSRF failure view '%s' does not take the correct number of "
                 "arguments." % settings.CSRF_FAILURE_VIEW

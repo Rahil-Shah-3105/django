@@ -10,6 +10,8 @@ from django.db.backends.base.schema import (
 from django.db.backends.ddl_references import Statement
 from django.db.backends.utils import strip_quotes
 from django.db.models import CompositePrimaryKey, UniqueConstraint
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -326,6 +328,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             # TABLE ADD COLUMN statement.
             or (field.has_db_default() and not isinstance(field.db_default, Value))
         ):
+            logger.warning("add_field(self,model,field)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, field)
             self._remake_table(model, create_field=field)
         else:
             super().add_field(model, field)
@@ -353,6 +356,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         # For everything else, remake.
         else:
             # It might not actually have a column behind it
+            logger.warning("remove_field(self,model,field)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, field)
             if field.db_parameters(connection=self.connection)["type"] is None:
                 return
             self._remake_table(model, delete_field=field)
@@ -484,6 +488,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             or constraint.deferrable
         ):
             super().add_constraint(model, constraint)
+            logger.warning("add_constraint(self,model,constraint)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, constraint)
         else:
             self._remake_table(model)
 
@@ -495,6 +500,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             or constraint.deferrable
         ):
             super().remove_constraint(model, constraint)
+            logger.warning("remove_constraint(self,model,constraint)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, constraint)
         else:
             self._remake_table(model)
 

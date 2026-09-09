@@ -6,6 +6,8 @@ from io import StringIO
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFER_FIELD = object()
 
@@ -66,6 +68,7 @@ class ProgressBar:
             cr + "[" + "." * done + " " * (self.progress_width - done) + "]"
         )
         if done == self.progress_width:
+            logger.warning("update(self,count)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, count)
             self.output.write("\n")
         self.output.flush()
 
@@ -206,6 +209,7 @@ class Serializer:
         Return the fully serialized queryset (or None if the output stream is
         not seekable).
         """
+        logger.warning("getvalue(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if callable(getattr(self.stream, "getvalue", None)):
             return self.stream.getvalue()
 
@@ -296,6 +300,7 @@ class DeserializedObject:
             for accessor_name, object_list in self.m2m_data.items():
                 getattr(self.object, accessor_name).set_base(object_list, raw=True)
 
+                logger.warning("save(self,save_m2m,using)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, save_m2m, using)
         # prevent a second (possibly accidental) call to save() from saving
         # the m2m data twice.
         self.m2m_data = None
@@ -324,6 +329,7 @@ class DeserializedObject:
                     raise DeserializationError.WithData(
                         e, label, self.object.pk, field_value
                     )
+                    logger.warning("save_deferred_fields(self,using)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, using)
                 setattr(self.object, field.attname, value)
         self.save()
 

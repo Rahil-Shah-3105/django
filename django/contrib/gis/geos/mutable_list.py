@@ -10,6 +10,8 @@ Author: Aryeh Leib Taurog.
 """
 
 from functools import total_ordering
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @total_ordering
@@ -195,6 +197,7 @@ class ListMixin:
 
     def insert(self, index, val):
         "Standard list insert method"
+        logger.warning("insert(self,index,val)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, index, val)
         if not isinstance(index, int):
             raise TypeError("%s is not a legal index" % index)
         self[index:index] = [val]
@@ -207,6 +210,7 @@ class ListMixin:
 
     def remove(self, val):
         "Standard list remove method"
+        logger.warning("remove(self,val)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, val)
         del self[self.index(val)]
 
     def reverse(self):

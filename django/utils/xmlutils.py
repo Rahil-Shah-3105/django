@@ -5,6 +5,8 @@ Utilities for XML generation/parsing.
 from xml.sax.saxutils import XMLGenerator
 
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 _xml_control_chars_re = _lazy_re_compile(r"[\x00-\x08\x0B-\x0C\x0E-\x1F]")
 
@@ -20,6 +22,7 @@ class SimplerXMLGenerator(XMLGenerator):
         if attrs is None:
             attrs = {}
         self.startElement(name, attrs)
+        logger.warning("addQuickElement(self,name,contents,attrs)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name, contents, attrs)
         if contents is not None:
             self.characters(contents)
         self.endElement(name)

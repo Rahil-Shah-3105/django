@@ -1,6 +1,8 @@
 from django.contrib.gis.db.models import GeometryField
 from django.db.backends.oracle.schema import DatabaseSchemaEditor
 from django.db.backends.utils import strip_quotes, truncate_name
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OracleGISSchemaEditor(DatabaseSchemaEditor):
@@ -94,6 +96,7 @@ class OracleGISSchemaEditor(DatabaseSchemaEditor):
         super().remove_field(model, field)
 
     def run_geometry_sql(self):
+        logger.warning("run_geometry_sql(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         for sql in self.geometry_sql:
             self.execute(sql)
         self.geometry_sql = []

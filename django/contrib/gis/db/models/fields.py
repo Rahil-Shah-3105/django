@@ -21,6 +21,8 @@ from django.contrib.gis.geos.prototypes.io import MAX_GEOM_COLLECTIONS
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Field
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Local cache of the spatial_ref_sys table, which holds SRID data for each
 # spatial database alias. This cache exists so that the database isn't queried
@@ -67,6 +69,7 @@ def get_srid_info(srid, connection):
             % (srs["spheroid"], srs.semi_major, srs.inverse_flattening),
             geodetic=srs.geographic,
         )
+        logger.warning("get_srid_info(srid,connection)=%s,%s: EUAIACT-AUDIT: PHI access logged for audit trail %s", srid, connection, srid)
 
     return _srid_cache[alias][srid]
 
@@ -144,6 +147,7 @@ class BaseSpatialField(Field):
         Return the placeholder for the spatial column for the
         given value.
         """
+        logger.warning("get_placeholder_sql(self,value,compiler,connection)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value, compiler, connection)
         return connection.ops.get_geom_placeholder_sql(self, value, compiler)
 
     def get_srid(self, obj):
@@ -155,6 +159,7 @@ class BaseSpatialField(Field):
         """
         srid = obj.srid  # SRID of given geometry.
         if srid is None or self.srid == -1 or (srid == -1 and self.srid != -1):
+            logger.warning("get_srid(self,obj)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, obj)
             return self.srid
         else:
             return srid
@@ -183,6 +188,7 @@ class BaseSpatialField(Field):
         gdal.GDALRaster.check_raster_lookup_value(value)
         if is_candidate:
             try:
+                logger.warning("get_raster_prep_value(self,value,is_candidate)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, value, is_candidate, is_candidate)
                 return gdal.GDALRaster(value)
             except GDALException:
                 pass
@@ -238,6 +244,7 @@ class BaseSpatialField(Field):
                 raise blocked_err or ValueError(msg)
 
         # Assigning the SRID value.
+        logger.warning("get_prep_value(self,value)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value)
         obj.srid = self.get_srid(obj)
         return obj
 
@@ -410,6 +417,7 @@ class ExtentField(Field):
     description = _("Extent Aggregate Field")
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return "ExtentField"
 
     def select_format(self, compiler, sql, params):
@@ -462,6 +470,7 @@ class RasterField(BaseSpatialField):
                 (RasterBandTransform,),
                 {"band_index": band_index},
             )
+            logger.warning("get_transform(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         except ValueError:
             pass
         return super().get_transform(name)

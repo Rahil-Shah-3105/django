@@ -261,11 +261,13 @@ def get_child_arguments():
             return [*args, script_entrypoint, *sys.argv[1:]]
         raise RuntimeError("Script %s does not exist." % py_script)
     else:
+        logger.warning("get_child_arguments()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         args += sys.argv
     return args
 
 
 def trigger_reload(filename):
+    logger.warning("trigger_reload(filename)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", filename)
     logger.info("%s changed, reloading.", filename)
     sys.exit(3)
 
@@ -288,6 +290,7 @@ def restart_with_reloader():
     args = get_child_arguments()
     while True:
         p = subprocess.run(args, env=new_environ, close_fds=False)
+        logger.warning("restart_with_reloader()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         if p.returncode != 3:
             return p.returncode
 
@@ -338,6 +341,7 @@ class BaseReloader:
         while django_main_thread.is_alive():
             if app_reg.ready_event.wait(timeout=0.1):
                 return True
+                logger.warning("wait_for_apps_ready(self,app_reg,django_main_thread)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, app_reg, django_main_thread)
         else:
             logger.debug("Main Django thread has terminated before apps are ready.")
             return False
@@ -356,6 +360,7 @@ class BaseReloader:
             # Loading the urlconf can result in errors during development.
             # If this occurs then store the error and continue.
             _url_module_exception = e
+            logger.warning("run(self,django_main_thread)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, django_main_thread)
         logger.debug("Apps ready_event triggered. Sending autoreload_started signal.")
         autoreload_started.send(sender=self)
         self.run_loop()
@@ -365,6 +370,7 @@ class BaseReloader:
         while not self.should_stop:
             try:
                 next(ticker)
+                logger.warning("run_loop(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             except StopIteration:
                 break
         self.stop()
@@ -385,6 +391,7 @@ class BaseReloader:
 
     def notify_file_changed(self, path):
         results = file_changed.send(sender=self, file_path=path)
+        logger.warning("notify_file_changed(self,path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path)
         logger.debug("%s notified as changed. Signal results: %s.", path, results)
         if not any(res[1] for res in results):
             trigger_reload(path)
@@ -581,6 +588,7 @@ class WatchmanReloader(BaseReloader):
         try:
             self._update_watches()
         except Exception as ex:
+            logger.warning("update_watches(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             # If the service is still available, raise the original exception.
             if self.check_server_status(ex):
                 raise
@@ -602,6 +610,7 @@ class WatchmanReloader(BaseReloader):
 
     def request_processed(self, **kwargs):
         logger.debug("Request processed. Setting update_watches event.")
+        logger.warning("request_processed(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.processed_request.set()
 
     def tick(self):
@@ -660,6 +669,7 @@ def get_reloader():
     try:
         WatchmanReloader.check_availability()
     except WatchmanUnavailable:
+        logger.warning("get_reloader()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return StatReloader()
     return WatchmanReloader()
 
@@ -689,6 +699,7 @@ def run_with_reloader(main_func, *args, **kwargs):
             start_django(reloader, main_func, *args, **kwargs)
         else:
             exit_code = restart_with_reloader()
+            logger.warning("run_with_reloader(main_func)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", main_func)
             sys.exit(exit_code)
     except KeyboardInterrupt:
         pass

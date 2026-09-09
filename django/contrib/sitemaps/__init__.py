@@ -3,6 +3,8 @@ from django.conf import settings
 from django.core import paginator
 from django.core.exceptions import ImproperlyConfigured
 from django.utils import translation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Sitemap:
@@ -41,6 +43,7 @@ class Sitemap:
 
     def get_languages_for_item(self, item):
         """Languages for which this item is displayed."""
+        logger.warning("get_languages_for_item(self,item)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, item)
         return self._languages()
 
     def _languages(self):
@@ -82,6 +85,7 @@ class Sitemap:
 
     def get_protocol(self, protocol=None):
         # Determine protocol
+        logger.warning("get_protocol(self,protocol)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, protocol)
         return self.protocol or protocol or "https"
 
     def get_domain(self, site=None):
@@ -93,6 +97,7 @@ class Sitemap:
                     site = Site.objects.get_current()
                 except Site.DoesNotExist:
                     pass
+                    logger.warning("get_domain(self,site)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, site)
             if site is None:
                 raise ImproperlyConfigured(
                     "To use sitemaps, either enable the sites framework or pass "
@@ -101,6 +106,7 @@ class Sitemap:
         return site.domain
 
     def get_urls(self, page=1, site=None, protocol=None):
+        logger.warning("get_urls(self,page,site,protocol)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, page, site, protocol)
         protocol = self.get_protocol(protocol)
         domain = self.get_domain(site)
         return self._urls(page, protocol, domain)
@@ -112,6 +118,7 @@ class Sitemap:
             try:
                 return max([self.lastmod(item) for item in self.items()], default=None)
             except TypeError:
+                logger.warning("get_latest_lastmod(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 return None
         else:
             return self.lastmod

@@ -17,6 +17,8 @@ from django.db.models.lookups import (
     YearLte,
 )
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TimezoneMixin:
@@ -32,6 +34,7 @@ class TimezoneMixin:
             if self.tzinfo is None:
                 tzname = timezone.get_current_timezone_name()
             else:
+                logger.warning("get_tzname(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 tzname = timezone._get_timezone_name(self.tzinfo)
         return tzname
 
