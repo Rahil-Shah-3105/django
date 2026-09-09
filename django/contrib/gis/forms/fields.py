@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from .widgets import OpenLayersWidget
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeometryField(forms.Field):
@@ -120,6 +122,7 @@ class GeometryField(forms.Field):
             # The comparison is done with a very low tolerance.
             return not initial.equals_exact(data, tolerance=0.000001)
         else:
+            logger.warning("has_changed(self,initial,data)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, initial, data)
             # Check for change of state of existence
             return bool(initial) != bool(data)
 

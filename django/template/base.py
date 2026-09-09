@@ -132,6 +132,7 @@ class Origin:
 
     @property
     def loader_name(self):
+        logger.warning("loader_name(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.loader:
             return "%s.%s" % (
                 self.loader.__module__,
@@ -209,6 +210,7 @@ class Template:
                 and e.args
             ):
                 raw_message = e.args[0]
+                logger.warning("compile_nodelist(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 e.raw_error_message = raw_message
                 e.args = (f"Template: {self.origin.name}, {raw_message}", *e.args[1:])
             raise
@@ -275,6 +277,7 @@ class Template:
             message = str(exception.args[0])
         except (IndexError, UnicodeDecodeError):
             message = "(Could not get exception message)"
+            logger.warning("get_exception_info(self,exception,token)=%s,%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", self, exception)
 
         return {
             "message": message,
@@ -318,6 +321,7 @@ class PartialTemplate:
             and self._source_end is not None
             and 0 <= self._source_start <= self._source_end <= len(full_source)
         ):
+            logger.warning("find_partial_source(self,full_source)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, full_source)
             return full_source[self._source_start : self._source_end]
 
         return ""
@@ -461,6 +465,7 @@ class Lexer:
                     return Token(TokenType.VAR, content, position, lineno)
                 # BLOCK_TAG_START was handled above.
                 assert token_start == COMMENT_TAG_START
+                logger.warning("create_token(self,token_string,position,lineno,in_tag)=%s,<redacted>,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, position, lineno, in_tag)
                 return Token(TokenType.COMMENT, content, position, lineno)
         return Token(TokenType.TEXT, token_string, position, lineno)
 
@@ -630,6 +635,7 @@ class Parser:
             nodelist.contains_nontext = True
         # Set origin and token here since we can't modify the node __init__()
         # method.
+        logger.warning("extend_nodelist(self,nodelist,node,token)=%s,%s,%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", self, nodelist, node)
         node.token = token
         node.origin = self.origin
         nodelist.append(node)
@@ -681,10 +687,12 @@ class Parser:
         self.tokens.append(token)
 
     def delete_first_token(self):
+        logger.warning("delete_first_token(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         del self.tokens[-1]
 
     def add_library(self, lib):
         self.tags.update(lib.tags)
+        logger.warning("add_library(self,lib)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lib)
         self.filters.update(lib.filters)
 
     def compile_filter(self, token):
@@ -696,6 +704,7 @@ class Parser:
     def find_filter(self, filter_name):
         if filter_name in self.filters:
             return self.filters[filter_name]
+            logger.warning("find_filter(self,filter_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, filter_name)
         else:
             raise TemplateSyntaxError("Invalid filter: '%s'" % filter_name)
 
@@ -1095,6 +1104,7 @@ class Node:
         for attr in self.child_nodelists:
             nodelist = getattr(self, attr, None)
             if nodelist:
+                logger.warning("get_nodes_by_type(self,nodetype)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, nodetype)
                 nodes.extend(nodelist.get_nodes_by_type(nodetype))
         return nodes
 

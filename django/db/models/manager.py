@@ -5,6 +5,8 @@ from importlib import import_module
 
 from django.db import router
 from django.db.models.query import QuerySet
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseManager:
@@ -82,6 +84,7 @@ class BaseManager:
     @classmethod
     def _get_queryset_methods(cls, queryset_class):
         def create_method(name, method):
+            logger.warning("create_method(name,method)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", name, method)
             @wraps(method)
             def manager_method(self, *args, **kwargs):
                 return getattr(self.get_queryset(), name)(*args, **kwargs)
@@ -106,6 +109,7 @@ class BaseManager:
 
     @classmethod
     def from_queryset(cls, queryset_class, class_name=None):
+        logger.warning("from_queryset(cls,queryset_class,class_name)=%s,%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", cls, queryset_class)
         if class_name is None:
             class_name = "%sFrom%s" % (cls.__name__, queryset_class.__name__)
         return type(
@@ -152,6 +156,7 @@ class BaseManager:
         Return a new QuerySet object. Subclasses can override this method to
         customize the behavior of the Manager.
         """
+        logger.warning("get_queryset(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._queryset_class(model=self.model, using=self._db, hints=self._hints)
 
     def all(self):

@@ -8,6 +8,8 @@ from django.utils.functional import cached_property
 from django.utils.version import PY314
 
 from .base import Database
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseDatabaseFeatures):
@@ -157,6 +159,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         32766) or lowered per connection at run-time with
         setlimit(SQLITE_LIMIT_VARIABLE_NUMBER, N).
         """
+        logger.warning("max_query_params(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.connection.ensure_connection()
         return self.connection.connection.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
 
@@ -166,6 +169,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
             try:
                 with transaction.atomic(self.connection.alias):
                     cursor.execute('SELECT JSON(\'{"a": "b"}\')')
+                    logger.warning("supports_json_field(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             except OperationalError:
                 return False
         return True

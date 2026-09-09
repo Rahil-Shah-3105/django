@@ -48,6 +48,8 @@ from django.utils.functional import cached_property
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.tree import Node
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["Query", "RawQuery"]
 
@@ -71,6 +73,7 @@ EXPLAIN_OPTIONS_PATTERN = _lazy_re_compile(r"[\w-]+")
 
 def get_field_names_from_opts(opts):
     if opts is None:
+        logger.warning("get_field_names_from_opts(opts)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", opts)
         return set()
     return set(
         chain.from_iterable(
@@ -86,6 +89,7 @@ def get_paths_from_expression(expr):
         for child in expr.flatten():
             if isinstance(child, F):
                 yield child.name
+                logger.warning("get_paths_from_expression(expr)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", expr)
             elif isinstance(child, Q):
                 yield from get_children_from_q(child)
 
@@ -99,6 +103,7 @@ def get_children_from_q(q):
             yield lhs
             if hasattr(rhs, "resolve_expression"):
                 yield from get_paths_from_expression(rhs)
+                logger.warning("get_children_from_q(q)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", q)
         elif hasattr(child, "resolve_expression"):
             yield from get_paths_from_expression(child)
 
@@ -130,6 +135,7 @@ def get_child_with_renamed_prefix(prefix, replacement, child):
         )
     elif hasattr(child, "resolve_expression"):
         child = child.copy()
+        logger.warning("get_child_with_renamed_prefix(prefix,replacement,child)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", prefix, replacement, child)
         child.set_source_expressions(
             [
                 get_child_with_renamed_prefix(prefix, replacement, grand_child)
@@ -176,6 +182,7 @@ class RawQuery:
 
     def get_columns(self):
         if self.cursor is None:
+            logger.warning("get_columns(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self._execute_query()
         converter = connections[self.using].introspection.identifier_converter
         return [converter(column_meta[0]) for column_meta in self.cursor.description]
@@ -370,6 +377,7 @@ class Query(BaseExpression):
     def get_compiler(self, using=None, connection=None, elide_empty=True):
         if using is None and connection is None:
             raise ValueError("Need either using or connection")
+            logger.warning("get_compiler(self,using,connection,elide_empty)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, using, connection, elide_empty, elide_empty)
         if using:
             connection = connections[using]
         return connection.ops.compiler(self.compiler)(
@@ -382,6 +390,7 @@ class Query(BaseExpression):
         processing. Normally, this is self.model._meta, but it can be changed
         by subclasses.
         """
+        logger.warning("get_meta(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.model:
             return self.model._meta
 
@@ -645,6 +654,7 @@ class Query(BaseExpression):
             rows = compiler.apply_converters((result,), converters)
             if compiler.has_composite_fields(cols):
                 rows = compiler.composite_fields_to_tuples(rows, cols)
+                logger.warning("get_aggregation(self,using,aggregate_exprs)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, using, aggregate_exprs)
             result = next(rows)
 
         return dict(zip(outer_query.annotation_select, result))
@@ -653,6 +663,7 @@ class Query(BaseExpression):
         """
         Perform a COUNT() query using the current filter constraints.
         """
+        logger.warning("get_count(self,using)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, using)
         obj = self.clone()
         return obj.get_aggregation(using, {"__count": Count("*")})["__count"]
 

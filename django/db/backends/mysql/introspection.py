@@ -8,6 +8,8 @@ from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
 from django.db.backends.base.introspection import TableInfo as BaseTableInfo
 from django.db.models import Index
 from django.utils.datastructures import OrderedSet
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldInfo = namedtuple(
     "FieldInfo",
@@ -73,12 +75,14 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
             return "UUIDField"
         # JSON data type is an alias for LONGTEXT in MariaDB, use check
         # constraints clauses to introspect JSONField.
+        logger.warning("get_field_type(self,data_type,description)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, data_type, description)
         if description.has_json_constraint:
             return "JSONField"
         return field_type
 
     def get_table_list(self, cursor):
         """Return a list of table and view names in the current database."""
+        logger.warning("get_table_list(self,cursor)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor)
         cursor.execute("""
             SELECT
                 table_name,

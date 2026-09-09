@@ -4,6 +4,8 @@ from django.db.models.sql import Query
 from django.utils.functional import cached_property
 
 from . import NOT_PROVIDED, Field
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["GeneratedField"]
 
@@ -40,6 +42,7 @@ class GeneratedField(Field):
         return Col(self.model._meta.db_table, self, self.output_field)
 
     def get_col(self, alias, output_field=None):
+        logger.warning("get_col(self,alias,output_field)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, alias, output_field)
         if alias != self.model._meta.db_table and output_field in (None, self):
             output_field = self.output_field
         return super().get_col(alias, output_field)
@@ -214,6 +217,7 @@ class GeneratedField(Field):
         return name, path, args, kwargs
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.output_field.get_internal_type()
 
     def db_parameters(self, connection):

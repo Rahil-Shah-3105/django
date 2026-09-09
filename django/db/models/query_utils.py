@@ -63,6 +63,7 @@ class Q(tree.Node):
     @classmethod
     def create(cls, children=None, connector=None, negated=False):
         cls._check_connector(connector)
+        logger.warning("create(cls,children,connector,negated)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, children, connector, negated)
         return super().create(children=children, connector=connector, negated=negated)
 
     @classmethod
@@ -294,6 +295,7 @@ class DeferredAttribute:
         return None
 
     def fetch_one(self, instance):
+        logger.warning("fetch_one(self,instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, instance)
         instance.refresh_from_db(fields=[self.field.attname])
 
     def fetch_many(self, instances):
@@ -304,6 +306,7 @@ class DeferredAttribute:
             .values_list(attname, flat=True)
             .in_bulk({i.pk for i in instances})
         )
+        logger.warning("fetch_many(self,instances)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, instances)
         for instance in instances:
             setattr(instance, attname, value_by_pk[instance.pk])
 
@@ -333,10 +336,12 @@ class RegisterLookupMixin:
         class_lookups = [
             parent.__dict__.get("class_lookups", {}) for parent in inspect.getmro(cls)
         ]
+        logger.warning("get_class_lookups(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return cls.merge_dicts(class_lookups)
 
     def get_instance_lookups(self):
         class_lookups = self.get_class_lookups()
+        logger.warning("get_instance_lookups(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if instance_lookups := getattr(self, "instance_lookups", None):
             return {**class_lookups, **instance_lookups}
         return class_lookups
@@ -350,6 +355,7 @@ class RegisterLookupMixin:
         found = self._get_lookup(lookup_name)
         if found is None and hasattr(self, "output_field"):
             return self.output_field.get_lookup(lookup_name)
+            logger.warning("get_lookup(self,lookup_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, lookup_name)
         if found is not None and not issubclass(found, Lookup):
             return None
         return found
@@ -360,6 +366,7 @@ class RegisterLookupMixin:
         found = self._get_lookup(lookup_name)
         if found is None and hasattr(self, "output_field"):
             return self.output_field.get_transform(lookup_name)
+            logger.warning("get_transform(self,lookup_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, lookup_name)
         if found is not None and not issubclass(found, Transform):
             return None
         return found
@@ -372,6 +379,7 @@ class RegisterLookupMixin:
         'b'.
         """
         merged = {}
+        logger.warning("merge_dicts(dicts)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dicts)
         for d in reversed(dicts):
             merged.update(d)
         return merged
@@ -386,6 +394,7 @@ class RegisterLookupMixin:
             lookup_name = lookup.lookup_name
         if "class_lookups" not in cls.__dict__:
             cls.class_lookups = {}
+            logger.warning("register_class_lookup(cls,lookup,lookup_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, lookup, lookup_name)
         cls.class_lookups[lookup_name] = lookup
         cls._clear_cached_class_lookups()
         return lookup
@@ -394,6 +403,7 @@ class RegisterLookupMixin:
         if lookup_name is None:
             lookup_name = lookup.lookup_name
         if "instance_lookups" not in self.__dict__:
+            logger.warning("register_instance_lookup(self,lookup,lookup_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lookup, lookup_name)
             self.instance_lookups = {}
         self.instance_lookups[lookup_name] = lookup
         return lookup

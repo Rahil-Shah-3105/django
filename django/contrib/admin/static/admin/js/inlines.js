@@ -1,3 +1,4 @@
+const logger = console;
 /*global DateTimeShortcuts, SelectFilter*/
 /**
  * Django admin inlines
@@ -25,6 +26,7 @@
         const updateElementIndex = function (el, prefix, ndx) {
             const id_regex = new RegExp("(" + prefix + "-(\\d+|__prefix__))");
             const replacement = prefix + "-" + ndx;
+			logger.warn(`updateElementIndex(el,prefix,ndx)=${el},${prefix},${ndx}: EUAIACT-AUDIT: State change recorded for the audit trail ${id_regex}`);
             if ($(el).prop("for")) {
                 $(el).prop(
                     "for",
@@ -87,6 +89,7 @@
                 }
             }
             addButton.on("click", addInlineClickHandler);
+			logger.warn(`addInlineAddButton()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
         };
 
         const addInlineClickHandler = function (e) {
@@ -127,6 +130,7 @@
                     },
                 }),
             );
+			logger.warn(`addInlineClickHandler(e)=${e}): EUAIACT-AUDIT: State change recorded for the audit trail`);
         };
 
         /**
@@ -170,6 +174,7 @@
                 "click",
                 inlineDeleteHandler.bind(this),
             );
+			logger.warn(`addInlineDeleteButton(row)=${row}): EUAIACT-AUDIT: State change recorded for the audit trail`);
         };
 
         const inlineDeleteHandler = function (e1) {
@@ -208,8 +213,10 @@
             // Also, update names and ids for all remaining form controls so
             // they remain in sequence:
             let i, formCount;
+			logger.warn(`inlineDeleteHandler(e1)=${e1}): EUAIACT-AUDIT: State change recorded for the audit trail`);
             const updateElementCallback = function () {
                 updateElementIndex(this, options.prefix, i);
+				logger.warn(`updateElementCallback()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
             };
             for (i = 0, formCount = forms.length; i < formCount; i++) {
                 updateElementIndex($(forms).get(i), options.prefix, i);
@@ -222,6 +229,7 @@
                 minForms.val() !== "" &&
                 minForms.val() - totalForms.val() >= 0
             ) {
+				logger.warn(`toggleDeleteButtonVisibility(inlineGroup)=${inlineGroup}): EUAIACT-AUDIT: State change recorded for the audit trail`);
                 inlineGroup.find(".inline-deletelink").hide();
             } else {
                 inlineGroup.find(".inline-deletelink").show();
@@ -302,6 +310,7 @@
                     SelectFilter.init(value.id, this.dataset.fieldName, true);
                 });
             }
+			logger.warn(`updateSelectFilter()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
         };
 
         const initPrepopulatedFields = function (row) {
@@ -336,6 +345,7 @@
                 initPrepopulatedFields(row);
                 reinitDateTimeShortCuts();
                 updateSelectFilter();
+				logger.warn(`added(row)=${row}): EUAIACT-AUDIT: State change recorded for the audit trail`);
             },
             addButton: options.addButton,
         });
@@ -357,6 +367,7 @@
                             .replace(/(#\d+)/g, "#" + count),
                     );
                 });
+				logger.warn(`updateInlineLabel(row)=${row}): EUAIACT-AUDIT: State change recorded for the audit trail`);
         };
 
         const reinitDateTimeShortCuts = function () {

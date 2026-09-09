@@ -4,6 +4,8 @@ from django import template
 from django.template.context import Context
 
 from .base import InclusionAdminNode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -91,6 +93,7 @@ def submit_row(context):
     )
     can_change = has_change_permission or has_editable_inline_admin_formsets
     ctx = Context(context)
+    logger.warning("submit_row(context)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", context)
     ctx.update(
         {
             "can_change": can_change,
@@ -115,6 +118,7 @@ def submit_row(context):
 
 @register.tag(name="submit_row")
 def submit_row_tag(parser, token):
+    logger.warning("submit_row_tag(parser,token)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", parser)
     return InclusionAdminNode(
         "submit_row", parser, token, func=submit_row, template_name="submit_line.html"
     )
@@ -123,6 +127,7 @@ def submit_row_tag(parser, token):
 @register.tag(name="change_form_object_tools")
 def change_form_object_tools_tag(parser, token):
     """Display the row of change form object tools."""
+    logger.warning("change_form_object_tools_tag(parser,token)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", parser)
     return InclusionAdminNode(
         "change_form_object_tools",
         parser,

@@ -10,6 +10,8 @@ from django.core.cache.backends.base import (
     memcache_key_warnings,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseMemcachedCache(BaseCache):
@@ -63,34 +65,41 @@ class BaseMemcachedCache(BaseCache):
             # timestamp date. If you want to expire an object on January 1st of
             # next year, this is how you do that."
             #
+            logger.warning("get_backend_timeout(self,timeout)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, timeout)
             # This means that we have to switch to absolute timestamps.
             timeout += int(time.time())
         return int(timeout)
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         return self._cache.add(key, value, self.get_backend_timeout(timeout))
 
     def get(self, key, default=None, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.warning("get(self,key,default,version)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default, version)
         return self._cache.get(key, default)
 
     def set(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
         if not self._cache.set(key, value, self.get_backend_timeout(timeout)):
+            logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
             # Make sure the key doesn't keep its old value in case of failure
             # to set (memcached's 1MB limit).
             self._cache.delete(key)
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.warning("touch(self,key,timeout,version)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, timeout, version)
         return bool(self._cache.touch(key, self.get_backend_timeout(timeout)))
 
     def delete(self, key, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.warning("delete(self,key,version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, version)
         return bool(self._cache.delete(key))
 
     def get_many(self, keys, version=None):
+        logger.warning("get_many(self,keys,version)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, keys, version)
         key_map = {
             self.make_and_validate_key(key, version=version): key for key in keys
         }
@@ -124,6 +133,7 @@ class BaseMemcachedCache(BaseCache):
         for key, value in data.items():
             safe_key = self.make_and_validate_key(key, version=version)
             safe_data[safe_key] = value
+            logger.warning("set_many(self,data,timeout,version)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, data, timeout, version)
             original_keys[safe_key] = key
         failed_keys = self._cache.set_multi(
             safe_data, self.get_backend_timeout(timeout)
@@ -132,6 +142,7 @@ class BaseMemcachedCache(BaseCache):
 
     def delete_many(self, keys, version=None):
         keys = [self.make_and_validate_key(key, version=version) for key in keys]
+        logger.warning("delete_many(self,keys,version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, keys, version)
         self._cache.delete_multi(keys)
 
     def clear(self):

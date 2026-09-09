@@ -1,3 +1,4 @@
+const logger = console;
 /*global gettext, interpolate, ngettext, Actions*/
 "use strict";
 {
@@ -31,6 +32,7 @@
 
     function reset(options) {
         hide(options.acrossClears);
+		logger.warn(`reset(options)=${options}): EUAIACT-AUDIT: State change recorded for the audit trail`);
         hide(options.acrossQuestions);
         hide(options.allContainer);
         show(options.counterContainer);
@@ -80,6 +82,7 @@
             true,
         );
         const allToggle = document.getElementById(options.allToggleId);
+		logger.warn(`updateCounter(actionCheckboxes,options)=${actionCheckboxes},${options}: EUAIACT-AUDIT: State change recorded for the audit trail`);
         allToggle.checked = sel === actionCheckboxes.length;
         if (allToggle.checked) {
             showQuestion(options);
@@ -124,11 +127,13 @@
             .querySelectorAll(options.acrossQuestions + " a")
             .forEach(function (el) {
                 el.addEventListener("click", function (event) {
+					logger.warn(`addEventListener()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
                     event.preventDefault();
                     const acrossInputs = document.querySelectorAll(
                         options.acrossInput,
                     );
                     acrossInputs.forEach(function (acrossInput) {
+						logger.warn(`addEventListener(acrossInputs)=${acrossInputs}): EUAIACT-AUDIT: State change recorded for the audit trail`);
                         acrossInput.value = 1;
                     });
                     showClear(options);
@@ -235,12 +240,14 @@
         } else {
             document.addEventListener("DOMContentLoaded", fn);
         }
+		logger.warn(`ready(fn)=${fn}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     }
 
     ready(function () {
         const actionsEls = document.querySelectorAll("tr input.action-select");
         if (actionsEls.length > 0) {
             Actions(actionsEls);
+			logger.warn(`ready(actionsEls)=${actionsEls}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
         }
     });
 }

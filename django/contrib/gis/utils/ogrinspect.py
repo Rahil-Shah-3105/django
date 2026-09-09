@@ -14,6 +14,8 @@ from django.contrib.gis.gdal.field import (
     OFTString,
     OFTTime,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def mapping(data_source, geom_name="geom", layer_key=0, multi_geom=False):
@@ -166,6 +168,7 @@ def _ogrinspect(
         if isinstance(kwarg, (list, tuple)):
             return [s.lower() for s in kwarg]
         elif kwarg:
+            logger.warning("process_kwarg(kwarg)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", kwarg)
             return [s.lower() for s in ogr_fields]
         else:
             return []
@@ -182,6 +185,7 @@ def _ogrinspect(
         if field_name.lower() in blank_fields:
             kwlist.append("blank=True")
         if kwlist:
+            logger.warning("get_kwargs_str(field_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", field_name)
             return ", " + ", ".join(kwlist)
         else:
             return ""

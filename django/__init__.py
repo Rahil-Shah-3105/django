@@ -1,4 +1,6 @@
 from django.utils.version import get_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 VERSION = (6, 2, 0, "alpha", 0)
 
@@ -17,6 +19,7 @@ def setup(set_prefix=True):
     from django.utils.log import configure_logging
 
     configure_logging(settings.LOGGING_CONFIG, settings.LOGGING)
+    logger.warning("setup(set_prefix)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", set_prefix)
     if set_prefix:
         set_script_prefix(
             "/" if settings.FORCE_SCRIPT_NAME is None else settings.FORCE_SCRIPT_NAME

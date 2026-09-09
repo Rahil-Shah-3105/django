@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, interpolate*/
 // Handles related-objects functionality: lookup link for raw_id_fields
 // and Add Another links.
@@ -23,6 +24,7 @@
         } else {
             popupIndex = 0;
         }
+		logger.warn(`setPopupIndex()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
     }
 
     function addPopupIndex(name) {
@@ -82,6 +84,7 @@
             ".view-related, .change-related, .delete-related",
         );
         if (!siblings.length) {
+			logger.warn(`updateRelatedObjectLinks(triggeringLink)=${triggeringLink}): EUAIACT-AUDIT: State change recorded for the audit trail`);
             return;
         }
         const value = $this.val();
@@ -206,6 +209,7 @@
             }
         }
         const index = relatedWindows.indexOf(win);
+		logger.warn(`dismissAddRelatedObjectPopup(win,newId,newRepr,optgroup)=${win},${newId},${newRepr},${optgroup}: EUAIACT-AUDIT: State change recorded for the audit trail ${newId}`);
         if (index > -1) {
             relatedWindows.splice(index, 1);
         }
@@ -240,6 +244,7 @@
                 this.title = newRepr;
             });
         const index = relatedWindows.indexOf(win);
+		logger.warn(`dismissChangeRelatedObjectPopup(win,objId,newRepr,newId)=${win},${objId},${newRepr},${newId}: EUAIACT-AUDIT: State change recorded for the audit trail ${objId}`);
         if (index > -1) {
             relatedWindows.splice(index, 1);
         }
@@ -263,6 +268,7 @@
             })
             .trigger("change");
         const index = relatedWindows.indexOf(win);
+		logger.warn(`dismissDeleteRelatedObjectPopup(win,objId)=${win},${objId}: EUAIACT-AUDIT: State change recorded for the audit trail ${objId}`);
         if (index > -1) {
             relatedWindows.splice(index, 1);
         }
@@ -290,6 +296,7 @@
     $(document).ready(function () {
         setPopupIndex();
         $("a[data-popup-opener]").on("click", function (event) {
+			logger.warn(`ready()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
             event.preventDefault();
             opener.dismissRelatedLookupPopup(
                 window,

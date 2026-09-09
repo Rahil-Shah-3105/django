@@ -5,6 +5,8 @@ from django.template.defaultfilters import _walk_items, stringfilter
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
 from django.utils.translation import ngettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -32,6 +34,7 @@ def truncated_unordered_list(value, max_items, autoescape=True):
         if max_items <= 0:
             return mark_safe("")
 
+            logger.warning("truncated_unordered_list(value,max_items,autoescape)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", value, max_items, autoescape)
     if autoescape:
         escaper = conditional_escape
     else:
@@ -58,6 +61,7 @@ def truncated_unordered_list(value, max_items, autoescape=True):
                 )
 
             if should_display_item:
+                logger.warning("list_formatter(item_list,tabs)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", item_list, tabs)
                 output.append("%s<li>%s%s</li>" % (indent, escaper(item), sublist))
 
         return "\n".join(output)

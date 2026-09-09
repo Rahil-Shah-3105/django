@@ -5,6 +5,8 @@ from django.contrib.gis.gdal.error import GDALException
 from django.contrib.gis.gdal.libgdal import GDAL_VERSION
 from django.contrib.gis.gdal.prototypes import ds as capi
 from django.utils.encoding import force_bytes, force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Driver(GDALBase):
@@ -83,6 +85,7 @@ class Driver(GDALBase):
         """
         # Only register all if the driver count is 0 (or else all drivers will
         # be registered over and over again).
+        logger.warning("ensure_registered(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         if not capi.get_driver_count():
             capi.register_all()
 

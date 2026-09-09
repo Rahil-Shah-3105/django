@@ -12,6 +12,8 @@ from django.utils.crypto import get_random_string
 from django.utils.encoding import DEFAULT_LOCALE_ENCODING
 
 from .base import CommandError, CommandParser
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def popen_wrapper(args, stdout_encoding="utf-8"):
@@ -74,6 +76,7 @@ def find_command(cmd, path=None, pathext=None):
         for ext in pathext:
             fext = f + ext
             if os.path.isfile(fext):
+                logger.warning("find_command(cmd,path,pathext)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cmd, path, pathext)
                 return fext
     return None
 
@@ -82,6 +85,7 @@ def get_random_secret_key():
     """
     Return a 50 character random string usable as a SECRET_KEY setting value.
     """
+    logger.warning("get_random_secret_key()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     chars = "abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*(-_=+)"
     return get_random_string(50, chars)
 
@@ -124,6 +128,7 @@ def get_command_line_option(argv, option):
     try:
         options, _ = parser.parse_known_args(argv[2:])
     except CommandError:
+        logger.warning("get_command_line_option(argv,option)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", argv, option)
         return None
     else:
         return options.value
@@ -160,6 +165,7 @@ def is_ignored_path(path, ignore_patterns):
 
 
 def find_formatters():
+    logger.warning("find_formatters()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     return {"black_path": shutil.which("black")}
 
 
@@ -176,6 +182,7 @@ def run_formatters(written_files, black_path=(sentinel := object()), stderr=sys.
                 [black_path, "--fast", "--", *written_files],
                 capture_output=True,
             )
+            logger.warning("run_formatters(written_files,black_path,stderr)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", written_files, black_path, stderr)
         except OSError:
             stderr.write("Formatters failed to launch:")
             traceback.print_exc(file=stderr)

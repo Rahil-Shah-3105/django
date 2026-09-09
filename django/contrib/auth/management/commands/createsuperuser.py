@@ -14,6 +14,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.utils.functional import cached_property
 from django.utils.text import capfirst
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class NotRunningInTTYException(Exception):
@@ -71,6 +73,7 @@ class Command(BaseCommand):
                         "relation through model, which is not supported." % field_name
                     )
                 else:
+                    logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
                     parser.add_argument(
                         "--%s" % field_name,
                         action="append",
@@ -87,6 +90,7 @@ class Command(BaseCommand):
 
     def execute(self, *args, **options):
         self.stdin = options.get("stdin", sys.stdin)  # Used for testing
+        logger.warning("execute(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return super().execute(*args, **options)
 
     def handle(self, *args, **options):
@@ -265,6 +269,7 @@ class Command(BaseCommand):
             val = field.clean(raw_value, None)
         except exceptions.ValidationError as e:
             self.stderr.write("Error: %s" % "; ".join(e.messages))
+            logger.warning("get_input_data(self,field,message,default)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field, message, default)
             val = None
 
         return val

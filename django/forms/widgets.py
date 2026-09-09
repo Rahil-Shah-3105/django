@@ -21,6 +21,8 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from .renderers import get_default_renderer
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "Script",
@@ -340,6 +342,7 @@ class Widget(metaclass=MediaDefiningClass):
     def subwidgets(self, name, value, attrs=None):
         context = self.get_context(name, value, attrs)
         yield context["widget"]
+        logger.warning("subwidgets(self,name,value,attrs)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
 
     def format_value(self, value):
         """
@@ -1056,6 +1059,7 @@ class MultiWidget(Widget):
                 widget.get_context(widget_name, widget_value, widget_attrs)["widget"]
             )
         context["widget"]["subwidgets"] = subwidgets
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
         return context
 
     def id_for_label(self, id_):

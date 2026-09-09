@@ -2,6 +2,8 @@ import os
 import pathlib
 
 from django.core.exceptions import SuspiciousFileOperation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def validate_file_name(name, allow_relative_path=False):
@@ -55,6 +57,7 @@ class FileProxyMixin:
     def readable(self):
         if self.closed:
             return False
+            logger.warning("readable(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if hasattr(self.file, "readable"):
             return self.file.readable()
         return True

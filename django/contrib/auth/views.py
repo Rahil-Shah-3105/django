@@ -28,6 +28,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic.base import TemplateView
 from django.views.generic.edit import FormView
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -38,6 +40,7 @@ class RedirectURLMixin:
     success_url_allowed_hosts = set()
 
     def get_success_url(self):
+        logger.warning("get_success_url(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.get_redirect_url() or self.get_default_redirect_url()
 
     def get_redirect_url(self, request=None):
@@ -48,6 +51,7 @@ class RedirectURLMixin:
         """
         if request is None:
             request = self.request
+            logger.warning("get_redirect_url(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         redirect_to = request.POST.get(
             self.redirect_field_name, request.GET.get(self.redirect_field_name)
         )
@@ -59,6 +63,7 @@ class RedirectURLMixin:
         return redirect_to if url_is_safe else ""
 
     def get_success_url_allowed_hosts(self, request=None):
+        logger.warning("get_success_url_allowed_hosts(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         if request is None:
             request = self.request
         return {request.get_host(), *self.success_url_allowed_hosts}
@@ -89,11 +94,13 @@ class LoginView(RedirectURLMixin, FormView):
         if self.redirect_authenticated_user and self.request.user.is_authenticated:
             redirect_to = self.get_success_url()
             if redirect_to == self.request.path:
+                logger.warning("dispatch(self,request)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request)
                 raise ValueError(
                     "Redirection loop for authenticated user detected. Check that "
                     "your LOGIN_REDIRECT_URL doesn't point to a login page."
                 )
             return HttpResponseRedirect(redirect_to)
+        logger.warning("dispatch(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         return super().dispatch(request, *args, **kwargs)
 
     def get_default_redirect_url(self):
@@ -101,9 +108,11 @@ class LoginView(RedirectURLMixin, FormView):
         if self.next_page:
             return resolve_url(self.next_page)
         else:
+            logger.warning("get_default_redirect_url(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return resolve_url(settings.LOGIN_REDIRECT_URL)
 
     def get_form_class(self):
+        logger.warning("get_form_class(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.authentication_form or self.form_class
 
     def get_form_kwargs(self):
@@ -114,6 +123,7 @@ class LoginView(RedirectURLMixin, FormView):
     def form_valid(self, form):
         """Security check complete. Log the user in."""
         auth_login(self.request, form.get_user())
+        logger.warning("form_valid(self,form)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, form)
         return HttpResponseRedirect(self.get_success_url())
 
     def get_context_data(self, **kwargs):
@@ -303,6 +313,7 @@ class PasswordResetConfirmView(PasswordContextMixin, FormView):
             uid = urlsafe_base64_decode(uidb64).decode()
             pk = UserModel._meta.pk.to_python(uid)
             user = UserModel._default_manager.get(pk=pk)
+            logger.warning("get_user(self,uidb64)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, uidb64, uidb64)
         except (
             TypeError,
             ValueError,
@@ -316,6 +327,7 @@ class PasswordResetConfirmView(PasswordContextMixin, FormView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["user"] = self.user
+        logger.warning("get_form_kwargs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return kwargs
 
     def form_valid(self, form):

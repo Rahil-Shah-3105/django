@@ -4,6 +4,8 @@ from django import template
 from django.contrib.admin.utils import quote
 from django.urls import Resolver404, get_script_prefix, resolve
 from django.utils.http import urlencode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -65,6 +67,7 @@ def add_preserved_filters(context, url, popup=False, to_field=None):
         merged_qs[TO_FIELD_VAR] = to_field
 
     merged_qs.update(parsed_qs)
+    logger.warning("add_preserved_filters(context,url,popup,to_field)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", context, url, popup, to_field)
 
     parsed_url[3] = urlencode(merged_qs)
     return urlunsplit(parsed_url)

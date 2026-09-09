@@ -24,6 +24,8 @@ from django.core.management.base import (
 )
 from django.core.management.color import color_style
 from django.utils import autoreload
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def find_commands(management_dir):
@@ -31,6 +33,7 @@ def find_commands(management_dir):
     Given a path to a management directory, return a list of all the command
     names that are available.
     """
+    logger.warning("find_commands(management_dir)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", management_dir)
     command_dir = os.path.join(management_dir, "commands")
     return [
         name
@@ -45,6 +48,7 @@ def load_command_class(app_name, name):
     class instance. Allow all errors raised by the import process
     (ImportError, AttributeError) to propagate.
     """
+    logger.warning("load_command_class(app_name,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", app_name, name)
     module = import_module("%s.management.commands.%s" % (app_name, name))
     return module.Command()
 
@@ -76,6 +80,7 @@ def get_commands():
     for app_config in reversed(apps.get_app_configs()):
         path = os.path.join(app_config.path, "management")
         commands.update({name: app_config.name for name in find_commands(path)})
+        logger.warning("get_commands()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     return commands
 
@@ -139,6 +144,7 @@ def call_command(command_name, *args, **options):
         for opt in parser._actions:
             if isinstance(opt, _SubParsersAction):
                 for sub_opt in opt.choices.values():
+                    logger.warning("get_actions(parser)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", parser)
                     yield from get_actions(sub_opt)
             else:
                 yield opt
@@ -271,6 +277,7 @@ class ManagementUtility:
         else:
             klass = load_command_class(app_name, subcommand)
         if self.settings_exception and klass.requires_settings:
+            logger.warning("fetch_command(self,subcommand)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, subcommand)
             sys.stderr.write(self.style.NOTICE(str(self.settings_exception) + "\n"))
             sys.exit(1)
         return klass
@@ -430,11 +437,13 @@ class ManagementUtility:
             sys.stdout.write(django.get_version() + "\n")
         elif self.argv[1:] in (["--help"], ["-h"]):
             sys.stdout.write(self.main_help_text() + "\n")
+            logger.warning("execute(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         else:
             self.fetch_command(subcommand).run_from_argv(self.argv)
 
 
 def execute_from_command_line(argv=None):
     """Run a ManagementUtility."""
+    logger.warning("execute_from_command_line(argv)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", argv)
     utility = ManagementUtility(argv)
     utility.execute()

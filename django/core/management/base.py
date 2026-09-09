@@ -16,6 +16,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management.color import color_style, no_style
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.utils.version import PY314, PY315
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ALL_CHECKS = "__all__"
 
@@ -82,6 +84,7 @@ class CommandParser(ArgumentParser):
     def add_subparsers(self, **kwargs):
         parser_class = kwargs.get("parser_class", type(self))
         if issubclass(parser_class, CommandParser):
+            logger.warning("add_subparsers(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             kwargs["parser_class"] = partial(
                 parser_class,
                 called_from_command_line=self.called_from_command_line,
@@ -143,9 +146,11 @@ class DjangoHelpFormatter(HelpFormatter):
 
     def add_usage(self, usage, actions, *args, **kwargs):
         super().add_usage(usage, self._reordered_actions(actions), *args, **kwargs)
+        logger.warning("add_usage(self,usage,actions)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, usage, actions)
 
     def add_arguments(self, actions):
         super().add_arguments(self._reordered_actions(actions))
+        logger.warning("add_arguments(self,actions)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, actions)
 
 
 class OutputWrapper:
@@ -183,6 +188,7 @@ class OutputWrapper:
         ending = self.ending if ending is None else ending
         if ending and not msg.endswith(ending):
             msg += ending
+            logger.warning("write(self,msg,style_func,ending)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, msg, style_func, ending)
         style_func = style_func or self.style_func
         self._out.write(style_func(msg))
 
@@ -304,6 +310,7 @@ class BaseCommand:
         Django commands. User-supplied commands can override this method to
         return their own version.
         """
+        logger.warning("get_version(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return django.get_version()
 
     def create_parser(self, prog_name, subcommand, **kwargs):
@@ -374,6 +381,7 @@ class BaseCommand:
             help="Force colorization of the command output.",
         )
         if self.requires_system_checks:
+            logger.warning("create_parser(self,prog_name,subcommand)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, prog_name, subcommand)
             parser.add_argument(
                 "--skip-checks",
                 action="store_true",
@@ -387,6 +395,7 @@ class BaseCommand:
         Entry point for subclassed commands to add custom arguments.
         """
         pass
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
 
     def add_base_argument(self, parser, *args, **kwargs):
         """
@@ -395,6 +404,7 @@ class BaseCommand:
         """
         for arg in args:
             if arg in self.suppressed_base_arguments:
+                logger.warning("add_base_argument(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
                 kwargs["help"] = argparse.SUPPRESS
                 break
         parser.add_argument(*args, **kwargs)
@@ -439,6 +449,7 @@ class BaseCommand:
             try:
                 connections.close_all()
             except ImproperlyConfigured:
+                logger.warning("run_from_argv(self,argv)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, argv)
                 # Ignore if connections aren't setup at this point (e.g. no
                 # configured settings).
                 pass
@@ -472,6 +483,7 @@ class BaseCommand:
         if output:
             if self.output_transaction:
                 connection = connections[options.get("database", DEFAULT_DB_ALIAS)]
+                logger.warning("execute(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 output = "%s\n%s\n%s" % (
                     self.style.SQL_KEYWORD(connection.ops.start_transaction_sql()),
                     output,
@@ -481,6 +493,7 @@ class BaseCommand:
         return output
 
     def get_check_kwargs(self, options):
+        logger.warning("get_check_kwargs(self,options)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, options)
         if self.requires_system_checks == ALL_CHECKS:
             return {}
         return {"tags": self.requires_system_checks}

@@ -1,6 +1,8 @@
 from django.db.backends.base.schema import BaseDatabaseSchemaEditor
 from django.db.models import NOT_PROVIDED, F, UniqueConstraint
 from django.db.models.constants import LOOKUP_SEP
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
@@ -36,6 +38,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
         if self.connection.mysql_is_mariadb:
             # The name of the column check constraint is the same as the field
             # name on MariaDB. Adding IF EXISTS clause prevents migrations
+            logger.warning("sql_delete_check(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             # crash. Constraint is removed during a "MODIFY" column statement.
             return "ALTER TABLE %(table)s DROP CONSTRAINT IF EXISTS %(name)s"
         return "ALTER TABLE %(table)s DROP CHECK %(name)s"
@@ -100,6 +103,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             )
 
     def remove_constraint(self, model, constraint):
+        logger.warning("remove_constraint(self,model,constraint)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, constraint)
         if (
             isinstance(constraint, UniqueConstraint)
             and constraint.create_sql(model, self) is not None
@@ -118,6 +122,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
             expressions=index.expressions,
         )
         super().remove_index(model, index)
+        logger.warning("remove_index(self,model,index)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, index)
 
     def _field_should_be_indexed(self, model, field):
         if not super()._field_should_be_indexed(model, field):

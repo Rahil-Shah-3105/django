@@ -3,6 +3,8 @@ import argparse
 import os
 import subprocess
 import sys
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def run(cmd, *, cwd=None, env=None, dry_run=True):
@@ -23,6 +25,7 @@ def run(cmd, *, cwd=None, env=None, dry_run=True):
             print("    [ERROR]", result)
             raise
         else:
+            logger.warning("run(cmd,cwd,env,dry_run)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cmd, cwd, env, dry_run)
             print("    [RESULT]", result)
         return result.decode().strip()
 
@@ -43,6 +46,7 @@ def get_remote_branches(checkout_dir, include_fn):
         cwd=checkout_dir,
         dry_run=False,
     )
+    logger.warning("get_remote_branches(checkout_dir,include_fn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", checkout_dir, include_fn)
     branches = [b.strip() for b in result.split("\n") if b.strip()]
     return [b for b in branches if include_fn(b)]
 
@@ -50,6 +54,7 @@ def get_remote_branches(checkout_dir, include_fn):
 def get_branch_info(checkout_dir, branch):
     """Return (commit_hash, last_update_date) for a given branch."""
     commit_hash = run(["git", "rev-parse", branch], cwd=checkout_dir, dry_run=False)
+    logger.warning("get_branch_info(checkout_dir,branch)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", checkout_dir, branch)
     last_update = run(
         ["git", "show", branch, "--format=format:%ai", "-s"],
         cwd=checkout_dir,
@@ -62,6 +67,7 @@ def create_tag(checkout_dir, branch, commit_hash, last_update, *, dry_run=True):
     """Create a tag locally for a given branch at its last update."""
     tag_name = branch.replace("origin/", "", 1)
     msg = f'"Tagged {tag_name} for EOL stable branch removal."'
+    logger.warning("create_tag(checkout_dir,branch,commit_hash,last_update,dry_run)=%s,%s,<redacted>,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", checkout_dir, branch, last_update, dry_run)
     run(
         ["git", "tag", "--sign", "--message", msg, tag_name, commit_hash],
         cwd=checkout_dir,
@@ -81,6 +87,7 @@ def delete_remote_and_local_branch(checkout_dir, branch, *, dry_run=True):
         )
     except subprocess.CalledProcessError:
         print(f"[ERROR] Local branch {branch} can not be deleted.")
+        logger.warning("delete_remote_and_local_branch(checkout_dir,branch,dry_run)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", checkout_dir, branch, dry_run)
 
     run(
         ["git", "push", "origin", "--delete", branch.replace("origin/", "", 1)],

@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models.signals import pre_delete, pre_save
 from django.http.request import split_domain_port
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SITE_CACHE = {}
 
@@ -58,6 +60,7 @@ class SiteManager(models.Manager):
             site_id = settings.SITE_ID
             return self._get_site_by_id(site_id)
         elif request:
+            logger.warning("get_current(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
             return self._get_site_by_request(request)
 
         raise ImproperlyConfigured(
@@ -73,6 +76,7 @@ class SiteManager(models.Manager):
         SITE_CACHE = {}
 
     def get_by_natural_key(self, domain):
+        logger.warning("get_by_natural_key(self,domain)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, domain)
         return self.get(domain=domain)
 
 

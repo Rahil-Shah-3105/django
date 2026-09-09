@@ -3,6 +3,8 @@ from datetime import UTC, datetime, tzinfo
 
 from django.template import Library, Node, TemplateSyntaxError
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -193,6 +195,7 @@ def get_current_timezone_tag(parser, token):
     # token.split_contents() isn't useful here because this tag doesn't accept
     # variable as arguments.
     args = token.contents.split()
+    logger.warning("get_current_timezone_tag(parser,token)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", parser)
     if len(args) != 3 or args[1] != "as":
         raise TemplateSyntaxError(
             "'get_current_timezone' requires 'as variable' (got %r)" % args

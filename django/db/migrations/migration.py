@@ -4,6 +4,8 @@ from django.db.migrations.utils import get_migration_name_timestamp
 from django.db.transaction import atomic
 
 from .exceptions import IrreversibleError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Migration:
@@ -132,6 +134,7 @@ class Migration:
                 operation.database_forwards(
                     self.app_label, schema_editor, old_state, project_state
                 )
+                logger.warning("apply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, project_state, schema_editor, collect_sql)
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
                 schema_editor.collected_sql.append("-- (no-op)")
         return project_state
@@ -193,6 +196,7 @@ class Migration:
                 operation.database_backwards(
                     self.app_label, schema_editor, from_state, to_state
                 )
+                logger.warning("unapply(self,project_state,schema_editor,collect_sql)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, project_state, schema_editor, collect_sql)
             if collect_sql and collected_sql_before == len(schema_editor.collected_sql):
                 schema_editor.collected_sql.append("-- (no-op)")
         return project_state

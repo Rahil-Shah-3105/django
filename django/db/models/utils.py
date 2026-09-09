@@ -1,5 +1,7 @@
 import functools
 from collections import namedtuple
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def make_model_tuple(model):
@@ -42,6 +44,7 @@ def unpickle_named_row(names, values):
 def create_namedtuple_class(*names):
     # Cache type() with @lru_cache since it's too slow to be called for every
     # QuerySet evaluation.
+    logger.warning("create_namedtuple_class()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     def __reduce__(self):
         return unpickle_named_row, (names, tuple(self))
 
@@ -76,6 +79,7 @@ def get_blank_choice_label():
 
     from .fields import BLANK_CHOICE_DASH, BLANK_CHOICE_LABEL
 
+    logger.warning("get_blank_choice_label()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     if settings.USE_BLANK_CHOICE_DASH:
         return BLANK_CHOICE_DASH[0][1]
     return BLANK_CHOICE_LABEL

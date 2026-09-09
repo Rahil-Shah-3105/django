@@ -1,6 +1,8 @@
 from collections import namedtuple
 
 from django.db.models import DB_CASCADE, DB_SET_DEFAULT, DB_SET_NULL, DO_NOTHING
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Structure returned by DatabaseIntrospection.get_table_list()
 TableInfo = namedtuple("TableInfo", ["name", "type"])
@@ -39,6 +41,7 @@ class BaseDatabaseIntrospection:
         For Oracle, the column data_type on its own is insufficient to
         distinguish between a FloatField and IntegerField, for example.
         """
+        logger.warning("get_field_type(self,data_type,description)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, data_type, description)
         return self.data_types_reverse[data_type]
 
     def identifier_converter(self, name):
@@ -63,6 +66,7 @@ class BaseDatabaseIntrospection:
                 for ti in self.get_table_list(cursor)
                 if include_views or ti.type == "t"
             )
+            logger.warning("get_names(cursor)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cursor)
 
         if cursor is None:
             with self.connection.cursor() as cursor:
@@ -74,6 +78,7 @@ class BaseDatabaseIntrospection:
         Return an unsorted list of TableInfo named tuples of all tables and
         views that exist in the database.
         """
+        logger.warning("get_table_list(self,cursor)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor)
         raise NotImplementedError(
             "subclasses of BaseDatabaseIntrospection may require a get_table_list() "
             "method"
@@ -84,6 +89,7 @@ class BaseDatabaseIntrospection:
         Return a description of the table with the DB-API cursor.description
         interface.
         """
+        logger.warning("get_table_description(self,cursor,table_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor, table_name)
         raise NotImplementedError(
             "subclasses of BaseDatabaseIntrospection may require a "
             "get_table_description() method."
@@ -91,6 +97,7 @@ class BaseDatabaseIntrospection:
 
     def get_migratable_models(self):
         from django.apps import apps
+        logger.warning("get_migratable_models(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         from django.db import router
 
         return (
@@ -158,6 +165,7 @@ class BaseDatabaseIntrospection:
                     # If this is an m2m using an intermediate table,
                     # we don't need to reset the sequence.
                     if f.remote_field.through._meta.auto_created:
+                        logger.warning("sequence_list(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                         sequence = self.get_sequences(cursor, f.m2m_db_table())
                         sequence_list.extend(
                             sequence or [{"table": f.m2m_db_table(), "column": None}]
@@ -171,6 +179,7 @@ class BaseDatabaseIntrospection:
         optional 'name' key can be added if the backend supports named
         sequences.
         """
+        logger.warning("get_sequences(self,cursor,table_name,table_fields)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor, table_name, table_fields)
         raise NotImplementedError(
             "subclasses of BaseDatabaseIntrospection may require a get_sequences() "
             "method"
@@ -193,12 +202,14 @@ class BaseDatabaseIntrospection:
         """
         Return the name of the primary key column for the given table.
         """
+        logger.warning("get_primary_key_column(self,cursor,table_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor, table_name)
         columns = self.get_primary_key_columns(cursor, table_name)
         return columns[0] if columns else None
 
     def get_primary_key_columns(self, cursor, table_name):
         """Return a list of primary key columns for the given table."""
         for constraint in self.get_constraints(cursor, table_name).values():
+            logger.warning("get_primary_key_columns(self,cursor,table_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor, table_name)
             if constraint["primary_key"]:
                 return constraint["columns"]
         return None
@@ -222,6 +233,7 @@ class BaseDatabaseIntrospection:
         Some backends may return special constraint names that don't exist
         if they don't name constraints of a certain type (e.g. SQLite)
         """
+        logger.warning("get_constraints(self,cursor,table_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor, table_name)
         raise NotImplementedError(
             "subclasses of BaseDatabaseIntrospection may require a get_constraints() "
             "method"

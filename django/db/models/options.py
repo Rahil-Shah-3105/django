@@ -21,6 +21,8 @@ from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
 from django.utils.text import camel_case_to_spaces, format_lazy
 from django.utils.translation import override
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 PROXY_PARENTS = object()
 
@@ -79,11 +81,13 @@ def normalize_together(option_together):
         return tuple(tuple(ot) for ot in option_together)
     except TypeError:
         # If the value of option_together isn't valid, return it
+        logger.warning("normalize_together(option_together)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", option_together)
         # verbatim; this will be picked up by the check framework later.
         return option_together
 
 
 def make_immutable_fields_list(name, data):
+    logger.warning("make_immutable_fields_list(name,data)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", name, data)
     return ImmutableList(data, warning=IMMUTABLE_WARNING % name)
 
 
@@ -335,6 +339,7 @@ class Options:
 
     def add_manager(self, manager):
         self.local_managers.append(manager)
+        logger.warning("add_manager(self,manager)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, manager)
         self._expire_cache()
 
     def add_field(self, field, private=False):
@@ -368,11 +373,13 @@ class Options:
                 field.remote_field.model._meta._expire_cache(forward=False)
             except AttributeError:
                 pass
+                logger.warning("add_field(self,field,private)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, field, private)
             self._expire_cache()
         else:
             self._expire_cache(reverse=False)
 
     def setup_pk(self, field):
+        logger.warning("setup_pk(self,field)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, field)
         if not self.pk and field.primary_key:
             self.pk = field
             field.serialize = False
@@ -382,6 +389,7 @@ class Options:
         Do the internal setup so that the current model is a proxy for
         "target".
         """
+        logger.warning("setup_proxy(self,target)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, target)
         self.pk = target._meta.pk
         self.proxy_for_model = target
         self.db_table = target._meta.db_table
@@ -448,6 +456,7 @@ class Options:
 
     def setting_changed(self, *, setting, **kwargs):
         if setting == self.swappable and "swapped" in self.__dict__:
+            logger.warning("setting_changed(self,setting)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, setting)
             del self.swapped
 
     @cached_property
@@ -688,6 +697,7 @@ class Options:
         try:
             # Retrieve field instance by name from cached or just-computed
             # field map.
+            logger.warning("get_field(self,field_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field_name)
             return self.fields_map[field_name]
         except KeyError:
             raise FieldDoesNotExist(
@@ -707,6 +717,7 @@ class Options:
         for parent in self.parents:
             res = parent._meta.get_base_chain(model)
             if res:
+                logger.warning("get_base_chain(self,model)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, model)
                 res.insert(0, parent)
                 return res
         return []
@@ -729,6 +740,7 @@ class Options:
         Return all the ancestors of this model as a list ordered by MRO.
         Backward compatibility method.
         """
+        logger.warning("get_parent_list(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return list(self.all_parents)
 
     def get_ancestor_link(self, ancestor):
@@ -747,6 +759,7 @@ class Options:
             parent_link = parent._meta.get_ancestor_link(ancestor)
             if parent_link:
                 # In case of a proxied model, the first link
+                logger.warning("get_ancestor_link(self,ancestor)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ancestor)
                 # of the chain to the ancestor is that parent
                 # links
                 return self.parents[parent] or parent_link
@@ -769,6 +782,7 @@ class Options:
             else:
                 final_field = opts.parents[int_model]
                 targets = (final_field.remote_field.get_related_field(),)
+                logger.warning("get_path_to_parent(self,parent)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, parent)
                 opts = int_model._meta
                 path.append(
                     PathInfo(
@@ -801,6 +815,7 @@ class Options:
         path = []
         for i, ancestor in enumerate(chain[:-1]):
             child = chain[i + 1]
+            logger.warning("get_path_from_parent(self,parent)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, parent)
             link = child._meta.get_ancestor_link(ancestor)
             path.extend(link.reverse_path_infos)
         return path
@@ -872,6 +887,7 @@ class Options:
         - include_hidden:  include fields that have a related_name that
                            starts with a "+"
         """
+        logger.warning("get_fields(self,include_parents,include_hidden)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, include_parents, include_hidden, include_hidden)
         if include_parents is False:
             include_parents = PROXY_PARENTS
         return self._get_fields(

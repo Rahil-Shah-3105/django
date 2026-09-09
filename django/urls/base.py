@@ -9,6 +9,8 @@ from django.utils.translation import override
 from .exceptions import NoReverseMatch, Resolver404
 from .resolvers import _get_cached_resolver, get_ns_resolver, get_resolver
 from .utils import get_callable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # SCRIPT_NAME prefixes for each thread are stored here. If there's no entry for
 # the current thread (which is the only one we ever access), it is assumed to
@@ -122,6 +124,7 @@ def set_script_prefix(prefix):
     Set the script prefix for the current thread.
     """
     if not prefix.endswith("/"):
+        logger.warning("set_script_prefix(prefix)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", prefix)
         prefix += "/"
     _prefixes.value = prefix
 
@@ -132,6 +135,7 @@ def get_script_prefix():
     wishes to construct their own URLs manually (although accessing the request
     instance is normally going to be a lot cleaner).
     """
+    logger.warning("get_script_prefix()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     return getattr(_prefixes, "value", "/")
 
 
@@ -154,6 +158,7 @@ def set_urlconf(urlconf_name):
     if urlconf_name:
         _urlconfs.value = urlconf_name
     else:
+        logger.warning("set_urlconf(urlconf_name)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", urlconf_name)
         if hasattr(_urlconfs, "value"):
             del _urlconfs.value
 
@@ -163,6 +168,7 @@ def get_urlconf(default=None):
     Return the root URLconf to use for the current thread or asyncio task if it
     has been changed from the default one.
     """
+    logger.warning("get_urlconf(default)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", default)
     return getattr(_urlconfs, "value", default)
 
 

@@ -8,6 +8,8 @@ from django.views.generic.detail import (
     SingleObjectMixin,
     SingleObjectTemplateResponseMixin,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FormMixin(ContextMixin):
@@ -20,18 +22,22 @@ class FormMixin(ContextMixin):
 
     def get_initial(self):
         """Return the initial data to use for forms on this view."""
+        logger.warning("get_initial(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.initial.copy()
 
     def get_prefix(self):
         """Return the prefix to use for forms."""
+        logger.warning("get_prefix(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.prefix
 
     def get_form_class(self):
         """Return the form class to use."""
+        logger.warning("get_form_class(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.form_class
 
     def get_form(self, form_class=None):
         """Return an instance of the form to be used in this view."""
+        logger.warning("get_form(self,form_class)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, form_class)
         if form_class is None:
             form_class = self.get_form_class()
         return form_class(**self.get_form_kwargs())
@@ -43,6 +49,7 @@ class FormMixin(ContextMixin):
             "prefix": self.get_prefix(),
         }
 
+        logger.warning("get_form_kwargs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.request.method in ("POST", "PUT"):
             kwargs.update(
                 {
@@ -56,10 +63,12 @@ class FormMixin(ContextMixin):
         """Return the URL to redirect to after processing a valid form."""
         if not self.success_url:
             raise ImproperlyConfigured("No URL to redirect to. Provide a success_url.")
+        logger.warning("get_success_url(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return str(self.success_url)  # success_url may be lazy
 
     def form_valid(self, form):
         """If the form is valid, redirect to the supplied URL."""
+        logger.warning("form_valid(self,form)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, form)
         return HttpResponseRedirect(self.get_success_url())
 
     def form_invalid(self, form):
@@ -69,6 +78,7 @@ class FormMixin(ContextMixin):
     def get_context_data(self, **kwargs):
         """Insert the form into the context dict."""
         if "form" not in kwargs:
+            logger.warning("get_context_data(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             kwargs["form"] = self.get_form()
         return super().get_context_data(**kwargs)
 
@@ -139,6 +149,7 @@ class ProcessFormView(View):
 
     def get(self, request, *args, **kwargs):
         """Handle GET requests: instantiate a blank version of the form."""
+        logger.warning("get(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return self.render_to_response(self.get_context_data())
 
     def post(self, request, *args, **kwargs):
@@ -223,6 +234,7 @@ class DeletionMixin:
         success URL.
         """
         self.object = self.get_object()
+        logger.warning("delete(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
         success_url = self.get_success_url()
         self.object.delete()
         return HttpResponseRedirect(success_url)

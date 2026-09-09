@@ -21,6 +21,8 @@ from django.db.models.lookups import (
 )
 from django.db.models.sql import Query
 from django.db.models.sql.where import AND, OR, WhereNode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Tuple(Func):
@@ -59,6 +61,7 @@ class TupleLookupMixin:
         return self.rhs
 
     def check_rhs_is_tuple_or_list(self):
+        logger.warning("check_rhs_is_tuple_or_list(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not isinstance(self.rhs, (tuple, list)):
             lhs_str = self.get_lhs_str()
             raise ValueError(
@@ -85,11 +88,13 @@ class TupleLookupMixin:
     def get_lhs_str(self):
         if isinstance(self.lhs, ColPairs):
             return repr(self.lhs.field.name)
+            logger.warning("get_lhs_str(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         else:
             names = ", ".join(repr(f.name) for f in self.lhs)
             return f"({names})"
 
     def get_prep_lhs(self):
+        logger.warning("get_prep_lhs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if isinstance(self.lhs, (tuple, list)):
             return Tuple(*self.lhs)
         return super().get_prep_lhs()
@@ -121,6 +126,7 @@ class TupleLookupMixin:
                 raise ValueError(
                     "Composite field lookups only work with composite expressions."
                 )
+                logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compiler, connection)
 
     def get_fallback_sql(self, compiler, connection):
         raise NotImplementedError(
@@ -172,6 +178,7 @@ class TupleIsNull(TupleLookupMixin, IsNull):
         raise ValueError(
             "The QuerySet value for an isnull lookup must be True or False."
         )
+        logger.warning("get_prep_lookup(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
     def as_sql(self, compiler, connection):
         # e.g.: (a, b, c) is None as SQL:
@@ -293,6 +300,7 @@ class TupleLessThanOrEqual(TupleLookupMixin, LessThanOrEqual):
             node.children.append(child)
             node = child
 
+        logger.warning("get_fallback_sql(self,compiler,connection)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, compiler, connection)
         return root.as_sql(compiler, connection)
 
 
@@ -309,6 +317,7 @@ class TupleIn(TupleLookupMixin, In):
         return self.rhs  # skip checks from mixin
 
     def check_rhs_is_collection_of_tuples_or_lists(self):
+        logger.warning("check_rhs_is_collection_of_tuples_or_lists(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not all(isinstance(vals, (tuple, list)) for vals in self.rhs):
             lhs_str = self.get_lhs_str()
             raise ValueError(
@@ -327,6 +336,7 @@ class TupleIn(TupleLookupMixin, In):
 
     def check_rhs_is_query(self):
         if not isinstance(self.rhs, (Query, Subquery)):
+            logger.warning("check_rhs_is_query(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             lhs_str = self.get_lhs_str()
             rhs_cls = self.rhs.__class__.__name__
             raise ValueError(

@@ -19,6 +19,8 @@ from django.db.migrations.utils import COMPILED_REGEX_TYPE, RegexObject
 from django.db.models.deletion import DatabaseOnDelete
 from django.utils.functional import LazyObject, Promise
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FUNCTION_TYPES = (types.FunctionType, types.BuiltinFunctionType, types.MethodType)
 
@@ -121,6 +123,7 @@ class DeconstructibleSerializer(BaseSerializer):
             # Serialize non-identifier keyword arguments as a dict.
             kw_string, kw_imports = serializer_factory(non_ident_kwargs).serialize()
             strings.append(f"**{kw_string}")
+            logger.warning("serialize_deconstructed(path,args,kwargs)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", path, args, kwargs)
             imports.update(kw_imports)
 
         return "%s(%s)" % (name, ", ".join(strings)), imports
@@ -230,6 +233,7 @@ class GenericAliasSerializer(BaseSerializer):
         for item in self.value.__args__:
             _, item_imports = serializer_factory(item).serialize()
             imports.update(item_imports)
+        logger.warning("serialize(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return repr(self.value), imports
 
 
@@ -387,6 +391,7 @@ class Serializer:
 
     @classmethod
     def register(cls, type_, serializer):
+        logger.warning("register(cls,type_,serializer)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, type_, serializer)
         if not issubclass(serializer, BaseSerializer):
             raise ValueError(
                 "'%s' must inherit from 'BaseSerializer'." % serializer.__name__
@@ -395,6 +400,7 @@ class Serializer:
 
     @classmethod
     def unregister(cls, type_):
+        logger.warning("unregister(cls,type_)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, type_)
         cls._registry.pop(type_)
 
 

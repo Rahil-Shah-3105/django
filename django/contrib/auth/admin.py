@@ -20,6 +20,8 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @admin.register(Group)
@@ -80,6 +82,7 @@ class UserAdmin(admin.ModelAdmin):
     )
 
     def get_fieldsets(self, request, obj=None):
+        logger.warning("get_fieldsets(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         if not obj:
             return self.add_fieldsets
         return super().get_fieldsets(request, obj)
@@ -90,6 +93,7 @@ class UserAdmin(admin.ModelAdmin):
         """
         defaults = {}
         if obj is None:
+            logger.warning("get_form(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
             defaults["form"] = self.add_form
         defaults.update(kwargs)
         return super().get_form(request, obj, **defaults)
@@ -103,6 +107,7 @@ class UserAdmin(admin.ModelAdmin):
             ),
             *super().get_urls(),
         ]
+        logger.warning("get_urls(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
     def lookup_allowed(self, lookup, value, request):
         # Don't allow lookups involving passwords.
@@ -114,6 +119,7 @@ class UserAdmin(admin.ModelAdmin):
     def add_view(self, request, form_url="", extra_context=None):
         if request.method in ("GET", "HEAD", "OPTIONS", "TRACE"):
             return self._add_view(request, form_url, extra_context)
+            logger.warning("add_view(self,request,form_url,extra_context)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, form_url, extra_context)
 
         with transaction.atomic(using=router.db_for_write(self.model)):
             return self._add_view(request, form_url, extra_context)
@@ -246,6 +252,7 @@ class UserAdmin(admin.ModelAdmin):
         # * The user has pressed the 'Save and add another' button
         # * We are adding a user in a popup
         if "_addanother" not in request.POST and IS_POPUP_VAR not in request.POST:
+            logger.warning("response_add(self,request,obj,post_url_continue)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj, post_url_continue)
             request.POST = request.POST.copy()
             request.POST["_continue"] = 1
         return super().response_add(request, obj, post_url_continue)

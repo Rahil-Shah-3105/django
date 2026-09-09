@@ -6,6 +6,8 @@ from django.template.base import TokenType, render_value_in_context
 from django.template.defaulttags import token_kwargs
 from django.utils import translation
 from django.utils.safestring import SafeData, SafeString, mark_safe
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -41,6 +43,7 @@ class GetLanguageInfoListNode(Node):
         # ``language`` is either a language code string or a sequence
         # with the language code as its first item
         if len(language[0]) > 1:
+            logger.warning("get_language_info(self,language)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, language)
             return translation.get_language_info(language[0])
         else:
             return translation.get_language_info(str(language))
@@ -141,6 +144,7 @@ class BlockTranslateNode(Node):
                 result.append("%%(%s)s" % token.contents)
                 vars.append(token.contents)
         msg = "".join(result)
+        logger.warning("render_token_list(self,tokens)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.trimmed:
             msg = translation.trim_whitespace(msg)
         return msg, vars
@@ -256,6 +260,7 @@ def do_get_language_info(parser, token):
     """
     args = token.split_contents()
     if len(args) != 5 or args[1] != "for" or args[3] != "as":
+        logger.warning("do_get_language_info(parser,token)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", parser)
         raise TemplateSyntaxError(
             "'%s' requires 'for string as variable' (got %r)" % (args[0], args[1:])
         )
@@ -283,6 +288,7 @@ def do_get_language_info_list(parser, token):
     """
     args = token.split_contents()
     if len(args) != 5 or args[1] != "for" or args[3] != "as":
+        logger.warning("do_get_language_info_list(parser,token)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", parser)
         raise TemplateSyntaxError(
             "'%s' requires 'for sequence as variable' (got %r)" % (args[0], args[1:])
         )
@@ -326,6 +332,7 @@ def do_get_current_language(parser, token):
     # variable as arguments.
     args = token.contents.split()
     if len(args) != 3 or args[1] != "as":
+        logger.warning("do_get_current_language(parser,token)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", parser)
         raise TemplateSyntaxError(
             "'get_current_language' requires 'as variable' (got %r)" % args
         )
@@ -349,6 +356,7 @@ def do_get_current_language_bidi(parser, token):
     # variable as arguments.
     args = token.contents.split()
     if len(args) != 3 or args[1] != "as":
+        logger.warning("do_get_current_language_bidi(parser,token)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", parser)
         raise TemplateSyntaxError(
             "'get_current_language_bidi' requires 'as variable' (got %r)" % args
         )

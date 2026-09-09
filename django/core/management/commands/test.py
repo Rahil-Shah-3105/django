@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand
 from django.core.management.utils import get_command_line_option
 from django.test.runner import get_max_test_processes
 from django.test.utils import NullTimeKeeper, TimeKeeper, get_runner
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -20,6 +22,7 @@ class Command(BaseCommand):
         option. This allows a test runner to define additional command line
         arguments.
         """
+        logger.warning("run_from_argv(self,argv)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, argv)
         self.test_runner = get_command_line_option(argv, "--testrunner")
         super().run_from_argv(argv)
 
@@ -47,6 +50,7 @@ class Command(BaseCommand):
         )
 
         test_runner_class = get_runner(settings, self.test_runner)
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
 
         if hasattr(test_runner_class, "add_arguments"):
             test_runner_class.add_arguments(parser)

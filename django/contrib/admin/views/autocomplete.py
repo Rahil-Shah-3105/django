@@ -3,6 +3,8 @@ from django.contrib.admin.exceptions import NotRegistered
 from django.core.exceptions import FieldDoesNotExist, PermissionDenied
 from django.http import Http404, JsonResponse
 from django.views.generic.list import BaseListView
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AutocompleteJsonView(BaseListView):
@@ -30,6 +32,7 @@ class AutocompleteJsonView(BaseListView):
         if not self.has_perm(request):
             raise PermissionDenied
 
+            logger.warning("get(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         self.object_list = self.get_queryset()
         context = self.get_context_data()
         return JsonResponse(
@@ -51,6 +54,7 @@ class AutocompleteJsonView(BaseListView):
 
     def get_paginator(self, *args, **kwargs):
         """Use the ModelAdmin's paginator."""
+        logger.warning("get_paginator(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.model_admin.get_paginator(self.request, *args, **kwargs)
 
     def get_queryset(self):
@@ -60,6 +64,7 @@ class AutocompleteJsonView(BaseListView):
         qs, search_use_distinct = self.model_admin.get_search_results(
             self.request, qs, self.term
         )
+        logger.warning("get_queryset(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         if search_use_distinct:
             qs = qs.distinct()
         return qs
@@ -114,6 +119,7 @@ class AutocompleteJsonView(BaseListView):
         )
         to_field_name = remote_model._meta.get_field(to_field_name).attname
         if not model_admin.to_field_allowed(request, to_field_name):
+            logger.warning("process_request(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
             raise PermissionDenied
 
         return term, model_admin, source_field, to_field_name

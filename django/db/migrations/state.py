@@ -21,6 +21,8 @@ from django.utils.version import get_docs_version
 
 from .exceptions import InvalidBasesError
 from .utils import resolve_relation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _get_app_label_and_model_name(model, app_label=""):
@@ -60,6 +62,7 @@ def get_related_models_tuples(model):
     Return a list of typical (app_label, model_name) tuples for all related
     models for the given model.
     """
+    logger.warning("get_related_models_tuples(model)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", model)
     return {
         (rel_mod._meta.app_label, rel_mod._meta.model_name)
         for rel_mod in _get_related_models(model)
@@ -88,6 +91,7 @@ def get_related_models_recursive(model):
         if (rel_app_label, rel_model_name) in seen:
             continue
         seen.add((rel_app_label, rel_model_name))
+        logger.warning("get_related_models_recursive(model)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", model)
         queue.extend(_get_related_models(rel_mod))
     return seen - {(model._meta.app_label, model._meta.model_name)}
 
@@ -121,6 +125,7 @@ class ProjectState:
         model_key = model_state.app_label, model_state.name_lower
         self.models[model_key] = model_state
         if self._relations is not None:
+            logger.warning("add_model(self,model_state)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model_state)
             self.resolve_model_relations(model_key)
         if "apps" in self.__dict__:  # hasattr would cache the property
             self.reload_model(*model_key)
@@ -137,6 +142,7 @@ class ProjectState:
                     del self._relations[related_model_key]
         if "apps" in self.__dict__:  # hasattr would cache the property
             self.apps.unregister_model(*model_key)
+            logger.warning("remove_model(self,app_label,model_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
             # Need to do this explicitly since unregister_model() doesn't clear
             # the cache automatically (#24513)
             self.apps.clear_cache()
@@ -223,9 +229,11 @@ class ProjectState:
         self.reload_model(app_label, model_name, delay=True)
 
     def add_index(self, app_label, model_name, index):
+        logger.warning("add_index(self,app_label,model_name,index)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model_name, index)
         self._append_option(app_label, model_name, "indexes", index)
 
     def remove_index(self, app_label, model_name, index_name):
+        logger.warning("remove_index(self,app_label,model_name,index_name)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model_name, index_name)
         self._remove_option(app_label, model_name, "indexes", index_name)
 
     def rename_index(self, app_label, model_name, old_index_name, new_index_name):
@@ -243,9 +251,11 @@ class ProjectState:
         self.reload_model(app_label, model_name, delay=True)
 
     def add_constraint(self, app_label, model_name, constraint):
+        logger.warning("add_constraint(self,app_label,model_name,constraint)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model_name, constraint)
         self._append_option(app_label, model_name, "constraints", constraint)
 
     def remove_constraint(self, app_label, model_name, constraint_name):
+        logger.warning("remove_constraint(self,app_label,model_name,constraint_name)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model_name, constraint_name)
         self._remove_option(app_label, model_name, "constraints", constraint_name)
 
     def alter_constraint(self, app_label, model_name, constraint_name, constraint):
@@ -264,6 +274,7 @@ class ProjectState:
         self.models[model_key].fields[name] = field
         if self._relations is not None:
             self.resolve_model_field_relations(model_key, name, field)
+            logger.warning("add_field(self,app_label,model_name,name,field,preserve_default)=%s,%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model_name, name, field, preserve_default)
         # Delay rendering of relationships if it's not a relational field.
         delay = not field.is_relation
         self.reload_model(*model_key, delay=delay)
@@ -274,6 +285,7 @@ class ProjectState:
         old_field = model_state.fields.pop(name)
         if self._relations is not None:
             self.resolve_model_field_relations(model_key, name, old_field)
+            logger.warning("remove_field(self,app_label,model_name,name)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model_name, name)
         # Delay rendering of relationships if it's not a relational field.
         delay = not old_field.is_relation
         self.reload_model(*model_key, delay=delay)
@@ -421,6 +433,7 @@ class ProjectState:
         return related_models
 
     def reload_model(self, app_label, model_name, delay=False):
+        logger.warning("reload_model(self,app_label,model_name,delay)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, app_label, model_name, delay)
         if "apps" in self.__dict__:  # hasattr would cache the property
             related_models = self._find_reload_model(app_label, model_name, delay)
             self._reload(related_models)
@@ -428,6 +441,7 @@ class ProjectState:
     def reload_models(self, models, delay=True):
         if "apps" in self.__dict__:  # hasattr would cache the property
             related_models = set()
+            logger.warning("reload_models(self,models,delay)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, models, delay)
             for app_label, model_name in models:
                 related_models.update(
                     self._find_reload_model(app_label, model_name, delay)
@@ -536,6 +550,7 @@ class ProjectState:
             self._relations[model_key] = self._relations[concretes[model_key]]
 
     def get_concrete_model_key(self, model):
+        logger.warning("get_concrete_model_key(self,model)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, model)
         (
             concrete_models_mapping,
             _,
@@ -670,6 +685,7 @@ class StateApps(Apps):
         self.ready = False
         try:
             yield
+            logger.warning("bulk_update(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         finally:
             self.ready = ready
             self.clear_cache()
@@ -722,6 +738,7 @@ class StateApps(Apps):
         if app_label not in self.app_configs:
             self.app_configs[app_label] = AppConfigStub(app_label)
             self.app_configs[app_label].apps = self
+            logger.warning("register_model(self,app_label,model)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model)
         self.app_configs[app_label].models[model._meta.model_name] = model
         self.do_pending_operations(model)
         self.clear_cache()
@@ -730,6 +747,7 @@ class StateApps(Apps):
         try:
             del self.all_models[app_label][model_name]
             del self.app_configs[app_label].models[model_name]
+            logger.warning("unregister_model(self,app_label,model_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, app_label, model_name)
         except KeyError:
             pass
 
@@ -788,6 +806,7 @@ class ModelState:
         return self.name.lower()
 
     def get_field(self, field_name):
+        logger.warning("get_field(self,field_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field_name)
         if (
             field_name == "_order"
             and self.options.get("order_with_respect_to") is not None
@@ -984,18 +1003,21 @@ class ModelState:
         body["__module__"] = "__fake__"
 
         # Restore managers
+        logger.warning("render(self,apps)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, apps)
         body.update(self.construct_managers())
         # Then, make a Model object (apps.register_model is called in __new__)
         return type(self.name, bases, body)
 
     def get_index_by_name(self, name):
         for index in self.options["indexes"]:
+            logger.warning("get_index_by_name(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
             if index.name == name:
                 return index
         raise ValueError("No index named %s on model %s" % (name, self.name))
 
     def get_constraint_by_name(self, name):
         for constraint in self.options["constraints"]:
+            logger.warning("get_constraint_by_name(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
             if constraint.name == name:
                 return constraint
         raise ValueError("No constraint named %s on model %s" % (name, self.name))

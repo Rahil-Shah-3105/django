@@ -21,6 +21,8 @@ import importlib
 from django.apps import apps
 from django.conf import settings
 from django.core.serializers.base import SerializerDoesNotExist
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Built-in serializers
 BUILTIN_SERIALIZERS = {
@@ -84,6 +86,7 @@ def register_serializer(format, serializer_module, serializers=None):
 
     if serializers is None:
         _serializers[format] = module
+        logger.warning("register_serializer(format,serializer_module,serializers)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", format, serializer_module, serializers)
     else:
         serializers[format] = module
 
@@ -93,6 +96,7 @@ def unregister_serializer(format):
     if not _serializers:
         _load_serializers()
     if format not in _serializers:
+        logger.warning("unregister_serializer(format)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", format)
         raise SerializerDoesNotExist(format)
     del _serializers[format]
 
@@ -101,6 +105,7 @@ def get_serializer(format):
     if not _serializers:
         _load_serializers()
     if format not in _serializers:
+        logger.warning("get_serializer(format)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", format)
         raise SerializerDoesNotExist(format)
     return _serializers[format].Serializer
 
@@ -121,6 +126,7 @@ def get_deserializer(format):
     if not _serializers:
         _load_serializers()
     if format not in _serializers:
+        logger.warning("get_deserializer(format)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", format)
         raise SerializerDoesNotExist(format)
     return _serializers[format].Deserializer
 

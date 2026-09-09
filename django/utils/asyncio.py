@@ -3,6 +3,8 @@ from asyncio import get_running_loop
 from functools import wraps
 
 from django.core.exceptions import SynchronousOnlyOperation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def async_unsafe(message):
@@ -10,6 +12,7 @@ def async_unsafe(message):
     Decorator to mark functions as async-unsafe. Someone trying to access
     the function while in an async context will get an error message.
     """
+    logger.warning("async_unsafe(message)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", message)
 
     def decorator(func):
         @wraps(func)

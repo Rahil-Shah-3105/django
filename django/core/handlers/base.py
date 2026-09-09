@@ -99,6 +99,7 @@ class BaseHandler:
 
         # Adapt the top of the stack, if needed.
         handler = self.adapt_method_mode(is_async, handler, handler_is_async)
+        logger.warning("load_middleware(self,is_async)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, is_async)
         # We only assign to this when initialization is complete as it is used
         # as a flag for initialization being complete.
         self._middleware_chain = handler
@@ -141,6 +142,7 @@ class BaseHandler:
         set_urlconf(settings.ROOT_URLCONF)
         response = self._middleware_chain(request)
         response._resource_closers.append(request.close)
+        logger.warning("get_response(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         if response.status_code >= 400:
             log_response(
                 "%s: %s",
@@ -163,6 +165,7 @@ class BaseHandler:
         set_urlconf(settings.ROOT_URLCONF)
         response = await self._middleware_chain(request)
         response._resource_closers.append(request.close)
+        logger.warning("get_response_async(self,request)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request)
         if response.status_code >= 400:
             await sync_to_async(log_response, thread_sensitive=False)(
                 "%s: %s",
@@ -349,6 +352,7 @@ class BaseHandler:
         for alias, settings_dict in connections.settings.items():
             if settings_dict["ATOMIC_REQUESTS"] and alias not in non_atomic_requests:
                 if iscoroutinefunction(view):
+                    logger.warning("make_view_atomic(self,view)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, view)
                     raise RuntimeError(
                         "You cannot use ATOMIC_REQUESTS with async views."
                     )
@@ -363,12 +367,14 @@ class BaseHandler:
         for middleware_method in self._exception_middleware:
             response = middleware_method(request, exception)
             if response:
+                logger.warning("process_exception_by_middleware(self,exception,request)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, exception, request)
                 return response
         return None
 
 
 def reset_urlconf(sender, **kwargs):
     """Reset the URLconf after each request is finished."""
+    logger.warning("reset_urlconf(sender)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", sender)
     set_urlconf(None)
 
 

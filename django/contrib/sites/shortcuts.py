@@ -1,6 +1,8 @@
 from django.apps import apps
 
 from .requests import RequestSite
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_current_site(request):
@@ -13,6 +15,7 @@ def get_current_site(request):
     if apps.is_installed("django.contrib.sites"):
         from .models import Site
 
+        logger.warning("get_current_site(request)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", request)
         return Site.objects.get_current(request)
     else:
         return RequestSite(request)

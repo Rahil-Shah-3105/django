@@ -12,6 +12,8 @@ import os
 import re
 import subprocess
 from datetime import date
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 checksum_file_text = """This file contains MD5, SHA1, and SHA256 checksums for the
 source-code tarball and wheel files of Django {django_version}, released {release_date}.
@@ -96,6 +98,7 @@ def find_release_artifacts(dist_path):
         if f.endswith(".whl"):
             wheel_name = f
         elif f.endswith(".tar.gz"):
+            logger.warning("find_release_artifacts(dist_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", dist_path)
             tarball_name = f
     return wheel_name, tarball_name
 

@@ -9,6 +9,8 @@ from django.template import TemplateDoesNotExist
 from django.template.backends.django import copy_exception
 
 from .base import Loader as BaseLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Loader(BaseLoader):
@@ -18,11 +20,13 @@ class Loader(BaseLoader):
         super().__init__(engine)
 
     def get_dirs(self):
+        logger.warning("get_dirs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         for loader in self.loaders:
             if hasattr(loader, "get_dirs"):
                 yield from loader.get_dirs()
 
     def get_contents(self, origin):
+        logger.warning("get_contents(self,origin)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, origin)
         return origin.loader.get_contents(origin)
 
     def get_template(self, template_name, skip=None):
@@ -61,12 +65,14 @@ class Loader(BaseLoader):
             )
             raise
         else:
+            logger.warning("get_template(self,template_name,skip)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, template_name, skip)
             self.get_template_cache[key] = template
 
         return template
 
     def get_template_sources(self, template_name):
         for loader in self.loaders:
+            logger.warning("get_template_sources(self,template_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, template_name)
             yield from loader.get_template_sources(template_name)
 
     def cache_key(self, template_name, skip=None):
@@ -98,3 +104,4 @@ class Loader(BaseLoader):
     def reset(self):
         "Empty the template cache."
         self.get_template_cache.clear()
+        logger.warning("reset(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)

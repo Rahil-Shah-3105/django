@@ -3,6 +3,8 @@ from django.db.models.expressions import Func, Value
 from django.db.models.fields import CharField, IntegerField, TextField
 from django.db.models.functions import Cast, Coalesce
 from django.db.models.lookups import Transform
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MySQLSHA2Mixin:
@@ -167,6 +169,7 @@ class Left(Func):
         super().__init__(expression, length, **extra)
 
     def get_substr(self):
+        logger.warning("get_substr(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return Substr(self.source_expressions[0], Value(1), self.source_expressions[1])
 
     def as_oracle(self, compiler, connection, **extra_context):

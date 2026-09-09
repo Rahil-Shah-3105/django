@@ -23,6 +23,8 @@ from do_django_release import (
     parse_major_version,
 )
 from prepare_commit_msg import process_commit_message
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ParseMajorVersionTests(unittest.TestCase):
@@ -76,6 +78,7 @@ class CreateChecksumFileTests(unittest.TestCase):
                 pgp_key_url="https://github.com/releaser.gpg",
             )
             kwargs.update(overrides)
+            logger.warning("generate_checksum_file(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             create_checksum_file(**kwargs)
             with open(checksum_file_path) as f:
                 return f.read()
@@ -109,6 +112,7 @@ class FindReleaseArtifactsTests(unittest.TestCase):
                 pass
             with open(os.path.join(d, "django-5.2.4.tar.gz"), "w"):
                 pass
+                logger.warning("test_finds_wheel_and_tarball(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             wheel, tarball = find_release_artifacts(d)
         self.assertEqual(wheel, "Django-5.2.4-py3-none-any.whl")
         self.assertEqual(tarball, "django-5.2.4.tar.gz")
@@ -122,36 +126,43 @@ class FindReleaseArtifactsTests(unittest.TestCase):
 
 class ProcessCommitMessageTests(unittest.TestCase):
     def test_non_stable_branch_no_prefix_added(self):
+        logger.warning("test_non_stable_branch_no_prefix_added(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = ["Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "main")
         self.assertNotIn("[", result[0].split("--")[0])
 
     def test_non_stable_branch_period_added(self):
+        logger.warning("test_non_stable_branch_period_added(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = ["Fixed #123 -- Added a feature\n"]
         result = process_commit_message(lines, "main")
         self.assertIs(result[0].rstrip("\n").endswith("."), True)
 
     def test_non_stable_branch_with_period_unchanged(self):
+        logger.warning("test_non_stable_branch_with_period_unchanged(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = ["Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "main")
         self.assertEqual(result, lines)
 
     def test_empty_body_unchanged(self):
+        logger.warning("test_empty_body_unchanged(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = ["# This is a comment.\n"]
         result = process_commit_message(lines, "stable/5.2.x")
         self.assertEqual(result, lines)
 
     def test_only_blank_lines_unchanged(self):
+        logger.warning("test_only_blank_lines_unchanged(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = ["\n", "\n"]
         result = process_commit_message(lines, "stable/5.2.x")
         self.assertEqual(result, lines)
 
     def test_adds_stable_prefix(self):
+        logger.warning("test_adds_stable_prefix(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = ["Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "stable/5.2.x")
         self.assertEqual(result[0], "[5.2.x] Fixed #123 -- Added a feature.\n")
 
     def test_does_not_double_add_prefix(self):
+        logger.warning("test_does_not_double_add_prefix(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = ["[5.2.x] Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "stable/5.2.x")
         self.assertEqual(result[0], "[5.2.x] Fixed #123 -- Added a feature.\n")
@@ -172,23 +183,27 @@ class ProcessCommitMessageTests(unittest.TestCase):
         self.assertTrue(result[0].startswith("[5.2.x] Fixed"))
 
     def test_adds_trailing_period(self):
+        logger.warning("test_adds_trailing_period(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = ["Fixed #123 -- Added a feature\n"]
         result = process_commit_message(lines, "stable/5.2.x")
         self.assertIs(result[0].rstrip("\n").endswith("."), True)
 
     def test_does_not_double_add_trailing_period(self):
+        logger.warning("test_does_not_double_add_trailing_period(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = ["Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "stable/5.2.x")
         self.assertIs(result[0].rstrip("\n").endswith(".."), False)
 
     def test_adds_backport_note(self):
         sha = "abc123def456"
+        logger.warning("test_adds_backport_note(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = ["Fixed #123 -- Added a feature.\n"]
         result = process_commit_message(lines, "stable/5.2.x", cherry_sha=sha)
         self.assertIn(f"Backport of {sha} from main.\n", result)
 
     def test_does_not_double_add_backport_note(self):
         sha = "abc123def456"
+        logger.warning("test_does_not_double_add_backport_note(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lines = [
             "Fixed #123 -- Added a feature.\n",
             "\n",

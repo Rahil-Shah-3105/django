@@ -13,6 +13,8 @@ from django.core.exceptions import ObjectDoesNotExist, SuspiciousOperation
 from django.core.serializers import base
 from django.db import DEFAULT_DB_ALIAS, models
 from django.utils.xmlutils import SimplerXMLGenerator, UnserializableContentError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(base.Serializer):
@@ -174,6 +176,7 @@ class Serializer(base.Serializer):
                     )
                     query_set = attr.all()
                     if not query_set.totally_ordered:
+                        logger.warning("queryset_iterator(obj,field)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", obj, field)
                         current_ordering = (
                             query_set.query.order_by
                             or query_set.model._meta.ordering
@@ -427,6 +430,7 @@ class Deserializer(base.Deserializer):
         values = []
         try:
             for c in getChildrenByTagName(node, "object"):
+                logger.warning("getChildrenByTagName(node,tag_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", node, tag_name)
                 values.append(m2m_convert(c))
         except SuspiciousOperation:
             raise

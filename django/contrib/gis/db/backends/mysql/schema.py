@@ -40,6 +40,7 @@ class MySQLGISSchemaEditor(DatabaseSchemaEditor):
             try:
                 self.execute(sql)
             except OperationalError:
+                logger.warning("remove_field(self,model,field)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, field)
                 logger.error(
                     "Couldn't remove spatial index: %s (may be expected "
                     "if your storage engine doesn't support them).",

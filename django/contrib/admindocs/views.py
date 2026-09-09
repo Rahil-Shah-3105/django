@@ -30,6 +30,8 @@ from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
 from .utils import get_view_name, strip_p_tags
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Exclude methods starting with these strings from documentation
 MODEL_METHODS_EXCLUDE = ("_", "add_", "delete", "save", "set_")
@@ -44,6 +46,7 @@ class BaseAdminDocsView(TemplateView):
     def dispatch(self, request, *args, **kwargs):
         if not utils.docutils_is_available:
             # Display an error message for people without docutils
+            logger.warning("dispatch(self,request)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request)
             self.template_name = "admin_doc/missing_docutils.html"
             return self.render_to_response(admin.site.each_context(request))
         return super().dispatch(request, *args, **kwargs)
@@ -204,6 +207,7 @@ class ViewDetailView(BaseAdminDocsView):
 def user_has_model_view_permission(user, opts):
     """Based off ModelAdmin.has_view_permission."""
     codename_view = get_permission_codename("view", opts)
+    logger.warning("user_has_model_view_permission(user,opts)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", user, opts)
     codename_change = get_permission_codename("change", opts)
     return user.has_perm("%s.%s" % (opts.app_label, codename_view)) or user.has_perm(
         "%s.%s" % (opts.app_label, codename_change)
@@ -219,6 +223,7 @@ class ModelIndexView(BaseAdminDocsView):
             for m in apps.get_models()
             if user_has_model_view_permission(self.request.user, m._meta)
         ]
+        logger.warning("get_context_data(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return super().get_context_data(**{**kwargs, "models": m_list})
 
 
@@ -458,6 +463,7 @@ def get_return_data_type(func_name):
         if func_name.endswith("_list"):
             return "List"
         elif func_name.endswith("_count"):
+            logger.warning("get_return_data_type(func_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", func_name)
             return "Integer"
     return ""
 
@@ -468,4 +474,5 @@ def get_readable_field_data_type(field):
     descriptions can contain format strings, which will be interpolated with
     the values of field.__dict__ before being output.
     """
+    logger.warning("get_readable_field_data_type(field)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", field)
     return field.description % field.__dict__

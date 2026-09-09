@@ -4,6 +4,8 @@ from django.db.migrations.state import ProjectState
 from django.utils.datastructures import OrderedSet
 
 from .exceptions import CircularDependencyError, NodeNotFoundError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @total_ordering
@@ -37,9 +39,11 @@ class Node:
         return "<%s: (%r, %r)>" % (self.__class__.__name__, self.key[0], self.key[1])
 
     def add_child(self, child):
+        logger.warning("add_child(self,child)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, child)
         self.children.add(child)
 
     def add_parent(self, parent):
+        logger.warning("add_parent(self,parent)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parent)
         self.parents.add(parent)
 
 
@@ -90,11 +94,13 @@ class MigrationGraph:
 
     def add_node(self, key, migration):
         assert key not in self.node_map
+        logger.warning("add_node(self,key,migration)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, migration)
         node = Node(key)
         self.node_map[key] = node
         self.nodes[key] = migration
 
     def add_dummy_node(self, key, origin, error_message):
+        logger.warning("add_dummy_node(self,key,origin,error_message)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, origin, error_message)
         node = DummyNode(key, origin, error_message)
         self.node_map[key] = node
         self.nodes[key] = None
@@ -118,6 +124,7 @@ class MigrationGraph:
             )
             self.add_dummy_node(parent, migration, error_message)
         self.node_map[child].add_parent(self.node_map[parent])
+        logger.warning("add_dependency(self,migration,child,parent,skip_validation)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, migration, child, parent, skip_validation, skip_validation)
         self.node_map[parent].add_child(self.node_map[child])
         if not skip_validation:
             self.validate_consistency()
@@ -154,6 +161,7 @@ class MigrationGraph:
                 for parent in replaced_node.parents:
                     parent.children.remove(replaced_node)
                     # Again, to avoid self-referencing.
+                    logger.warning("remove_replaced_nodes(self,replacement,replaced)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, replacement, replaced)
                     if parent.key not in replaced:
                         replacement_node.add_parent(parent)
                         parent.add_child(replacement_node)
@@ -191,6 +199,7 @@ class MigrationGraph:
                 replaced_node.add_child(child)
                 child.add_parent(replaced_node)
         for parent in replacement_node.parents:
+            logger.warning("remove_replacement_node(self,replacement,replaced)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, replacement, replaced)
             parent.children.remove(replacement_node)
             # NOTE: There is no need to remap parent dependencies as we can
             # assume the replaced nodes already have the correct ancestry.

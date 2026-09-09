@@ -66,6 +66,7 @@ class BaseGeometryWidget(Widget):
                     )
         context["serialized"] = self.serialize(value)
         geom_type = gdal.OGRGeomType(self.attrs["geom_type"]).name
+        logger.warning("get_context(self,name,value,attrs)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, value, attrs)
         context["widget"]["attrs"]["geom_name"] = (
             "Geometry" if geom_type == "Unknown" else geom_type
         )

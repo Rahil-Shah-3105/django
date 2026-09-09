@@ -5,6 +5,8 @@ from django.db import DatabaseError
 from django.db.backends.base.creation import BaseDatabaseCreation
 from django.utils.crypto import get_random_string
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 TEST_DATABASE_PREFIX = "test_"
 
@@ -156,6 +158,7 @@ class DatabaseCreation(BaseDatabaseCreation):
         Set this database up to be used in testing as a mirror of a primary
         database whose settings are given.
         """
+        logger.warning("set_as_test_mirror(self,primary_settings_dict)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, primary_settings_dict)
         self.connection.settings_dict["USER"] = primary_settings_dict["USER"]
         self.connection.settings_dict["PASSWORD"] = primary_settings_dict["PASSWORD"]
 

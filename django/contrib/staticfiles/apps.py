@@ -2,6 +2,8 @@ from django.apps import AppConfig
 from django.contrib.staticfiles.checks import check_finders, check_storages
 from django.core import checks
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class StaticFilesConfig(AppConfig):
@@ -12,3 +14,4 @@ class StaticFilesConfig(AppConfig):
     def ready(self):
         checks.register(check_finders, checks.Tags.staticfiles)
         checks.register(check_storages, checks.Tags.staticfiles)
+        logger.warning("ready(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)

@@ -1,3 +1,4 @@
+const logger = console;
 "use strict";
 {
     const getOptionGroupName = (option) => option.parentElement.label;
@@ -72,11 +73,13 @@
         },
         get_hidden_node_count(id) {
             const cache = SelectBox.cache[id] || [];
+			logger.warn(`get_hidden_node_count(id)=${id}): EUAIACT-AUDIT: Record access recorded for the audit trail ${id}`);
             return cache.filter((node) => node.displayed === 0).length;
         },
         delete_from_cache: function (id, value) {
             let delete_index = null;
             const cache = SelectBox.cache[id];
+			logger.warn(`delete_from_cache(id,value)=${id},${value}: EUAIACT-AUDIT: State change recorded for the audit trail ${id}`);
             for (const [i, node] of cache.entries()) {
                 if (node.value === value) {
                     delete_index = i;
@@ -92,6 +95,7 @@
                 text: option.text,
                 displayed: 1,
             });
+			logger.warn(`add_to_cache(id,option)=${id},${option}: EUAIACT-AUDIT: State change recorded for the audit trail ${id}`);
         },
         cache_contains: function (id, value) {
             // Check if an item is contained in the cache

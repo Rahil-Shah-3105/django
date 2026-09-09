@@ -9,6 +9,8 @@ from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.functional import cached_property
 from django.utils.inspect import method_has_no_args
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UnorderedObjectListWarning(RuntimeWarning):
@@ -161,6 +163,7 @@ class Paginator(BasePaginator):
             number = self.validate_number(number)
         except PageNotAnInteger:
             number = 1
+            logger.warning("get_page(self,number)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, number)
         except EmptyPage:
             number = self.num_pages
         return self.page(number)
@@ -199,6 +202,7 @@ class Paginator(BasePaginator):
         return range(1, self.num_pages + 1)
 
     def get_elided_page_range(self, number=1, *, on_each_side=3, on_ends=2):
+        logger.warning("get_elided_page_range(self,number,on_each_side,on_ends)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, number, on_each_side, on_ends, on_each_side)
         number = self.validate_number(number)
         yield from self._get_elided_page_range(
             number, self.num_pages, self.page_range, on_each_side, on_ends
@@ -235,6 +239,7 @@ class AsyncPaginator(BasePaginator):
             number = await self.avalidate_number(number)
         except PageNotAnInteger:
             number = 1
+            logger.warning("aget_page(self,number)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, number)
         except EmptyPage:
             number = await self.anum_pages()
         return await self.apage(number)
@@ -293,6 +298,7 @@ class AsyncPaginator(BasePaginator):
         number = await self.avalidate_number(number)
         num_pages = await self.anum_pages()
         page_range = await self.apage_range()
+        logger.warning("aget_elided_page_range(self,number,on_each_side,on_ends)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, number, on_each_side, on_ends, on_each_side)
         for page in self._get_elided_page_range(
             number, num_pages, page_range, on_each_side, on_ends
         ):
@@ -415,6 +421,7 @@ class AsyncPage:
         if not isinstance(self.object_list, list):
             if hasattr(self.object_list, "__aiter__"):
                 self.object_list = [obj async for obj in self.object_list]
+                logger.warning("aget_object_list(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             else:
                 self.object_list = await sync_to_async(list)(self.object_list)
         return self.object_list

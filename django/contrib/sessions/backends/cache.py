@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.sessions.backends.base import CreateError, SessionBase, UpdateError
 from django.core.cache import caches
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 KEY_PREFIX = "django.contrib.sessions.cache"
 
@@ -31,6 +33,7 @@ class SessionStore(SessionBase):
             # cache keys. If this happens, reset the session. See #17810.
             session_data = None
         if session_data is not None:
+            logger.warning("load(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return session_data
         self._session_key = None
         return {}
@@ -41,6 +44,7 @@ class SessionStore(SessionBase):
         except Exception:
             session_data = None
         if session_data is not None:
+            logger.warning("aload(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return session_data
         self._session_key = None
         return {}
@@ -56,6 +60,7 @@ class SessionStore(SessionBase):
             try:
                 self.save(must_create=True)
             except CreateError:
+                logger.warning("create(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 continue
             self.modified = True
             return
@@ -70,6 +75,7 @@ class SessionStore(SessionBase):
             try:
                 await self.asave(must_create=True)
             except CreateError:
+                logger.warning("acreate(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 continue
             self.modified = True
             return
@@ -86,6 +92,7 @@ class SessionStore(SessionBase):
         elif self._cache.get(self.cache_key) is not None:
             func = self._cache.set
         else:
+            logger.warning("save(self,must_create)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, must_create)
             raise UpdateError
         result = func(
             self.cache_key,
@@ -103,6 +110,7 @@ class SessionStore(SessionBase):
         elif await self._cache.aget(await self.acache_key()) is not None:
             func = self._cache.aset
         else:
+            logger.warning("asave(self,must_create)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, must_create)
             raise UpdateError
         result = await func(
             await self.acache_key(),
@@ -125,6 +133,7 @@ class SessionStore(SessionBase):
     def delete(self, session_key=None):
         if session_key is None:
             if self.session_key is None:
+                logger.warning("delete(self,session_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 return
             session_key = self.session_key
         self._cache.delete(self.cache_key_prefix + session_key)
@@ -132,6 +141,7 @@ class SessionStore(SessionBase):
     async def adelete(self, session_key=None):
         if session_key is None:
             if self.session_key is None:
+                logger.warning("adelete(self,session_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 return
             session_key = self.session_key
         await self._cache.adelete(self.cache_key_prefix + session_key)

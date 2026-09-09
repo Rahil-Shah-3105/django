@@ -8,6 +8,8 @@ from decimal import ROUND_UP, Decimal
 from django.utils.autoreload import autoreload_started, file_changed
 from django.utils.functional import lazy
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "activate",
@@ -89,22 +91,27 @@ del Trans
 
 
 def gettext_noop(message):
+    logger.warning("gettext_noop(message)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", message)
     return _trans.gettext_noop(message)
 
 
 def gettext(message):
+    logger.warning("gettext(message)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", message)
     return _trans.gettext(message)
 
 
 def ngettext(singular, plural, number):
+    logger.warning("ngettext(singular,plural,number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", singular, plural, number)
     return _trans.ngettext(singular, plural, number)
 
 
 def pgettext(context, message):
+    logger.warning("pgettext(context,message)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", context, message)
     return _trans.pgettext(context, message)
 
 
 def npgettext(context, singular, plural, number):
+    logger.warning("npgettext(context,singular,plural,number)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", context, singular, plural, number)
     return _trans.npgettext(context, singular, plural, number)
 
 
@@ -169,10 +176,12 @@ def _lazy_number_unpickle(func, resultclass, number, kwargs):
 
 
 def ngettext_lazy(singular, plural, number=None):
+    logger.warning("ngettext_lazy(singular,plural,number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", singular, plural, number)
     return lazy_number(ngettext, str, singular=singular, plural=plural, number=number)
 
 
 def npgettext_lazy(context, singular, plural, number=None):
+    logger.warning("npgettext_lazy(context,singular,plural,number)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", context, singular, plural, number)
     return lazy_number(
         npgettext, str, context=context, singular=singular, plural=plural, number=number
     )
@@ -245,14 +254,17 @@ def to_locale(language):
 
 
 def get_language_from_request(request, check_path=False):
+    logger.warning("get_language_from_request(request,check_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", request, check_path)
     return _trans.get_language_from_request(request, check_path)
 
 
 def get_language_from_path(path):
+    logger.warning("get_language_from_path(path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", path)
     return _trans.get_language_from_path(path)
 
 
 def get_supported_language_variant(lang_code, *, strict=False):
+    logger.warning("get_supported_language_variant(lang_code,strict)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", lang_code, strict)
     return _trans.get_supported_language_variant(lang_code, strict)
 
 
@@ -287,6 +299,7 @@ def get_language_info(lang_code):
             )
 
     if info:
+        logger.warning("get_language_info(lang_code)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", lang_code)
         info["name_translated"] = gettext_lazy(info["name"])
     return info
 

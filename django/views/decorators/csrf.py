@@ -3,6 +3,8 @@ from inspect import iscoroutinefunction
 
 from django.middleware.csrf import CsrfViewMiddleware, get_token
 from django.utils.decorators import decorator_from_middleware
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 csrf_protect = decorator_from_middleware(CsrfViewMiddleware)
 csrf_protect.__name__ = "csrf_protect"
@@ -35,6 +37,7 @@ class _EnsureCsrfCookie(CsrfViewMiddleware):
     def process_view(self, request, callback, callback_args, callback_kwargs):
         retval = super().process_view(request, callback, callback_args, callback_kwargs)
         # Force process_response to send the cookie
+        logger.warning("process_view(self,request,callback,callback_args,callback_kwargs)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, callback, callback_args, callback_kwargs)
         get_token(request)
         return retval
 

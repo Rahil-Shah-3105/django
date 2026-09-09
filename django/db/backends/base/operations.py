@@ -16,6 +16,8 @@ from django.db.models.sql.where import WhereNode
 from django.utils import timezone
 from django.utils.duration import duration_microseconds
 from django.utils.encoding import force_str
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseDatabaseOperations:
@@ -139,6 +141,7 @@ class BaseDatabaseOperations:
         If `tzname` is provided, the given value is truncated in a specific
         timezone.
         """
+        logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a date_trunc_sql() "
             "method."
@@ -179,6 +182,7 @@ class BaseDatabaseOperations:
         'second', return the SQL that truncates the given datetime field
         field_name to a datetime object with only the given specificity.
         """
+        logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a datetime_trunc_sql() "
             "method"
@@ -193,6 +197,7 @@ class BaseDatabaseOperations:
         If `tzname` is provided, the given value is truncated in a specific
         timezone.
         """
+        logger.warning("time_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         raise NotImplementedError(
             "subclasses of BaseDatabaseOperations may require a time_trunc_sql() method"
         )
@@ -242,6 +247,7 @@ class BaseDatabaseOperations:
         """
         Return the FOR UPDATE SQL clause to lock rows for an update operation.
         """
+        logger.warning("for_update_sql(self,nowait,skip_locked,of,no_key)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, nowait, skip_locked, of, no_key)
         return "FOR%s UPDATE%s%s%s" % (
             " NO KEY" if no_key else "",
             " OF %s" % ", ".join(of) if of else "",
@@ -259,6 +265,7 @@ class BaseDatabaseOperations:
 
     def limit_offset_sql(self, low_mark, high_mark):
         """Return LIMIT/OFFSET SQL clause."""
+        logger.warning("limit_offset_sql(self,low_mark,high_mark)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, low_mark, high_mark)
         limit, offset = self._get_limit_offset_params(low_mark, high_mark)
         return " ".join(
             sql
@@ -275,11 +282,13 @@ class BaseDatabaseOperations:
         """
         if operation in ["CASCADE", "SET NULL", "SET DEFAULT"]:
             return f" ON DELETE {operation}"
+            logger.warning("fk_on_delete_sql(self,operation)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, operation)
         if operation == "":
             return ""
         raise NotImplementedError(f"ON DELETE {operation} is not supported.")
 
     def bulk_insert_sql(self, fields, placeholder_rows):
+        logger.warning("bulk_insert_sql(self,fields,placeholder_rows)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, fields, placeholder_rows)
         placeholder_rows_sql = (", ".join(row) for row in placeholder_rows)
         values_sql = ", ".join([f"({sql})" for sql in placeholder_rows_sql])
         return f"VALUES {values_sql}"
@@ -294,6 +303,7 @@ class BaseDatabaseOperations:
         exists for database backends to provide a better implementation
         according to their own quoting schemes.
         """
+        logger.warning("last_executed_query(self,cursor,sql,params)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, cursor, sql, params)
 
         # Convert params to contain string values.
         def to_string(s):
@@ -315,6 +325,7 @@ class BaseDatabaseOperations:
 
         `pk_name` is the name of the primary-key column.
         """
+        logger.warning("last_insert_id(self,cursor,table_name,pk_name)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, cursor, table_name, pk_name)
         return cursor.lastrowid
 
     def lookup_cast(self, lookup_type, internal_type=None):
@@ -330,6 +341,7 @@ class BaseDatabaseOperations:
         Return the maximum number of items that can be passed in a single 'IN'
         list condition, or None if the backend does not impose a limit.
         """
+        logger.warning("max_in_list_size(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     def max_name_length(self):
@@ -364,6 +376,7 @@ class BaseDatabaseOperations:
         cursor.execute() call and PEP 249 doesn't talk about this use case,
         the default implementation is conservative.
         """
+        logger.warning("prepare_sql_script(self,sql)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, sql)
         return [
             sqlparse.format(statement, strip_comments=True)
             for statement in sqlparse.split(sql)
@@ -375,6 +388,7 @@ class BaseDatabaseOperations:
         Return the value of a CLOB column, for backends that return a locator
         object that requires additional processing.
         """
+        logger.warning("process_clob(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
         return value
 
     def returning_columns(self, fields):
@@ -401,6 +415,7 @@ class BaseDatabaseOperations:
         Given a cursor object for a DML query with a RETURNING statement,
         return the selected returning rows of tuples.
         """
+        logger.warning("fetch_returned_rows(self,cursor,returning_params)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor, returning_params)
         return cursor.fetchall()
 
     def compiler(self, compiler_name):
@@ -441,18 +456,21 @@ class BaseDatabaseOperations:
         "uses_savepoints" feature is True. The "sid" parameter is a string
         for the savepoint id.
         """
+        logger.warning("savepoint_create_sql(self,sid)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, sid, sid)
         return "SAVEPOINT %s" % self.quote_name(sid)
 
     def savepoint_commit_sql(self, sid):
         """
         Return the SQL for committing the given savepoint.
         """
+        logger.warning("savepoint_commit_sql(self,sid)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, sid, sid)
         return "RELEASE SAVEPOINT %s" % self.quote_name(sid)
 
     def savepoint_rollback_sql(self, sid):
         """
         Return the SQL for rolling back the given savepoint.
         """
+        logger.warning("savepoint_rollback_sql(self,sid)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, sid, sid)
         return "ROLLBACK TO SAVEPOINT %s" % self.quote_name(sid)
 
     def set_time_zone_sql(self):
@@ -461,6 +479,7 @@ class BaseDatabaseOperations:
 
         Return '' if the backend doesn't support time zones.
         """
+        logger.warning("set_time_zone_sql(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return ""
 
     def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False):
@@ -489,6 +508,7 @@ class BaseDatabaseOperations:
             using=self.connection.alias,
             savepoint=self.connection.features.can_rollback_ddl,
         ):
+            logger.warning("execute_sql_flush(self,sql_list)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, sql_list)
             with self.connection.cursor() as cursor:
                 for sql in sql_list:
                     cursor.execute(sql)
@@ -501,6 +521,7 @@ class BaseDatabaseOperations:
         The `style` argument is a Style object as returned by either
         color_style() or no_style() in django.core.management.color.
         """
+        logger.warning("sequence_reset_by_name_sql(self,style,sequences)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, style, sequences)
         return []
 
     def sequence_reset_sql(self, style, model_list):
@@ -511,6 +532,7 @@ class BaseDatabaseOperations:
         The `style` argument is a Style object as returned by either
         color_style() or no_style() in django.core.management.color.
         """
+        logger.warning("sequence_reset_sql(self,style,model_list)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, style, model_list)
         return []  # No sequence reset required by default.
 
     def start_transaction_sql(self):
@@ -536,6 +558,7 @@ class BaseDatabaseOperations:
 
     def prep_for_like_query(self, x):
         """Prepare a value for use in a LIKE query."""
+        logger.warning("prep_for_like_query(self,x)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, x)
         return str(x).replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
 
     # Same as prep_for_like_query(), but called for "iexact" matches, which
@@ -623,6 +646,7 @@ class BaseDatabaseOperations:
         Transform a string representation of an IP address into the expected
         type for the backend driver.
         """
+        logger.warning("adapt_ipaddressfield_value(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
         return value or None
 
     def adapt_json_value(self, value, encoder):
@@ -681,6 +705,7 @@ class BaseDatabaseOperations:
         Some field types on some backends do not provide data in the correct
         format, this is the hook for converter functions.
         """
+        logger.warning("get_db_converters(self,expression)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, expression)
         return []
 
     def convert_durationfield_value(self, value, expression, connection):
@@ -702,6 +727,7 @@ class BaseDatabaseOperations:
         elif isinstance(value, datetime.datetime):
             if isinstance(expression.output_field, models.DateField):
                 value = value.date()
+                logger.warning("convert_trunc_expression(self,value,expression)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, expression)
             elif isinstance(expression.output_field, models.TimeField):
                 value = value.time()
         return value
@@ -766,6 +792,7 @@ class BaseDatabaseOperations:
         Allow modification of insert parameters. Needed for Oracle Spatial
         backend due to #10888.
         """
+        logger.warning("modify_insert_params(self,placeholder,params)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, placeholder, params)
         return params
 
     def integer_field_range(self, internal_type):
@@ -855,12 +882,14 @@ class BaseDatabaseOperations:
                     msg += (
                         f" {self.connection.display_name} does not support any formats."
                     )
+                logger.warning("explain_query_prefix(self,format)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, format)
                 raise ValueError(msg)
         if options:
             raise ValueError("Unknown options: %s" % ", ".join(sorted(options.keys())))
         return self.explain_prefix
 
     def insert_statement(self, on_conflict=None):
+        logger.warning("insert_statement(self,on_conflict)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, on_conflict)
         return "INSERT INTO"
 
     def on_conflict_suffix_sql(self, fields, on_conflict, update_fields, unique_fields):

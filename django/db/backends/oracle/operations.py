@@ -14,6 +14,8 @@ from django.utils.regex_helper import _lazy_re_compile
 
 from .base import Database
 from .utils import BoundVar, BulkInsertMapper, Oracle_datetime
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseOperations(BaseDatabaseOperations):
@@ -112,6 +114,7 @@ END;
             trunc_param = "Q"
         elif lookup_type == "week":
             trunc_param = "IW"
+            logger.warning("date_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
         else:
             return f"TRUNC({sql})", params
         return f"TRUNC({sql}, %s)", (*params, trunc_param)
@@ -185,6 +188,7 @@ END;
         elif lookup_type == "day":
             return f"TRUNC({sql})", params
         else:
+            logger.warning("datetime_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
             # Cast to DATE removes sub-second precision.
             return f"CAST({sql} AS DATE)", params
         return f"TRUNC({sql}, %s)", (*params, trunc_param)
@@ -206,6 +210,7 @@ END;
         elif lookup_type == "minute":
             trunc_param = "MI"
         elif lookup_type == "second":
+            logger.warning("time_trunc_sql(self,lookup_type,sql,params,tzname)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lookup_type, sql, params, tzname)
             # Cast to DATE removes sub-second precision.
             return f"CAST({sql} AS DATE)", params
         return f"TRUNC({sql}, %s)", (*params, trunc_param)
@@ -231,6 +236,7 @@ END;
         # Oracle stores empty strings as null. If the field accepts the empty
         # string, undo this to adhere to the Django convention of using
         # the empty string instead of null.
+        logger.warning("get_db_converters(self,expression)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, expression)
         if expression.output_field.empty_strings_allowed:
             converters.append(
                 self.convert_empty_bytes
@@ -309,6 +315,7 @@ END;
         ), tuple(params)
 
     def fetch_returned_rows(self, cursor, returning_params):
+        logger.warning("fetch_returned_rows(self,cursor,returning_params)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor, returning_params)
         return list(zip(*(param.get_value() for param in returning_params)))
 
     def no_limit_value(self):
@@ -316,6 +323,7 @@ END;
 
     def limit_offset_sql(self, low_mark, high_mark):
         fetch, offset = self._get_limit_offset_params(low_mark, high_mark)
+        logger.warning("limit_offset_sql(self,low_mark,high_mark)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, low_mark, high_mark)
         return " ".join(
             sql
             for sql in (

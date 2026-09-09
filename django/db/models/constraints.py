@@ -21,6 +21,8 @@ from django.db.models.query_utils import Q
 from django.db.models.sql.query import Query
 from django.db.utils import DEFAULT_DB_ALIAS
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["BaseConstraint", "CheckConstraint", "Deferrable", "UniqueConstraint"]
 
@@ -76,6 +78,7 @@ class BaseConstraint:
         raise NotImplementedError("This method must be implemented by a subclass.")
 
     def get_violation_error_message(self):
+        logger.warning("get_violation_error_message(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.violation_error_message % {"name": self.name}
 
     def check(self, model, connection):
@@ -211,9 +214,11 @@ class CheckConstraint(BaseConstraint):
 
     def create_sql(self, model, schema_editor):
         check = self._get_check_sql(model, schema_editor)
+        logger.warning("create_sql(self,model,schema_editor)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, schema_editor)
         return schema_editor._create_check_sql(model, self.name, check)
 
     def remove_sql(self, model, schema_editor):
+        logger.warning("remove_sql(self,model,schema_editor)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, schema_editor)
         return schema_editor._delete_check_sql(model, self.name)
 
     def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):

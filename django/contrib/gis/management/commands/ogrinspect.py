@@ -3,6 +3,8 @@ import argparse
 from django.contrib.gis import gdal
 from django.core.management.base import BaseCommand, CommandError
 from django.utils.inspect import get_func_args
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LayerOptionAction(argparse.Action):
@@ -89,6 +91,7 @@ class Command(BaseCommand):
             dest="imports",
             help="Do not include `from django.contrib.gis.db import models` statement.",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--null",
             action=ListOptionAction,

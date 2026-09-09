@@ -5,6 +5,8 @@ from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpResponseGone, HttpResponsePermanentRedirect
 from django.middleware import MiddlewareMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RedirectFallbackMiddleware(MiddlewareMixin):
@@ -44,6 +46,7 @@ class RedirectFallbackMiddleware(MiddlewareMixin):
         if r is not None:
             if r.new_path == "":
                 return self.response_gone_class()
+            logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
             return self.response_redirect_class(r.new_path)
 
         # No redirect was found. Return the response.

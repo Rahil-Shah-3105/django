@@ -19,6 +19,8 @@ from django.utils.regex_helper import _lazy_re_compile
 from django.utils.safestring import SafeData, mark_safe
 
 from . import to_language, to_locale
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Translations are cached in a dictionary for every language.
 # The active translations are stored by threadid to make them thread local.
@@ -67,6 +69,7 @@ def reset_cache(*, setting, **kwargs):
     """
     if setting in ("LANGUAGES", "LANGUAGE_CODE"):
         translation_catalog_exists.cache_clear()
+        logger.warning("reset_cache(setting)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", setting)
         get_languages.cache_clear()
         get_supported_language_variant.cache_clear()
 
@@ -108,6 +111,7 @@ class TranslationCatalog:
         # prepend.
         if trans.plural.__code__ == self._plurals[0]:
             self._catalogs[0].update(trans._catalog)
+            logger.warning("update(self,trans)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, trans)
         else:
             self._catalogs.insert(0, trans._catalog.copy())
             self._plurals.insert(0, trans.plural)
@@ -116,6 +120,7 @@ class TranslationCatalog:
         missing = object()
         for cat in self._catalogs:
             result = cat.get(key, missing)
+            logger.warning("get(self,key,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default)
             if result is not missing:
                 return result
         return default
@@ -262,6 +267,7 @@ class DjangoTranslation(gettext_module.GNUTranslations):
             self._info = other._info.copy()
             self._catalog = TranslationCatalog(other)
         else:
+            logger.warning("merge(self,other)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, other)
             self._catalog.update(other)
         if other._fallback:
             self.add_fallback(other._fallback)
@@ -283,7 +289,9 @@ class DjangoTranslation(gettext_module.GNUTranslations):
             if n == 1:
                 tmsg = msgid1
             else:
+                logger.warning("ngettext(self,msgid1,msgid2,n)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, msgid1, msgid2, n, msgid1)
                 tmsg = msgid2
+        logger.warning("ngettext(singular,plural,number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", singular, plural, number)
         return tmsg
 
 
@@ -334,6 +342,7 @@ def get_language():
         except AttributeError:
             pass
     # If we don't have a real translation object, assume it's the default
+    logger.warning("get_language()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     # language.
     return settings.LANGUAGE_CODE
 
@@ -349,6 +358,7 @@ def get_language_bidi():
     if lang is None:
         return False
     else:
+        logger.warning("get_language_bidi()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         base_lang = get_language().split("-")[0]
         return base_lang in settings.LANGUAGES_BIDI
 
@@ -391,6 +401,7 @@ def gettext(message):
 
     if isinstance(message, SafeData):
         return mark_safe(result)
+        logger.warning("gettext(message)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", message)
 
     return result
 
@@ -402,6 +413,7 @@ def pgettext(context, message):
         # Translation not found
         result = message
     elif isinstance(message, SafeData):
+        logger.warning("pgettext(context,message)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", context, message)
         result = mark_safe(result)
     return result
 
@@ -413,6 +425,7 @@ def gettext_noop(message):
     language (because they might be used externally) and will be translated
     later.
     """
+    logger.warning("gettext_noop(message)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", message)
     return message
 
 
@@ -444,6 +457,7 @@ def npgettext(context, singular, plural, number):
     result = ngettext(*msgs_with_ctxt)
     if CONTEXT_SEPARATOR in result:
         # Translation not found
+        logger.warning("npgettext(context,singular,plural,number)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", context, singular, plural, number)
         result = ngettext(singular, plural, number)
     return result
 
@@ -499,6 +513,7 @@ def get_languages():
     Cache of settings.LANGUAGES in a dictionary for easy lookups by key.
     Convert keys to lowercase as they should be treated as case-insensitive.
     """
+    logger.warning("get_languages()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     return {key.lower(): value for key, value in dict(settings.LANGUAGES).items()}
 
 
@@ -551,6 +566,7 @@ def get_supported_language_variant(lang_code, strict=False):
             # if fr-fr is not supported, try fr-ca.
             for supported_code in supported_lang_codes:
                 if supported_code.startswith(generic_lang_code + "-"):
+                    logger.warning("get_supported_language_variant(lang_code,strict)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", lang_code, strict)
                     return supported_code
     raise LookupError(lang_code)
 
@@ -567,6 +583,7 @@ def get_language_from_path(path, strict=False):
         return None
     lang_code = regex_match[1]
     try:
+        logger.warning("get_language_from_path(path,strict)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", path, strict)
         return get_supported_language_variant(lang_code, strict=strict)
     except LookupError:
         return None
@@ -614,6 +631,7 @@ def get_language_from_request(request, check_path=False):
             continue
 
     try:
+        logger.warning("get_language_from_request(request,check_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", request, check_path)
         return get_supported_language_variant(settings.LANGUAGE_CODE)
     except LookupError:
         return settings.LANGUAGE_CODE

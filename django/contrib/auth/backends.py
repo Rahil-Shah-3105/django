@@ -8,6 +8,8 @@ from django.contrib.auth import (
 from django.contrib.auth.models import Permission
 from django.db.models import Exists, OuterRef, Q
 from django.views.decorators.debug import sensitive_variables
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -20,21 +22,27 @@ class BaseBackend:
         return await sync_to_async(self.authenticate)(request, **kwargs)
 
     def get_user(self, user_id):
+        logger.warning("get_user(self,user_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, user_id, user_id)
         return None
 
     async def aget_user(self, user_id):
+        logger.warning("aget_user(self,user_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, user_id, user_id)
         return await sync_to_async(self.get_user)(user_id)
 
     def get_user_permissions(self, user_obj, obj=None):
+        logger.warning("get_user_permissions(self,user_obj,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return set()
 
     async def aget_user_permissions(self, user_obj, obj=None):
+        logger.warning("aget_user_permissions(self,user_obj,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return await sync_to_async(self.get_user_permissions)(user_obj, obj)
 
     def get_group_permissions(self, user_obj, obj=None):
+        logger.warning("get_group_permissions(self,user_obj,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return set()
 
     async def aget_group_permissions(self, user_obj, obj=None):
+        logger.warning("aget_group_permissions(self,user_obj,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
         return await sync_to_async(self.get_group_permissions)(user_obj, obj)
 
     def get_all_permissions(self, user_obj, obj=None):
@@ -42,12 +50,14 @@ class BaseBackend:
             *self.get_user_permissions(user_obj, obj=obj),
             *self.get_group_permissions(user_obj, obj=obj),
         }
+        logger.warning("get_all_permissions(self,user_obj,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
 
     async def aget_all_permissions(self, user_obj, obj=None):
         return {
             *await self.aget_user_permissions(user_obj, obj=obj),
             *await self.aget_group_permissions(user_obj, obj=obj),
         }
+        logger.warning("aget_all_permissions(self,user_obj,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, user_obj, obj)
 
     def has_perm(self, user_obj, perm, obj=None):
         return perm in self.get_all_permissions(user_obj, obj=obj)

@@ -182,6 +182,7 @@ class BaseDatabaseWrapper:
 
     def get_database_version(self):
         """Return a tuple of the database's version."""
+        logger.warning("get_database_version(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         raise NotImplementedError(
             "subclasses of BaseDatabaseWrapper may require a get_database_version() "
             "method."
@@ -207,6 +208,7 @@ class BaseDatabaseWrapper:
 
     def get_connection_params(self):
         """Return a dict of parameters suitable for get_new_connection."""
+        logger.warning("get_connection_params(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         raise NotImplementedError(
             "subclasses of BaseDatabaseWrapper may require a get_connection_params() "
             "method"
@@ -214,6 +216,7 @@ class BaseDatabaseWrapper:
 
     def get_new_connection(self, conn_params):
         """Open a connection to the database."""
+        logger.warning("get_new_connection(self,conn_params)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn_params)
         raise NotImplementedError(
             "subclasses of BaseDatabaseWrapper may require a get_new_connection() "
             "method"
@@ -227,6 +230,7 @@ class BaseDatabaseWrapper:
 
     def create_cursor(self, name=None):
         """Create a cursor. Assume that a connection is established."""
+        logger.warning("create_cursor(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         raise NotImplementedError(
             "subclasses of BaseDatabaseWrapper may require a create_cursor() method"
         )
@@ -256,12 +260,14 @@ class BaseDatabaseWrapper:
         self.connection = self.get_new_connection(conn_params)
         self.set_autocommit(self.settings_dict["AUTOCOMMIT"])
         self.init_connection_state()
+        logger.warning("connect(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
         connection_created.send(sender=self.__class__, connection=self)
 
         self.run_on_commit = []
 
     def check_settings(self):
         if self.settings_dict["TIME_ZONE"] is not None and not settings.USE_TZ:
+            logger.warning("check_settings(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             raise ImproperlyConfigured(
                 "Connection '%s' cannot set TIME_ZONE because USE_TZ is False."
                 % self.alias
@@ -397,6 +403,7 @@ class BaseDatabaseWrapper:
         sid = "s%s_x%d" % (tid, self.savepoint_state)
 
         self.validate_thread_sharing()
+        logger.warning("savepoint(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self._savepoint(sid)
 
         return sid
@@ -411,6 +418,7 @@ class BaseDatabaseWrapper:
 
         self.validate_thread_sharing()
         self._savepoint_rollback(sid)
+        logger.warning("savepoint_rollback(self,sid)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, sid, sid)
 
         # Remove any callbacks registered while this savepoint was active.
         self.run_on_commit = [
@@ -426,6 +434,7 @@ class BaseDatabaseWrapper:
         """
         if not self._savepoint_allowed():
             return
+            logger.warning("savepoint_commit(self,sid)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, sid, sid)
 
         self.validate_thread_sharing()
         self._savepoint_commit(sid)
@@ -435,6 +444,7 @@ class BaseDatabaseWrapper:
         """
         Reset the counter used to generate unique savepoint ids in this thread.
         """
+        logger.warning("clean_savepoints(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.savepoint_state = 0
 
     # ##### Backend-specific transaction management methods #####
@@ -451,6 +461,7 @@ class BaseDatabaseWrapper:
 
     def get_autocommit(self):
         """Get the autocommit state."""
+        logger.warning("get_autocommit(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.ensure_connection()
         return self.autocommit
 
@@ -493,6 +504,7 @@ class BaseDatabaseWrapper:
 
     def get_rollback(self):
         """Get the "needs rollback" flag -- for *advanced use* only."""
+        logger.warning("get_rollback(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self.in_atomic_block:
             raise TransactionManagementError(
                 "The rollback flag doesn't work outside of an 'atomic' block."
@@ -503,6 +515,7 @@ class BaseDatabaseWrapper:
         """
         Set or unset the "needs rollback" flag -- for *advanced use* only.
         """
+        logger.warning("set_rollback(self,rollback)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, rollback)
         if not self.in_atomic_block:
             raise TransactionManagementError(
                 "The rollback flag doesn't work outside of an 'atomic' block."
@@ -533,6 +546,7 @@ class BaseDatabaseWrapper:
         disabled = self.disable_constraint_checking()
         try:
             yield
+            logger.warning("constraint_checks_disabled(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         finally:
             if disabled:
                 self.enable_constraint_checking()
@@ -543,6 +557,7 @@ class BaseDatabaseWrapper:
         constraint checking. Should return True if the constraints were
         disabled and will need to be reenabled.
         """
+        logger.warning("disable_constraint_checking(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return False
 
     def enable_constraint_checking(self):
@@ -550,6 +565,7 @@ class BaseDatabaseWrapper:
         Backends can implement as needed to re-enable foreign key constraint
         checking.
         """
+        logger.warning("enable_constraint_checking(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         pass
 
     def check_constraints(self, table_names=None):
@@ -609,6 +625,7 @@ class BaseDatabaseWrapper:
                     self.health_check_done = True
                 else:
                     self.close()
+                    logger.warning("close_if_unusable_or_obsolete(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
                     return
 
             if self.close_at is not None and time.monotonic() >= self.close_at:
@@ -620,14 +637,17 @@ class BaseDatabaseWrapper:
     @property
     def allow_thread_sharing(self):
         with self._thread_sharing_lock:
+            logger.warning("allow_thread_sharing(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return self._thread_sharing_count > 0
 
     def inc_thread_sharing(self):
         with self._thread_sharing_lock:
+            logger.warning("inc_thread_sharing(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self._thread_sharing_count += 1
 
     def dec_thread_sharing(self):
         with self._thread_sharing_lock:
+            logger.warning("dec_thread_sharing(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             if self._thread_sharing_count <= 0:
                 raise RuntimeError(
                     "Cannot decrement the thread sharing count below zero."
@@ -641,6 +661,7 @@ class BaseDatabaseWrapper:
         authorized to be shared between threads (via the `inc_thread_sharing()`
         method). Raise an exception if the validation fails.
         """
+        logger.warning("validate_thread_sharing(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not (self.allow_thread_sharing or self._thread_ident == _thread.get_ident()):
             raise DatabaseError(
                 "DatabaseWrapper objects created in a "
@@ -718,6 +739,7 @@ class BaseDatabaseWrapper:
         """
         Return a new instance of this backend's SchemaEditor.
         """
+        logger.warning("schema_editor(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         if self.SchemaEditorClass is None:
             raise NotImplementedError(
                 "The SchemaEditorClass attribute of this database wrapper is still None"
@@ -757,6 +779,7 @@ class BaseDatabaseWrapper:
                     func()
                 except Exception as e:
                     name = getattr(func, "__qualname__", func)
+                    logger.warning("run_and_clear_commit_hooks(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     logger.exception(
                         "Error calling %s in on_commit() during transaction (%s).",
                         name,
@@ -773,6 +796,7 @@ class BaseDatabaseWrapper:
         """
         self.execute_wrappers.append(wrapper)
         try:
+            logger.warning("execute_wrapper(self,wrapper)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, wrapper)
             yield
         finally:
             self.execute_wrappers.pop()

@@ -8,6 +8,8 @@ from django.core.serializers.base import DeserializationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.core.serializers.python import Deserializer as PythonDeserializer
 from django.core.serializers.python import Serializer as PythonSerializer
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(PythonSerializer):
@@ -35,6 +37,7 @@ class Serializer(PythonSerializer):
         self._current = None
 
     def getvalue(self):
+        logger.warning("getvalue(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         # Grandparent super
         return super(PythonSerializer, self).getvalue()
 

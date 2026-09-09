@@ -6,6 +6,8 @@ from collections import OrderedDict
 from threading import Lock
 
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Global in-memory store of cache data. Keyed by name, to provide
 # multiple named local memory caches.
@@ -28,6 +30,7 @@ class LocMemCache(BaseCache):
         pickled = pickle.dumps(value, self.pickle_protocol)
         with self._lock:
             if self._has_expired(key):
+                logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
                 self._set(key, pickled, timeout)
                 return True
             return False
@@ -37,6 +40,7 @@ class LocMemCache(BaseCache):
         with self._lock:
             if self._has_expired(key):
                 self._delete(key)
+                logger.warning("get(self,key,default,version)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default, version)
                 return default
             pickled = self._cache[key]
             self._cache.move_to_end(key, last=False)
@@ -51,6 +55,7 @@ class LocMemCache(BaseCache):
 
     def set(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         pickled = pickle.dumps(value, self.pickle_protocol)
         with self._lock:
             self._set(key, pickled, timeout)
@@ -108,6 +113,7 @@ class LocMemCache(BaseCache):
         return True
 
     def delete(self, key, version=None):
+        logger.warning("delete(self,key,version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, version)
         key = self.make_and_validate_key(key, version=version)
         with self._lock:
             return self._delete(key)

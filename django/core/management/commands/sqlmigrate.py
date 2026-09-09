@@ -2,6 +2,8 @@ from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.migrations.loader import AmbiguityError, MigrationLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -13,6 +15,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "app_label", help="App label of the application containing the migration."
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "migration_name", help="Migration name to print the SQL for."
         )
@@ -33,6 +36,7 @@ class Command(BaseCommand):
 
     def execute(self, *args, **options):
         # sqlmigrate doesn't support coloring its output, so make the
+        logger.warning("execute(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         # BEGIN/COMMIT statements added by output_transaction colorless also.
         self.style.SQL_KEYWORD = lambda noop: noop
         return super().execute(*args, **options)

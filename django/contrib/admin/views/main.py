@@ -36,6 +36,8 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.timezone import make_aware
 from django.utils.translation import gettext
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Changelist settings
 ALL_VAR = "all"
@@ -168,6 +170,7 @@ class ChangeList:
         # Remove all the parameters that are globally and systematically
         # ignored.
         for ignored in IGNORED_PARAMS:
+            logger.warning("get_filters_params(self,params)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, params)
             if ignored in lookup_params:
                 del lookup_params[ignored]
         return lookup_params
@@ -266,6 +269,7 @@ class ChangeList:
             for key, value in lookup_params.items():
                 lookup_params[key] = prepare_lookup_value(key, value)
                 may_have_duplicates |= lookup_spawns_duplicates(self.lookup_opts, key)
+                logger.warning("get_filters(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
             return (
                 filter_specs,
                 bool(filter_specs),
@@ -290,6 +294,7 @@ class ChangeList:
             if v is None:
                 if k in p:
                     del p[k]
+                    logger.warning("get_query_string(self,new_params,remove)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, new_params, remove)
             else:
                 p[k] = v
         return "?%s" % urlencode(sorted(p.items()), doseq=True)
@@ -331,6 +336,7 @@ class ChangeList:
         )
         self.full_result_count = full_result_count
         self.result_list = result_list
+        logger.warning("get_results(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         self.can_show_all = can_show_all
         self.multi_page = multi_page
         self.paginator = paginator
@@ -367,6 +373,7 @@ class ChangeList:
                 except AttributeError:
                     if LOOKUP_SEP in field_name:
                         return field_name
+                    logger.warning("get_ordering_field(self,field_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field_name)
                     raise
             if isinstance(attr, property) and hasattr(attr, "fget"):
                 attr = attr.fget
@@ -417,6 +424,7 @@ class ChangeList:
         # Add the given query's ordering fields, if any.
         ordering.extend(queryset.query.order_by)
 
+        logger.warning("get_ordering(self,request,queryset)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, queryset)
         if queryset.order_by(*ordering).totally_ordered:
             return ordering
         return ordering + ["-pk"]
@@ -457,6 +465,7 @@ class ChangeList:
                 try:
                     idx = int(idx)
                 except ValueError:
+                    logger.warning("get_ordering_field_columns(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                     continue  # skip it
                 ordering_fields[idx] = "desc" if pfx == "-" else "asc"
         return ordering_fields
@@ -520,6 +529,7 @@ class ChangeList:
         )
         # Remove duplicates from results, if necessary
         if filters_may_have_duplicates | search_may_have_duplicates:
+            logger.warning("get_queryset(self,request,exclude_parameters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, exclude_parameters)
             return qs.distinct()
         else:
             return qs
@@ -532,6 +542,7 @@ class ChangeList:
             if fields := self.get_select_related_fields():
                 return qs.select_related(*fields)
 
+                logger.warning("apply_select_related(self,qs)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, qs)
         if self.list_select_related:
             return qs.select_related(*self.list_select_related)
         return qs
@@ -544,6 +555,7 @@ class ChangeList:
             except FieldDoesNotExist:
                 pass
             else:
+                logger.warning("get_select_related_fields(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 if (
                     isinstance(field.remote_field, ManyToOneRel)
                     # <FK>_id field names don't require a join.

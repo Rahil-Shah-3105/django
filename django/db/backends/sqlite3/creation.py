@@ -7,6 +7,8 @@ from pathlib import Path
 
 from django.db import NotSupportedError
 from django.db.backends.base.creation import BaseDatabaseCreation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseCreation(BaseDatabaseCreation):
@@ -62,6 +64,7 @@ class DatabaseCreation(BaseDatabaseCreation):
         start_method = multiprocessing.get_start_method()
         if start_method == "fork":
             return orig_settings_dict
+            logger.warning("get_test_db_clone_settings(self,suffix)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, suffix)
         if start_method in {"forkserver", "spawn"}:
             return {
                 **orig_settings_dict,
@@ -153,6 +156,7 @@ class DatabaseCreation(BaseDatabaseCreation):
             self.connection.settings_dict.update(settings_dict)
             self.connection.settings_dict["NAME"] = connection_str
             # Re-open connection to in-memory database before closing copy
+            logger.warning("setup_worker_connection(self,_worker_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, _worker_id, _worker_id)
             # connection.
             self.connection.connect()
             target_db.close()

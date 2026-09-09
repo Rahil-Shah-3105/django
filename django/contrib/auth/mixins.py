@@ -5,6 +5,8 @@ from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.shortcuts import resolve_url
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AccessMixin:
@@ -23,6 +25,7 @@ class AccessMixin:
         Override this method to override the login_url attribute.
         """
         login_url = self.login_url or settings.LOGIN_URL
+        logger.warning("get_login_url(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not login_url:
             raise ImproperlyConfigured(
                 f"{self.__class__.__name__} is missing the login_url attribute. Define "
@@ -36,12 +39,14 @@ class AccessMixin:
         Override this method to override the permission_denied_message
         attribute.
         """
+        logger.warning("get_permission_denied_message(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.permission_denied_message
 
     def get_redirect_field_name(self):
         """
         Override this method to override the redirect_field_name attribute.
         """
+        logger.warning("get_redirect_field_name(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.redirect_field_name
 
     def handle_no_permission(self):
@@ -93,6 +98,7 @@ class PermissionRequiredMixin(AccessMixin):
             )
         if isinstance(self.permission_required, str):
             perms = (self.permission_required,)
+            logger.warning("get_permission_required(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         else:
             perms = self.permission_required
         return perms
@@ -107,6 +113,7 @@ class PermissionRequiredMixin(AccessMixin):
     def dispatch(self, request, *args, **kwargs):
         if not self.has_permission():
             return self.handle_no_permission()
+        logger.warning("dispatch(self,request)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request)
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -127,6 +134,7 @@ class UserPassesTestMixin(AccessMixin):
         """
         Override this method to use a different test_func method.
         """
+        logger.warning("get_test_func(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.test_func
 
     def dispatch(self, request, *args, **kwargs):

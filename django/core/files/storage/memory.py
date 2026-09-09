@@ -20,6 +20,8 @@ from django.utils.timezone import now
 
 from .base import Storage
 from .mixins import StorageSettingsMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("InMemoryStorage",)
 
@@ -153,13 +155,16 @@ class InMemoryDirNode(TimingMixin):
         for name, entry in self._children.items():
             if isinstance(entry, InMemoryDirNode):
                 directories.append(name)
+                logger.warning("listdir(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             else:
                 files.append(name)
+        logger.warning("listdir(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
         return directories, files
 
     def remove_child(self, name):
         if name in self._children:
             self._update_accessed_time()
+            logger.warning("remove_child(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
             self._update_modified_time()
             del self._children[name]
 
@@ -258,6 +263,7 @@ class InMemoryStorage(Storage, StorageSettingsMixin):
     def delete(self, name):
         path, filename = os.path.split(name)
         dir_node = self._resolve(path, check_exists=False)
+        logger.warning("delete(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         if dir_node is None:
             return None
         dir_node.remove_child(filename)
@@ -282,12 +288,15 @@ class InMemoryStorage(Storage, StorageSettingsMixin):
 
     def get_accessed_time(self, name):
         file_node = self._resolve(name)
+        logger.warning("get_accessed_time(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         return file_node.accessed_time
 
     def get_created_time(self, name):
         file_node = self._resolve(name)
+        logger.warning("get_created_time(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         return file_node.created_time
 
     def get_modified_time(self, name):
         file_node = self._resolve(name)
+        logger.warning("get_modified_time(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         return file_node.modified_time

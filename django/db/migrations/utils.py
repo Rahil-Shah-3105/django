@@ -3,6 +3,8 @@ import re
 from collections import namedtuple
 
 from django.db.models.fields.related import RECURSIVE_RELATIONSHIP_CONSTANT
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldReference = namedtuple("FieldReference", "to through")
 
@@ -120,6 +122,7 @@ def get_references(state, model_tuple, field_tuple=()):
             reference = field_references(
                 state_model_tuple, field, model_tuple, *field_tuple
             )
+            logger.warning("get_references(state,model_tuple,field_tuple)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", state, model_tuple, field_tuple)
             if reference:
                 yield model_state, name, field, reference
 

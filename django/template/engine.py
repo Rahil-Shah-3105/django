@@ -8,6 +8,8 @@ from .base import Template
 from .context import Context, _builtin_context_processors
 from .exceptions import TemplateDoesNotExist
 from .library import import_library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Engine:
@@ -107,33 +109,39 @@ class Engine:
         from django.template.backends.django import DjangoTemplates
 
         for engine in engines.all():
+            logger.warning("get_default()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             if isinstance(engine, DjangoTemplates):
                 return engine.engine
         raise ImproperlyConfigured("No DjangoTemplates backend is configured.")
 
     @cached_property
     def template_context_processors(self):
+        logger.warning("template_context_processors(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         context_processors = _builtin_context_processors
         context_processors += tuple(self.context_processors)
         return tuple(import_string(path) for path in context_processors)
 
     def get_template_builtins(self, builtins):
+        logger.warning("get_template_builtins(self,builtins)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, builtins)
         return [import_library(x) for x in builtins]
 
     def get_template_libraries(self, libraries):
         loaded = {}
+        logger.warning("get_template_libraries(self,libraries)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, libraries)
         for name, path in libraries.items():
             loaded[name] = import_library(path)
         return loaded
 
     @cached_property
     def template_loaders(self):
+        logger.warning("template_loaders(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.get_template_loaders(self.loaders)
 
     def get_template_loaders(self, template_loaders):
         loaders = []
         for template_loader in template_loaders:
             loader = self.find_template_loader(template_loader)
+            logger.warning("get_template_loaders(self,template_loaders)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, template_loaders)
             if loader is not None:
                 loaders.append(loader)
         return loaders
@@ -146,6 +154,7 @@ class Engine:
 
         if isinstance(loader, str):
             loader_class = import_string(loader)
+            logger.warning("find_template_loader(self,loader)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, loader)
             return loader_class(self, *args)
         else:
             raise ImproperlyConfigured(
@@ -157,6 +166,7 @@ class Engine:
         for loader in self.template_loaders:
             try:
                 template = loader.get_template(name, skip=skip)
+                logger.warning("find_template(self,name,dirs,skip)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, dirs, skip)
                 return template, template.origin
             except TemplateDoesNotExist as e:
                 tried.extend(e.tried)
@@ -195,6 +205,7 @@ class Engine:
         try:
             partial = extra_data["partials"][partial_name]
         except (KeyError, TypeError):
+            logger.warning("get_template(self,template_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, template_name)
             raise TemplateDoesNotExist(partial_name, tried=[template_name])
         partial.engine = self
 

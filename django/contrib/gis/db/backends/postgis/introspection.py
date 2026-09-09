@@ -1,5 +1,7 @@
 from django.contrib.gis.gdal import OGRGeomType
 from django.db.backends.postgresql.introspection import DatabaseIntrospection
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PostGISIntrospection(DatabaseIntrospection):
@@ -27,6 +29,7 @@ class PostGISIntrospection(DatabaseIntrospection):
                     "FROM pg_type "
                     "WHERE typname IN ('geometry', 'geography')"
                 )
+                logger.warning("get_field_type(self,data_type,description)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, data_type, description)
                 self.postgis_oid_lookup = dict(cursor.fetchall())
             self.data_types_reverse.update(
                 (oid, "GeometryField") for oid in self.postgis_oid_lookup
@@ -68,6 +71,7 @@ class PostGISIntrospection(DatabaseIntrospection):
                 field_params["geography"] = True
             if srid != 4326:
                 field_params["srid"] = srid
+                logger.warning("get_geometry_type(self,table_name,description)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table_name, description)
             if dim != 2:
                 field_params["dim"] = dim
         return field_type, field_params

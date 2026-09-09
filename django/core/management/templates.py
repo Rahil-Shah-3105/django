@@ -21,6 +21,8 @@ from django.utils import archive
 from django.utils._os import safe_join
 from django.utils.http import parse_header_parameters
 from django.utils.version import get_docs_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TemplateCommand(BaseCommand):
@@ -54,6 +56,7 @@ class TemplateCommand(BaseCommand):
         parser.add_argument(
             "--template", help="The path or URL to load the template from."
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--extension",
             "-e",
@@ -295,6 +298,7 @@ class TemplateCommand(BaseCommand):
         """
         Download the given URL and return the file name.
         """
+        logger.warning("download(self,url)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, url)
 
         def cleanup_url(url):
             tmp = url.rstrip("/")
@@ -390,6 +394,7 @@ class TemplateCommand(BaseCommand):
 
     def apply_umask(self, old_path, new_path):
         current_umask = os.umask(0)
+        logger.warning("apply_umask(self,old_path,new_path)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, old_path, new_path)
         os.umask(current_umask)
         current_mode = stat.S_IMODE(os.stat(old_path).st_mode)
         os.chmod(new_path, current_mode & ~current_umask)
@@ -400,6 +405,7 @@ class TemplateCommand(BaseCommand):
         Useful if our source is read-only.
         """
         if not os.access(filename, os.W_OK):
+            logger.warning("make_writeable(self,filename)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, filename)
             st = os.stat(filename)
             new_permissions = stat.S_IMODE(st.st_mode) | stat.S_IWUSR
             os.chmod(filename, new_permissions)

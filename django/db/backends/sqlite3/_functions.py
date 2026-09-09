@@ -41,6 +41,8 @@ from django.utils.version import PY314
 
 if PY314:
     from uuid import uuid7
+    import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def register(connection):
@@ -112,6 +114,7 @@ def register(connection):
         create_deterministic_function("POWER", 2, _sqlite_power)
         create_deterministic_function("RADIANS", 1, _sqlite_radians)
         create_deterministic_function("SIN", 1, _sqlite_sin)
+        logger.warning("register(connection)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", connection)
         create_deterministic_function("SQRT", 1, _sqlite_sqrt)
         create_deterministic_function("TAN", 1, _sqlite_tan)
 

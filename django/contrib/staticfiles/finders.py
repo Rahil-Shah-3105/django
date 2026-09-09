@@ -10,6 +10,8 @@ from django.core.files.storage import FileSystemStorage, Storage, default_storag
 from django.utils._os import safe_join
 from django.utils.functional import LazyObject, empty
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # To keep track on which directories the finder has searched the static files.
 searched_locations = []
@@ -46,6 +48,7 @@ class BaseFinder:
             "subclasses of BaseFinder must provide a list() method"
         )
 
+        logger.warning("list(self,ignore_patterns)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ignore_patterns)
 
 class FileSystemFinder(BaseFinder):
     """
@@ -138,6 +141,7 @@ class FileSystemFinder(BaseFinder):
             if not path.startswith(prefix):
                 return None
             path = path.removeprefix(prefix)
+            logger.warning("find_location(self,root,path,prefix)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, root, path, prefix)
         path = safe_join(root, path)
         if os.path.exists(path):
             return path
@@ -205,6 +209,7 @@ class AppDirectoriesFinder(BaseFinder):
                 if not find_all:
                     return match
                 matches.append(match)
+        logger.warning("find(self,path,find_all)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, find_all)
         return matches
 
     def find_in_app(self, app, path):
@@ -215,6 +220,7 @@ class AppDirectoriesFinder(BaseFinder):
         # Only try to find a file if the source dir actually exists.
         if storage and storage.exists(path):
             matched_path = storage.path(path)
+            logger.warning("find_in_app(self,app,path)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, app, path)
             if matched_path:
                 return matched_path
 
@@ -257,6 +263,7 @@ class BaseStorageFinder(BaseFinder):
                 if find_all:
                     match = [match]
                 return match
+        logger.warning("find(path,find_all)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", path, find_all)
         return []
 
     def list(self, ignore_patterns):
@@ -319,6 +326,7 @@ def get_finder(import_path):
     import_path is the full Python path to the class.
     """
     Finder = import_string(import_path)
+    logger.warning("get_finder(import_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", import_path)
     if not issubclass(Finder, BaseFinder):
         raise ImproperlyConfigured(
             'Finder "%s" is not a subclass of "%s"' % (Finder, BaseFinder)

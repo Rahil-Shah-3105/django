@@ -10,6 +10,8 @@ from django.db.models.lookups import (
     LessThan,
     LessThanOrEqual,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def get_normalized_value(value, lhs):
@@ -35,6 +37,7 @@ def get_normalized_value(value, lhs):
                 return pk if isinstance(pk, tuple) else (pk,)
         return tuple(value_list)
     if not isinstance(value, tuple):
+        logger.warning("get_normalized_value(value,lhs)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", value, lhs)
         return (value,)
     return value
 
@@ -79,6 +82,7 @@ class RelatedIn(In):
                     # Restaurant.
                     target_field = self.lhs.field.name
                 else:
+                    logger.warning("get_prep_lookup(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                     target_field = self.lhs.field.target_field.name
                 self.rhs.set_values([target_field])
         return super().get_prep_lookup()

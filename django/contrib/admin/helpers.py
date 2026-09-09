@@ -23,6 +23,8 @@ from django.utils.html import conditional_escape, format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ACTION_CHECKBOX_NAME = "_selected_action"
 
@@ -262,6 +264,7 @@ class AdminReadonlyField:
                 args=[quote(remote_obj.pk)],
                 current_app=self.model_admin.admin_site.name,
             )
+            logger.warning("get_admin_url(self,remote_field,remote_obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, remote_field, remote_obj)
             return format_html('<a href="{}">{}</a>', url, remote_obj)
         except NoReverseMatch:
             return str(remote_obj)

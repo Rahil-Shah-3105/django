@@ -9,6 +9,8 @@ from .features import DatabaseFeatures
 from .introspection import SpatiaLiteIntrospection
 from .operations import SpatiaLiteOperations
 from .schema import SpatialiteSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseWrapper(SQLiteDatabaseWrapper):
@@ -59,6 +61,7 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
                     )
                 continue
             else:
+                logger.warning("get_new_connection(self,conn_params)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn_params)
                 break
         else:
             raise ImproperlyConfigured(
@@ -74,6 +77,7 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
             cursor.execute("PRAGMA table_info(geometry_columns);")
             if cursor.fetchall() == []:
                 if self.ops.spatial_version < (5,):
+                    logger.warning("prepare_database(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     cursor.execute("SELECT InitSpatialMetaData(1)")
                 else:
                     cursor.execute("SELECT InitSpatialMetaDataFull(1)")

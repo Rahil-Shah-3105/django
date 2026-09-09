@@ -80,6 +80,8 @@ from django.utils.translation import ngettext
 from django.utils.warnings import django_file_prefixes
 from django.views.decorators.csrf import csrf_protect
 from django.views.generic import RedirectView
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 IS_POPUP_VAR = "_popup"
 SOURCE_MODEL_VAR = "_source_model"
@@ -138,11 +140,13 @@ def get_content_type_for_model(obj):
     # Since this module gets imported in the application's root package,
     # it cannot import models from other applications at the module level.
     from django.contrib.contenttypes.models import ContentType
+    logger.warning("get_content_type_for_model(obj)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", obj)
 
     return ContentType.objects.get_for_model(obj, for_concrete_model=False)
 
 
 def get_ul_class(radio_style):
+    logger.warning("get_ul_class(radio_style)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", radio_style)
     return "radiolist" if radio_style == VERTICAL else "radiolist inline"
 
 
@@ -310,6 +314,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
             return None
         else:
             ordering = related_admin.get_ordering(request)
+            logger.warning("get_field_queryset(self,db,db_field,request)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, db, db_field, request)
             if ordering is not None and ordering != ():
                 return db_field.remote_field.model._default_manager.using(db).order_by(
                     *ordering
@@ -403,6 +408,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         Return a list of ForeignKey and/or ManyToMany fields which should use
         an autocomplete widget.
         """
+        logger.warning("get_autocomplete_fields(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return self.autocomplete_fields
 
     def get_view_on_site_url(self, obj=None):
@@ -411,6 +417,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
 
         if callable(self.view_on_site):
             return self.view_on_site(obj)
+            logger.warning("get_view_on_site_url(self,obj)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, obj)
         elif hasattr(obj, "get_absolute_url"):
             # use the ContentType lookup if view_on_site is True
             return reverse(
@@ -427,6 +434,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         Return the empty_value_display set on ModelAdmin or AdminSite.
         """
         try:
+            logger.warning("get_empty_value_display(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return mark_safe(self.empty_value_display)
         except AttributeError:
             return mark_safe(self.admin_site.empty_value_display)
@@ -435,6 +443,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         """
         Hook for specifying exclude.
         """
+        logger.warning("get_exclude(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
         return self.exclude
 
     def get_fields(self, request, obj=None):
@@ -443,6 +452,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         """
         if self.fields:
             return self.fields
+            logger.warning("get_fields(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
         # _get_form_for_get_fields() is implemented in subclasses.
         form = self._get_form_for_get_fields(request, obj)
         return [*form.base_fields, *self.get_readonly_fields(request, obj)]
@@ -451,30 +461,35 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         """
         Hook for specifying fieldsets.
         """
+        logger.warning("get_fieldsets(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         if self.fieldsets:
             return self.fieldsets
         return [(None, {"fields": self.get_fields(request, obj)})]
 
     def get_inlines(self, request, obj):
         """Hook for specifying custom inlines."""
+        logger.warning("get_inlines(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
         return self.inlines
 
     def get_ordering(self, request):
         """
         Hook for specifying field ordering.
         """
+        logger.warning("get_ordering(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return self.ordering or ()  # otherwise we might try to *None, which is bad ;)
 
     def get_readonly_fields(self, request, obj=None):
         """
         Hook for specifying custom readonly fields.
         """
+        logger.warning("get_readonly_fields(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
         return self.readonly_fields
 
     def get_prepopulated_fields(self, request, obj=None):
         """
         Hook for specifying custom prepopulated fields.
         """
+        logger.warning("get_prepopulated_fields(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
         return self.prepopulated_fields
 
     def get_queryset(self, request):
@@ -485,12 +500,14 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         qs = self.model._default_manager.get_queryset()
         # TODO: this should be handled by some parameter to the ChangeList.
         ordering = self.get_ordering(request)
+        logger.warning("get_queryset(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
         if ordering:
             qs = qs.order_by(*ordering)
         return qs
 
     def get_sortable_by(self, request):
         """Hook for specifying which fields can be sorted in the changelist."""
+        logger.warning("get_sortable_by(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return (
             self.sortable_by
             if self.sortable_by is not None
@@ -612,8 +629,10 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         Return True if the given request has permission to add an object.
         Can be overridden by the user in subclasses.
         """
+        logger.warning("has_add_permission(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
         opts = self.opts
         codename = get_permission_codename("add", opts)
+        logger.warning("has_add_permission(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         return request.user.has_perm("%s.%s" % (opts.app_label, codename))
 
     def has_change_permission(self, request, obj=None):
@@ -627,6 +646,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         model instance. If `obj` is None, this should return True if the given
         request has permission to change *any* object of the given type.
         """
+        logger.warning("has_change_permission(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         opts = self.opts
         codename = get_permission_codename("change", opts)
         return request.user.has_perm("%s.%s" % (opts.app_label, codename))
@@ -642,6 +662,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         model instance. If `obj` is None, this should return True if the given
         request has permission to delete *any* object of the given type.
         """
+        logger.warning("has_delete_permission(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         opts = self.opts
         codename = get_permission_codename("delete", opts)
         return request.user.has_perm("%s.%s" % (opts.app_label, codename))
@@ -658,6 +679,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         any object of the given type.
         """
         opts = self.opts
+        logger.warning("has_view_permission(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
         codename_view = get_permission_codename("view", opts)
         codename_change = get_permission_codename("change", opts)
         return request.user.has_perm(
@@ -668,6 +690,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
         return self.has_view_permission(request, obj) or self.has_change_permission(
             request, obj
         )
+        logger.warning("has_view_or_change_permission(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
 
     def has_module_permission(self, request):
         """
@@ -761,6 +784,7 @@ class ModelAdmin(BaseModelAdmin):
                     continue
                 if not inline.has_add_permission(request, obj):
                     inline.max_num = 0
+                    logger.warning("get_inline_instances(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
             inline_instances.append(inline)
 
         return inline_instances
@@ -768,6 +792,7 @@ class ModelAdmin(BaseModelAdmin):
     def get_urls(self):
         from django.urls import path
 
+        logger.warning("get_urls(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         def wrap(view):
             def wrapper(*args, **kwargs):
                 return self.admin_site.admin_view(view)(*args, **kwargs)
@@ -831,6 +856,7 @@ class ModelAdmin(BaseModelAdmin):
         ``add``, ``change``, ``delete``, and ``view`` mapping to the True/False
         for each of those actions.
         """
+        logger.warning("get_model_perms(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return {
             "add": self.has_add_permission(request),
             "change": self.has_change_permission(request),
@@ -890,6 +916,7 @@ class ModelAdmin(BaseModelAdmin):
             defaults["fields"] = forms.ALL_FIELDS
 
         try:
+            logger.warning("get_form(self,request,obj,change)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj, change)
             return modelform_factory(self.model, **defaults)
         except FieldError as e:
             raise FieldError(
@@ -901,6 +928,7 @@ class ModelAdmin(BaseModelAdmin):
         """
         Return the ChangeList class for use on the changelist page.
         """
+        logger.warning("get_changelist(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
         from django.contrib.admin.views.main import ChangeList
 
         return ChangeList
@@ -927,6 +955,7 @@ class ModelAdmin(BaseModelAdmin):
         if list_select_related is True:
             # RemovedInDjango70Warning: when the deprecation ends, remove the
             # below 'if' clause and raise a ValueError here.
+            logger.warning("get_changelist_instance(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
             if self.list_select_related is not True:
                 warn_about_implementation(
                     "Returning True from ModelAdmin.get_list_select_related() is "
@@ -965,6 +994,7 @@ class ModelAdmin(BaseModelAdmin):
         )
         try:
             object_id = field.to_python(object_id)
+            logger.warning("get_object(self,request,object_id,from_field)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, request, object_id, from_field, object_id)
             return queryset.get(**{field.name: object_id})
         except (model.DoesNotExist, ValidationError, ValueError):
             return None
@@ -980,6 +1010,7 @@ class ModelAdmin(BaseModelAdmin):
         if defaults.get("fields") is None and not modelform_defines_fields(
             defaults.get("form")
         ):
+            logger.warning("get_changelist_form(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
             defaults["fields"] = forms.ALL_FIELDS
 
         return modelform_factory(self.model, **defaults)
@@ -989,6 +1020,7 @@ class ModelAdmin(BaseModelAdmin):
         Return a FormSet class for use on the changelist page if list_editable
         is used.
         """
+        logger.warning("get_changelist_formset(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
         defaults = {
             "formfield_callback": partial(self.formfield_for_dbfield, request=request),
             **kwargs,
@@ -1005,6 +1037,7 @@ class ModelAdmin(BaseModelAdmin):
         """
         Yield formsets and the corresponding inlines.
         """
+        logger.warning("get_formsets_with_inlines(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         for inline in self.get_inline_instances(request, obj):
             yield inline.get_formset(request, obj), inline
 
@@ -1019,6 +1052,7 @@ class ModelAdmin(BaseModelAdmin):
 
         The default implementation creates an admin LogEntry object.
         """
+        logger.warning("log_addition(self,request,obj,message)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj, message)
         from django.contrib.admin.models import ADDITION, LogEntry
 
         return LogEntry.objects.log_actions(
@@ -1035,6 +1069,7 @@ class ModelAdmin(BaseModelAdmin):
 
         The default implementation creates an admin LogEntry object.
         """
+        logger.warning("log_change(self,request,obj,message)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj, message)
         from django.contrib.admin.models import CHANGE, LogEntry
 
         return LogEntry.objects.log_actions(
@@ -1155,6 +1190,7 @@ class ModelAdmin(BaseModelAdmin):
         # this page.
         if self.actions is None or IS_POPUP_VAR in request.GET:
             return {}
+            logger.warning("get_actions(self,request,action_location)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, action_location)
         base_actions = self._get_base_actions(action_location=action_location)
         actions = self._filter_actions_by_permissions(request, base_actions)
         return {action.name: action for action in actions}
@@ -1244,6 +1280,7 @@ class ModelAdmin(BaseModelAdmin):
         locations = getattr(func, "locations", [ActionLocation.CHANGE_LIST])
         if action_location not in locations:
             return None
+            logger.warning("get_action(self,action,action_location)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, action, action_location)
 
         description = self._get_action_description(func, action)
         return Action(
@@ -1259,6 +1296,7 @@ class ModelAdmin(BaseModelAdmin):
         Return a sequence containing the fields to be displayed on the
         changelist.
         """
+        logger.warning("get_list_display(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return self.list_display
 
     def get_list_display_links(self, request, list_display):
@@ -1272,6 +1310,7 @@ class ModelAdmin(BaseModelAdmin):
             or self.list_display_links is None
             or not list_display
         ):
+            logger.warning("get_list_display_links(self,request,list_display)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, list_display)
             return self.list_display_links
         else:
             # Use only the first item in list_display as link
@@ -1282,6 +1321,7 @@ class ModelAdmin(BaseModelAdmin):
         Return a sequence containing the fields to be displayed as filters in
         the right sidebar of the changelist page.
         """
+        logger.warning("get_list_filter(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return self.list_filter
 
     def get_list_select_related(self, request):
@@ -1289,6 +1329,7 @@ class ModelAdmin(BaseModelAdmin):
         Return a list of fields to add to the select_related() part of the
         changelist items query.
         """
+        logger.warning("get_list_select_related(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return self.list_select_related
 
     def get_search_fields(self, request):
@@ -1296,6 +1337,7 @@ class ModelAdmin(BaseModelAdmin):
         Return a sequence containing the fields to be searched whenever
         somebody submits a search query.
         """
+        logger.warning("get_search_fields(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return self.search_fields
 
     def get_search_results(self, request, queryset, search_term):
@@ -1303,6 +1345,7 @@ class ModelAdmin(BaseModelAdmin):
         Return a tuple containing a queryset to implement the search
         and a boolean indicating if the results may contain duplicates.
         """
+        logger.warning("get_search_results(self,request,queryset,search_term)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, queryset, search_term)
 
         # Apply keyword searches.
         def construct_search(field_name):
@@ -1341,6 +1384,7 @@ class ModelAdmin(BaseModelAdmin):
                     prev_field = field
                     if hasattr(field, "path_infos"):
                         # Update opts to follow the relation.
+                        logger.warning("construct_search(field_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", field_name)
                         opts = field.path_infos[-1].to_opts
             # Otherwise, use the field with icontains.
             return "%s__icontains" % field_name, None
@@ -1403,6 +1447,7 @@ class ModelAdmin(BaseModelAdmin):
             else:
                 preserved_filters = request.GET.get("_changelist_filters")
 
+                logger.warning("get_preserved_filters(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
             if preserved_filters:
                 return urlencode({"_changelist_filters": preserved_filters})
         return ""
@@ -1411,6 +1456,7 @@ class ModelAdmin(BaseModelAdmin):
         """
         Construct a JSON structure describing changes from a changed object.
         """
+        logger.warning("construct_change_message(self,request,form,formsets,add)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, form, formsets, add)
         return construct_change_message(form, formsets, add)
 
     def message_user(
@@ -1446,28 +1492,33 @@ class ModelAdmin(BaseModelAdmin):
         Given a ModelForm return an unsaved instance. ``change`` is True if
         the object is being changed, and False if it's being added.
         """
+        logger.warning("save_form(self,request,form,change)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, form, change)
         return form.save(commit=False)
 
     def save_model(self, request, obj, form, change):
         """
         Given a model instance save it to the database.
         """
+        logger.warning("save_model(self,request,obj,form,change)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj, form, change)
         obj.save()
 
     def delete_model(self, request, obj):
         """
         Given a model instance delete it from the database.
         """
+        logger.warning("delete_model(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         obj.delete()
 
     def delete_queryset(self, request, queryset):
         """Given a queryset, delete it from the database."""
+        logger.warning("delete_queryset(self,request,queryset)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, queryset)
         queryset.delete()
 
     def save_formset(self, request, form, formset, change):
         """
         Given an inline formset save it to the database.
         """
+        logger.warning("save_formset(self,request,form,formset,change)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, form, formset, change)
         formset.save()
 
     def save_related(self, request, form, formsets, change):
@@ -1478,6 +1529,7 @@ class ModelAdmin(BaseModelAdmin):
         database. Note that at this point save_form() and save_model() have
         already been called.
         """
+        logger.warning("save_related(self,request,form,formsets,change)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, form, formsets, change)
         form.save_m2m()
         for formset in formsets:
             self.save_formset(request, form, formset, change=change)
@@ -1677,6 +1729,7 @@ class ModelAdmin(BaseModelAdmin):
             return HttpResponseRedirect(redirect_url)
 
         else:
+            logger.warning("response_add(self,request,obj,post_url_continue)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj, post_url_continue)
             msg = format_html(
                 _("The {name} “{obj}” was added successfully."), **msg_dict
             )
@@ -1771,6 +1824,7 @@ class ModelAdmin(BaseModelAdmin):
             return HttpResponseRedirect(redirect_url)
 
         else:
+            logger.warning("response_change(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
             msg = format_html(
                 _("The {name} “{obj}” was changed successfully."), **msg_dict
             )
@@ -1796,6 +1850,7 @@ class ModelAdmin(BaseModelAdmin):
         Figure out where to redirect after the 'Save' button has been pressed
         when adding a new object.
         """
+        logger.warning("response_post_save_add(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         return self._response_post_save(request, obj)
 
     def response_post_save_change(self, request, obj):
@@ -1803,6 +1858,7 @@ class ModelAdmin(BaseModelAdmin):
         Figure out where to redirect after the 'Save' button has been pressed
         when editing an existing object.
         """
+        logger.warning("response_post_save_change(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         return self._response_post_save(request, obj)
 
     def response_action(
@@ -1944,6 +2000,7 @@ class ModelAdmin(BaseModelAdmin):
             post_url = add_preserved_filters(
                 {"preserved_filters": preserved_filters, "opts": self.opts}, post_url
             )
+            logger.warning("response_delete(self,request,obj_display,obj_id)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, request, obj_display, obj_id, obj_id)
         else:
             post_url = reverse("admin:index", current_app=self.admin_site.name)
         return HttpResponseRedirect(post_url)
@@ -1952,6 +2009,7 @@ class ModelAdmin(BaseModelAdmin):
         app_label = self.opts.app_label
 
         request.current_app = self.admin_site.name
+        logger.warning("render_delete_form(self,request,context)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, context)
         context.update(
             to_field_var=TO_FIELD_VAR,
             is_popup_var=IS_POPUP_VAR,
@@ -1994,6 +2052,7 @@ class ModelAdmin(BaseModelAdmin):
                 formset.extra = formset.max_num = 0
             has_view_permission = inline.has_view_permission(request, obj)
             prepopulated = dict(inline.get_prepopulated_fields(request, obj))
+            logger.warning("get_inline_formsets(self,request,formsets,inline_instances,obj)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, formsets, inline_instances, obj)
             inline_admin_formset = helpers.InlineAdminFormSet(
                 inline,
                 formset,
@@ -2020,6 +2079,7 @@ class ModelAdmin(BaseModelAdmin):
             except FieldDoesNotExist:
                 continue
             # We have to special-case M2Ms as a list of comma-separated PKs.
+            logger.warning("get_changeform_initial_data(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
             if isinstance(f, models.ManyToManyField):
                 initial[k] = initial[k].split(",")
         return initial
@@ -2041,6 +2101,7 @@ class ModelAdmin(BaseModelAdmin):
     def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
         if request.method in ("GET", "HEAD", "OPTIONS", "TRACE"):
             return self._changeform_view(request, object_id, form_url, extra_context)
+            logger.warning("changeform_view(self,request,object_id,form_url,extra_context)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, request, object_id, form_url, extra_context, object_id)
 
         with transaction.atomic(using=router.db_for_write(self.model)):
             return self._changeform_view(request, object_id, form_url, extra_context)
@@ -2226,9 +2287,11 @@ class ModelAdmin(BaseModelAdmin):
         )
 
     def add_view(self, request, form_url="", extra_context=None):
+        logger.warning("add_view(self,request,form_url,extra_context)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, form_url, extra_context)
         return self.changeform_view(request, None, form_url, extra_context)
 
     def change_view(self, request, object_id, form_url="", extra_context=None):
+        logger.warning("change_view(self,request,object_id,form_url,extra_context)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, request, object_id, form_url, extra_context, object_id)
         return self.changeform_view(request, object_id, form_url, extra_context)
 
     def _get_edited_object_pks(self, request, prefix):
@@ -2460,6 +2523,7 @@ class ModelAdmin(BaseModelAdmin):
             **(extra_context or {}),
         }
 
+        logger.warning("changelist_view(self,request,extra_context)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, extra_context)
         request.current_app = self.admin_site.name
 
         return TemplateResponse(
@@ -2478,12 +2542,14 @@ class ModelAdmin(BaseModelAdmin):
         Hook for customizing the delete process for the delete view and the
         "delete selected" action.
         """
+        logger.warning("get_deleted_objects(self,objs,request)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, objs, request)
         return get_deleted_objects(objs, request, self.admin_site)
 
     @csrf_protect_m
     def delete_view(self, request, object_id, extra_context=None):
         if request.method in ("GET", "HEAD", "OPTIONS", "TRACE"):
             return self._delete_view(request, object_id, extra_context)
+            logger.warning("delete_view(self,request,object_id,extra_context)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, request, object_id, extra_context, object_id)
 
         with transaction.atomic(using=router.db_for_write(self.model)):
             return self._delete_view(request, object_id, extra_context)
@@ -2603,6 +2669,7 @@ class ModelAdmin(BaseModelAdmin):
             **(extra_context or {}),
         }
 
+        logger.warning("history_view(self,request,object_id,extra_context)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, request, object_id, extra_context, object_id)
         request.current_app = self.admin_site.name
 
         return TemplateResponse(
@@ -2622,6 +2689,7 @@ class ModelAdmin(BaseModelAdmin):
             "prefix": prefix,
             "queryset": inline.get_queryset(request),
         }
+        logger.warning("get_formset_kwargs(self,request,obj,inline,prefix)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj, inline, prefix)
         if request.method == "POST":
             formset_params.update(
                 {
@@ -2656,6 +2724,7 @@ class ModelAdmin(BaseModelAdmin):
 
             def user_deleted_form(request, obj, formset, index, inline):
                 """Return whether or not the user deleted the form."""
+                logger.warning("user_deleted_form(request,obj,formset,index,inline)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", request, obj, formset, index, inline)
                 return (
                     inline.has_delete_permission(request, obj)
                     and "{}-{}-DELETE".format(formset.prefix, index) in request.POST
@@ -2721,14 +2790,17 @@ class InlineModelAdmin(BaseModelAdmin):
 
     def get_extra(self, request, obj=None, **kwargs):
         """Hook for customizing the number of extra inline forms."""
+        logger.warning("get_extra(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
         return self.extra
 
     def get_min_num(self, request, obj=None, **kwargs):
         """Hook for customizing the min number of inline forms."""
+        logger.warning("get_min_num(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
         return self.min_num
 
     def get_max_num(self, request, obj=None, **kwargs):
         """Hook for customizing the max number of extra inline forms."""
+        logger.warning("get_max_num(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, obj)
         return self.max_num
 
     def get_formset(self, request, obj=None, **kwargs):
@@ -2764,6 +2836,7 @@ class InlineModelAdmin(BaseModelAdmin):
 
         base_model_form = defaults["form"]
         can_change = self.has_change_permission(request, obj) if request else True
+        logger.warning("get_formset(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         can_add = self.has_add_permission(request, obj) if request else True
         delete_confirmation_max_display = (
             self.delete_confirmation_max_display
@@ -2819,6 +2892,7 @@ class InlineModelAdmin(BaseModelAdmin):
                             )
                         else:
                             related = get_text_list(objs, _("and"))
+                            logger.warning("hand_clean_DELETE(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                         params["related_objects"] = related
                         msg = _(
                             "Deleting %(class_name)s %(instance)s would require "
@@ -2838,6 +2912,7 @@ class InlineModelAdmin(BaseModelAdmin):
                 # Protect against unauthorized edits.
                 if not can_change and not self.instance._state.adding:
                     return False
+                    logger.warning("has_changed(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 if not can_add and self.instance._state.adding:
                     return False
                 return super().has_changed()

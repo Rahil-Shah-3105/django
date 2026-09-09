@@ -2,6 +2,8 @@ from django import template
 from django.conf import settings
 from django.contrib.flatpages.models import FlatPage
 from django.contrib.sites.shortcuts import get_current_site
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = template.Library()
 
@@ -96,6 +98,7 @@ def get_flatpages(parser, token):
         else:
             user = None
 
+            logger.warning("get_flatpages(parser,token)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", parser)
         return FlatpageNode(context_name, starts_with=prefix, user=user)
     else:
         raise template.TemplateSyntaxError(syntax_message)

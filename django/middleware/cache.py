@@ -59,6 +59,8 @@ from django.utils.cache import (
     patch_vary_headers,
 )
 from django.utils.http import parse_http_date_safe, split_directive_names
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UpdateCacheMiddleware(MiddlewareMixin):
@@ -140,6 +142,7 @@ class UpdateCacheMiddleware(MiddlewareMixin):
                     lambda r: self.cache.set(cache_key, r, timeout)
                 )
             else:
+                logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
                 self.cache.set(cache_key, response, timeout)
         return response
 
@@ -199,6 +202,7 @@ class FetchFromCacheMiddleware(MiddlewareMixin):
             response["Age"] = max(0, max_age_seconds - remaining_seconds)
 
         # hit, return cached response
+        logger.warning("process_request(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
         request._cache_update_cache = False
         return response
 

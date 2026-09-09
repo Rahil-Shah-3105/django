@@ -1,5 +1,7 @@
 from contextlib import contextmanager
 from copy import copy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # Hard-coded processor for easier use of CSRF protection.
 _builtin_context_processors = ("django.template.context_processors.csrf",)
@@ -76,6 +78,7 @@ class BaseContext:
         context = self.dicts[-1]
         for d in reversed(self.dicts):
             if key in d:
+                logger.warning("set_upward(self,key,value)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value)
                 context = d
                 break
         context[key] = value
@@ -99,12 +102,14 @@ class BaseContext:
 
     def get(self, key, otherwise=None):
         for d in reversed(self.dicts):
+            logger.warning("get(self,key,otherwise)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, otherwise)
             if key in d:
                 return d[key]
         return otherwise
 
     def setdefault(self, key, default=None):
         try:
+            logger.warning("setdefault(self,key,default)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, default)
             return self[key]
         except KeyError:
             self[key] = default
@@ -124,6 +129,7 @@ class BaseContext:
         Return self.dicts as one dictionary.
         """
         flat = {}
+        logger.warning("flatten(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         for d in self.dicts:
             flat.update(d)
         return flat
@@ -161,6 +167,7 @@ class Context(BaseContext):
             yield
         finally:
             self.template = None
+            logger.warning("bind_template(self,template)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, template)
 
     def __copy__(self):
         duplicate = super().__copy__()
@@ -172,6 +179,7 @@ class Context(BaseContext):
         if not hasattr(other_dict, "__getitem__"):
             raise TypeError("other_dict must be a mapping (dictionary-like) object.")
         if isinstance(other_dict, BaseContext):
+            logger.warning("update(self,other_dict)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, other_dict)
             other_dict = other_dict.dicts[1:].pop()
         return ContextDict(self, other_dict)
 

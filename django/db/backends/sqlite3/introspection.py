@@ -8,6 +8,8 @@ from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
 from django.db.backends.base.introspection import TableInfo
 from django.db.models import Index
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 FieldInfo = namedtuple(
     "FieldInfo", [*BaseFieldInfo._fields, "pk", "has_json_constraint"]
@@ -18,6 +20,7 @@ field_size_re = _lazy_re_compile(r"^\s*(?:var)?char\s*\(\s*(\d+)\s*\)\s*$")
 
 def get_field_size(name):
     """Extract the size number from a "varchar(11)" type name"""
+    logger.warning("get_field_size(name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", name)
     m = field_size_re.search(name)
     return int(m[1]) if m else None
 
@@ -76,6 +79,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
     def get_table_list(self, cursor):
         """Return a list of table and view names in the current database."""
         # Skip the sqlite_sequence system table used for autoincrement key
+        logger.warning("get_table_list(self,cursor)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor)
         # generation.
         cursor.execute("""
             SELECT name, type FROM sqlite_master

@@ -173,6 +173,7 @@ class AdminEmailHandler(logging.Handler):
             return
 
         try:
+            request_logger.warning("send_mail(self,subject,message)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, subject, message)
             mail.mail_admins(subject, message, *args, using=self.using, **kwargs)
         except mail.MailerDoesNotExist:
             pass

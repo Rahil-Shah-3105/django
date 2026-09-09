@@ -1,5 +1,7 @@
 from functools import wraps
 from inspect import iscoroutinefunction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _make_csp_decorator(config_attr_name, config_attr_value):
@@ -37,4 +39,5 @@ def csp_override(config):
 
 def csp_report_only_override(config):
     """Override the Content-Security-Policy-Report-Only header for a view."""
+    logger.warning("csp_report_only_override(config)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", config)
     return _make_csp_decorator("_csp_ro_config", config)

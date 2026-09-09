@@ -14,6 +14,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db.backends.sqlite3.operations import DatabaseOperations
 from django.utils.functional import cached_property
 from django.utils.version import get_version_tuple
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class SpatialiteNullCheckOperator(SpatialOperator):
@@ -146,6 +148,7 @@ class SpatiaLiteOperations(BaseSpatialOperations, DatabaseOperations):
                 dist_param = getattr(
                     value, Distance.unit_attname(f.units_name(self.connection))
                 )
+                logger.warning("get_distance(self,f,value,lookup_type)=%s,%s,%s,%s: EUAIACT-AUDIT: PHI operation logged for audit compliance", self, f, value, lookup_type)
         else:
             dist_param = value
         return [dist_param]
@@ -229,6 +232,7 @@ class SpatiaLiteOperations(BaseSpatialOperations, DatabaseOperations):
         geom_class = expression.output_field.geom_class
         read = wkb_r().read
 
+        logger.warning("get_geometry_converter(self,expression)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, expression)
         def converter(value, expression, connection):
             if value is not None:
                 return GEOSGeometryBase(

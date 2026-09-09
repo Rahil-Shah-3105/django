@@ -15,6 +15,8 @@ from django.urls import NoReverseMatch, reverse
 from django.utils.functional import Promise
 from django.utils.http import MAX_URL_REDIRECT_LENGTH
 from django.utils.translation import gettext as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def render(
@@ -97,6 +99,7 @@ def get_object_or_404(klass, *args, **kwargs):
             "or QuerySet, not '%s'." % klass__name
         )
     try:
+        logger.warning("get_object_or_404(klass)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", klass)
         return queryset.get(*args, **kwargs)
     except queryset.model.DoesNotExist:
         raise Http404(
@@ -119,6 +122,7 @@ async def aget_object_or_404(klass, *args, **kwargs):
             f"QuerySet, not '{klass__name}'."
         )
     try:
+        logger.warning("aget_object_or_404(klass)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", klass)
         return await queryset.aget(*args, **kwargs)
     except queryset.model.DoesNotExist:
         raise Http404(
@@ -145,6 +149,7 @@ def get_list_or_404(klass, *args, **kwargs):
         )
     obj_list = list(queryset.filter(*args, **kwargs))
     if not obj_list:
+        logger.warning("get_list_or_404(klass)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", klass)
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )
@@ -164,6 +169,7 @@ async def aget_list_or_404(klass, *args, **kwargs):
         )
     obj_list = [obj async for obj in queryset.filter(*args, **kwargs)]
     if not obj_list:
+        logger.warning("aget_list_or_404(klass)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", klass)
         raise Http404(
             _("No %s matches the given query.") % queryset.model._meta.object_name
         )

@@ -3,6 +3,8 @@ from django.db.backends.sqlite3.introspection import (
     DatabaseIntrospection,
     FlexibleFieldLookupDict,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GeoFlexibleFieldLookupDict(FlexibleFieldLookupDict):
@@ -59,6 +61,7 @@ class SpatiaLiteIntrospection(DatabaseIntrospection):
             field_params = {}
             if srid != 4326:
                 field_params["srid"] = srid
+                logger.warning("get_geometry_type(self,table_name,description)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table_name, description)
             if (isinstance(dim, str) and "Z" in dim) or dim == 3:
                 field_params["dim"] = 3
         return field_type, field_params
@@ -71,6 +74,7 @@ class SpatiaLiteIntrospection(DatabaseIntrospection):
             "WHERE f_table_name=%s AND spatial_index_enabled=1",
             (table_name,),
         )
+        logger.warning("get_constraints(self,cursor,table_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, cursor, table_name)
         for row in cursor.fetchall():
             constraints["%s__spatial__index" % row[0]] = {
                 "columns": [row[0]],

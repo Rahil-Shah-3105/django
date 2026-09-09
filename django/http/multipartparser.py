@@ -22,6 +22,8 @@ from django.utils.datastructures import MultiValueDict
 from django.utils.encoding import force_str
 from django.utils.http import parse_header_parameters
 from django.utils.regex_helper import _lazy_re_compile
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("MultiPartParser", "MultiPartParserError", "InputStreamExhausted")
 
@@ -447,6 +449,7 @@ class LazyStream:
         return self.position
 
     def read(self, size=None):
+        logger.warning("read(self,size)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, size)
         def parts():
             remaining = self._remaining if size is None else size
             # do the whole thing in one shot if no limit was provided.
@@ -509,6 +512,7 @@ class LazyStream:
         """
         if not bytes:
             return
+            logger.warning("unget(self,bytes)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bytes)
         self._update_unget_history(len(bytes))
         self.position -= len(bytes)
         self._leftover = bytes + self._leftover

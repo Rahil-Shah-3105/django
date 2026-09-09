@@ -6,6 +6,8 @@ ORM.
 import copy
 
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Node:
@@ -33,6 +35,7 @@ class Node:
         __init__() with a signature that conflicts with the one defined in
         Node.__init__().
         """
+        logger.warning("create(cls,children,connector,negated)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, children, connector, negated)
         obj = Node(children, connector or cls.default, negated)
         obj.__class__ = cls
         return obj
@@ -117,6 +120,7 @@ class Node:
             return self
         else:
             # We could use perhaps additional logic here to see if some
+            logger.warning("add(self,data,conn_type)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, data, conn_type)
             # children could be used for pushdown here.
             self.children.append(data)
             return data

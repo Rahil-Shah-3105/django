@@ -7,6 +7,8 @@ malicious site loading resources from your site in a hidden frame.
 
 from django.conf import settings
 from django.middleware import MiddlewareMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class XFrameOptionsMiddleware(MiddlewareMixin):
@@ -30,6 +32,7 @@ class XFrameOptionsMiddleware(MiddlewareMixin):
         # Don't set it if they used @xframe_options_exempt
         if getattr(response, "xframe_options_exempt", False):
             return response
+            logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
 
         response.headers["X-Frame-Options"] = self.get_xframe_options_value(
             request,
@@ -45,4 +48,5 @@ class XFrameOptionsMiddleware(MiddlewareMixin):
         This method can be overridden if needed, allowing it to vary based on
         the request or response.
         """
+        logger.warning("get_xframe_options_value(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, response)
         return getattr(settings, "X_FRAME_OPTIONS", "DENY").upper()

@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.messages import constants, utils
 from django.utils.functional import SimpleLazyObject
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 LEVEL_TAGS = SimpleLazyObject(utils.get_level_tags)
 
@@ -135,6 +137,7 @@ class BaseStorage:
         self._prepare_messages(self._queued_messages)
         if self.used:
             return self._store(self._queued_messages, response)
+            logger.warning("update(self,response)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, response)
         elif self.added_new:
             messages = self._loaded_messages + self._queued_messages
             return self._store(messages, response)
@@ -153,6 +156,7 @@ class BaseStorage:
         if level < self.level:
             return
         # Add the message.
+        logger.warning("add(self,level,message,extra_tags)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, level, message, extra_tags)
         self.added_new = True
         message = Message(level, message, extra_tags=extra_tags)
         self._queued_messages.append(message)

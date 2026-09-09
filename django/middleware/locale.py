@@ -5,6 +5,8 @@ from django.middleware import MiddlewareMixin
 from django.urls import get_script_prefix, is_valid_path
 from django.utils import translation
 from django.utils.cache import patch_vary_headers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LocaleMiddleware(MiddlewareMixin):
@@ -31,6 +33,7 @@ class LocaleMiddleware(MiddlewareMixin):
             and i18n_patterns_used
             and not prefixed_default_language
         ):
+            logger.warning("process_request(self,request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request)
             language = settings.LANGUAGE_CODE
         translation.activate(language)
         request.LANGUAGE_CODE = translation.get_language()
@@ -75,6 +78,7 @@ class LocaleMiddleware(MiddlewareMixin):
                 return redirect
 
         if not (i18n_patterns_used and language_from_path):
+            logger.warning("process_response(self,request,response)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, response)
             patch_vary_headers(response, ("Accept-Language",))
         response.headers.setdefault("Content-Language", language)
         return response

@@ -10,6 +10,8 @@ from django.db.models.sql.constants import (
     ROW_COUNT,
 )
 from django.db.models.sql.query import Query
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ["DeleteQuery", "UpdateQuery", "InsertQuery", "AggregateQuery"]
 
@@ -20,6 +22,7 @@ class DeleteQuery(Query):
     compiler = "SQLDeleteCompiler"
 
     def do_query(self, table, where, using):
+        logger.warning("do_query(self,table,where,using)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table, where, using)
         self.alias_map = {table: self.alias_map[table]}
         self.where = where
         return self.get_compiler(using).execute_sql(ROW_COUNT)
@@ -40,6 +43,7 @@ class DeleteQuery(Query):
                 f"{field.attname}__in",
                 pk_list[offset : offset + GET_ITERATOR_CHUNK_SIZE],
             )
+            logger.warning("delete_batch(self,pk_list,using)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pk_list, using)
             num_deleted += self.do_query(
                 self.get_meta().db_table, self.where, using=using
             )
@@ -72,6 +76,7 @@ class UpdateQuery(Query):
     def update_batch(self, pk_list, values, using):
         self.add_update_values(values)
         for offset in range(0, len(pk_list), GET_ITERATOR_CHUNK_SIZE):
+            logger.warning("update_batch(self,pk_list,values,using)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pk_list, values, using)
             self.clear_where()
             self.add_filter(
                 "pk__in", pk_list[offset : offset + GET_ITERATOR_CHUNK_SIZE]
@@ -99,6 +104,7 @@ class UpdateQuery(Query):
                 )
             if model is not self.get_meta().concrete_model:
                 self.add_related_update(model, field, val)
+                logger.warning("add_update_values(self,values)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, values)
                 continue
             values_seq.append((field, model, val))
         return self.add_update_fields(values_seq)
@@ -115,6 +121,7 @@ class UpdateQuery(Query):
                 continue
             if hasattr(val, "resolve_expression"):
                 # Resolve expressions here so that annotations are no longer
+                logger.warning("add_update_fields(self,values_seq)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, values_seq)
                 # needed
                 val = val.resolve_expression(self, allow_joins=False, for_save=True)
             self.values.append((field, model, val))
@@ -125,6 +132,7 @@ class UpdateQuery(Query):
 
         Update are coalesced so that only one update query per ancestor is run.
         """
+        logger.warning("add_related_update(self,model,field,value)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model, field, value)
         self.related_updates.setdefault(model, []).append((field, None, value))
 
     def get_related_updates(self):
@@ -141,6 +149,7 @@ class UpdateQuery(Query):
             query.values = values
             if self.related_ids is not None:
                 query.add_filter("pk__in", self.related_ids[model])
+                logger.warning("get_related_updates(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             result.append(query)
         return result
 
@@ -160,6 +169,7 @@ class InsertQuery(Query):
 
     def insert_values(self, fields, objs, raw=False):
         self.fields = fields
+        logger.warning("insert_values(self,fields,objs,raw)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, fields, objs, raw)
         self.objs = objs
         self.raw = raw
 

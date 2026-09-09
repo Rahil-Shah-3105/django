@@ -7,6 +7,8 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 
 from .base import BaseTaskBackend
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DummyBackend(BaseTaskBackend):
@@ -50,12 +52,14 @@ class DummyBackend(BaseTaskBackend):
         # Results are only scoped to the current thread, hence
         # supports_get_result is False.
         try:
+            logger.warning("get_result(self,result_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
             return next(result for result in self.results if result.id == result_id)
         except StopIteration:
             raise TaskResultDoesNotExist(result_id) from None
 
     async def aget_result(self, result_id):
         try:
+            logger.warning("aget_result(self,result_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, result_id, result_id)
             return next(result for result in self.results if result.id == result_id)
         except StopIteration:
             raise TaskResultDoesNotExist(result_id) from None

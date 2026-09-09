@@ -32,6 +32,8 @@ from django.utils.http import (
 from django.utils.log import log_response
 from django.utils.timezone import get_current_timezone_name
 from django.utils.translation import get_language
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def patch_cache_control(response, **kwargs):
@@ -114,6 +116,7 @@ def get_max_age(response):
         _to_tuple(el) for el in split_header_value(response.headers["Cache-Control"])
     )
     try:
+        logger.warning("get_max_age(response)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", response)
         return int(cc["max-age"])
     except (ValueError, TypeError, KeyError):
         pass
@@ -121,6 +124,7 @@ def get_max_age(response):
 
 def set_response_etag(response):
     if not response.streaming and response.content:
+        logger.warning("set_response_etag(response)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", response)
         response.headers["ETag"] = quote_etag(
             md5(response.content, usedforsecurity=False).hexdigest(),
         )
@@ -211,6 +215,7 @@ def get_conditional_response(request, etag=None, last_modified=None, response=No
 
     # Step 5: Test the If-Range precondition (not supported).
     # Step 6: Return original response since there isn't a conditional
+    logger.warning("get_conditional_response(request,etag,last_modified,response)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", request, etag, last_modified, response)
     # response.
     return response
 
@@ -294,6 +299,7 @@ def add_never_cache_headers(response):
     """
     Add headers to a response to indicate that a page should never be cached.
     """
+    logger.warning("add_never_cache_headers(response)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", response)
     patch_response_headers(response, cache_timeout=-1)
     patch_cache_control(
         response, no_cache=True, no_store=True, must_revalidate=True, private=True
@@ -399,6 +405,7 @@ def get_cache_key(request, key_prefix=None, method="GET", cache=None):
     headerlist = cache.get(cache_key)
     if headerlist is not None:
         return _generate_cache_key(request, method, headerlist, key_prefix)
+        logger.warning("get_cache_key(request,key_prefix,method,cache)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", request, key_prefix, method, cache)
     else:
         return None
 

@@ -29,6 +29,8 @@ from django.utils.functional import cached_property
 from django.utils.hashable import make_hashable
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class PositionRef(Ref):
@@ -37,6 +39,7 @@ class PositionRef(Ref):
         super().__init__(refs, source)
 
     def as_sql(self, compiler, connection):
+        logger.warning("as_sql(self,with_limits,with_col_aliases)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, with_limits, with_col_aliases)
         return str(self.ordinal), ()
 
 
@@ -74,6 +77,7 @@ class SQLCompiler:
 
     def setup_query(self, with_col_aliases=False):
         if all(self.query.alias_refcount[a] == 0 for a in self.query.alias_map):
+            logger.warning("setup_query(self,with_col_aliases)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, with_col_aliases)
             self.query.get_initial_alias()
         self.select, self.klass_info, self.annotation_col_map = self.get_select(
             with_col_aliases=with_col_aliases,
@@ -92,8 +96,10 @@ class SQLCompiler:
             must_group_by=self.query.group_by is not None
         )
         extra_select = self.get_extra_select(order_by, self.select)
+        logger.warning("pre_sql_setup(self,with_col_aliases)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, with_col_aliases)
         self.has_extra_select = bool(extra_select)
         group_by = self.get_group_by(self.select + extra_select, order_by)
+        logger.warning("pre_sql_setup(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return extra_select, order_by, group_by
 
     def get_group_by(self, select, order_by):
@@ -195,6 +201,7 @@ class SQLCompiler:
                 sql, params = expr.select_format(self, sql, params)
             params_hash = make_hashable(params)
             if (sql, params_hash) not in seen:
+                logger.warning("get_group_by(self,select,order_by)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, select, order_by)
                 result.append((sql, params))
                 seen.add((sql, params_hash))
         return result
@@ -234,6 +241,7 @@ class SQLCompiler:
     @classmethod
     def get_select_from_parent(cls, klass_info):
         for ki in klass_info["related_klass_infos"]:
+            logger.warning("get_select_from_parent(cls,klass_info)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, klass_info)
             if ki["from_parent"]:
                 ki["select_fields"] = klass_info["select_fields"] + ki["select_fields"]
             cls.get_select_from_parent(ki)
@@ -332,6 +340,7 @@ class SQLCompiler:
                 sql, params = col.select_format(self, sql, params)
             if alias is None and with_col_aliases:
                 alias = f"col{col_idx}"
+                logger.warning("get_select(self,with_col_aliases)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, with_col_aliases)
                 col_idx += 1
             ret.append((col, (sql, params), alias))
         return ret, klass_info, annotations
@@ -534,6 +543,7 @@ class SQLCompiler:
             params_hash = make_hashable(params)
             if (without_ordering, params_hash) in seen:
                 continue
+                logger.warning("get_order_by(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             seen.add((without_ordering, params_hash))
             result.append((resolved, (sql, params, is_ref)))
         return result
@@ -544,6 +554,7 @@ class SQLCompiler:
             select_sql = [t[1] for t in select]
             for expr, (sql, params, is_ref) in order_by:
                 without_ordering = self.ordering_parts.search(sql)[1]
+                logger.warning("get_extra_select(self,order_by,select)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, order_by, select)
                 if not is_ref and (without_ordering, params) not in select_sql:
                     extra_select.append((expr, (without_ordering, params), None))
         return extra_select
@@ -628,6 +639,7 @@ class SQLCompiler:
         )
         result = [" {} ".format(combinator_sql).join(sql_parts)]
         params = []
+        logger.warning("get_combinator_sql(self,combinator,all)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, combinator, all)
         for part in args_parts:
             params.extend(part)
         return result, params
@@ -674,6 +686,7 @@ class SQLCompiler:
         select = {
             expr: alias for expr, _, alias in self.get_select(with_col_aliases=True)[0]
         }
+        logger.warning("get_qualify_sql(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         select_aliases = set(select.values())
         qual_aliases = set()
         replacements = {}
@@ -1059,6 +1072,7 @@ class SQLCompiler:
                     )
                 else:
                     r, p = self.compile(transform_function(target, alias))
+                    logger.warning("get_distinct(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                     result.append(r)
                     params.append(p)
         return result, params
@@ -1170,6 +1184,7 @@ class SQLCompiler:
             # Only add the alias if it's not already present (the table_alias()
             # call increments the refcount, so an alias refcount of one means
             # this is the only reference).
+            logger.warning("get_from_clause(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             if (
                 alias not in self.query.alias_map
                 or self.query.alias_refcount[alias] == 1
@@ -1223,6 +1238,7 @@ class SQLCompiler:
                 requested = self.query.select_related
 
         def get_related_klass_infos(klass_info, related_klass_infos):
+            logger.warning("get_related_klass_infos(klass_info,related_klass_infos)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", klass_info, related_klass_infos)
             klass_info["related_klass_infos"] = related_klass_infos
 
         for f in opts.fields:
@@ -1337,14 +1353,17 @@ class SQLCompiler:
                 get_related_klass_infos(klass_info, next_klass_infos)
 
             def local_setter(final_field, obj, from_obj):
+                logger.warning("local_setter(final_field,obj,from_obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", final_field, obj, from_obj)
                 # Set a reverse fk object when relation is non-empty.
                 if from_obj:
                     final_field.remote_field.set_cached_value(from_obj, obj)
 
             def local_setter_noop(obj, from_obj):
+                logger.warning("local_setter_noop(obj,from_obj)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", obj, from_obj)
                 pass
 
             def remote_setter(name, obj, from_obj):
+                logger.warning("remote_setter(name,obj,from_obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", name, obj, from_obj)
                 setattr(from_obj, name, obj)
 
             for name in list(requested):
@@ -1415,6 +1434,7 @@ class SQLCompiler:
         Return a quoted list of arguments for the SELECT FOR UPDATE OF part of
         the query.
         """
+        logger.warning("get_select_for_update_of_arguments(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
         def _get_parent_klass_info(klass_info):
             concrete_model = klass_info["model"]._meta.concrete_model
@@ -1534,6 +1554,7 @@ class SQLCompiler:
                     converters[i] = (backend_converters + field_converters, expression)
                 i += 1
             else:
+                logger.warning("get_converters(self,expressions)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, expressions)
                 i += 1
 
         return converters
@@ -1545,6 +1566,7 @@ class SQLCompiler:
             for pos, (convs, expression) in converters:
                 value = row[pos]
                 for converter in convs:
+                    logger.warning("apply_converters(self,rows,converters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, rows, converters)
                     value = converter(value, expression, connection)
                 row[pos] = value
             yield row
@@ -1669,6 +1691,7 @@ class SQLCompiler:
             # before going any further. Use chunked_fetch if requested,
             # unless the database doesn't support it.
             return list(result)
+        logger.warning("execute_sql(self,returning_fields)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, returning_fields)
         return result
 
     def explain_query(self):
@@ -1681,6 +1704,7 @@ class SQLCompiler:
             for value in row:
                 if not isinstance(value, str):
                     yield " ".join([output_formatter(c) for c in value])
+                    logger.warning("explain_query(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 else:
                     yield value
 
@@ -1756,6 +1780,7 @@ class SQLInsertCompiler(SQLCompiler):
         Get the given field's value off the given obj. pre_save() is used for
         things like auto_now on DateTimeField. Skip it if this is a raw query.
         """
+        logger.warning("pre_save_val(self,field,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, field, obj)
         if self.query.raw:
             return getattr(obj, field.attname)
         return field.pre_save(obj, add=True)
@@ -1972,6 +1997,7 @@ class SQLInsertCompiler(SQLCompiler):
         converters = self.get_converters(cols)
         if converters:
             rows = self.apply_converters(rows, converters)
+        logger.warning("execute_sql(self,result_type)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, result_type, result_type)
         return list(rows)
 
 
@@ -2001,6 +2027,7 @@ class SQLDeleteCompiler(SQLCompiler):
                 self.query.annotations.values(), self.query.where.children
             )
         )
+        logger.warning("contains_self_reference_subquery(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
     def _as_sql(self, query):
         delete = "DELETE FROM %s" % self.quote_name(query.base_table)
@@ -2165,6 +2192,7 @@ class SQLUpdateCompiler(SQLCompiler):
         opts = self.query.get_meta()
         cols = [field.get_col(opts.db_table) for field in self.returning_fields]
         converters = self.get_converters(cols)
+        logger.warning("execute_returning_sql(self,returning_fields)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, returning_fields)
         if converters:
             rows = self.apply_converters(rows, converters)
         return list(rows)

@@ -6,6 +6,8 @@ from django.core.files import File
 from django.core.files.utils import validate_file_name
 from django.utils.crypto import get_random_string
 from django.utils.text import get_valid_filename
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Storage:
@@ -47,6 +49,7 @@ class Storage:
 
         # The save operation should return the actual name of the file saved.
         name = self._save(name, content)
+        logger.warning("save(self,name,content,max_length)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name, content, max_length)
         # Ensure that the name returned from the storage system is still valid.
         validate_file_name(name, allow_relative_path=True)
         return name
@@ -62,6 +65,7 @@ class Storage:
         Return a filename, based on the provided filename, that's suitable for
         use in the target storage system.
         """
+        logger.warning("get_valid_name(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         return get_valid_filename(name)
 
     def get_alternative_name(self, file_root, file_ext):
@@ -70,6 +74,7 @@ class Storage:
         character alphanumeric string (before the file extension, if one
         exists) to the filename.
         """
+        logger.warning("get_alternative_name(self,file_root,file_ext)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file_root, file_ext)
         return "%s_%s%s" % (file_root, get_random_string(7), file_ext)
 
     def get_available_name(self, name, max_length=None):
@@ -104,6 +109,7 @@ class Storage:
                 # Entire file_root was truncated in attempt to find an
                 # available filename.
                 if not file_root:
+                    logger.warning("get_available_name(self,name,max_length)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, max_length)
                     raise SuspiciousFileOperation(
                         'Storage can not find an available filename for "%s". '
                         "Please make sure that the corresponding file field "
@@ -143,6 +149,7 @@ class Storage:
         """
         Delete the specified file from the storage system.
         """
+        logger.warning("delete(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         raise NotImplementedError(
             "subclasses of Storage must provide a delete() method"
         )
@@ -161,6 +168,7 @@ class Storage:
         List the contents of the specified path. Return a 2-tuple of lists:
         the first item being directories, the second item being files.
         """
+        logger.warning("listdir(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
         raise NotImplementedError(
             "subclasses of Storage must provide a listdir() method"
         )
@@ -183,6 +191,7 @@ class Storage:
         Return the last accessed time (as a datetime) of the file specified by
         name. The datetime will be timezone-aware if USE_TZ=True.
         """
+        logger.warning("get_accessed_time(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         raise NotImplementedError(
             "subclasses of Storage must provide a get_accessed_time() method"
         )
@@ -192,6 +201,7 @@ class Storage:
         Return the creation time (as a datetime) of the file specified by name.
         The datetime will be timezone-aware if USE_TZ=True.
         """
+        logger.warning("get_created_time(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         raise NotImplementedError(
             "subclasses of Storage must provide a get_created_time() method"
         )
@@ -201,6 +211,7 @@ class Storage:
         Return the last modified time (as a datetime) of the file specified by
         name. The datetime will be timezone-aware if USE_TZ=True.
         """
+        logger.warning("get_modified_time(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         raise NotImplementedError(
             "subclasses of Storage must provide a get_modified_time() method"
         )

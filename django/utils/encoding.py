@@ -6,6 +6,8 @@ from types import NoneType
 from urllib.parse import quote
 
 from django.utils.functional import Promise
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DjangoUnicodeDecodeError(UnicodeDecodeError):
@@ -255,6 +257,7 @@ def get_system_encoding():
         encoding = locale.getlocale()[1] or "ascii"
         codecs.lookup(encoding)
     except Exception:
+        logger.warning("get_system_encoding()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         encoding = "ascii"
     return encoding
 

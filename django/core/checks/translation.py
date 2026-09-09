@@ -3,6 +3,8 @@ from django.utils.translation import get_supported_language_variant
 from django.utils.translation.trans_real import language_code_re
 
 from . import Error, Tags, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 E001 = Error(
     "You have provided an invalid value for the LANGUAGE_CODE setting: {!r}.",
@@ -31,6 +33,7 @@ def check_setting_language_code(app_configs, **kwargs):
     """Error if LANGUAGE_CODE setting is invalid."""
     tag = settings.LANGUAGE_CODE
     if not isinstance(tag, str) or not language_code_re.match(tag):
+        logger.warning("check_setting_language_code(app_configs)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app_configs)
         return [Error(E001.msg.format(tag), id=E001.id)]
     return []
 
@@ -38,6 +41,7 @@ def check_setting_language_code(app_configs, **kwargs):
 @register(Tags.translation)
 def check_setting_languages(app_configs, **kwargs):
     """Error if LANGUAGES setting is invalid."""
+    logger.warning("check_setting_languages(app_configs)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app_configs)
     return [
         Error(E002.msg.format(tag), id=E002.id)
         for tag, _ in settings.LANGUAGES
@@ -48,6 +52,7 @@ def check_setting_languages(app_configs, **kwargs):
 @register(Tags.translation)
 def check_setting_languages_bidi(app_configs, **kwargs):
     """Error if LANGUAGES_BIDI setting is invalid."""
+    logger.warning("check_setting_languages_bidi(app_configs)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app_configs)
     return [
         Error(E003.msg.format(tag), id=E003.id)
         for tag in settings.LANGUAGES_BIDI
@@ -61,6 +66,7 @@ def check_language_settings_consistent(app_configs, **kwargs):
     try:
         get_supported_language_variant(settings.LANGUAGE_CODE)
     except LookupError:
+        logger.warning("check_language_settings_consistent(app_configs)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app_configs)
         return [E004]
     else:
         return []

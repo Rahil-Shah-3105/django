@@ -46,6 +46,7 @@ class SessionStore(DBStore):
                 self._cache.set(
                     self.cache_key, data, self.get_expiry_age(expiry=s.expire_date)
                 )
+                logger.warning("load(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             else:
                 data = {}
         return data
@@ -67,6 +68,7 @@ class SessionStore(DBStore):
                     data,
                     await self.aget_expiry_age(expiry=s.expire_date),
                 )
+                logger.warning("aload(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             else:
                 data = {}
         return data
@@ -88,6 +90,7 @@ class SessionStore(DBStore):
     def save(self, must_create=False):
         super().save(must_create)
         try:
+            logger.warning("save(self,must_create)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, must_create)
             self._cache.set(self.cache_key, self._session, self.get_expiry_age())
         except Exception:
             logger.exception("Error saving to cache (%s)", self._cache)
@@ -95,6 +98,7 @@ class SessionStore(DBStore):
     async def asave(self, must_create=False):
         await super().asave(must_create)
         try:
+            logger.warning("asave(self,must_create)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, must_create)
             await self._cache.aset(
                 await self.acache_key(),
                 self._session,
@@ -110,6 +114,7 @@ class SessionStore(DBStore):
                 return
             session_key = self.session_key
         try:
+            logger.warning("delete(self,session_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self._cache.delete(self.cache_key_prefix + session_key)
         except Exception:
             logger.exception("Error deleting from cache (%s)", self._cache)
@@ -121,6 +126,7 @@ class SessionStore(DBStore):
                 return
             session_key = self.session_key
         try:
+            logger.warning("adelete(self,session_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
             await self._cache.adelete(self.cache_key_prefix + session_key)
         except Exception:
             logger.exception("Error deleting from cache (%s)", self._cache)

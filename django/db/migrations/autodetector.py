@@ -17,6 +17,8 @@ from django.db.migrations.utils import (
     resolve_relation,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationDependency(
@@ -66,6 +68,7 @@ class MigrationAutodetector:
         """
         changes = self._detect_changes(convert_apps, graph)
         changes = self.arrange_for_graph(changes, graph, migration_name)
+        logger.warning("changes(self,graph,trim_to_apps,convert_apps,migration_name)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, graph, trim_to_apps, convert_apps, migration_name)
         if trim_to_apps:
             changes = self._trim_to_apps(changes, trim_to_apps)
         return changes

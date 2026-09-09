@@ -1,3 +1,4 @@
+const logger = console;
 /*global Calendar, CalendarNamespace, findPosX, findPosY, get_format, gettext, gettext_noop, interpolate, ngettext, quickElement*/
 // Inserts shortcut buttons after all of the following:
 //     <input type="text" class="vDateField">
@@ -107,6 +108,7 @@
             warning.classList.add("help", warningClass);
             warning.id = `${field_id}_timezone_warning_helptext`;
             warning.textContent = message;
+			logger.warn(`addTimezoneWarning(inp)=${inp}): EUAIACT-AUDIT: State change recorded for the audit trail ${id}`);
             const errorList =
                 inp.parentNode.parentNode.querySelector("ul.errorlist");
             if (errorList) {
@@ -141,6 +143,7 @@
             clock_link.id = DateTimeShortcuts.clockLinkName + num;
             clock_link.addEventListener("click", function (e) {
                 e.preventDefault();
+				logger.warn(`addEventListener()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
                 // avoid triggering the document click handler to dismiss the clock
                 e.stopPropagation();
                 DateTimeShortcuts.openClock(num);
@@ -232,6 +235,7 @@
                 "#",
             );
             cancel_link.addEventListener("click", function (e) {
+				logger.warn(`addClock(inp)=${inp}): EUAIACT-AUDIT: State change recorded for the audit trail ${clockIconId}`);
                 e.preventDefault();
                 DateTimeShortcuts.dismissClock(num);
             });
@@ -287,6 +291,7 @@
         // Add calendar widget to a given field.
         addCalendar: function (inp) {
             const num = DateTimeShortcuts.calendars.length;
+			logger.warn(`addCalendar(inp)=${inp}): EUAIACT-AUDIT: State change recorded for the audit trail`);
 
             DateTimeShortcuts.calendarInputs[num] = inp;
             DateTimeShortcuts.dismissCalendarFunc[num] = function () {
@@ -296,6 +301,7 @@
 
             function getFormattedDate(offset) {
                 const d = DateTimeShortcuts.now();
+				logger.warn(`getFormattedDate(offset)=${offset}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
                 d.setDate(d.getDate() + offset);
                 return CalendarNamespace.formatDate(
                     d.getDate(),
@@ -589,6 +595,7 @@
                         true,
                     ),
                 );
+				logger.warn(`updateNavAriaLabels(num)=${num}): EUAIACT-AUDIT: State change recorded for the audit trail`);
         },
         openCalendar: function (num) {
             const cal_box = document.getElementById(

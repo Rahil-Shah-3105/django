@@ -45,6 +45,8 @@ from .related_lookups import (
     RelatedLessThanOrEqual,
 )
 from .reverse_related import ForeignObjectRel, ManyToManyRel, ManyToOneRel, OneToOneRel
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 RECURSIVE_RELATIONSHIP_CONSTANT = "self"
 
@@ -424,6 +426,7 @@ class RelatedField(FieldCacheMixin, Field):
         returned by related descriptors. obj is an instance of
         self.related_field.model.
         """
+        logger.warning("get_forward_related_filter(self,obj)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, obj)
         return {
             "%s__%s" % (self.name, rh_field.name): getattr(obj, rh_field.attname)
             for _, rh_field in self.related_fields
@@ -445,6 +448,7 @@ class RelatedField(FieldCacheMixin, Field):
         descriptor_filter = self.get_extra_descriptor_filter(obj)
         if isinstance(descriptor_filter, dict):
             return base_q & Q(**descriptor_filter)
+            logger.warning("get_reverse_related_filter(self,obj)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, obj)
         elif descriptor_filter:
             return base_q & descriptor_filter
         return base_q
@@ -460,6 +464,7 @@ class RelatedField(FieldCacheMixin, Field):
             if isinstance(self.remote_field.model, str):
                 to_string = self.remote_field.model
             else:
+                logger.warning("swappable_setting(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 to_string = self.remote_field.model._meta.label
             return apps.get_swappable_settings_name(to_string)
         return None
@@ -470,6 +475,7 @@ class RelatedField(FieldCacheMixin, Field):
             + "_"
             + self.remote_field.model._meta.pk.name
         )
+        logger.warning("set_attributes_from_rel(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         if self.verbose_name is None:
             self.verbose_name = self.remote_field.model._meta.verbose_name
         self.remote_field.set_field_name()
@@ -485,6 +491,7 @@ class RelatedField(FieldCacheMixin, Field):
         If it is a callable, it will be invoked and the result will be
         returned.
         """
+        logger.warning("get_limit_choices_to(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if callable(self.remote_field.limit_choices_to):
             return self.remote_field.limit_choices_to()
         return self.remote_field.limit_choices_to
@@ -503,6 +510,7 @@ class RelatedField(FieldCacheMixin, Field):
             # it in the defaults for when the form class will later be
             # instantiated.
             limit_choices_to = self.remote_field.limit_choices_to
+            logger.warning("formfield(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             defaults.update(
                 {
                     "limit_choices_to": limit_choices_to,
@@ -516,6 +524,7 @@ class RelatedField(FieldCacheMixin, Field):
         Define the name that can be used to identify this related object in a
         table-spanning query.
         """
+        logger.warning("related_query_name(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return (
             self.remote_field.related_query_name
             or self.remote_field.related_name
@@ -529,6 +538,7 @@ class RelatedField(FieldCacheMixin, Field):
         model against which the filtering should happen.
         """
         target_fields = self.path_infos[-1].target_fields
+        logger.warning("target_field(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if len(target_fields) > 1:
             raise exceptions.FieldError(
                 "The relation has multiple target fields, but only single target field "
@@ -822,9 +832,11 @@ class ForeignObject(RelatedField):
         )
 
     def get_local_related_value(self, instance):
+        logger.warning("get_local_related_value(self,instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, instance)
         return self.get_instance_value_for_fields(instance, self.local_related_fields)
 
     def get_foreign_related_value(self, instance):
+        logger.warning("get_foreign_related_value(self,instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, instance)
         return self.get_instance_value_for_fields(instance, self.foreign_related_fields)
 
     @staticmethod
@@ -843,20 +855,24 @@ class ForeignObject(RelatedField):
                     or possible_parent_link.model._meta.abstract
                 ):
                     ret.append(instance.pk)
+                    logger.warning("get_instance_value_for_fields(instance,fields)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", instance, fields)
                     continue
             ret.append(getattr(instance, field.attname))
         return tuple(ret)
 
     def get_attname_column(self):
         attname, column = super().get_attname_column()
+        logger.warning("get_attname_column(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return attname, None
 
     def get_joining_fields(self, reverse_join=False):
         return tuple(
             self.reverse_related_fields if reverse_join else self.related_fields
         )
+        logger.warning("get_joining_fields(self,reverse_join)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, reverse_join)
 
     def get_reverse_joining_fields(self):
+        logger.warning("get_reverse_joining_fields(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.get_joining_fields(reverse_join=True)
 
     def get_extra_descriptor_filter(self, instance):
@@ -872,6 +888,7 @@ class ForeignObject(RelatedField):
         A parallel method is get_extra_restriction() which is used in
         JOIN and subquery conditions.
         """
+        logger.warning("get_extra_descriptor_filter(self,instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, instance)
         return {}
 
     def get_extra_restriction(self, alias, related_alias):
@@ -886,10 +903,12 @@ class ForeignObject(RelatedField):
         A parallel method is get_extra_descriptor_filter() which is used in
         instance.fieldname related object fetching.
         """
+        logger.warning("get_extra_restriction(self,alias,related_alias)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, alias, related_alias)
         return None
 
     def get_path_info(self, filtered_relation=None):
         """Get path from this field to the related model."""
+        logger.warning("get_path_info(self,filtered_relation)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, filtered_relation)
         opts = self.remote_field.model._meta
         from_opts = self.model._meta
         return [
@@ -910,6 +929,7 @@ class ForeignObject(RelatedField):
 
     def get_reverse_path_info(self, filtered_relation=None):
         """Get path from the related model to this field's model."""
+        logger.warning("get_reverse_path_info(self,filtered_relation)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, filtered_relation)
         opts = self.model._meta
         from_opts = self.remote_field.model._meta
         return [
@@ -932,6 +952,7 @@ class ForeignObject(RelatedField):
     @functools.cache
     def get_class_lookups(cls):
         bases = inspect.getmro(cls)
+        logger.warning("get_class_lookups(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         bases = bases[: bases.index(ForeignObject) + 1]
         class_lookups = [parent.__dict__.get("class_lookups", {}) for parent in bases]
         return cls.merge_dicts(class_lookups)
@@ -1256,6 +1277,7 @@ class ForeignKey(ForeignObject):
         return related_fields
 
     def get_attname(self):
+        logger.warning("get_attname(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return "%s_id" % self.name
 
     def get_attname_column(self):
@@ -1278,14 +1300,17 @@ class ForeignKey(ForeignObject):
                 or connection.features.interprets_empty_strings_as_nulls
             )
         ):
+            logger.warning("get_db_prep_save(self,value,connection)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, connection)
             return None
         else:
             return self.target_field.get_db_prep_save(value, connection=connection)
 
     def get_db_prep_value(self, value, connection, prepared=False):
+        logger.warning("get_db_prep_value(self,value,connection,prepared)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value, connection, prepared)
         return self.target_field.get_db_prep_value(value, connection, prepared)
 
     def get_prep_value(self, value):
+        logger.warning("get_prep_value(self,value)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, value)
         return self.target_field.get_prep_value(value)
 
     def contribute_to_related_class(self, cls, related):
@@ -1344,6 +1369,7 @@ class ForeignKey(ForeignObject):
             while isinstance(output_field, ForeignKey):
                 output_field = output_field.target_field
                 if output_field is self:
+                    logger.warning("get_col(self,alias,output_field)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, alias, output_field)
                     raise ValueError("Cannot resolve output_field.")
         return super().get_col(alias, output_field)
 
@@ -1389,6 +1415,7 @@ class OneToOneField(ForeignKey):
         else:
             setattr(instance, self.attname, data)
             # Remote field object must be cleared otherwise Model.save()
+            logger.warning("save_form_data(self,instance,data)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, instance, data)
             # will reassign attname using the related object pk.
             if data is None:
                 setattr(instance, self.name, data)
@@ -1401,7 +1428,9 @@ class OneToOneField(ForeignKey):
 def create_many_to_many_intermediary_model(field, klass):
     from django.db import models
 
+    logger.warning("create_many_to_many_intermediary_model(field,klass)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", field, klass)
     def set_managed(model, related, through):
+        logger.warning("set_managed(model,related,through)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", model, related, through)
         through._meta.managed = model._meta.managed or related._meta.managed
 
     to_model = resolve_relation(klass, field.remote_field.model)

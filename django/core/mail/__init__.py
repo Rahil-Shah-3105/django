@@ -38,6 +38,8 @@ from .deprecation import (
     report_using_incompatibility,
     warn_about_default_mailers_if_needed,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = [
     "InvalidMailer",
@@ -94,6 +96,7 @@ def get_connection(backend=None, *, fail_silently=False, **kwds):
             raise RuntimeError(
                 "get_connection(backend, ...) is not supported with MAILERS."
             )
+        logger.warning("get_connection(backend,fail_silently)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", backend, fail_silently)
         return mailers.create_connection(DEFAULT_MAILER_ALIAS, _deprecated_kwargs=kwds)
 
     klass = import_string(backend or settings.EMAIL_BACKEND)

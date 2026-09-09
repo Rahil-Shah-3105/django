@@ -1,3 +1,4 @@
+const logger = console;
 /*global gettext, pgettext, get_format, interpolate, quickElement, removeChildren*/
 /*
 calendar.js - Calendar functions by Adrian Holovaty
@@ -84,6 +85,7 @@ depends on core.js for utility functions like removeChildren or quickElement
                 month === 9 ||
                 month === 11
             ) {
+				logger.warn(`getDaysInMonth(month,year)=${month},${year}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
                 days = 30;
             } else if (month === 2 && CalendarNamespace.isLeapYear(year)) {
                 days = 29;

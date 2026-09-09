@@ -5,6 +5,8 @@ from django.core.exceptions import ViewDoesNotExist
 from django.utils.inspect import signature
 
 from . import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.urls)
@@ -91,6 +93,7 @@ def get_warning_for_invalid_pattern(pattern):
         hint = "Try using path() instead of a tuple."
     else:
         hint = None
+        logger.warning("get_warning_for_invalid_pattern(pattern)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pattern)
 
     return [
         Error(
@@ -108,6 +111,7 @@ def check_url_settings(app_configs, **kwargs):
     for name in ("STATIC_URL", "MEDIA_URL"):
         value = getattr(settings, name)
         if value and not value.endswith("/"):
+            logger.warning("check_url_settings(app_configs)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app_configs)
             errors.append(E006(name))
     return errors
 

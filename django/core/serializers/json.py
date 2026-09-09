@@ -13,6 +13,8 @@ from django.core.serializers.python import Serializer as PythonSerializer
 from django.utils.duration import duration_iso_string
 from django.utils.functional import Promise
 from django.utils.timezone import is_aware
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Serializer(PythonSerializer):
@@ -54,6 +56,7 @@ class Serializer(PythonSerializer):
         self._current = None
 
     def getvalue(self):
+        logger.warning("getvalue(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         # Grandparent super
         return super(PythonSerializer, self).getvalue()
 

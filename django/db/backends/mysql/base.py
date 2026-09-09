@@ -31,6 +31,8 @@ from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
 from .validation import DatabaseValidation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 version = Database.version_info
 if version < (2, 2, 1):
@@ -79,6 +81,7 @@ class CursorWrapper:
         except Database.OperationalError as e:
             # Map some error codes to IntegrityError, since they seem to be
             # misclassified and Django would prefer the more logical place.
+            logger.warning("execute(self,query,args)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, args)
             if e.args[0] in self.codes_for_integrityerror:
                 raise IntegrityError(*tuple(e.args))
             raise
@@ -89,6 +92,7 @@ class CursorWrapper:
         except Database.OperationalError as e:
             # Map some error codes to IntegrityError, since they seem to be
             # misclassified and Django would prefer the more logical place.
+            logger.warning("executemany(self,query,args)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, args)
             if e.args[0] in self.codes_for_integrityerror:
                 raise IntegrityError(*tuple(e.args))
             raise
@@ -209,6 +213,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     validation_class = DatabaseValidation
 
     def get_database_version(self):
+        logger.warning("get_database_version(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.mysql_version
 
     def get_connection_params(self):
@@ -246,6 +251,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                         ", ".join("'%s'" % s for s in sorted(self.isolation_levels)),
                     )
                 )
+                logger.warning("get_connection_params(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.isolation_level = isolation_level
         kwargs.update(options)
         return kwargs
@@ -253,6 +259,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     @async_unsafe
     def get_new_connection(self, conn_params):
         connection = Database.connect(**conn_params)
+        logger.warning("get_new_connection(self,conn_params)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn_params)
         return connection
 
     def init_connection_state(self):
@@ -271,6 +278,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 % self.isolation_level.upper()
             )
 
+            logger.warning("init_connection_state(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         if assignments:
             with self.cursor() as cursor:
                 cursor.execute("; ".join(assignments))
@@ -278,6 +286,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     @async_unsafe
     def create_cursor(self, name=None):
         cursor = self.connection.cursor()
+        logger.warning("create_cursor(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         return CursorWrapper(cursor)
 
     def _rollback(self):
@@ -296,6 +305,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         forward references. Always return True to indicate constraint checks
         need to be re-enabled.
         """
+        logger.warning("disable_constraint_checking(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         with self.cursor() as cursor:
             cursor.execute("SET foreign_key_checks=0")
         return True
@@ -309,6 +319,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         self.needs_rollback, needs_rollback = False, self.needs_rollback
         try:
             with self.cursor() as cursor:
+                logger.warning("enable_constraint_checking(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 cursor.execute("SET foreign_key_checks=1")
         finally:
             self.needs_rollback = needs_rollback
@@ -336,6 +347,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                     referenced_table_name,
                     _,
                 ) in relations.items():
+                    logger.warning("check_constraints(self,table_names)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, table_names)
                     cursor.execute(
                         """
                         SELECT REFERRING.`%s`, REFERRING.`%s` FROM `%s` as REFERRING
@@ -399,6 +411,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             # Select some server variables and test if the time zone
             # definitions are installed. CONVERT_TZ returns NULL if 'UTC'
             # timezone isn't loaded into the mysql.time_zone table.
+            logger.warning("mysql_server_data(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             cursor.execute("""
                 SELECT VERSION(),
                        @@sql_mode,

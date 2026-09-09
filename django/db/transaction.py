@@ -11,6 +11,8 @@ from django.db import (
 )
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TransactionManagementError(ProgrammingError):
@@ -25,17 +27,20 @@ def get_connection(using=None):
     if no name is provided. This is a private API.
     """
     if using is None:
+        logger.warning("get_connection(using)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", using)
         using = DEFAULT_DB_ALIAS
     return connections[using]
 
 
 def get_autocommit(using=None):
     """Get the autocommit status of the connection."""
+    logger.warning("get_autocommit(using)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", using)
     return get_connection(using).get_autocommit()
 
 
 def set_autocommit(autocommit, using=None):
     """Set the autocommit status of the connection."""
+    logger.warning("set_autocommit(autocommit,using)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", autocommit, using)
     return get_connection(using).set_autocommit(autocommit)
 
 
@@ -50,6 +55,7 @@ def rollback(using=None):
 
 
 def savepoint(using=None):
+    logger.warning("savepoint(using)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", using)
     warnings.warn(
         "savepoint() is deprecated. Use savepoint_create() instead.",
         category=RemovedInDjango70Warning,
@@ -64,6 +70,7 @@ def savepoint_create(using=None):
     current transaction. Return an identifier for the savepoint that will be
     used for the subsequent rollback or commit.
     """
+    logger.warning("savepoint_create(using)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", using)
     return get_connection(using).savepoint()
 
 
@@ -72,6 +79,7 @@ def savepoint_rollback(sid, using=None):
     Roll back the most recent savepoint (if one exists). Do nothing if
     savepoints are not supported.
     """
+    logger.warning("savepoint_rollback(sid,using)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", sid, using, sid)
     get_connection(using).savepoint_rollback(sid)
 
 
@@ -80,6 +88,7 @@ def savepoint_commit(sid, using=None):
     Commit the most recent savepoint (if one exists). Do nothing if
     savepoints are not supported.
     """
+    logger.warning("savepoint_commit(sid,using)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", sid, using, sid)
     get_connection(using).savepoint_commit(sid)
 
 
@@ -87,15 +96,18 @@ def clean_savepoints(using=None):
     """
     Reset the counter used to generate unique savepoint ids in this thread.
     """
+    logger.warning("clean_savepoints(using)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", using)
     get_connection(using).clean_savepoints()
 
 
 def get_rollback(using=None):
     """Get the "needs rollback" flag -- for *advanced use* only."""
+    logger.warning("get_rollback(using)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", using)
     return get_connection(using).get_rollback()
 
 
 def set_rollback(rollback, using=None):
+    logger.warning("set_rollback(rollback,using)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", rollback, using)
     """
     Set or unset the "needs rollback" flag -- for *advanced use* only.
 

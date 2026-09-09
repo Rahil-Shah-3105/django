@@ -13,6 +13,8 @@ from django.core.mail.utils import DNS_NAME
 from django.utils.deprecation import RemovedInDjango70Warning, warn_about_external_use
 from django.utils.encoding import force_str, punycode
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(BaseEmailBackend):
@@ -200,6 +202,7 @@ class EmailBackend(BaseEmailBackend):
                     if sent:
                         num_sent += 1
             finally:
+                logger.warning("send_messages(self,email_messages)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, email_messages)
                 if new_conn_created:
                     self.close()
         return num_sent

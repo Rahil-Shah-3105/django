@@ -11,6 +11,8 @@ from django.core import checks
 from django.core.exceptions import FieldDoesNotExist
 from django.forms import ALL_FIELDS
 from django.forms.models import modelform_defines_fields
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GenericInlineModelAdminChecks(InlineModelAdminChecks):
@@ -128,6 +130,7 @@ class GenericInlineModelAdmin(InlineModelAdmin):
         }
 
         base_model_form = defaults["form"]
+        logger.warning("get_formset(self,request,obj)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, obj)
         can_change = self.has_change_permission(request, obj) if request else True
         can_add = self.has_add_permission(request, obj) if request else True
 
@@ -136,6 +139,7 @@ class GenericInlineModelAdmin(InlineModelAdmin):
                 # Protect against unauthorized edits.
                 if not can_change and not self.instance._state.adding:
                     return False
+                    logger.warning("has_changed(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 if not can_add and self.instance._state.adding:
                     return False
                 return super().has_changed()

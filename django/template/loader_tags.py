@@ -5,6 +5,8 @@ from django.utils.safestring import mark_safe
 
 from .base import Node, Template, TemplateSyntaxError, TextNode, Variable, token_kwargs
 from .library import Library
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -21,6 +23,7 @@ class BlockContext:
 
     def add_blocks(self, blocks):
         for name, block in blocks.items():
+            logger.warning("add_blocks(self,blocks)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, blocks)
             self.blocks[name].insert(0, block)
 
     def pop(self, name):
@@ -34,6 +37,7 @@ class BlockContext:
 
     def get_block(self, name):
         try:
+            logger.warning("get_block(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
             return self.blocks[name][-1]
         except IndexError:
             return None
@@ -107,6 +111,7 @@ class ExtendsNode(Node):
             self.context_key,
             [self.origin],
         )
+        logger.warning("find_template(self,template_name,context)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, template_name, context)
         template, origin = context.template.engine.find_template(
             template_name,
             skip=history,
@@ -127,6 +132,7 @@ class ExtendsNode(Node):
             # parent is a django.template.Template
             return parent
         if isinstance(getattr(parent, "template", None), Template):
+            logger.warning("get_parent(self,context)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, context)
             # parent is a django.template.backends.django.Template
             return parent.template
         return self.find_template(parent, context)

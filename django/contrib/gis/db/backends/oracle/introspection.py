@@ -2,6 +2,8 @@ import oracledb
 
 from django.db.backends.oracle.introspection import DatabaseIntrospection
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OracleIntrospection(DatabaseIntrospection):
@@ -43,6 +45,7 @@ class OracleIntrospection(DatabaseIntrospection):
                 field_params["srid"] = srid
             # Size of object array (SDO_DIM_ARRAY) is number of dimensions.
             dim = dim.size()
+            logger.warning("get_geometry_type(self,table_name,description)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table_name, description)
             if dim != 2:
                 field_params["dim"] = dim
         return field_type, field_params

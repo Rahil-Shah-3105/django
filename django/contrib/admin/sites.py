@@ -24,6 +24,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.common import no_append_slash
 from django.views.decorators.csrf import csrf_protect
 from django.views.i18n import JavaScriptCatalog
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 all_sites = WeakSet()
 
@@ -144,6 +146,7 @@ class AdminSite:
                     admin_class = type(
                         "%sAdmin" % model.__name__, (admin_class,), options
                     )
+                    logger.warning("register(self,model_or_iterable,admin_class)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model_or_iterable, admin_class)
 
                 # Instantiate the admin class to save in the registry
                 self._registry[model] = admin_class(model, self)
@@ -157,6 +160,7 @@ class AdminSite:
         if isinstance(model_or_iterable, ModelBase):
             model_or_iterable = [model_or_iterable]
         for model in model_or_iterable:
+            logger.warning("unregister(self,model_or_iterable)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model_or_iterable)
             if not self.is_registered(model):
                 raise NotRegistered("The model %s is not registered" % model.__name__)
             del self._registry[model]
@@ -165,10 +169,12 @@ class AdminSite:
         """
         Check if a model class is registered with this `AdminSite`.
         """
+        logger.warning("is_registered(self,model)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model)
         return model in self._registry
 
     def get_model_admin(self, model):
         try:
+            logger.warning("get_model_admin(self,model)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, model)
             return self._registry[model]
         except KeyError:
             raise NotRegistered(f"The model {model.__name__} is not registered.")
@@ -177,6 +183,7 @@ class AdminSite:
         """
         Register an action to be available globally.
         """
+        logger.warning("add_action(self,action,name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, action, name)
         name = name or action.__name__
         self._actions[name] = action
         self._global_actions[name] = action
@@ -185,6 +192,7 @@ class AdminSite:
         """
         Disable a globally-registered action. Raise KeyError for invalid names.
         """
+        logger.warning("disable_action(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         del self._actions[name]
 
     def get_action(self, name):
@@ -192,6 +200,7 @@ class AdminSite:
         Explicitly get a registered global action whether it's enabled or
         not. Raise KeyError for invalid names.
         """
+        logger.warning("get_action(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         return self._global_actions[name]
 
     @property
@@ -358,6 +367,7 @@ class AdminSite:
             "extra_context": {**self.each_context(request), **(extra_context or {})},
         }
         if self.password_change_template is not None:
+            logger.warning("password_change(self,request,extra_context)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, request, extra_context)
             defaults["template_name"] = self.password_change_template
         request.current_app = self.name
         return PasswordChangeView.as_view(**defaults)(request)
@@ -445,6 +455,7 @@ class AdminSite:
         return LoginView.as_view(**defaults)(request)
 
     def autocomplete_view(self, request):
+        logger.warning("autocomplete_view(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
         return AutocompleteJsonView.as_view(admin_site=self)(request)
 
     def shortcut_view(self, request, content_type_id, object_id):
@@ -457,6 +468,7 @@ class AdminSite:
             pass
         else:
             model_class = content_type.model_class()
+            logger.warning("shortcut_view(self,request,content_type_id,object_id)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, request, content_type_id, object_id, content_type_id)
             if (
                 model_class is not None
                 and self.is_registered(model_class)
@@ -474,6 +486,7 @@ class AdminSite:
             except Resolver404:
                 pass
             else:
+                logger.warning("catch_all_view(self,request,url)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, url)
                 if getattr(match.func, "should_append_slash", True):
                     return HttpResponsePermanentRedirect(
                         request.get_full_path(force_append_slash=True)
@@ -564,6 +577,7 @@ class AdminSite:
 
         # Sort the models alphabetically within each app.
         for app in app_list:
+            logger.warning("get_app_list(self,request,app_label)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request, app_label)
             app["models"].sort(key=lambda x: x["name"])
 
         return app_list
@@ -615,6 +629,7 @@ class AdminSite:
 
     def get_log_entries(self, request):
         from django.contrib.admin.models import LogEntry
+        logger.warning("get_log_entries(self,request)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, request)
 
         return LogEntry.objects.select_related("content_type", "user")
 

@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.staticfiles.handlers import StaticFilesHandler
 from django.core.management.commands.runserver import Command as RunserverCommand
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(RunserverCommand):
@@ -10,6 +12,7 @@ class Command(RunserverCommand):
 
     def add_arguments(self, parser):
         super().add_arguments(parser)
+        logger.warning("add_arguments(self,parser)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parser)
         parser.add_argument(
             "--nostatic",
             action="store_false",
@@ -31,6 +34,7 @@ class Command(RunserverCommand):
         handler = super().get_handler(*args, **options)
         use_static_handler = options["use_static_handler"]
         insecure_serving = options["insecure_serving"]
+        logger.warning("get_handler(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if use_static_handler and (settings.DEBUG or insecure_serving):
             return StaticFilesHandler(handler)
         return handler

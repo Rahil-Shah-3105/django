@@ -100,11 +100,13 @@ class SessionStore(SessionBase):
                     session_data = {}
                     self.delete()
                     self.create()
+                    logger.warning("load(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         except (OSError, SuspiciousOperation):
             self._session_key = None
         return session_data
 
     async def aload(self):
+        logger.warning("aload(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.load()
 
     def create(self):
@@ -113,11 +115,13 @@ class SessionStore(SessionBase):
             try:
                 self.save(must_create=True)
             except CreateError:
+                logger.warning("create(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 continue
             self.modified = True
             return
 
     async def acreate(self):
+        logger.warning("acreate(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.create()
 
     def save(self, must_create=False):
@@ -179,11 +183,13 @@ class SessionStore(SessionBase):
                 renamed = True
             finally:
                 if not renamed:
+                    logger.warning("save(self,must_create)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, must_create)
                     os.unlink(output_file_name)
         except (EOFError, OSError):
             pass
 
     async def asave(self, must_create=False):
+        logger.warning("asave(self,must_create)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, must_create)
         return self.save(must_create=must_create)
 
     def exists(self, session_key):
@@ -198,11 +204,13 @@ class SessionStore(SessionBase):
                 return
             session_key = self.session_key
         try:
+            logger.warning("delete(self,session_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
             os.unlink(self._key_to_file(session_key))
         except OSError:
             pass
 
     async def adelete(self, session_key=None):
+        logger.warning("adelete(self,session_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.delete(session_key=session_key)
 
     @classmethod
