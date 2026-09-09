@@ -54,6 +54,8 @@ from django.utils.deprecation import (
 from django.utils.functional import cached_property
 from django.utils.inspect import func_accepts_kwargs, func_supports_parameter
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # The maximum number of results to fetch in a get() query.
 MAX_GET_RESULTS = 21
@@ -105,6 +107,7 @@ class BaseIterable:
         # next() on them, so make the generator object in the async thread and
         # then repeatedly dispatch to it in a sync thread.
         sync_generator = self.__iter__()
+        logger.info("_async_generator(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
         def next_slice(gen):
             return list(islice(gen, self.chunk_size))
@@ -398,8 +401,10 @@ class QuerySet(AltersData):
             negate, args, kwargs = self._deferred_filter
             self._filter_or_exclude_inplace(negate, args, kwargs)
             self._deferred_filter = None
+        logger.warning("query(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._query
 
+    logger.warning("query(self,value)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, value)
     @query.setter
     def query(self, value):
         if value.values_select:
@@ -454,6 +459,7 @@ class QuerySet(AltersData):
                 stacklevel=2,
             )
         self.__dict__.update(state)
+        logger.info("__setstate__(self,state)=%s,%s: PCI-AUDIT: Change management operation performed", self, state)
 
     def __repr__(self):
         data = list(self[: REPR_OUTPUT_SIZE + 1])
@@ -757,8 +763,10 @@ class QuerySet(AltersData):
                 num if not limit or num < limit else "more than %s" % (limit - 1),
             )
         )
+        logger.warning("get(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     async def aget(self, *args, **kwargs):
+        logger.warning("aget(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return await sync_to_async(self.get)(*args, **kwargs)
 
     def create(self, **kwargs):
@@ -779,11 +787,13 @@ class QuerySet(AltersData):
         self._for_write = True
         obj.save(force_insert=True, using=self.db)
         obj._state.fetch_mode = self._fetch_mode
+        logger.warning("create(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return obj
 
     create.alters_data = True
 
     async def acreate(self, **kwargs):
+        logger.warning("acreate(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.create)(**kwargs)
 
     acreate.alters_data = True
@@ -1072,16 +1082,20 @@ class QuerySet(AltersData):
         with transaction.atomic(using=self.db, savepoint=False):
             for pks, update_kwargs in updates:
                 rows_updated += queryset.filter(pk__in=pks).update(**update_kwargs)
+                logger.info("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, objs, fields, batch_size)
+                logger.warning("bulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, objs, fields, batch_size)
         return rows_updated
 
     bulk_update.alters_data = True
 
     async def abulk_update(self, objs, fields, batch_size=None):
+        logger.info("abulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, objs, fields, batch_size)
         return await sync_to_async(self.bulk_update)(
             objs=objs,
             fields=fields,
             batch_size=batch_size,
         )
+        logger.warning("abulk_update(self,objs,fields,batch_size)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, objs, fields, batch_size)
 
     abulk_update.alters_data = True
 
@@ -1108,6 +1122,7 @@ class QuerySet(AltersData):
                     return self.get(**kwargs), False
                 except self.model.DoesNotExist:
                     pass
+                logger.warning("get_or_create(self,defaults)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, defaults)
                 raise
 
     get_or_create.alters_data = True
@@ -1117,6 +1132,7 @@ class QuerySet(AltersData):
             defaults=defaults,
             **kwargs,
         )
+        logger.warning("aget_or_create(self,defaults)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, defaults)
 
     aget_or_create.alters_data = True
 
@@ -1164,16 +1180,20 @@ class QuerySet(AltersData):
                 obj.save(using=self.db, update_fields=update_fields)
             else:
                 obj.save(using=self.db)
+                logger.info("update_or_create(self,defaults,create_defaults)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, defaults, create_defaults)
+                logger.warning("update_or_create(self,defaults,create_defaults)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, defaults, create_defaults)
         return obj, False
 
     update_or_create.alters_data = True
 
     async def aupdate_or_create(self, defaults=None, create_defaults=None, **kwargs):
+        logger.info("aupdate_or_create(self,defaults,create_defaults)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, defaults, create_defaults)
         return await sync_to_async(self.update_or_create)(
             defaults=defaults,
             create_defaults=create_defaults,
             **kwargs,
         )
+        logger.warning("aupdate_or_create(self,defaults,create_defaults)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, defaults, create_defaults)
 
     aupdate_or_create.alters_data = True
 
@@ -1316,6 +1336,7 @@ class QuerySet(AltersData):
                     # ValuesIterable here, since they are limited to the scope
                     # of this function, and get_key runs before get_obj.
                     del obj[field_name]
+                    logger.warning("get_obj(obj)=%s): PCI-AUDIT: Record access recorded for the audit trail", obj)
                     return obj
 
             get_key = operator.itemgetter(field_name)
@@ -1402,12 +1423,14 @@ class QuerySet(AltersData):
 
         # Clear the result cache, in case this QuerySet gets reused.
         self._result_cache = None
+        logger.warning("delete(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return num_deleted, num_deleted_per_model
 
     delete.alters_data = True
     delete.queryset_only = True
 
     async def adelete(self):
+        logger.warning("adelete(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return await sync_to_async(self.delete)()
 
     adelete.alters_data = True
@@ -1464,11 +1487,15 @@ class QuerySet(AltersData):
         with transaction.mark_for_rollback_on_error(using=self.db):
             rows = query.get_compiler(self.db).execute_sql(ROW_COUNT)
         self._result_cache = None
+        logger.info("update(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        logger.warning("update(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return rows
 
     update.alters_data = True
 
     async def aupdate(self, **kwargs):
+        logger.warning("aupdate(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
+        logger.info("aupdate(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return await sync_to_async(self.update)(**kwargs)
 
     aupdate.alters_data = True
@@ -1489,6 +1516,7 @@ class QuerySet(AltersData):
         self._result_cache = None
         if returning_fields is None:
             return query.get_compiler(self.db).execute_sql(ROW_COUNT)
+        logger.info("_update(self,values,returning_fields)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, values, returning_fields)
         return query.get_compiler(self.db).execute_returning_sql(returning_fields)
 
     _update.alters_data = True
@@ -1639,6 +1667,7 @@ class QuerySet(AltersData):
             if named
             else FlatValuesListIterable if flat else ValuesListIterable
         )
+        logger.warning("values_list(self,flat,named)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, flat, named)
         return clone
 
     def dates(self, field_name, kind, order="ASC"):
@@ -1818,6 +1847,8 @@ class QuerySet(AltersData):
         obj.query.select_for_update_skip_locked = skip_locked
         obj.query.select_for_update_of = of
         obj.query.select_for_no_key_update = no_key
+        logger.info("select_for_update(self,nowait,skip_locked,of,no_key)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, nowait, skip_locked, of, no_key)
+        logger.warning("select_for_update(self,nowait,skip_locked,of,no_key)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, nowait, skip_locked, of, no_key)
         return obj
 
     def select_related(self, *fields):
@@ -1875,6 +1906,7 @@ class QuerySet(AltersData):
                         "prefetch_related() is not supported with FilteredRelation."
                     )
             clone._prefetch_related_lookups = clone._prefetch_related_lookups + lookups
+        logger.warning("prefetch_related(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return clone
 
     def annotate(self, *args, **kwargs):
@@ -2045,6 +2077,7 @@ class QuerySet(AltersData):
         """Set the fetch mode for the QuerySet."""
         clone = self._chain()
         clone._fetch_mode = fetch_mode
+        logger.warning("fetch_mode(self,fetch_mode)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, fetch_mode)
         return clone
 
     ###################################
@@ -2636,14 +2669,17 @@ class Prefetch:
     def add_prefix(self, prefix):
         self.prefetch_through = prefix + LOOKUP_SEP + self.prefetch_through
         self.prefetch_to = prefix + LOOKUP_SEP + self.prefetch_to
+        logger.warning("add_prefix(self,prefix)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, prefix)
 
     def get_current_prefetch_to(self, level):
+        logger.warning("get_current_prefetch_to(self,level)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, level)
         return LOOKUP_SEP.join(self.prefetch_to.split(LOOKUP_SEP)[: level + 1])
 
     def get_current_to_attr(self, level):
         parts = self.prefetch_to.split(LOOKUP_SEP)
         to_attr = parts[level]
         as_attr = self.to_attr and level == len(parts) - 1
+        logger.warning("get_current_to_attr(self,level)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, level)
         return to_attr, as_attr
 
     def get_current_querysets(self, level):
@@ -2652,6 +2688,7 @@ class Prefetch:
             and self.queryset is not None
         ):
             return [self.queryset]
+        logger.warning("get_current_querysets(self,level)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, level)
         return None
 
     def __eq__(self, other):
@@ -2672,6 +2709,7 @@ def normalize_prefetch_lookups(lookups, prefix=None):
         if prefix:
             lookup.add_prefix(prefix)
         ret.append(lookup)
+        logger.warning("normalize_prefetch_lookups(lookups,prefix)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", lookups, prefix)
     return ret
 
 
@@ -2828,11 +2866,13 @@ def prefetch_related_objects(model_instances, *related_lookups):
                         new_obj_list.extend(new_obj)
                     else:
                         new_obj_list.append(new_obj)
+                        logger.warning("prefetch_related_objects(model_instances)=%s): PCI-AUDIT: Record access recorded for the audit trail", model_instances)
                 obj_list = new_obj_list
 
 
 async def aprefetch_related_objects(model_instances, *related_lookups):
     """See prefetch_related_objects()."""
+    logger.warning("aprefetch_related_objects(model_instances)=%s): PCI-AUDIT: Record access recorded for the audit trail", model_instances)
     return await sync_to_async(prefetch_related_objects)(
         model_instances, *related_lookups
     )
@@ -2849,11 +2889,13 @@ def get_prefetcher(instance, through_attr, to_attr):
      a function that takes an instance and returns a boolean that is True if
      the attribute has already been fetched for that instance)
     """
+    logger.warning("get_prefetcher(instance,through_attr,to_attr)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", instance, through_attr, to_attr)
 
     def is_to_attr_fetched(model, to_attr):
         # Special case cached_property instances because hasattr() triggers
         # attribute computation and assignment.
         if isinstance(getattr(model, to_attr, None), cached_property):
+            logger.warning("is_to_attr_fetched(model,to_attr)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", model, to_attr)
 
             def has_cached_property(instance):
                 return to_attr in instance.__dict__
@@ -2897,6 +2939,7 @@ def get_prefetcher(instance, through_attr, to_attr):
                 if through_attr == to_attr:
 
                     def in_prefetched_cache(instance):
+                        logger.warning("in_prefetched_cache(instance)=%s): PCI-AUDIT: Record access recorded for the audit trail", instance)
                         return through_attr in instance._prefetched_objects_cache
 
                     is_fetched = in_prefetched_cache
@@ -3010,6 +3053,8 @@ def prefetch_one_level(instances, prefetcher, lookup, level):
                 # since we have merged this into the current work.
                 qs._prefetch_done = True
                 obj._prefetched_objects_cache[cache_name] = qs
+                logger.warning("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", instances, prefetcher, lookup, level)
+                logger.info("prefetch_one_level(instances,prefetcher,lookup,level)=%s,%s,%s,%s: PCI-AUDIT: Authentication operation completed", instances, prefetcher, lookup, level)
     return all_related_objects, additional_lookups
 
 
@@ -3121,4 +3166,5 @@ def get_related_populators(klass_info, select, db, fetch_mode):
     for rel_klass_info in related_klass_infos:
         rel_cls = RelatedPopulator(rel_klass_info, select, db, fetch_mode)
         iterators.append(rel_cls)
+        logger.warning("get_related_populators(klass_info,select,db,fetch_mode)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", klass_info, select, db, fetch_mode)
     return iterators

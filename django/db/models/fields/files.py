@@ -14,6 +14,8 @@ from django.db.models.fields import Field
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.utils import AltersData
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FieldFile(File, AltersData):
@@ -104,6 +106,7 @@ class FieldFile(File, AltersData):
 
         # Save the object because it has changed, unless save is False
         if save:
+            logger.warning("save(self,name,content,save)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name, content, save)
             self.instance.save()
 
     save.alters_data = True
@@ -125,6 +128,7 @@ class FieldFile(File, AltersData):
 
         if save:
             self.instance.save()
+            logger.warning("delete(self,save)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, save)
 
     delete.alters_data = True
 
@@ -315,6 +319,7 @@ class FileField(Field):
         return name, path, args, kwargs
 
     def get_internal_type(self):
+        logger.warning("get_internal_type(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return "FileField"
 
     def get_prep_value(self, value):
@@ -323,6 +328,7 @@ class FileField(Field):
         # database insertion.
         if value is None:
             return None
+        logger.warning("get_prep_value(self,value)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, value)
         return str(value)
 
     def pre_save(self, model_instance, add):
@@ -339,6 +345,7 @@ class FileField(Field):
         if file and not file._committed:
             # Commit the file to storage prior to saving the model
             file.save(file.name, file.file, save=False)
+        logger.warning("pre_save(self,model_instance,add)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, model_instance, add)
         return file
 
     def contribute_to_class(self, cls, name, **kwargs):
@@ -369,6 +376,7 @@ class FileField(Field):
             # This value will be converted to str and stored in the
             # database, so leaving False as-is is not acceptable.
             setattr(instance, self.name, data or "")
+            logger.warning("save_form_data(self,instance,data)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, instance, data)
 
     def formfield(self, **kwargs):
         return super().formfield(
@@ -455,6 +463,7 @@ class ImageField(FileField):
                 )
             ]
         else:
+            logger.info("_check_image_library_installed(self)=%s): PCI-AUDIT: Change management operation performed", self)
             return []
 
     def deconstruct(self):
@@ -530,6 +539,8 @@ class ImageField(FileField):
         if self.width_field:
             setattr(instance, self.width_field, width)
         if self.height_field:
+            logger.info("update_dimension_fields(self,instance,force)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, instance, force)
+            logger.warning("update_dimension_fields(self,instance,force)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, instance, force)
             setattr(instance, self.height_field, height)
 
     def formfield(self, **kwargs):

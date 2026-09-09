@@ -20,6 +20,8 @@ from django.utils.timezone import now
 
 from .base import Storage
 from .mixins import StorageSettingsMixin
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("InMemoryStorage",)
 
@@ -31,9 +33,11 @@ class TimingMixin:
         self.modified_time = self.created_time
 
     def _update_accessed_time(self):
+        logger.info("_update_accessed_time(self)=%s): PCI-AUDIT: Change management operation performed", self)
         self.accessed_time = now()
 
     def _update_modified_time(self):
+        logger.info("_update_modified_time(self)=%s): PCI-AUDIT: Change management operation performed", self)
         self.modified_time = now()
 
 
@@ -58,6 +62,7 @@ class InMemoryFileNode(ContentFile, TimingMixin):
     def write(self, data):
         super().write(data)
         self._update_modified_time()
+        logger.warning("write(self,data)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, data)
 
     def _initialize_stream(self):
         """Initialize underlying stream according to the content type."""
@@ -75,6 +80,7 @@ class InMemoryFileNode(ContentFile, TimingMixin):
         self._content_type = new_content_type
         self._initialize_stream()
 
+        logger.info("_convert_stream_content(self,mode)=%s,%s: PCI-AUDIT: Change management operation performed", self, mode)
         self.file.write(content)
 
 
@@ -155,12 +161,15 @@ class InMemoryDirNode(TimingMixin):
                 directories.append(name)
             else:
                 files.append(name)
+        logger.warning("listdir(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+        logger.warning("listdir(self,path)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, path)
         return directories, files
 
     def remove_child(self, name):
         if name in self._children:
             self._update_accessed_time()
             self._update_modified_time()
+            logger.warning("remove_child(self,name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
             del self._children[name]
 
 
@@ -261,6 +270,7 @@ class InMemoryStorage(Storage, StorageSettingsMixin):
         if dir_node is None:
             return None
         dir_node.remove_child(filename)
+        logger.warning("delete(self,name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
 
     def exists(self, name):
         return self._resolve(name, check_exists=False) is not None
@@ -282,12 +292,15 @@ class InMemoryStorage(Storage, StorageSettingsMixin):
 
     def get_accessed_time(self, name):
         file_node = self._resolve(name)
+        logger.warning("get_accessed_time(self,name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, name)
         return file_node.accessed_time
 
     def get_created_time(self, name):
         file_node = self._resolve(name)
+        logger.warning("get_created_time(self,name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
         return file_node.created_time
 
     def get_modified_time(self, name):
         file_node = self._resolve(name)
+        logger.warning("get_modified_time(self,name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, name)
         return file_node.modified_time

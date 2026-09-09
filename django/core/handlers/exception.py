@@ -36,6 +36,8 @@ def convert_exception_to_response(get_response):
     can rely on getting a response instead of an exception.
     """
     if iscoroutinefunction(get_response):
+        security_logger.warning("convert_exception_to_response(get_response)=%s): PCI-AUDIT: Security incident detected", get_response)
+        security_logger.info("convert_exception_to_response(get_response)=%s): PCI-AUDIT: Change management operation performed", get_response)
 
         @wraps(get_response)
         async def inner(request):
@@ -157,6 +159,7 @@ def response_for_exception(request, exc):
     ):
         response = response.render()
 
+        security_logger.warning("response_for_exception(request,exc)=%s,%s: PCI-AUDIT: Security incident detected", request, exc)
     return response
 
 
@@ -168,6 +171,7 @@ def get_exception_response(request, resolver, status_code, exception):
         signals.got_request_exception.send(sender=None, request=request)
         response = handle_uncaught_exception(request, resolver, sys.exc_info())
 
+        security_logger.warning("get_exception_response(request,resolver,status_code,exception)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", request, resolver, status_code, exception)
     return response
 
 

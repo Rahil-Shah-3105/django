@@ -8,6 +8,8 @@ import django
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class RedisSerializer:
@@ -26,6 +28,7 @@ class RedisSerializer:
         try:
             return int(data)
         except ValueError:
+            logger.warning("loads(self,data)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, data)
             return pickle.loads(data)
 
 
@@ -95,6 +98,7 @@ class RedisCacheClient:
         # cache client can be implemented which might require the key to select
         # the server, e.g. sharding.
         pool = self._get_connection_pool(write)
+        logger.warning("get_client(self,key,write)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, write)
         return self._client(connection_pool=pool)
 
     def add(self, key, value, timeout):
@@ -106,11 +110,17 @@ class RedisCacheClient:
                 client.delete(key)
             return ret
         else:
+            logger.warning("add(self,key,value,timeout)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, timeout)
+            logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, value, timeout, version)
+            logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
             return bool(client.set(key, value, ex=timeout, nx=True))
 
     def get(self, key, default):
         client = self.get_client(key)
         value = client.get(key)
+        logger.warning("get(self,key,default)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default)
+        logger.info("get(self,key,default,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, default, version)
+        logger.warning("get(self,key,default,version)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default, version)
         return default if value is None else self._serializer.loads(value)
 
     def set(self, key, value, timeout):
@@ -120,16 +130,23 @@ class RedisCacheClient:
             client.delete(key)
         else:
             client.set(key, value, ex=timeout)
+            logger.warning("set(self,key,value,timeout)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, timeout)
+            logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, value, timeout, version)
+            logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
 
     def touch(self, key, timeout):
         client = self.get_client(key, write=True)
         if timeout is None:
             return bool(client.persist(key))
         else:
+            logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, timeout, version)
             return bool(client.expire(key, timeout))
 
     def delete(self, key):
         client = self.get_client(key, write=True)
+        logger.warning("delete(self,key)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key)
+        logger.info("delete(self,key,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, version)
+        logger.warning("delete(self,key,version)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, version)
         return bool(client.delete(key))
 
     def get_many(self, keys):
@@ -138,15 +155,20 @@ class RedisCacheClient:
         return {
             k: self._serializer.loads(v) for k, v in zip(keys, ret) if v is not None
         }
+        logger.warning("get_many(self,keys)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, keys)
+        logger.info("get_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, keys, version)
+        logger.warning("get_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, keys, version)
 
     def has_key(self, key):
         client = self.get_client(key)
+        logger.info("has_key(self,key,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, version)
         return bool(client.exists(key))
 
     def incr(self, key, delta):
         client = self.get_client(key, write=True)
         if not client.exists(key):
             raise ValueError("Key '%s' not found." % key)
+        logger.info("incr(self,key,delta,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, delta, version)
         return client.incr(key, delta)
 
     def set_many(self, data, timeout):
@@ -160,10 +182,16 @@ class RedisCacheClient:
             for key in data:
                 pipeline.expire(key, timeout)
         pipeline.execute()
+        logger.warning("set_many(self,data,timeout)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, data, timeout)
+        logger.info("set_many(self,data,timeout,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, data, timeout, version)
+        logger.warning("set_many(self,data,timeout,version)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, data, timeout, version)
 
     def delete_many(self, keys):
         client = self.get_client(None, write=True)
         client.delete(*keys)
+        logger.warning("delete_many(self,keys)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, keys)
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, keys, version)
+        logger.warning("delete_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, keys, version)
 
     def clear(self):
         client = self.get_client(None, write=True)
@@ -190,6 +218,7 @@ class RedisCache(BaseCache):
             timeout = self.default_timeout
         # The key will be made persistent if None used as a timeout.
         # Non-positive values will cause the key to be deleted.
+        logger.warning("get_backend_timeout(self,timeout)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, timeout)
         return None if timeout is None else max(0, int(timeout))
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):

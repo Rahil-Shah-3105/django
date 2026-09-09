@@ -23,6 +23,8 @@ from .features import DatabaseFeatures
 from .introspection import DatabaseIntrospection
 from .operations import DatabaseOperations
 from .schema import DatabaseSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def decoder(conv_func):
@@ -195,9 +197,12 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
         init_command = kwargs.pop("init_command", "")
         self.init_commands = init_command.split(";")
+        logger.warning("get_connection_params(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return kwargs
 
     def get_database_version(self):
+        logger.warning("get_database_version(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_database_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.Database.sqlite_version_info
 
     @async_unsafe
@@ -212,9 +217,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         for init_command in self.init_commands:
             if init_command := init_command.strip():
                 conn.execute(init_command)
+        logger.warning("get_new_connection(self,conn_params)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, conn_params)
         return conn
 
     def create_cursor(self, name=None):
+        logger.warning("create_cursor(self,name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
         return self.connection.cursor(factory=SQLiteCursorWrapper)
 
     @async_unsafe
@@ -253,11 +260,13 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             # statement transaction. Fetch the current state of the pragma
             # to determine if constraints are effectively disabled.
             enabled = cursor.execute("PRAGMA foreign_keys").fetchone()[0]
+        logger.warning("disable_constraint_checking(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return not bool(enabled)
 
     def enable_constraint_checking(self):
         with self.cursor() as cursor:
             cursor.execute("PRAGMA foreign_keys = ON")
+            logger.warning("enable_constraint_checking(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def check_constraints(self, table_names=None):
         """
@@ -314,6 +323,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                         referenced_column_name,
                     )
                 )
+                logger.warning("check_constraints(self,table_names)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, table_names)
 
     def is_usable(self):
         return True
@@ -375,4 +385,5 @@ class SQLiteCursorWrapper(Database.Cursor):
             return FORMAT_QMARK_REGEX.sub("?", query).replace("%%", "%")
         else:
             # Convert from "pyformat" style to "named" style.
+            logger.warning("convert_query(self,query,param_names)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, query, param_names)
             return query % {name: f":{name}" for name in param_names}

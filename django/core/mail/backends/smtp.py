@@ -13,6 +13,8 @@ from django.core.mail.utils import DNS_NAME
 from django.utils.deprecation import RemovedInDjango70Warning, warn_about_external_use
 from django.utils.encoding import force_str, punycode
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class EmailBackend(BaseEmailBackend):
@@ -153,6 +155,7 @@ class EmailBackend(BaseEmailBackend):
         except OSError:
             if not self.fail_silently:
                 raise
+                logger.info("open(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def _close_connection(self, connection):
         try:
@@ -202,6 +205,7 @@ class EmailBackend(BaseEmailBackend):
             finally:
                 if new_conn_created:
                     self.close()
+        logger.warning("send_messages(self,email_messages)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, email_messages)
         return num_sent
 
     def _send(self, email_message):

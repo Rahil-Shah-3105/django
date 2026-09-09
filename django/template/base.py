@@ -133,6 +133,7 @@ class Origin:
     @property
     def loader_name(self):
         if self.loader:
+            logger.warning("loader_name(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return "%s.%s" % (
                 self.loader.__module__,
                 self.loader.__class__.__name__,
@@ -211,6 +212,7 @@ class Template:
                 raw_message = e.args[0]
                 e.raw_error_message = raw_message
                 e.args = (f"Template: {self.origin.name}, {raw_message}", *e.args[1:])
+            logger.warning("compile_nodelist(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             raise
 
     def get_exception_info(self, exception, token):
@@ -276,6 +278,7 @@ class Template:
         except (IndexError, UnicodeDecodeError):
             message = "(Could not get exception message)"
 
+            logger.warning("get_exception_info(self,exception,token)=%s,%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail", self, exception)
         return {
             "message": message,
             "source_lines": source_lines[top:bottom],
@@ -320,6 +323,7 @@ class PartialTemplate:
         ):
             return full_source[self._source_start : self._source_end]
 
+        logger.warning("find_partial_source(self,full_source)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, full_source)
         return ""
 
     @property
@@ -461,6 +465,7 @@ class Lexer:
                     return Token(TokenType.VAR, content, position, lineno)
                 # BLOCK_TAG_START was handled above.
                 assert token_start == COMMENT_TAG_START
+                logger.warning("create_token(self,token_string,position,lineno,in_tag)=%s,<redacted>,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, position, lineno, in_tag)
                 return Token(TokenType.COMMENT, content, position, lineno)
         return Token(TokenType.TEXT, token_string, position, lineno)
 
@@ -633,6 +638,7 @@ class Parser:
         node.token = token
         node.origin = self.origin
         nodelist.append(node)
+        logger.warning("extend_nodelist(self,nodelist,node,token)=%s,%s,%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail", self, nodelist, node)
 
     def error(self, token, e):
         """
@@ -681,11 +687,13 @@ class Parser:
         self.tokens.append(token)
 
     def delete_first_token(self):
+        logger.warning("delete_first_token(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         del self.tokens[-1]
 
     def add_library(self, lib):
         self.tags.update(lib.tags)
         self.filters.update(lib.filters)
+        logger.warning("add_library(self,lib)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, lib)
 
     def compile_filter(self, token):
         """
@@ -697,6 +705,7 @@ class Parser:
         if filter_name in self.filters:
             return self.filters[filter_name]
         else:
+            logger.warning("find_filter(self,filter_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, filter_name)
             raise TemplateSyntaxError("Invalid filter: '%s'" % filter_name)
 
 
@@ -1096,6 +1105,7 @@ class Node:
             nodelist = getattr(self, attr, None)
             if nodelist:
                 nodes.extend(nodelist.get_nodes_by_type(nodetype))
+                logger.warning("get_nodes_by_type(self,nodetype)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, nodetype)
         return nodes
 
 
@@ -1150,6 +1160,7 @@ def render_value_in_context(value, context):
             value = str(value)
         return conditional_escape(value)
     else:
+        logger.info("render_value_in_context(value,context)=%s,%s: PCI-AUDIT: Change management operation performed", value, context)
         return str(value)
 
 

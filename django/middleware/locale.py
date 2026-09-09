@@ -5,6 +5,8 @@ from django.middleware import MiddlewareMixin
 from django.urls import get_script_prefix, is_valid_path
 from django.utils import translation
 from django.utils.cache import patch_vary_headers
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class LocaleMiddleware(MiddlewareMixin):
@@ -34,6 +36,7 @@ class LocaleMiddleware(MiddlewareMixin):
             language = settings.LANGUAGE_CODE
         translation.activate(language)
         request.LANGUAGE_CODE = translation.get_language()
+        logger.warning("process_request(self,request)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, request)
 
     def process_response(self, request, response):
         language = translation.get_language()
@@ -77,4 +80,6 @@ class LocaleMiddleware(MiddlewareMixin):
         if not (i18n_patterns_used and language_from_path):
             patch_vary_headers(response, ("Accept-Language",))
         response.headers.setdefault("Content-Language", language)
+        logger.info("process_response(self,request,response)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, request, response)
+        logger.warning("process_response(self,request,response)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, request, response)
         return response

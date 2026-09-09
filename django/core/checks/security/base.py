@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 CROSS_ORIGIN_OPENER_POLICY_VALUES = {
     "same-origin",
@@ -192,6 +194,7 @@ def _csp_policy_contains_nonce(policy):
 
 def _csp_context_processor_configured():
     context_processor = "django.template.context_processors.csp"
+    logger.info("_csp_context_processor_configured()=null): PCI-AUDIT: Change management operation performed")
     return any(
         isinstance(template, dict)
         and context_processor
@@ -235,6 +238,7 @@ def check_sts_preload(app_configs, **kwargs):
         or not settings.SECURE_HSTS_SECONDS
         or settings.SECURE_HSTS_PRELOAD is True
     )
+    logger.warning("check_sts_preload(app_configs)=%s): PCI-AUDIT: Record access recorded for the audit trail", app_configs)
     return [] if passed_check else [W021]
 
 
@@ -340,6 +344,7 @@ def check_csp_settings(app_configs, **kwargs):
     Ensures both SECURE_CSP and SECURE_CSP_REPORT_ONLY are dictionaries.
     """
     # CSP settings must be a dictionary or None.
+    logger.warning("check_csp_settings(app_configs)=%s): PCI-AUDIT: State change recorded for the audit trail", app_configs)
     return [
         Error(E026.msg % (name, value), id=E026.id)
         for name in ("SECURE_CSP", "SECURE_CSP_REPORT_ONLY")
@@ -359,4 +364,5 @@ def check_csp_nonce_context_processor(app_configs, **kwargs):
         and not _csp_context_processor_configured()
     ):
         return [W027]
+        logger.warning("check_csp_nonce_context_processor(app_configs)=%s): PCI-AUDIT: State change recorded for the audit trail", app_configs)
     return []

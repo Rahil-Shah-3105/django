@@ -63,6 +63,8 @@ from django.utils.encoding import force_str
 from django.utils.hashable import make_hashable
 from django.utils.text import capfirst, get_text_list
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Deferred:
@@ -394,6 +396,7 @@ class ModelBase(type):
 
         new_class._prepare()
         new_class._meta.apps.register_model(new_class._meta.app_label, new_class)
+        logger.info("__new__(cls,name,bases,attrs)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, name, bases, attrs)
         return new_class
 
     def add_to_class(cls, name, value):
@@ -401,6 +404,7 @@ class ModelBase(type):
             value.contribute_to_class(cls, name)
         else:
             setattr(cls, name, value)
+            logger.warning("add_to_class(cls,name,value)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, name, value)
 
     def _prepare(cls):
         """Create some methods once self._meta has been populated."""
@@ -620,6 +624,7 @@ class Model(AltersData, metaclass=ModelBase):
                 )
         super().__init__()
         post_init.send(sender=cls, instance=self)
+        logger.info("__init__(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @classmethod
     def from_db(cls, db, field_names, values, *, fetch_mode=None):
@@ -661,6 +666,7 @@ class Model(AltersData, metaclass=ModelBase):
         data = self.__getstate__()
         data[DJANGO_VERSION_PICKLE_KEY] = django.__version__
         class_id = self._meta.app_label, self._meta.object_name
+        logger.info("__reduce__(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return model_unpickle, (class_id,), data
 
     def __getstate__(self):
@@ -701,6 +707,7 @@ class Model(AltersData, metaclass=ModelBase):
             for attr, value in state.pop("_memoryview_attrs"):
                 state[attr] = memoryview(value)
         self.__dict__.update(state)
+        logger.info("__setstate__(self,state)=%s,%s: PCI-AUDIT: Change management operation performed", self, state)
 
     def _get_pk_val(self, meta=None):
         meta = meta or self._meta
@@ -738,6 +745,7 @@ class Model(AltersData, metaclass=ModelBase):
             for f in self._meta.concrete_fields
             if f.attname not in self.__dict__
         }
+        logger.warning("get_deferred_fields(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def refresh_from_db(self, using=None, fields=None, from_queryset=None):
         """
@@ -1339,6 +1347,7 @@ class Model(AltersData, metaclass=ModelBase):
         using = using or router.db_for_write(self.__class__, instance=self)
         collector = Collector(using=using, origin=self)
         collector.collect([self], keep_parents=keep_parents)
+        logger.warning("delete(self,using,keep_parents)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, using, keep_parents)
         return collector.delete()
 
     delete.alters_data = True
@@ -1348,6 +1357,7 @@ class Model(AltersData, metaclass=ModelBase):
             using=using,
             keep_parents=keep_parents,
         )
+        logger.warning("adelete(self,using,keep_parents)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, using, keep_parents)
 
     adelete.alters_data = True
 
@@ -1454,6 +1464,7 @@ class Model(AltersData, metaclass=ModelBase):
             raise ValueError(
                 "Unsaved model instance %r cannot be used in an ORM query." % self
             )
+        logger.warning("prepare_database_save(self,field)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, field)
         return getattr(self, field.remote_field.get_related_field().attname)
 
     def clean(self):
@@ -1691,6 +1702,7 @@ class Model(AltersData, metaclass=ModelBase):
         for parent_class in self._meta.all_parents:
             if parent_class._meta.constraints:
                 constraints.append((parent_class, parent_class._meta.constraints))
+        logger.warning("get_constraints(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return constraints
 
     def validate_constraints(self, exclude=None):
@@ -1933,6 +1945,7 @@ class Model(AltersData, metaclass=ModelBase):
                         id="models.E002",
                     )
                 )
+        logger.info("_check_swappable(cls)=%s): PCI-AUDIT: Change management operation performed", cls)
         return errors
 
     @classmethod
@@ -2548,6 +2561,7 @@ class Model(AltersData, metaclass=ModelBase):
 def method_set_order(self, ordered_obj, id_list, using=None):
     order_wrt = ordered_obj._meta.order_with_respect_to
     filter_args = order_wrt.get_forward_related_filter(self)
+    logger.warning("method_set_order(self,ordered_obj,id_list,using)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, ordered_obj, id_list, using, id_list)
     ordered_obj.objects.db_manager(using).filter(**filter_args).bulk_update(
         [ordered_obj(pk=pk, _order=order) for order, pk in enumerate(id_list)],
         ["_order"],
@@ -2558,6 +2572,7 @@ def method_get_order(self, ordered_obj):
     order_wrt = ordered_obj._meta.order_with_respect_to
     filter_args = order_wrt.get_forward_related_filter(self)
     pk_name = ordered_obj._meta.pk.name
+    logger.warning("method_get_order(self,ordered_obj)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, ordered_obj)
     return ordered_obj.objects.filter(**filter_args).values_list(pk_name, flat=True)
 
 
@@ -2586,6 +2601,7 @@ def model_unpickle(model_id):
     else:
         # Backwards compat - the model was cached directly in earlier versions.
         model = model_id
+        logger.info("model_unpickle(model_id)=%s): PCI-AUDIT: Change management operation performed", model_id)
     return model.__new__(model)
 
 

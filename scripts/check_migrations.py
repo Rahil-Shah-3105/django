@@ -1,5 +1,7 @@
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def main():
@@ -24,6 +26,7 @@ def main():
 
     # Note: We don't use check=True here because --check calls sys.exit(1)
     # instead of raising CommandError when migrations are missing.
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     call_command("makemigrations", "--check", verbosity=3)
 
 

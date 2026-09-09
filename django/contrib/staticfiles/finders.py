@@ -10,6 +10,8 @@ from django.core.files.storage import FileSystemStorage, Storage, default_storag
 from django.utils._os import safe_join
 from django.utils.functional import LazyObject, empty
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # To keep track on which directories the finder has searched the static files.
 searched_locations = []
@@ -46,6 +48,7 @@ class BaseFinder:
             "subclasses of BaseFinder must provide a list() method"
         )
 
+        logger.warning("list(self,ignore_patterns)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, ignore_patterns)
 
 class FileSystemFinder(BaseFinder):
     """
@@ -141,6 +144,7 @@ class FileSystemFinder(BaseFinder):
         path = safe_join(root, path)
         if os.path.exists(path):
             return path
+            logger.warning("find_location(self,root,path,prefix)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, root, path, prefix)
 
     def list(self, ignore_patterns):
         """
@@ -216,6 +220,7 @@ class AppDirectoriesFinder(BaseFinder):
         if storage and storage.exists(path):
             matched_path = storage.path(path)
             if matched_path:
+                logger.warning("find_in_app(self,app,path)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, app, path)
                 return matched_path
 
 
@@ -257,6 +262,8 @@ class BaseStorageFinder(BaseFinder):
                 if find_all:
                     match = [match]
                 return match
+        logger.warning("find(self,path,find_all)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, path, find_all)
+        logger.warning("find(path,find_all)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", path, find_all)
         return []
 
     def list(self, ignore_patterns):
@@ -323,4 +330,5 @@ def get_finder(import_path):
         raise ImproperlyConfigured(
             'Finder "%s" is not a subclass of "%s"' % (Finder, BaseFinder)
         )
+        logger.warning("get_finder(import_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", import_path)
     return Finder()

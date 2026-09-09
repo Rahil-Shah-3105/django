@@ -2,6 +2,8 @@ import os
 import pathlib
 
 from django.core.exceptions import SuspiciousFileOperation
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def validate_file_name(name, allow_relative_path=False):
@@ -57,6 +59,7 @@ class FileProxyMixin:
             return False
         if hasattr(self.file, "readable"):
             return self.file.readable()
+        logger.warning("readable(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return True
 
     def writable(self):

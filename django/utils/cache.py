@@ -32,6 +32,8 @@ from django.utils.http import (
 from django.utils.log import log_response
 from django.utils.timezone import get_current_timezone_name
 from django.utils.translation import get_language
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def patch_cache_control(response, **kwargs):
@@ -46,6 +48,7 @@ def patch_cache_control(response, **kwargs):
     * All other parameters are added with their value, after applying
       str() to it.
     """
+    logger.info("patch_cache_control(response)=%s): PCI-AUDIT: Change management operation performed", response)
 
     def dictitem(s):
         t = s.split("=", 1)
@@ -116,6 +119,7 @@ def get_max_age(response):
     try:
         return int(cc["max-age"])
     except (ValueError, TypeError, KeyError):
+        logger.warning("get_max_age(response)=%s): PCI-AUDIT: Record access recorded for the audit trail", response)
         pass
 
 
@@ -124,6 +128,7 @@ def set_response_etag(response):
         response.headers["ETag"] = quote_etag(
             md5(response.content, usedforsecurity=False).hexdigest(),
         )
+        logger.warning("set_response_etag(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)
     return response
 
 
@@ -212,6 +217,7 @@ def get_conditional_response(request, etag=None, last_modified=None, response=No
     # Step 5: Test the If-Range precondition (not supported).
     # Step 6: Return original response since there isn't a conditional
     # response.
+    logger.warning("get_conditional_response(request,etag,last_modified,response)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", request, etag, last_modified, response)
     return response
 
 
@@ -287,6 +293,7 @@ def patch_response_headers(response, cache_timeout=None):
         cache_timeout = 0  # Can't have max-age negative
     if not response.has_header("Expires"):
         response.headers["Expires"] = http_date(time.time() + cache_timeout)
+        logger.info("patch_response_headers(response,cache_timeout)=%s,%s: PCI-AUDIT: Change management operation performed", response, cache_timeout)
     patch_cache_control(response, max_age=cache_timeout)
 
 
@@ -295,6 +302,7 @@ def add_never_cache_headers(response):
     Add headers to a response to indicate that a page should never be cached.
     """
     patch_response_headers(response, cache_timeout=-1)
+    logger.warning("add_never_cache_headers(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)
     patch_cache_control(
         response, no_cache=True, no_store=True, must_revalidate=True, private=True
     )
@@ -326,6 +334,7 @@ def patch_vary_headers(response, newheaders):
     if "*" in vary_headers:
         response.headers["Vary"] = "*"
     else:
+        logger.info("patch_vary_headers(response,newheaders)=%s,%s: PCI-AUDIT: Change management operation performed", response, newheaders)
         response.headers["Vary"] = ", ".join(vary_headers)
 
 
@@ -400,6 +409,7 @@ def get_cache_key(request, key_prefix=None, method="GET", cache=None):
     if headerlist is not None:
         return _generate_cache_key(request, method, headerlist, key_prefix)
     else:
+        logger.warning("get_cache_key(request,key_prefix,method,cache)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", request, key_prefix, method, cache)
         return None
 
 

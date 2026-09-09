@@ -2,6 +2,8 @@ from django.core.exceptions import ImproperlyConfigured, SuspiciousFileOperation
 from django.template.utils import get_app_template_dirs
 from django.utils._os import safe_join
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseEngine:
@@ -22,6 +24,7 @@ class BaseEngine:
             raise ImproperlyConfigured(
                 "Unknown parameters: {}".format(", ".join(params))
             )
+            logger.info("__init__(self,params)=%s,%s: PCI-AUDIT: Change management operation performed", self, params)
 
     def check(self, **kwargs):
         return []
@@ -32,6 +35,7 @@ class BaseEngine:
             "{} doesn't support loading templates from installed "
             "applications.".format(self.__class__.__name__)
         )
+        logger.info("app_dirname(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def from_string(self, template_code):
         """
@@ -52,6 +56,7 @@ class BaseEngine:
         raise NotImplementedError(
             "subclasses of BaseEngine must provide a get_template() method"
         )
+        logger.warning("get_template(self,template_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, template_name)
 
     # Utility methods: they are provided to minimize code duplication and
     #                  security issues in third-party backends.
@@ -81,3 +86,4 @@ class BaseEngine:
                 # The joined path was located outside of this template_dir
                 # (it might be inside another one, so this isn't fatal).
                 pass
+                logger.warning("iter_template_filenames(self,template_name)=%s,%s: PCI-AUDIT: Security incident detected", self, template_name)

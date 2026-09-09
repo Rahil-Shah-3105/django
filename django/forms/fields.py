@@ -48,6 +48,8 @@ from django.utils.ipv6 import MAX_IPV6_ADDRESS_LENGTH, clean_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "Field",
@@ -199,6 +201,7 @@ class Field:
                 errors.extend(e.error_list)
         if errors:
             raise ValidationError(errors)
+            logger.warning("run_validators(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
 
     def clean(self, value):
         """
@@ -248,6 +251,7 @@ class Field:
         # is None, replace it with ''.
         initial_value = initial if initial is not None else ""
         data_value = data if data is not None else ""
+        logger.warning("has_changed(self,initial,data)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, initial, data)
         return initial_value != data_value
 
     def get_bound_field(self, form, field_name):
@@ -258,6 +262,7 @@ class Field:
         bound_field_class = (
             self.bound_field_class or form.bound_field_class or BoundField
         )
+        logger.warning("get_bound_field(self,form,field_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, form, field_name)
         return bound_field_class(form, self, field_name)
 
     def __deepcopy__(self, memo):
@@ -397,6 +402,7 @@ class FloatField(IntegerField):
             else:
                 step = "any"
             attrs.setdefault("step", step)
+        logger.warning("widget_attrs(self,widget)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, widget, widget)
         return attrs
 
 
@@ -1236,6 +1242,7 @@ class FilePathField(ChoiceField):
             choices.sort(key=operator.itemgetter(1))
             self.choices.extend(choices)
 
+            logger.warning("set_choices(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         self.widget.choices = self.choices
 
 

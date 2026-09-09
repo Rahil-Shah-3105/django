@@ -32,6 +32,8 @@ from .deprecation import (
     FAIL_SILENTLY_ARG_WARNING,
     report_using_incompatibility,
 )
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # RemovedInDjango70Warning.
 # Don't BASE64-encode UTF-8 messages so that we avoid unwanted attention from
@@ -156,6 +158,7 @@ def sanitize_address(addr, encoding):
     domain = punycode(domain)
 
     parsed_address = Address(username=localpart, domain=domain)
+    logger.warning("sanitize_address(addr,encoding)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", addr, encoding)
     return formataddr((nm, parsed_address.addr_spec))
 
 
@@ -217,6 +220,7 @@ class SafeMIMEText(MIMEMixin, MIMEText):
             # Quoted-Printable encoding has the side effect of shortening long
             # lines, if any (#22561).
             charset = utf8_charset_qp if has_long_lines else utf8_charset
+            logger.warning("set_payload(self,payload,charset)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, payload, charset)
         MIMEText.set_payload(self, payload, charset=charset)
 
 
@@ -414,6 +418,7 @@ class EmailMessage:
         else:
             connection = mail.get_connection(fail_silently=fail_silently)
 
+        logger.warning("send(self,fail_silently,using)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, fail_silently, using)
         return connection.send_messages([self])
 
     def attach(self, filename=None, content=None, mimetype=None):

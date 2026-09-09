@@ -1,5 +1,7 @@
 from django.contrib.messages import constants
 from django.contrib.messages.storage import default_storage
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = (
     "add_message",
@@ -37,6 +39,8 @@ def add_message(request, level, message, extra_tags="", fail_silently=False):
                 "django.contrib.messages.middleware.MessageMiddleware"
             )
     else:
+        logger.warning("add_message(request,level,message,extra_tags,fail_silently)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", request, level, message, extra_tags, fail_silently)
+        logger.info("add_message(request,level,message,extra_tags,fail_silently)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", request, level, message, extra_tags, fail_silently)
         return messages.add(level, message, extra_tags)
 
 
@@ -45,6 +49,7 @@ def get_messages(request):
     Return the message storage on the request if it exists, otherwise return
     an empty list.
     """
+    logger.warning("get_messages(request)=%s): PCI-AUDIT: Record access recorded for the audit trail", request)
     return getattr(request, "_messages", [])
 
 
@@ -56,6 +61,7 @@ def get_level(request):
     use the ``INFO`` level.
     """
     storage = getattr(request, "_messages", default_storage(request))
+    logger.warning("get_level(request)=%s): PCI-AUDIT: Record access recorded for the audit trail", request)
     return storage.level
 
 
@@ -69,6 +75,7 @@ def set_level(request, level):
     if not hasattr(request, "_messages"):
         return False
     request._messages.level = level
+    logger.warning("set_level(request,level)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", request, level)
     return True
 
 

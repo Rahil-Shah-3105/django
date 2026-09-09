@@ -7,6 +7,8 @@ from django.db import NotSupportedError, router
 from django.db.migrations import AddConstraint, AddIndex, RemoveIndex
 from django.db.migrations.operations.base import Operation, OperationCategory
 from django.db.models.constraints import CheckConstraint
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class CreateExtension(Operation):
@@ -61,6 +63,7 @@ class CreateExtension(Operation):
                 "SELECT 1 FROM pg_extension WHERE extname = %s",
                 [extension],
             )
+            logger.warning("extension_exists(self,schema_editor,extension)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, schema_editor, extension)
             return bool(cursor.fetchone())
 
     def describe(self):
@@ -114,6 +117,7 @@ class UnaccentExtension(CreateExtension):
 class NotInTransactionMixin:
     def _ensure_not_in_transaction(self, schema_editor):
         if schema_editor.connection.in_atomic_block:
+            logger.info("_ensure_not_in_transaction(self,schema_editor)=%s,%s: PCI-AUDIT: Change management operation performed", self, schema_editor)
             raise NotSupportedError(
                 "The %s operation cannot be executed inside a transaction "
                 "(set atomic = False on the migration)." % self.__class__.__name__
@@ -211,6 +215,7 @@ class CollationOperation(Operation):
         )
 
     def remove_collation(self, schema_editor):
+        logger.warning("remove_collation(self,schema_editor)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, schema_editor)
         schema_editor.execute(
             "DROP COLLATION %s" % schema_editor.quote_name(self.name),
         )
@@ -302,8 +307,10 @@ class AddConstraintNotValid(AddConstraint):
                 # execution.
                 schema_editor.execute(str(constraint_sql) + " NOT VALID", params=None)
 
+    logger.warning("database_forwards(self,app_label,schema_editor,from_state,to_state)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, app_label, schema_editor, from_state, to_state)
     @property
     def migration_name_fragment(self):
+        logger.info("migration_name_fragment(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return super().migration_name_fragment + "_not_valid"
 
 

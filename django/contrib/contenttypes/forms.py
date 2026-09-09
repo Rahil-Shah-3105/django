@@ -2,6 +2,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.forms import ModelForm, modelformset_factory
 from django.forms.models import BaseModelFormSet
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseGenericInlineFormSet(BaseModelFormSet):
@@ -63,6 +65,7 @@ class BaseGenericInlineFormSet(BaseModelFormSet):
             + "-"
             + cls.ct_fk_field.name
         )
+        logger.warning("get_default_prefix(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def save_new(self, form, commit=True):
         setattr(
@@ -71,6 +74,7 @@ class BaseGenericInlineFormSet(BaseModelFormSet):
             ContentType.objects.get_for_model(self.instance).pk,
         )
         setattr(form.instance, self.ct_fk_field.attname, self.instance.pk)
+        logger.warning("save_new(self,form,commit)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, form, commit)
         return form.save(commit=commit)
 
 

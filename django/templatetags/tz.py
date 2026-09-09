@@ -3,6 +3,8 @@ from datetime import UTC, datetime, tzinfo
 
 from django.template import Library, Node, TemplateSyntaxError
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 register = Library()
 
@@ -81,6 +83,7 @@ def do_timezone(value, arg):
         result.tzinfo,
     )
     result.convert_to_local_time = False
+    logger.info("do_timezone(value,arg)=%s,%s: PCI-AUDIT: Change management operation performed", value, arg)
     return result
 
 
@@ -197,4 +200,5 @@ def get_current_timezone_tag(parser, token):
         raise TemplateSyntaxError(
             "'get_current_timezone' requires 'as variable' (got %r)" % args
         )
+        logger.warning("get_current_timezone_tag(parser,token)=%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail", parser)
     return GetCurrentTimezoneNode(args[2])

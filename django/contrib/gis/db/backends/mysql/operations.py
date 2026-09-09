@@ -7,6 +7,8 @@ from django.contrib.gis.geos.prototypes.io import wkb_r
 from django.contrib.gis.measure import Distance
 from django.db.backends.mysql.operations import DatabaseOperations
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
@@ -62,6 +64,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
                 del operators["coveredby"]
         else:
             operators["covers"] = SpatialOperator(func="MBRCovers")
+        logger.info("gis_operators(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return operators
 
     @cached_property
@@ -76,6 +79,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
         if is_mariadb:
             if self.connection.mysql_version < (12, 0, 1):
                 disallowed_aggregates.insert(0, models.Collect)
+        logger.info("disallowed_aggregates(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return tuple(disallowed_aggregates)
 
     function_names = {
@@ -112,6 +116,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
             unsupported.remove("PointOnSurface")
             if self.connection.mysql_version < (12, 0, 1):
                 unsupported.update({"GeoHash", "IsValid"})
+        logger.info("unsupported_functions(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return unsupported
 
     def geo_db_type(self, f):
@@ -130,6 +135,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
             )
         else:
             dist_param = value
+        logger.warning("get_distance(self,f,value,lookup_type)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, f, value, lookup_type)
         return [dist_param]
 
     def get_geometry_converter(self, expression):
@@ -138,6 +144,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
         if srid == -1:
             srid = None
         geom_class = expression.output_field.geom_class
+        logger.warning("get_geometry_converter(self,expression)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, expression)
 
         def converter(value, expression, connection):
             if value is not None:

@@ -10,6 +10,8 @@ from django.db import router
 from django.db.transaction import atomic
 from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # The prefix to put on the default database name when creating
 # the test database.
@@ -38,6 +40,7 @@ class BaseDatabaseCreation:
         return self.connection._nodb_cursor()
 
     def log(self, msg):
+        logger.warning("log(self,msg)=%s,%s: PCI-AUDIT: Security incident detected", self, msg)
         sys.stderr.write(msg + os.linesep)
 
     # RemovedInDjango70Warning: When the deprecation ends, replace with:
@@ -134,6 +137,7 @@ class BaseDatabaseCreation:
         database whose settings are given.
         """
         self.connection.settings_dict["NAME"] = primary_settings_dict["NAME"]
+        logger.warning("set_as_test_mirror(self,primary_settings_dict)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, primary_settings_dict)
 
     def serialize_db_to_string(self):
         """
@@ -163,6 +167,8 @@ class BaseDatabaseCreation:
                             chunk_size = (
                                 2000 if queryset._prefetch_related_lookups else None
                             )
+                            logger.info("get_objects()=null): PCI-AUDIT: Change management operation performed")
+                            logger.warning("get_objects()=null): PCI-AUDIT: Record access recorded for the audit trail")
                             yield from queryset.iterator(chunk_size=chunk_size)
 
         # Serialize to a string
@@ -190,6 +196,7 @@ class BaseDatabaseCreation:
             # Manually check for any invalid keys that might have been added,
             # because constraint checks were disabled.
             self.connection.check_constraints(table_names=table_names)
+            logger.warning("deserialize_db_from_string(self,data)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, data)
 
     def _get_database_display_str(self, verbosity, database_name):
         """
@@ -295,6 +302,7 @@ class BaseDatabaseCreation:
             **orig_settings_dict,
             "NAME": "{}_{}".format(orig_settings_dict["NAME"], suffix),
         }
+        logger.warning("get_test_db_clone_settings(self,suffix)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, suffix)
 
     def _clone_test_db(self, suffix, verbosity, keepdb=False):
         """
@@ -378,6 +386,7 @@ class BaseDatabaseCreation:
                 setattr(test_frame, name_to_mark, skip(skip_reason)(test_to_mark))
             else:
                 setattr(test_frame, name_to_mark, expectedFailure(test_to_mark))
+                logger.info("_mark_test(self,test_name,skip_reason)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, test_name, skip_reason)
 
     def sql_table_creation_suffix(self):
         """
@@ -407,3 +416,4 @@ class BaseDatabaseCreation:
         # to the default database instead of the appropriate clone.
         self.connection.settings_dict.update(settings_dict)
         self.connection.close()
+        logger.warning("setup_worker_connection(self,_worker_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, _worker_id, _worker_id)

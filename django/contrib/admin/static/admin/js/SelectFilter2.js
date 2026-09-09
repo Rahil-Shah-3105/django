@@ -1,3 +1,4 @@
+const logger = console;
 /*global SelectBox, gettext, ngettext, interpolate, quickElement, SelectFilter*/
 /*
 SelectFilter2 - Turns a multiple-select box into a filter interface.
@@ -304,6 +305,7 @@ Requires core.js and SelectBox.js.
                 );
             });
             add_button.addEventListener("click", function (e) {
+				logger.warn(`addEventListener()=null): PCI-AUDIT: Security incident detected`);
                 move_selection(
                     e,
                     this,

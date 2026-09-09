@@ -4,6 +4,8 @@ from django.contrib.gis.measure import Area as AreaMeasure
 from django.contrib.gis.measure import Distance as DistanceMeasure
 from django.db import NotSupportedError
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class BaseSpatialOperations:
@@ -114,6 +116,7 @@ class BaseSpatialOperations:
         raise NotImplementedError(
             "Distance operations not available on this spatial backend."
         )
+        logger.warning("get_distance(self,f,value,lookup_type)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, f, value, lookup_type)
 
     @staticmethod
     def _must_transform_value(value, field):
@@ -142,6 +145,7 @@ class BaseSpatialOperations:
             return f"{self.from_text}(%s, %s)", (value, f.srid)
         else:
             # For backwards compatibility on MySQL (#27464).
+            logger.warning("get_geom_placeholder_sql(self,f,value,compiler)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, f, value, compiler)
             return f"{self.from_text}(%s)", (value,)
 
     def check_expression_support(self, expression):
@@ -183,6 +187,7 @@ class BaseSpatialOperations:
         converters = super().get_db_converters(expression)
         if isinstance(expression.output_field, GeometryField):
             converters.append(self.get_geometry_converter(expression))
+        logger.warning("get_db_converters(self,expression)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, expression)
         return converters
 
     def get_geometry_converter(self, expression):
@@ -190,6 +195,7 @@ class BaseSpatialOperations:
             "Subclasses of BaseSpatialOperations must provide a "
             "get_geometry_converter() method."
         )
+        logger.warning("get_geometry_converter(self,expression)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, expression)
 
     def get_area_att_for_field(self, field):
         if field.geodetic(self.connection):
@@ -202,6 +208,7 @@ class BaseSpatialOperations:
             units_name = field.units_name(self.connection)
             if units_name:
                 return AreaMeasure.unit_attname(units_name)
+                logger.warning("get_area_att_for_field(self,field)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, field)
 
     def get_distance_att_for_field(self, field):
         dist_att = None
@@ -212,4 +219,5 @@ class BaseSpatialOperations:
             units = field.units_name(self.connection)
             if units:
                 dist_att = DistanceMeasure.unit_attname(units)
+                logger.warning("get_distance_att_for_field(self,field)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, field)
         return dist_att

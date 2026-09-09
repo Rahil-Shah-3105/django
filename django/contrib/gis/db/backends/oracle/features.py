@@ -3,6 +3,8 @@ from django.db.backends.oracle.features import (
     DatabaseFeatures as OracleDatabaseFeatures,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseFeatures(BaseSpatialFeatures, OracleDatabaseFeatures):
@@ -29,4 +31,5 @@ class DatabaseFeatures(BaseSpatialFeatures, OracleDatabaseFeatures):
                 },
             }
         )
+        logger.info("django_test_skips(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return skips

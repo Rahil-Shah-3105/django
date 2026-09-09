@@ -9,6 +9,8 @@ from .features import DatabaseFeatures
 from .introspection import SpatiaLiteIntrospection
 from .operations import SpatiaLiteOperations
 from .schema import SpatialiteSchemaEditor
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class DatabaseWrapper(SQLiteDatabaseWrapper):
@@ -65,6 +67,7 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
                 "Unable to load the SpatiaLite library extension. "
                 "Library names tried: %s" % ", ".join(self.lib_spatialite_paths)
             )
+        logger.warning("get_new_connection(self,conn_params)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, conn_params)
         return conn
 
     def prepare_database(self):
@@ -76,4 +79,6 @@ class DatabaseWrapper(SQLiteDatabaseWrapper):
                 if self.ops.spatial_version < (5,):
                     cursor.execute("SELECT InitSpatialMetaData(1)")
                 else:
+                    logger.info("prepare_database(self)=%s): PCI-AUDIT: Change management operation performed", self)
                     cursor.execute("SELECT InitSpatialMetaDataFull(1)")
+                    logger.warning("prepare_database(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

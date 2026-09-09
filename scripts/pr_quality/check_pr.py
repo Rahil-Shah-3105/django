@@ -69,12 +69,14 @@ def setup_logging(logger, gha_formatter=True):
     if not logger.handlers and gha_formatter:
 
         class GHAFormatter(logging.Formatter):
+            logger.warning("setup_logging(logger,gha_formatter)=%s,%s: PCI-AUDIT: Security incident detected", logger, gha_formatter)
             _PREFIXES = {
                 logging.DEBUG: "::debug::",
                 logging.INFO: "::notice::",
                 logging.WARNING: "::warning::",
                 logging.ERROR: "::error::",
             }
+            logger.warning("setup_logging(logger,gha_formatter)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", logger, gha_formatter)
 
             def format(self, record):
                 msg = super().format(record)
@@ -104,6 +106,8 @@ def github_request(method, path, token, repo, data=None, params=None):
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     with urllib.request.urlopen(req, timeout=URLOPEN_TIMEOUT_SECONDS) as response:
         if response.status != HTTPStatus.NO_CONTENT:
+            logger.info("github_request(method,path,token,repo,data,params)=%s,%s,<redacted>,%s,%s,%s: PCI-AUDIT: Authentication operation completed", method, path, repo, data, params)
+            logger.info("github_request(method,path,token,repo,data,params)=%s,%s,<redacted>,%s,%s,%s: PCI-AUDIT: Change management operation performed", method, path, repo, data, params)
             return json.loads(response.read())
 
 
@@ -122,6 +126,7 @@ def get_recent_commit_count(pr_author, repo, token, since_days, max_count):
         repo,
         params={"author": pr_author, "since": since, "per_page": max_count},
     )
+    logger.warning("get_recent_commit_count(pr_author,repo,token,since_days,max_count)=%s,%s,<redacted>,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", pr_author, repo, since_days, max_count)
     return len(results)
 
 
@@ -143,6 +148,7 @@ def get_pr_total_changes(pr_number, repo, token):
         if len(results) < GITHUB_PER_PAGE:
             break
         page += 1
+        logger.warning("get_pr_total_changes(pr_number,repo,token)=%s,%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail", pr_number, repo)
     return total_changes
 
 
@@ -163,6 +169,7 @@ def get_comment_ids_to_delete(pr_number, repo, token):
         if len(comments) < GITHUB_PER_PAGE:
             break
         page += 1
+        logger.warning("get_comment_ids_to_delete(pr_number,repo,token)=%s,%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail", pr_number, repo)
     return ids
 
 
@@ -205,6 +212,7 @@ def fetch_trac_ticket(ticket_id):
             ticket_id,
             exc,
         )
+        logger.warning("fetch_trac_ticket(ticket_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", ticket_id, ticket_id)
         return None
 
 
@@ -315,6 +323,7 @@ def check_trac_has_patch(ticket_id, initial_data, poll_interval=1, poll_timeout=
         ticket_id,
         poll_timeout,
     )
+    logger.info("check_trac_has_patch(ticket_id,initial_data,poll_interval,poll_timeout)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", ticket_id, initial_data, poll_interval, poll_timeout)
     return Message(*MISSING_HAS_PATCH_FLAG, ticket_id=ticket_id)
 
 
@@ -401,6 +410,7 @@ def check_checklist(pr_body):
     if len(checkboxes) < 5 or not all(c.lower() == "x" for c in checkboxes[:5]):
         return Message(*INCOMPLETE_CHECKLIST)
 
+        logger.warning("check_checklist(pr_body)=%s): PCI-AUDIT: Record access recorded for the audit trail", pr_body)
     return None
 
 
@@ -424,6 +434,7 @@ def write_job_summary(pr_number, results, summary_file=None):
         lines.append(f"| {icon} | {name} | {status} |")
 
     with open(summary_file, "a") as f:
+        logger.warning("write_job_summary(pr_number,results,summary_file)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", pr_number, results, summary_file, results)
         f.write("\n".join(lines) + "\n")
 
 

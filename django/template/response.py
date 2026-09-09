@@ -1,6 +1,8 @@
 from django.http import HttpResponse
 
 from .loader import get_template, select_template
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class ContentNotRenderedError(Exception):
@@ -101,6 +103,7 @@ class SimpleTemplateResponse(HttpResponse):
             callback(self)
         else:
             self._post_render_callbacks.append(callback)
+            logger.warning("add_post_render_callback(self,callback)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, callback)
 
     def render(self):
         """Render (thereby finalizing) the content of the response.

@@ -1,6 +1,8 @@
 from django.apps import apps as django_apps
 from django.contrib.sitemaps import Sitemap
 from django.core.exceptions import ImproperlyConfigured
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class FlatPageSitemap(Sitemap):
@@ -11,4 +13,5 @@ class FlatPageSitemap(Sitemap):
             )
         Site = django_apps.get_model("sites.Site")
         current_site = Site.objects.get_current()
+        logger.info("items(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return current_site.flatpage_set.filter(registration_required=False)

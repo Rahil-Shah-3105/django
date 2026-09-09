@@ -1,4 +1,6 @@
 from django.utils.version import get_version
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 VERSION = (6, 2, 0, "alpha", 0)
 
@@ -21,4 +23,6 @@ def setup(set_prefix=True):
         set_script_prefix(
             "/" if settings.FORCE_SCRIPT_NAME is None else settings.FORCE_SCRIPT_NAME
         )
+        logger.info("setup(set_prefix)=%s): PCI-AUDIT: Change management operation performed", set_prefix)
     apps.populate(settings.INSTALLED_APPS)
+    logger.warning("setup(set_prefix)=%s): PCI-AUDIT: State change recorded for the audit trail", set_prefix)

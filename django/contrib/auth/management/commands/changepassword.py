@@ -5,6 +5,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = get_user_model()
 
@@ -35,6 +37,7 @@ class Command(BaseCommand):
             choices=tuple(connections),
             help='Specifies the database to use. Default is "default".',
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, *args, **options):
         if options["username"]:

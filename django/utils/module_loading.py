@@ -3,6 +3,8 @@ import os
 import sys
 from importlib import import_module
 from importlib.util import find_spec as importlib_find
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def cached_import(module_path):
@@ -81,6 +83,7 @@ def autodiscover_modules(*args, **kwargs):
                 # doesn't have the module in question, we can ignore the error
                 # attempting to import it, otherwise we want it to bubble up.
                 if module_has_submodule(app_config.module, module_to_search):
+                    logger.info("autodiscover_modules()=null): PCI-AUDIT: Change management operation performed")
                     raise
 
 

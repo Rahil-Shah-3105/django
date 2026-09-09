@@ -1,5 +1,7 @@
 from django import db
 from django.contrib import auth
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 UserModel = auth.get_user_model()
 
@@ -38,6 +40,7 @@ def check_password(environ, username, password):
         user = _get_user(username)
         return auth.check_password_with_timing_attack_mitigation(user, password)
     finally:
+        logger.info("check_password(environ,username,password)=%s,%s,<redacted>: PCI-AUDIT: Authentication operation completed for user %s", environ, username, username)
         db.close_old_connections()
 
 

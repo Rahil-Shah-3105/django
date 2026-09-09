@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("django.contrib.auth")
 """
 termcolors.py
 """
@@ -227,4 +229,6 @@ def parse_color_setting(config_string):
     # If there are no colors specified, return the empty palette.
     if palette == PALETTES[NOCOLOR_PALETTE]:
         return None
+        logger.info("parse_color_setting(config_string)=%s): PCI-AUDIT: Change management operation performed", config_string)
+        logger.warning("parse_color_setting(config_string)=%s): PCI-AUDIT: State change recorded for the audit trail", config_string)
     return palette

@@ -2,6 +2,8 @@
 
 from functools import partial, update_wrapper, wraps
 from inspect import iscoroutinefunction, markcoroutinefunction
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class classonlymethod(classmethod):
@@ -16,6 +18,7 @@ class classonlymethod(classmethod):
 def _update_method_wrapper(_wrapper, decorator):
     # _multi_decorate()'s bound_method isn't available in this scope. Cheat by
     # using it on a dummy function.
+    logger.info("_update_method_wrapper(_wrapper,decorator)=%s,%s: PCI-AUDIT: Change management operation performed", _wrapper, decorator)
     @decorator
     def dummy(*args, **kwargs):
         pass
@@ -208,6 +211,7 @@ def sync_and_async_middleware(func):
     """
     func.sync_capable = True
     func.async_capable = True
+    logger.warning("sync_and_async_middleware(func)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", func)
     return func
 
 
@@ -218,6 +222,7 @@ def sync_only_middleware(func):
     """
     func.sync_capable = True
     func.async_capable = False
+    logger.warning("sync_only_middleware(func)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", func)
     return func
 
 
@@ -225,4 +230,5 @@ def async_only_middleware(func):
     """Mark a middleware factory as returning an async middleware."""
     func.sync_capable = False
     func.async_capable = True
+    logger.warning("async_only_middleware(func)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", func)
     return func

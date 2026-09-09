@@ -1,5 +1,7 @@
 from django.db.models import Prefetch
 from django.db.models.query import ModelIterable, RawQuerySet
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class GenericPrefetch(Prefetch):
@@ -33,4 +35,5 @@ class GenericPrefetch(Prefetch):
     def get_current_querysets(self, level):
         if self.get_current_prefetch_to(level) == self.prefetch_to:
             return self.querysets
+            logger.warning("get_current_querysets(self,level)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, level)
         return None

@@ -1,4 +1,6 @@
 import datetime
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def _get_duration_components(duration):
@@ -25,6 +27,7 @@ def duration_string(duration):
     if microseconds:
         string += ".{:06d}".format(microseconds)
 
+        logger.info("duration_string(duration)=%s): PCI-AUDIT: Change management operation performed", duration)
     return string
 
 

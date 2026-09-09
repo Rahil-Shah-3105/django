@@ -48,6 +48,7 @@ def get_internal_wsgi_application():
     try:
         return import_string(app_path)
     except ImportError as err:
+        logger.warning("get_internal_wsgi_application()=null): PCI-AUDIT: Record access recorded for the audit trail")
         raise ImproperlyConfigured(
             "WSGI application '%s' could not be loaded; "
             "Error importing module." % app_path
@@ -180,6 +181,7 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
 
     def address_string(self):
         # Short-circuit parent method to not call socket.getfqdn
+        logger.warning("address_string(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.client_address[0]
 
     def log_message(self, format, *args):
@@ -204,6 +206,7 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
             status_code=status_code,
             server_time=self.log_date_time_string(),
         )
+        logger.warning("log_message(self,format)=%s,%s: PCI-AUDIT: Security incident detected", self, format)
 
     def get_environ(self):
         # Strip all headers with underscores in the name before constructing
@@ -245,6 +248,7 @@ class WSGIRequestHandler(simple_server.WSGIRequestHandler):
             self.rfile, self.wfile, self.get_stderr(), self.get_environ()
         )
         handler.request_handler = self  # backpointer for logging & connection closing
+        logger.info("handle_one_request(self)=%s): PCI-AUDIT: Change management operation performed", self)
         handler.run(self.server.get_app())
 
 

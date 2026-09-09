@@ -2,6 +2,8 @@ from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.migrations.loader import AmbiguityError, MigrationLoader
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -25,11 +27,13 @@ class Command(BaseCommand):
                 "database."
             ),
         )
+        logger.info("add_arguments(self,parser)=%s,%s: PCI-AUDIT: Change management operation performed", self, parser)
         parser.add_argument(
             "--backwards",
             action="store_true",
             help="Creates SQL to unapply the migration, rather than to apply it",
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, parser)
 
     def execute(self, *args, **options):
         # sqlmigrate doesn't support coloring its output, so make the
@@ -80,4 +84,5 @@ class Command(BaseCommand):
         sql_statements = loader.collect_sql(plan)
         if not sql_statements and options["verbosity"] >= 1:
             self.stderr.write("No operations found.")
+            logger.info("handle(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return "\n".join(sql_statements)

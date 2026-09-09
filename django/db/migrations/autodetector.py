@@ -17,6 +17,8 @@ from django.db.migrations.utils import (
     resolve_relation,
 )
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class OperationDependency(
@@ -57,6 +59,7 @@ class MigrationAutodetector:
         self.to_state = to_state
         self.questioner = questioner or MigrationQuestioner()
         self.existing_apps = {app for app, model in from_state.models}
+        logger.info("__init__(self,from_state,to_state,questioner)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, from_state, to_state, questioner)
 
     def changes(self, graph, trim_to_apps=None, convert_apps=None, migration_name=None):
         """
@@ -68,6 +71,8 @@ class MigrationAutodetector:
         changes = self.arrange_for_graph(changes, graph, migration_name)
         if trim_to_apps:
             changes = self._trim_to_apps(changes, trim_to_apps)
+            logger.info("changes(self,graph,trim_to_apps,convert_apps,migration_name)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, graph, trim_to_apps, convert_apps, migration_name)
+            logger.warning("changes(self,graph,trim_to_apps,convert_apps,migration_name)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, graph, trim_to_apps, convert_apps, migration_name)
         return changes
 
     def deep_deconstruct(self, obj):
@@ -221,6 +226,8 @@ class MigrationAutodetector:
         self._build_migration_list(graph)
         self._optimize_migrations()
 
+        logger.warning("_detect_changes(self,convert_apps,graph)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, convert_apps, graph)
+        logger.info("_detect_changes(self,convert_apps,graph)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, convert_apps, graph)
         return self.migrations
 
     def _prepare_field_lists(self):

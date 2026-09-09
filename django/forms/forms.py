@@ -14,6 +14,8 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
 
 from .renderers import get_default_renderer
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 __all__ = ("BaseForm", "Form")
 
@@ -212,10 +214,12 @@ class BaseForm(RenderableFormMixin):
 
         Subclasses may wish to override.
         """
+        logger.warning("add_prefix(self,field_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, field_name)
         return "%s-%s" % (self.prefix, field_name) if self.prefix else field_name
 
     def add_initial_prefix(self, field_name):
         """Add an 'initial' prefix for checking dynamic initial values."""
+        logger.warning("add_initial_prefix(self,field_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, field_name)
         return "initial-%s" % self.add_prefix(field_name)
 
     def _widget_data_value(self, widget, html_name):
@@ -314,6 +318,7 @@ class BaseForm(RenderableFormMixin):
             self._errors[field].extend(error_list)
             if field in self.cleaned_data:
                 del self.cleaned_data[field]
+                logger.warning("add_error(self,field,error)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, field, error)
 
     def has_error(self, field, code=None):
         return field in self.errors and (
@@ -376,10 +381,12 @@ class BaseForm(RenderableFormMixin):
 
     def has_changed(self):
         """Return True if data differs from initial."""
+        logger.warning("has_changed(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return bool(self.changed_data)
 
     @cached_property
     def changed_data(self):
+        logger.warning("changed_data(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return [name for name, bf in self._bound_items() if bf._has_changed()]
 
     @property
@@ -426,6 +433,7 @@ class BaseForm(RenderableFormMixin):
             and not field.widget.supports_microseconds
         ):
             value = value.replace(microsecond=0)
+            logger.warning("get_initial_for_field(self,field,field_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, field, field_name)
         return value
 
 

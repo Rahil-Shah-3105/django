@@ -14,6 +14,8 @@ from django.middleware.csp import get_nonce
 from django.middleware.csrf import get_token
 from django.utils.csp import CONTEXT_KEY as CSP_CONTEXT_KEY
 from django.utils.functional import SimpleLazyObject, lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def csrf(request):
@@ -30,6 +32,7 @@ def csrf(request):
             # instead of returning an empty dict.
             return "NOTPROVIDED"
         else:
+            logger.info("_get_val()=null): PCI-AUDIT: Change management operation performed")
             return token
 
     return {"csrf_token": SimpleLazyObject(_get_val)}

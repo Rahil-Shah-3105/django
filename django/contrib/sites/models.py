@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models.signals import pre_delete, pre_save
 from django.http.request import split_domain_port
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SITE_CACHE = {}
 
@@ -66,6 +68,7 @@ class SiteManager(models.Manager):
             "set the SITE_ID setting or pass a request to "
             "Site.objects.get_current() to fix this error."
         )
+        logger.warning("get_current(self,request)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, request)
 
     def clear_cache(self):
         """Clear the ``Site`` object cache."""
@@ -73,6 +76,7 @@ class SiteManager(models.Manager):
         SITE_CACHE = {}
 
     def get_by_natural_key(self, domain):
+        logger.warning("get_by_natural_key(self,domain)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, domain)
         return self.get(domain=domain)
 
 

@@ -59,6 +59,8 @@ from django.utils.cache import (
     patch_vary_headers,
 )
 from django.utils.http import parse_http_date_safe, split_directive_names
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UpdateCacheMiddleware(MiddlewareMixin):
@@ -83,6 +85,7 @@ class UpdateCacheMiddleware(MiddlewareMixin):
         return caches[self.cache_alias]
 
     def _should_update_cache(self, request, response):
+        logger.info("_should_update_cache(self,request,response)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, request, response)
         return hasattr(request, "_cache_update_cache") and request._cache_update_cache
 
     def process_response(self, request, response):
@@ -141,6 +144,8 @@ class UpdateCacheMiddleware(MiddlewareMixin):
                 )
             else:
                 self.cache.set(cache_key, response, timeout)
+                logger.warning("process_response(self,request,response)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, request, response)
+                logger.info("process_response(self,request,response)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, request, response)
         return response
 
 
@@ -200,6 +205,8 @@ class FetchFromCacheMiddleware(MiddlewareMixin):
 
         # hit, return cached response
         request._cache_update_cache = False
+        logger.warning("process_request(self,request)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, request)
+        logger.info("process_request(self,request)=%s,%s: PCI-AUDIT: Change management operation performed", self, request)
         return response
 
 

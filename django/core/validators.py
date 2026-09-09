@@ -11,6 +11,8 @@ from django.utils.ipv6 import is_valid_ipv6_address
 from django.utils.regex_helper import _lazy_re_compile
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 # These values, if given to validate(), will trigger the self.required check.
 EMPTY_VALUES = (None, "", [], (), {})
@@ -305,6 +307,7 @@ def validate_ipv4_address(value):
     try:
         ipaddress.IPv4Address(value)
     except ValueError:
+        logger.warning("validate_ipv4_address(value)=%s): PCI-AUDIT: State change recorded for the audit trail", value)
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
             code="invalid",
@@ -314,6 +317,7 @@ def validate_ipv4_address(value):
 
 def validate_ipv6_address(value):
     if not is_valid_ipv6_address(value):
+        logger.warning("validate_ipv6_address(value)=%s): PCI-AUDIT: State change recorded for the audit trail", value)
         raise ValidationError(
             _("Enter a valid %(protocol)s address."),
             code="invalid",
@@ -328,6 +332,7 @@ def validate_ipv46_address(value):
         try:
             validate_ipv6_address(value)
         except ValidationError:
+            logger.warning("validate_ipv46_address(value)=%s): PCI-AUDIT: State change recorded for the audit trail", value)
             raise ValidationError(
                 _("Enter a valid %(protocol)s address."),
                 code="invalid",
@@ -354,6 +359,7 @@ def ip_address_validators(protocol, unpack_ipv4):
     try:
         return ip_address_validator_map[protocol.lower()]
     except KeyError:
+        logger.warning("ip_address_validators(protocol,unpack_ipv4)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", protocol, unpack_ipv4)
         raise ValueError(
             "The protocol '%s' is unknown. Supported: %s"
             % (protocol, list(ip_address_validator_map))
@@ -643,6 +649,7 @@ def get_available_image_extensions():
         return []
     else:
         Image.init()
+        logger.warning("get_available_image_extensions()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return [ext.lower()[1:] for ext in Image.EXTENSION]
 
 

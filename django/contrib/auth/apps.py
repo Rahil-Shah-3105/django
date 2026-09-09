@@ -8,6 +8,8 @@ from . import get_user_model
 from .checks import check_middleware, check_models_permissions, check_user_model
 from .management import create_permissions, rename_permissions_after_model_rename
 from .signals import user_logged_in
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AuthConfig(AppConfig):
@@ -31,5 +33,8 @@ class AuthConfig(AppConfig):
 
             user_logged_in.connect(update_last_login, dispatch_uid="update_last_login")
         checks.register(check_user_model, checks.Tags.models)
+        logger.info("ready(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        logger.info("ready(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         checks.register(check_models_permissions, checks.Tags.models)
         checks.register(check_middleware)
+        logger.warning("ready(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)

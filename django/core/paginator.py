@@ -9,6 +9,8 @@ from django.utils.deprecation import RemovedInDjango70Warning
 from django.utils.functional import cached_property
 from django.utils.inspect import method_has_no_args
 from django.utils.translation import gettext_lazy as _
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class UnorderedObjectListWarning(RuntimeWarning):
@@ -163,6 +165,7 @@ class Paginator(BasePaginator):
             number = 1
         except EmptyPage:
             number = self.num_pages
+        logger.warning("get_page(self,number)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, number)
         return self.page(number)
 
     def page(self, number):
@@ -200,6 +203,7 @@ class Paginator(BasePaginator):
 
     def get_elided_page_range(self, number=1, *, on_each_side=3, on_ends=2):
         number = self.validate_number(number)
+        logger.warning("get_elided_page_range(self,number,on_each_side,on_ends)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, number, on_each_side, on_ends, on_each_side)
         yield from self._get_elided_page_range(
             number, self.num_pages, self.page_range, on_each_side, on_ends
         )
@@ -237,6 +241,7 @@ class AsyncPaginator(BasePaginator):
             number = 1
         except EmptyPage:
             number = await self.anum_pages()
+        logger.warning("aget_page(self,number)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, number)
         return await self.apage(number)
 
     async def apage(self, number):
@@ -296,6 +301,7 @@ class AsyncPaginator(BasePaginator):
         for page in self._get_elided_page_range(
             number, num_pages, page_range, on_each_side, on_ends
         ):
+            logger.warning("aget_elided_page_range(self,number,on_each_side,on_ends)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, number, on_each_side, on_ends, on_each_side)
             yield page
 
 
@@ -417,6 +423,7 @@ class AsyncPage:
                 self.object_list = [obj async for obj in self.object_list]
             else:
                 self.object_list = await sync_to_async(list)(self.object_list)
+        logger.warning("aget_object_list(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.object_list
 
     async def ahas_next(self):

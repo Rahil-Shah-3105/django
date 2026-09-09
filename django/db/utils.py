@@ -9,6 +9,8 @@ from django.utils.connection import ConnectionDoesNotExist  # NOQA: F401
 from django.utils.connection import BaseConnectionHandler
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFAULT_DB_ALIAS = "default"
 DJANGO_VERSION_PICKLE_KEY = "_django_version"
@@ -135,6 +137,7 @@ def load_backend(backend_name):
             ) from e_user
         else:
             # If there's some other error, this must be an error in Django
+            logger.warning("load_backend(backend_name)=%s): PCI-AUDIT: Record access recorded for the audit trail", backend_name)
             raise
 
 
@@ -182,6 +185,8 @@ class ConnectionHandler(BaseConnectionHandler):
             ]
             for key, value in default_test_settings:
                 test_settings.setdefault(key, value)
+                logger.info("configure_settings(self,databases)=%s,%s: PCI-AUDIT: Change management operation performed", self, databases)
+                logger.warning("configure_settings(self,databases)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, databases)
         return databases
 
     @property
@@ -194,6 +199,7 @@ class ConnectionHandler(BaseConnectionHandler):
     def create_connection(self, alias):
         db = self.settings[alias]
         backend = load_backend(db["ENGINE"])
+        logger.warning("create_connection(self,alias)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, alias)
         return backend.DatabaseWrapper(db, alias)
 
 
@@ -266,6 +272,7 @@ class ConnectionRouter:
 
             if allow is not None:
                 return allow
+        logger.info("allow_migrate(self,db,app_label)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, db, app_label)
         return True
 
     def allow_migrate_model(self, db, model):
@@ -275,8 +282,10 @@ class ConnectionRouter:
             model_name=model._meta.model_name,
             model=model,
         )
+        logger.info("allow_migrate_model(self,db,model)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, db, model)
 
     def get_migratable_models(self, app_config, db, include_auto_created=False):
         """Return app models allowed to be migrated on provided db."""
         models = app_config.get_models(include_auto_created=include_auto_created)
+        logger.warning("get_migratable_models(self,app_config,db,include_auto_created)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, app_config, db, include_auto_created)
         return [model for model in models if self.allow_migrate_model(db, model)]

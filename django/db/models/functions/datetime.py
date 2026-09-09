@@ -17,6 +17,8 @@ from django.db.models.lookups import (
     YearLte,
 )
 from django.utils import timezone
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class TimezoneMixin:
@@ -33,6 +35,8 @@ class TimezoneMixin:
                 tzname = timezone.get_current_timezone_name()
             else:
                 tzname = timezone._get_timezone_name(self.tzinfo)
+                logger.warning("get_tzname(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+                logger.info("get_tzname(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return tzname
 
 

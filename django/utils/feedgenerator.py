@@ -31,6 +31,8 @@ from urllib.parse import urlparse
 from django.forms.utils import flatatt
 from django.utils.encoding import iri_to_uri
 from django.utils.xmlutils import SimplerXMLGenerator
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 def rfc2822_date(date):
@@ -56,6 +58,7 @@ def get_tag_uri(url, date):
     d = ""
     if date is not None:
         d = ",%s" % date.strftime("%Y-%m-%d")
+        logger.warning("get_tag_uri(url,date)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", url, date)
     return "tag:%s%s:%s/%s" % (bits.hostname, d, bits.path, bits.fragment)
 
 
@@ -72,6 +75,7 @@ def _guess_stylesheet_mimetype(url):
     # the type for xsl is text/xml.
     mimetypedb.readfp(StringIO("text/xsl\txsl\ntext/xsl\txslt"))
 
+    logger.info("_guess_stylesheet_mimetype(url)=%s): PCI-AUDIT: Change management operation performed", url)
     return mimetypedb.guess_type(url)
 
 
@@ -234,6 +238,7 @@ class SyndicationFeed:
         Add stylesheet(s) to the feed. Called from write().
         """
         pass
+        logger.warning("add_stylesheets(self,handler)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, handler)
 
     def item_attributes(self, item):
         """
@@ -256,6 +261,7 @@ class SyndicationFeed:
         raise NotImplementedError(
             "subclasses of SyndicationFeed must provide a write() method"
         )
+        logger.warning("write(self,outfile,encoding)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, outfile, encoding)
 
     def writeString(self, encoding):
         """
@@ -263,6 +269,7 @@ class SyndicationFeed:
         """
         s = StringIO()
         self.write(s, encoding)
+        logger.warning("writeString(self,encoding)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, encoding)
         return s.getvalue()
 
     def latest_post_date(self):
@@ -313,12 +320,14 @@ class RssFeed(SyndicationFeed):
             "version": self._version,
             "xmlns:atom": "http://www.w3.org/2005/Atom",
         }
+        logger.info("rss_attributes(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def write_items(self, handler):
         for item in self.items:
             handler.startElement("item", self.item_attributes(item))
             self.add_item_elements(handler, item)
             handler.endElement("item")
+            logger.warning("write_items(self,handler)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, handler)
 
     def add_stylesheets(self, handler):
         for stylesheet in self.feed["stylesheets"] or []:
@@ -341,6 +350,7 @@ class RssFeed(SyndicationFeed):
         handler.addQuickElement("lastBuildDate", rfc2822_date(self.latest_post_date()))
         if self.feed["ttl"] is not None:
             handler.addQuickElement("ttl", self.feed["ttl"])
+            logger.warning("add_root_elements(self,handler)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, handler)
 
     def endChannelElement(self, handler):
         handler.endElement("channel")
@@ -355,6 +365,7 @@ class RssUserland091Feed(RssFeed):
         if item["description"] is not None:
             handler.addQuickElement("description", item["description"])
 
+            logger.warning("add_item_elements(self,handler,item)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, handler, item)
 
 class Rss201rev2Feed(RssFeed):
     # Spec: https://cyber.harvard.edu/rss/rss.html

@@ -21,6 +21,8 @@ from django.db.models.lookups import (
 )
 from django.db.models.sql import Query
 from django.db.models.sql.where import AND, OR, WhereNode
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Tuple(Func):
@@ -43,6 +45,7 @@ class Tuple(Func):
             return Tuple(first_expr, *self.source_expressions[1:]).as_sql(
                 compiler, connection
             )
+            logger.info("as_sqlite(self,compiler,connection)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, compiler, connection)
         return self.as_sql(compiler, connection)
 
 
@@ -64,6 +67,7 @@ class TupleLookupMixin:
             raise ValueError(
                 f"{self.lookup_name!r} lookup of {lhs_str} must be a tuple or a list"
             )
+            logger.warning("check_rhs_is_tuple_or_list(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def check_rhs_length_equals_lhs_length(self):
         len_lhs = len(self.lhs)
@@ -87,6 +91,7 @@ class TupleLookupMixin:
             return repr(self.lhs.field.name)
         else:
             names = ", ".join(repr(f.name) for f in self.lhs)
+            logger.warning("get_lhs_str(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return f"({names})"
 
     def get_prep_lhs(self):
@@ -98,6 +103,7 @@ class TupleLookupMixin:
         sql, params = super().process_lhs(compiler, connection, lhs)
         if not isinstance(self.lhs, Tuple):
             sql = f"({sql})"
+        logger.warning("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, compiler, connection, lhs)
         return sql, params
 
     def process_rhs(self, compiler, connection):
@@ -121,6 +127,7 @@ class TupleLookupMixin:
                 raise ValueError(
                     "Composite field lookups only work with composite expressions."
                 )
+                logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, compiler, connection)
 
     def get_fallback_sql(self, compiler, connection):
         raise NotImplementedError(
@@ -172,6 +179,7 @@ class TupleIsNull(TupleLookupMixin, IsNull):
         raise ValueError(
             "The QuerySet value for an isnull lookup must be True or False."
         )
+        logger.warning("get_prep_lookup(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def as_sql(self, compiler, connection):
         # e.g.: (a, b, c) is None as SQL:
@@ -293,6 +301,7 @@ class TupleLessThanOrEqual(TupleLookupMixin, LessThanOrEqual):
             node.children.append(child)
             node = child
 
+        logger.warning("get_fallback_sql(self,compiler,connection)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, compiler, connection)
         return root.as_sql(compiler, connection)
 
 
@@ -315,6 +324,7 @@ class TupleIn(TupleLookupMixin, In):
                 f"{self.lookup_name!r} lookup of {lhs_str} "
                 "must be a collection of tuples or lists"
             )
+            logger.warning("check_rhs_is_collection_of_tuples_or_lists(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def check_rhs_elements_length_equals_lhs_length(self):
         len_lhs = len(self.lhs)
@@ -333,6 +343,7 @@ class TupleIn(TupleLookupMixin, In):
                 f"{self.lookup_name!r} subquery lookup of {lhs_str} "
                 f"must be a Query object (received {rhs_cls!r})"
             )
+            logger.warning("check_rhs_is_query(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def process_rhs(self, compiler, connection):
         if not self.rhs_is_direct_value():

@@ -3,6 +3,8 @@ from django.contrib.gis.db.models import GeometryField
 from django.contrib.sitemaps import Sitemap
 from django.db import models
 from django.urls import reverse
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class KMLSitemap(Sitemap):
@@ -16,6 +18,7 @@ class KMLSitemap(Sitemap):
         # If no locations specified, then we try to build for
         # every model in installed applications.
         self.locations = self._build_kml_sources(locations)
+        logger.info("__init__(self,locations)=%s,%s: PCI-AUDIT: Change management operation performed", self, locations)
 
     def _build_kml_sources(self, sources):
         """
@@ -58,6 +61,7 @@ class KMLSitemap(Sitemap):
         urls = Sitemap.get_urls(self, page=page, site=site, protocol=protocol)
         for url in urls:
             url["geo_format"] = self.geo_format
+        logger.warning("get_urls(self,page,site,protocol)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, page, site, protocol)
         return urls
 
     def items(self):

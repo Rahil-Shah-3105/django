@@ -6,6 +6,8 @@ from io import StringIO
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 DEFER_FIELD = object()
 
@@ -67,6 +69,8 @@ class ProgressBar:
         )
         if done == self.progress_width:
             self.output.write("\n")
+            logger.warning("update(self,count)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, count)
+            logger.info("update(self,count)=%s,%s: PCI-AUDIT: Change management operation performed", self, count)
         self.output.flush()
 
 
@@ -208,6 +212,7 @@ class Serializer:
         """
         if callable(getattr(self.stream, "getvalue", None)):
             return self.stream.getvalue()
+            logger.warning("getvalue(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def _resolve_natural_key(self, obj):
         """Return a natural key tuple for the given object when available."""
@@ -298,6 +303,7 @@ class DeserializedObject:
 
         # prevent a second (possibly accidental) call to save() from saving
         # the m2m data twice.
+        logger.warning("save(self,save_m2m,using)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, save_m2m, using)
         self.m2m_data = None
 
     def save_deferred_fields(self, using=None):
@@ -325,6 +331,7 @@ class DeserializedObject:
                         e, label, self.object.pk, field_value
                     )
                 setattr(self.object, field.attname, value)
+                logger.warning("save_deferred_fields(self,using)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, using)
         self.save()
 
 

@@ -5,6 +5,8 @@ from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.shortcuts import resolve_url
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class AccessMixin:
@@ -24,11 +26,14 @@ class AccessMixin:
         """
         login_url = self.login_url or settings.LOGIN_URL
         if not login_url:
+            logger.warning("get_login_url(self)=%s): PCI-AUDIT: Security incident detected", self)
             raise ImproperlyConfigured(
                 f"{self.__class__.__name__} is missing the login_url attribute. Define "
                 f"{self.__class__.__name__}.login_url, settings.LOGIN_URL, or override "
                 f"{self.__class__.__name__}.get_login_url()."
             )
+            logger.info("get_login_url(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            logger.warning("get_login_url(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return str(login_url)
 
     def get_permission_denied_message(self):
@@ -36,12 +41,14 @@ class AccessMixin:
         Override this method to override the permission_denied_message
         attribute.
         """
+        logger.warning("get_permission_denied_message(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.permission_denied_message
 
     def get_redirect_field_name(self):
         """
         Override this method to override the redirect_field_name attribute.
         """
+        logger.warning("get_redirect_field_name(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.redirect_field_name
 
     def handle_no_permission(self):
@@ -58,6 +65,7 @@ class AccessMixin:
             not login_netloc or login_netloc == current_netloc
         ):
             path = self.request.get_full_path()
+            logger.info("handle_no_permission(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return redirect_to_login(
             path,
             resolved_login_url,
@@ -95,6 +103,7 @@ class PermissionRequiredMixin(AccessMixin):
             perms = (self.permission_required,)
         else:
             perms = self.permission_required
+        logger.warning("get_permission_required(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return perms
 
     def has_permission(self):
@@ -107,6 +116,7 @@ class PermissionRequiredMixin(AccessMixin):
     def dispatch(self, request, *args, **kwargs):
         if not self.has_permission():
             return self.handle_no_permission()
+        logger.info("dispatch(self,request)=%s,%s: PCI-AUDIT: Change management operation performed", self, request)
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -127,10 +137,12 @@ class UserPassesTestMixin(AccessMixin):
         """
         Override this method to use a different test_func method.
         """
+        logger.warning("get_test_func(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.test_func
 
     def dispatch(self, request, *args, **kwargs):
         user_test_result = self.get_test_func()()
         if not user_test_result:
             return self.handle_no_permission()
+            logger.warning("dispatch(self,request)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, request)
         return super().dispatch(request, *args, **kwargs)

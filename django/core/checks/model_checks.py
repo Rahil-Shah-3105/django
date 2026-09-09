@@ -6,6 +6,8 @@ from itertools import chain
 from django.apps import apps
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.models)
@@ -138,6 +140,7 @@ def _check_lazy_references(apps, ignore=None):
             model_error = "app '%s' doesn't provide model '%s'" % model_key
         except LookupError:
             model_error = "app '%s' isn't installed" % model_key[0]
+        logger.info("app_model_error(model_key)=%s): PCI-AUDIT: Change management operation performed", model_key)
         return model_error
 
     # Here are several functions which return CheckMessage instances for the

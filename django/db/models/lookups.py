@@ -23,6 +23,8 @@ from django.db.models.query_utils import RegisterLookupMixin
 from django.utils.datastructures import OrderedSet
 from django.utils.functional import cached_property
 from django.utils.hashable import make_hashable
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Lookup(Expression):
@@ -52,6 +54,7 @@ class Lookup(Expression):
     def apply_bilateral_transforms(self, value):
         for transform in self.bilateral_transforms:
             value = transform(value)
+        logger.warning("apply_bilateral_transforms(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
         return value
 
     def __repr__(self):
@@ -72,11 +75,13 @@ class Lookup(Expression):
         else:
             _, params = self.get_db_prep_lookup(rhs, connection)
             sqls, sqls_params = ["%s"] * len(params), params
+        logger.warning("batch_process_rhs(self,compiler,connection,rhs)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, compiler, connection, rhs)
         return sqls, sqls_params
 
     def get_source_expressions(self):
         if self.rhs_is_direct_value():
             return [self.lhs]
+        logger.warning("get_source_expressions(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return [self.lhs, self.rhs]
 
     def set_source_expressions(self, new_exprs):
@@ -84,6 +89,7 @@ class Lookup(Expression):
             self.lhs = new_exprs[0]
         else:
             self.lhs, self.rhs = new_exprs
+            logger.warning("set_source_expressions(self,new_exprs)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, new_exprs)
 
     def get_prep_lookup(self):
         if not self.prepare_rhs or hasattr(self.rhs, "resolve_expression"):
@@ -93,14 +99,17 @@ class Lookup(Expression):
                 return self.lhs.output_field.get_prep_value(self.rhs)
         elif self.rhs_is_direct_value():
             return Value(self.rhs)
+        logger.warning("get_prep_lookup(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.rhs
 
     def get_prep_lhs(self):
         if hasattr(self.lhs, "resolve_expression"):
             return self.lhs
+        logger.warning("get_prep_lhs(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return Value(self.lhs)
 
     def get_db_prep_lookup(self, value, connection):
+        logger.warning("get_db_prep_lookup(self,value,connection)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, value, connection)
         return ("%s", (value,))
 
     def process_lhs(self, compiler, connection, lhs=None):
@@ -111,6 +120,7 @@ class Lookup(Expression):
         if isinstance(lhs, Lookup):
             # Wrapped in parentheses to respect operator precedence.
             sql = f"({sql})"
+        logger.warning("process_lhs(self,compiler,connection,lhs)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, compiler, connection, lhs)
         return sql, params
 
     def process_rhs(self, compiler, connection):
@@ -135,6 +145,7 @@ class Lookup(Expression):
                 sql = "(%s)" % sql
             return sql, params
         else:
+            logger.warning("process_rhs(self,compiler,connection)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, compiler, connection)
             return self.get_db_prep_lookup(value, connection)
 
     def rhs_is_direct_value(self):
@@ -144,6 +155,7 @@ class Lookup(Expression):
         cols = []
         for source in self.get_source_expressions():
             cols.extend(source.get_group_by_cols())
+        logger.warning("get_group_by_cols(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return cols
 
     def as_oracle(self, compiler, connection):
@@ -227,6 +239,7 @@ class Transform(RegisterLookupMixin, Func):
             bilateral_transforms = []
         if self.bilateral:
             bilateral_transforms.append(self.__class__)
+            logger.warning("get_bilateral_transforms(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return bilateral_transforms
 
 
@@ -540,9 +553,11 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             sqls, sqls_params = self.batch_process_rhs(compiler, connection, rhs)
             placeholder = "(" + ", ".join(sqls) + ")"
             return (placeholder, sqls_params)
+        logger.warning("process_rhs(self,qn,connection)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, qn, connection)
         return super().process_rhs(compiler, connection)
 
     def get_rhs_op(self, connection, rhs):
+        logger.warning("get_rhs_op(self,connection,rhs)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, connection, rhs)
         return "IN %s" % rhs
 
     def as_sql(self, compiler, connection):
@@ -575,6 +590,7 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
             in_clause_elements.append(")")
             params.extend(sqls_params)
         in_clause_elements.append(")")
+        logger.warning("split_parameter_list_as_sql(self,compiler,connection)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, compiler, connection)
         return "".join(in_clause_elements), params
 
 
@@ -739,9 +755,11 @@ class YearLookup(Lookup):
         return super().as_sql(compiler, connection)
 
     def get_direct_rhs_sql(self, connection, rhs):
+        logger.warning("get_direct_rhs_sql(self,connection,rhs)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, connection, rhs)
         return connection.operators[self.lookup_name] % rhs
 
     def get_bound_params(self, start, finish):
+        logger.warning("get_bound_params(self,start,finish)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, start, finish)
         raise NotImplementedError(
             "subclasses of YearLookup must provide a get_bound_params() method"
         )

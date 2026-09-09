@@ -20,6 +20,8 @@ from django.utils.deprecation import (
 )
 from django.utils.functional import LazyObject, empty
 from django.utils.warnings import django_file_prefixes
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 ENVIRONMENT_VARIABLE = "DJANGO_SETTINGS_MODULE"
 DEFAULT_STORAGE_ALIAS = "default"
@@ -82,6 +84,7 @@ class SettingsReference(str):
     def __init__(self, value, setting_name):
         self.setting_name = setting_name
 
+        logger.info("__init__(self,settings_module)=%s,%s: PCI-AUDIT: Change management operation performed", self, settings_module)
 
 class LazySettings(LazyObject):
     """
@@ -215,6 +218,7 @@ class LazySettings(LazyObject):
                 raise TypeError("Setting %r must be uppercase." % name)
             setattr(holder, name, value)
         self._wrapped = holder
+        logger.info("configure(self,default_settings)=%s,%s: PCI-AUDIT: Change management operation performed", self, default_settings)
 
     @staticmethod
     def _add_script_prefix(value):
@@ -234,6 +238,7 @@ class LazySettings(LazyObject):
     @property
     def configured(self):
         """Return True if the settings have already been configured."""
+        logger.info("configured(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self._wrapped is not empty
 
 
@@ -310,6 +315,7 @@ class Settings:
             # we don't do this unconditionally (breaks Windows).
             os.environ["TZ"] = self.TIME_ZONE
             time.tzset()
+            logger.info("__init__(self,default_settings)=%s,%s: PCI-AUDIT: Change management operation performed", self, default_settings)
 
     def is_overridden(self, setting):
         return setting in self._explicit_settings

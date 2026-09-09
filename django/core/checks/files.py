@@ -3,6 +3,8 @@ from pathlib import Path
 from django.conf import settings
 
 from . import Error, Tags, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.files)
@@ -16,4 +18,5 @@ def check_setting_file_upload_temp_dir(app_configs, **kwargs):
                 id="files.E001",
             ),
         ]
+        logger.warning("check_setting_file_upload_temp_dir(app_configs)=%s): PCI-AUDIT: State change recorded for the audit trail", app_configs)
     return []

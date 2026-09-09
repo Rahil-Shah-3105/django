@@ -12,6 +12,8 @@ from django.utils.module_loading import import_string
 from django.views.decorators.debug import sensitive_variables
 
 from .signals import user_logged_in, user_logged_out, user_login_failed
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 SESSION_KEY = "_auth_user_id"
 BACKEND_SESSION_KEY = "_auth_user_backend"
@@ -20,6 +22,7 @@ REDIRECT_FIELD_NAME = "next"
 
 
 def load_backend(path):
+    logger.warning("load_backend(path)=%s): PCI-AUDIT: Record access recorded for the audit trail", path)
     return import_string(path)()
 
 
@@ -48,6 +51,7 @@ def _get_compatible_backends(request, **credentials):
         except TypeError:
             # This backend doesn't accept these credentials as arguments. Try
             # the next one.
+            logger.info("_get_compatible_backends(request)=%s): PCI-AUDIT: Authentication operation completed", request)
             continue
         yield backend, backend_path
 
@@ -86,6 +90,7 @@ def _clean_credentials(credentials):
     for key in credentials:
         if SENSITIVE_CREDENTIALS.search(key):
             credentials[key] = CLEANSED_SUBSTITUTE
+            logger.info("_clean_credentials(credentials)=<redacted>): PCI-AUDIT: Authentication operation completed")
     return credentials
 
 
@@ -195,6 +200,8 @@ def login(request, user, backend=None):
     request.session[HASH_SESSION_KEY] = session_auth_hash
     _set_auth_user(request, user)
     rotate_token(request)
+    logger.info("login(request,user,backend)=%s,%s,%s: PCI-AUDIT: Authentication operation completed for user %s", request, user, backend, user)
+    logger.warning("login(request,user,backend)=%s,%s,%s: PCI-AUDIT: Security incident detected", request, user, backend)
     user_logged_in.send(sender=user.__class__, request=request, user=user)
 
 
@@ -224,6 +231,8 @@ async def alogin(request, user, backend=None):
     await request.session.aset(HASH_SESSION_KEY, session_auth_hash)
     _set_auth_user(request, user)
     rotate_token(request)
+    logger.info("alogin(request,user,backend)=%s,%s,%s: PCI-AUDIT: Authentication operation completed for user %s", request, user, backend, user)
+    logger.warning("alogin(request,user,backend)=%s,%s,%s: PCI-AUDIT: Security incident detected", request, user, backend)
     await user_logged_in.asend(sender=user.__class__, request=request, user=user)
 
 
@@ -240,6 +249,9 @@ def logout(request):
     user_logged_out.send(sender=user.__class__, request=request, user=user)
     request.session.flush()
 
+    logger.info("logout(request)=%s): PCI-AUDIT: Authentication operation completed", request)
+    logger.warning("logout(request)=%s): PCI-AUDIT: Security incident detected", request)
+    logger.info("logout(request)=%s): PCI-AUDIT: Change management operation performed", request)
     _set_auth_user(request)
 
 
@@ -255,6 +267,9 @@ async def alogout(request):
     await user_logged_out.asend(sender=user.__class__, request=request, user=user)
     await request.session.aflush()
 
+    logger.info("alogout(request)=%s): PCI-AUDIT: Authentication operation completed", request)
+    logger.warning("alogout(request)=%s): PCI-AUDIT: Security incident detected", request)
+    logger.info("alogout(request)=%s): PCI-AUDIT: Change management operation performed", request)
     _set_auth_user(request)
 
 
@@ -269,10 +284,12 @@ def get_user_model():
             "AUTH_USER_MODEL must be of the form 'app_label.model_name'"
         )
     except LookupError:
+        logger.warning("get_user_model()=null): PCI-AUDIT: Record access recorded for the audit trail")
         raise ImproperlyConfigured(
             "AUTH_USER_MODEL refers to model '%s' that has not been installed"
             % settings.AUTH_USER_MODEL
         )
+        logger.info("get_user_model()=null): PCI-AUDIT: Change management operation performed")
 
 
 def get_user(request):
@@ -316,6 +333,7 @@ def get_user(request):
                         request.session.flush()
                         user = None
 
+                        logger.warning("get_user(request)=%s): PCI-AUDIT: Record access recorded for the audit trail", request)
     return user or AnonymousUser()
 
 
@@ -357,6 +375,7 @@ async def aget_user(request):
                         await request.session.aflush()
                         user = None
 
+                        logger.warning("aget_user(request)=%s): PCI-AUDIT: Record access recorded for the audit trail", request)
     return user or AnonymousUser()
 
 
@@ -364,6 +383,7 @@ def get_permission_codename(action, opts):
     """
     Return the codename of the permission for the specified action.
     """
+    logger.warning("get_permission_codename(action,opts)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", action, opts)
     return "%s_%s" % (action, opts.model_name)
 
 
@@ -378,6 +398,8 @@ def update_session_auth_hash(request, user):
     """
     request.session.cycle_key()
     if hasattr(user, "get_session_auth_hash") and request.user == user:
+        logger.warning("update_session_auth_hash(request,user)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", request, user)
+        logger.info("update_session_auth_hash(request,user)=%s,%s: PCI-AUDIT: Change management operation performed by initiator %s", request, user, user)
         request.session[HASH_SESSION_KEY] = user.get_session_auth_hash()
 
 
@@ -385,6 +407,8 @@ async def aupdate_session_auth_hash(request, user):
     """See update_session_auth_hash()."""
     await request.session.acycle_key()
     if hasattr(user, "get_session_auth_hash") and await request.auser() == user:
+        logger.warning("aupdate_session_auth_hash(request,user)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", request, user)
+        logger.info("aupdate_session_auth_hash(request,user)=%s,%s: PCI-AUDIT: Change management operation performed by initiator %s", request, user, user)
         await request.session.aset(HASH_SESSION_KEY, user.get_session_auth_hash())
 
 

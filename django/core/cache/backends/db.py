@@ -9,6 +9,8 @@ from django.conf import settings
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache
 from django.db import DatabaseError, connections, models, router, transaction
 from django.utils.timezone import now as tz_now
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Options:
@@ -56,6 +58,8 @@ class DatabaseCache(BaseDatabaseCache):
     pickle_protocol = pickle.HIGHEST_PROTOCOL
 
     def get(self, key, default=None, version=None):
+        logger.warning("get(self,key,default,version)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default, version)
+        logger.info("get(self,key,default,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, default, version)
         return self.get_many([key], version).get(key, default)
 
     def get_many(self, keys, version=None):
@@ -102,18 +106,25 @@ class DatabaseCache(BaseDatabaseCache):
                 value = pickle.loads(base64.b64decode(value.encode(), validate=True))
                 result[key_map.get(key)] = value
         self._base_delete_many(expired_keys)
+        logger.info("get_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, keys, version)
+        logger.warning("get_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, keys, version)
         return result
 
     def set(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, value, timeout, version)
+        logger.warning("set(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         self._base_set("set", key, value, timeout)
 
     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, value, timeout, version)
+        logger.warning("add(self,key,value,timeout,version)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, timeout, version)
         return self._base_set("add", key, value, timeout)
 
     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("touch(self,key,timeout,version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, timeout, version)
         return self._base_set("touch", key, None, timeout)
 
     def _base_set(self, mode, key, value, timeout=DEFAULT_TIMEOUT):
@@ -213,10 +224,14 @@ class DatabaseCache(BaseDatabaseCache):
 
     def delete(self, key, version=None):
         key = self.make_and_validate_key(key, version=version)
+        logger.info("delete(self,key,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, version)
+        logger.warning("delete(self,key,version)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, version)
         return self._base_delete_many([key])
 
     def delete_many(self, keys, version=None):
         keys = [self.make_and_validate_key(key, version=version) for key in keys]
+        logger.info("delete_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, keys, version)
+        logger.warning("delete_many(self,keys,version)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, keys, version)
         self._base_delete_many(keys)
 
     def _base_delete_many(self, keys):
@@ -260,6 +275,8 @@ class DatabaseCache(BaseDatabaseCache):
                 ),
                 [key, connection.ops.adapt_datetimefield_value(now)],
             )
+            logger.info("has_key(self,key,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, version)
+            logger.warning("has_key(self,key,version)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, version)
             return cursor.fetchone() is not None
 
     def _cull(self, db, cursor, now, num):
@@ -300,3 +317,4 @@ class DatabaseCache(BaseDatabaseCache):
         table = connection.ops.quote_name(self._table)
         with connection.cursor() as cursor:
             cursor.execute("DELETE FROM %s" % table)
+            logger.warning("clear(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

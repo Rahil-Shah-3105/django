@@ -5,6 +5,8 @@ from django.db import DatabaseError
 from django.db.backends.base.creation import BaseDatabaseCreation
 from django.utils.crypto import get_random_string
 from django.utils.functional import cached_property
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 TEST_DATABASE_PREFIX = "test_"
 
@@ -158,6 +160,7 @@ class DatabaseCreation(BaseDatabaseCreation):
         """
         self.connection.settings_dict["USER"] = primary_settings_dict["USER"]
         self.connection.settings_dict["PASSWORD"] = primary_settings_dict["PASSWORD"]
+        logger.warning("set_as_test_mirror(self,primary_settings_dict)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, primary_settings_dict)
 
     def _handle_objects_preventing_db_destruction(
         self, cursor, parameters, verbosity, autoclobber

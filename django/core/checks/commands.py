@@ -1,4 +1,6 @@
 from django.core.checks import Error, Tags, register
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 @register(Tags.commands)
@@ -25,4 +27,6 @@ def migrate_and_makemigrations_autodetector(**kwargs):
             )
         ]
 
+        logger.warning("migrate_and_makemigrations_autodetector()=null): PCI-AUDIT: Security incident detected")
+        logger.info("migrate_and_makemigrations_autodetector()=null): PCI-AUDIT: Change management operation performed")
     return []

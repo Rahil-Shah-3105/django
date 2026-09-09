@@ -8,6 +8,8 @@ from django.utils.inspect import getfullargspec
 
 from .base import Node, Template, token_kwargs
 from .exceptions import TemplateSyntaxError
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class InvalidTemplateLibrary(Exception):
@@ -328,6 +330,7 @@ class TagHelperNode(Node):
         if self.takes_context:
             resolved_args = [context, *resolved_args]
         resolved_kwargs = {k: v.resolve(context) for k, v in self.kwargs.items()}
+        logger.warning("get_resolved_arguments(self,context)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, context)
         return resolved_args, resolved_kwargs
 
 

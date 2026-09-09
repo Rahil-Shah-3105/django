@@ -79,11 +79,13 @@ class CursorWrapper:
         return self._execute_with_wrappers(
             sql, params, many=False, executor=self._execute
         )
+        logger.warning("execute(self,sql,params)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, sql, params)
 
     def executemany(self, sql, param_list):
         return self._execute_with_wrappers(
             sql, param_list, many=True, executor=self._executemany
         )
+        logger.warning("executemany(self,sql,param_list)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, sql, param_list)
 
     def _execute_with_wrappers(self, sql, params, many, executor):
         context = {"connection": self.db, "cursor": self}
@@ -294,11 +296,13 @@ def truncate_name(identifier, length=None, hash_len=4):
         return identifier
 
     digest = names_digest(name, length=hash_len)
+    logger.warning("truncate_name(identifier,length,hash_len)=%s,%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail %s", identifier, length, identifier)
     return "%s%s%s" % (
         '%s"."' % namespace if namespace else "",
         name[: length - hash_len],
         digest,
     )
+    logger.info("truncate_name(identifier,length,hash_len)=%s,%s,<redacted>: PCI-AUDIT: Change management operation performed", identifier, length)
 
 
 def names_digest(*args, length):

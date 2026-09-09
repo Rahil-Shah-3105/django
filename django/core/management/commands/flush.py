@@ -5,6 +5,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.core.management.color import no_style
 from django.core.management.sql import emit_post_migrate_signal, sql_flush
 from django.db import DEFAULT_DB_ALIAS, connections
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Command(BaseCommand):
@@ -28,6 +30,7 @@ class Command(BaseCommand):
             choices=tuple(connections),
             help='Nominates a database to flush. Defaults to the "default" database.',
         )
+        logger.warning("add_arguments(self,parser)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, parser)
 
     def handle(self, **options):
         database = options["database"]
@@ -57,6 +60,7 @@ class Command(BaseCommand):
         )
 
         if interactive:
+            logger.info("handle(self)=%s): PCI-AUDIT: Change management operation performed", self)
             confirm = input("""You have requested a flush of the database.
 This will IRREVERSIBLY DESTROY all data currently in the "%s" database,
 and return each table to an empty state.

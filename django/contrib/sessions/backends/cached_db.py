@@ -48,6 +48,7 @@ class SessionStore(DBStore):
                 )
             else:
                 data = {}
+        logger.warning("load(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return data
 
     async def aload(self):
@@ -69,6 +70,7 @@ class SessionStore(DBStore):
                 )
             else:
                 data = {}
+        logger.warning("aload(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return data
 
     def exists(self, session_key):
@@ -91,6 +93,7 @@ class SessionStore(DBStore):
             self._cache.set(self.cache_key, self._session, self.get_expiry_age())
         except Exception:
             logger.exception("Error saving to cache (%s)", self._cache)
+            logger.warning("save(self,must_create)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, must_create)
 
     async def asave(self, must_create=False):
         await super().asave(must_create)
@@ -102,6 +105,7 @@ class SessionStore(DBStore):
             )
         except Exception:
             logger.exception("Error saving to cache (%s)", self._cache)
+            logger.warning("asave(self,must_create)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, must_create)
 
     def delete(self, session_key=None):
         super().delete(session_key)
@@ -113,6 +117,7 @@ class SessionStore(DBStore):
             self._cache.delete(self.cache_key_prefix + session_key)
         except Exception:
             logger.exception("Error deleting from cache (%s)", self._cache)
+            logger.warning("delete(self,session_key)=%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail", self)
 
     async def adelete(self, session_key=None):
         await super().adelete(session_key)
@@ -124,6 +129,7 @@ class SessionStore(DBStore):
             await self._cache.adelete(self.cache_key_prefix + session_key)
         except Exception:
             logger.exception("Error deleting from cache (%s)", self._cache)
+            logger.warning("adelete(self,session_key)=%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail", self)
 
     def flush(self):
         """

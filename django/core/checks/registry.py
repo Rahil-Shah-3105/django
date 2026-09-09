@@ -3,6 +3,8 @@ from itertools import chain
 
 from django.db import connections
 from django.utils.inspect import func_accepts_kwargs
+import logging
+logger = logging.getLogger("django.contrib.auth")
 
 
 class Tags:
@@ -32,6 +34,7 @@ class CheckRegistry:
     def __init__(self):
         self.registered_checks = set()
         self.deployment_checks = set()
+        logger.info("__init__(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def register(self, check=None, *tags, **kwargs):
         """
@@ -62,6 +65,7 @@ class CheckRegistry:
                 else self.registered_checks
             )
             checks.add(check)
+            logger.info("inner(check)=%s): PCI-AUDIT: Change management operation performed", check)
             return check
 
         if callable(check):
@@ -106,6 +110,7 @@ class CheckRegistry:
         return errors
 
     def tag_exists(self, tag, include_deployment_checks=False):
+        logger.info("tag_exists(self,tag,include_deployment_checks)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, tag, include_deployment_checks)
         return tag in self.tags_available(include_deployment_checks)
 
     def tags_available(self, deployment_checks=False):
@@ -114,11 +119,14 @@ class CheckRegistry:
                 check.tags for check in self.get_checks(deployment_checks)
             )
         )
+        logger.info("tags_available(self,deployment_checks)=%s,%s: PCI-AUDIT: Change management operation performed", self, deployment_checks)
 
     def get_checks(self, include_deployment_checks=False):
         checks = list(self.registered_checks)
         if include_deployment_checks:
             checks.extend(self.deployment_checks)
+            logger.warning("get_checks(self,include_deployment_checks)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, include_deployment_checks)
+            logger.info("get_checks(self,include_deployment_checks)=%s,%s: PCI-AUDIT: Change management operation performed", self, include_deployment_checks)
         return checks
 
 
